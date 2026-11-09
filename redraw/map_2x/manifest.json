@@ -1,0 +1,91 @@
+{
+ "factor": 2,
+ "method": "Real-ESRGAN 4x-UltraSharp then Lanczos down to 2x",
+ "convention": "art/hd/{scene_id}.png|webp at 2x (MapScene.gd _load_hd_background, runtime scale 0.5)",
+ "items": [
+  {
+   "scene_id": 1,
+   "name": "Black",
+   "src": "sc_001_640x480.png",
+   "src_size": [
+    640,
+    480
+   ],
+   "out": "sc_001_2x.png",
+   "out_size": [
+    1280,
+    960
+   ]
+  },
+  {
+   "scene_id": 2,
+   "name": "桃源鄉",
+   "src": "sc_002_800x600.png",
+   "src_size": [
+    800,
+    600
+   ],
+   "out": "sc_002_2x.png",
+   "out_size": [
+    1600,
+    1200
+   ]
+  },
+  {
+   "scene_id": 3,
+   "name": "南華老仙住所",
+   "src": "sc_003_800x600.png",
+   "src_size": [
+    800,
+    600
+   ],
+   "out": "sc_003_2x.png",
+   "out_size": [
+    1600,
+    1200
+   ]
+  },
+  {
+   "scene_id": 4,
+   "name": "左慈住所",
+   "src": "sc_004_800x600.png",
+   "src_size": [
+    800,
+    600
+   ],
+   "out": "sc_004_2x.png",
+   "out_size": [
+    1600,
+    1200
+   ]
+  },
+  {
+   "scene_id": 5,
+   "name": "于吉住處",
+   "src": "sc_005_800x600.png",
+   "src_size": [
+    800,
+    600
+   ],
+   "out": "sc_005_2x.png",
+   "out_size": [
+    1600,
+    1200
+   ]
+  },
+  {
+   "scene_id": 6,
+   "name": "英雄亭外",
+   "src": "sc_006_640x800.png",
+   "src_size": [
+    640,
+    800
+   ],
+   "out": "sc_006_2x.png",
+   "out_size": [
+    1280,
+    1600
+   ]
+  }
+ ]
+}

@@ -1,7 +1,8 @@
 {
  "factor": 2,
- "engine": "Real-ESRGAN 4x-UltraSharp -> 2x, 50% original high-freq mixed back, median denoise, unsharp 70/1.4",
+ "pipeline": "Real-ESRGAN 4x-UltraSharp -> lanczos 2x; blend 50% with original high-freq detail; median(3) denoise; unsharp r1.4 70% t2",
  "convention": "art/hd/{scene_id}.png|webp at 2x (MapScene.gd _load_hd_background, runtime scale 0.5)",
+ "measured": "edge_std 4.64 (plain 2x) -> 6.38 (pipeline); flat-region HF noise 2.88 -> 3.04",
  "items": [
   {
    "scene_id": 1,

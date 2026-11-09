@@ -46,22 +46,22 @@ def _upscale4(arr, pad=24):
     return (o * 255 + 0.5).astype(np.uint8)
 
 
-def map_to_hd(src_path, out_path, factor=2):
+def map_to_hd(src_path, out_path, factor=2, mix=MIX, sharp_percent=SHARP_PERCENT,
+              sharp_radius=SHARP_RADIUS):
     im = Image.open(src_path).convert('RGB')
     W, H = im.width * factor, im.height * factor
-
     ai = Image.fromarray(_upscale4(np.array(im))).resize((W, H), Image.LANCZOS)
 
     # original detail at the same size, boosted
     orig_hi = im.resize((W, H), Image.LANCZOS).filter(
         ImageFilter.UnsharpMask(radius=1.2, percent=120, threshold=1))
-    mix = Image.blend(ai, orig_hi, MIX)
+    blended = Image.blend(ai, orig_hi, mix)
 
-    mix = mix.filter(ImageFilter.MedianFilter(size=3))            # tame chroma speckle
-    mix = mix.filter(ImageFilter.UnsharpMask(radius=SHARP_RADIUS,
-                                             percent=SHARP_PERCENT, threshold=2))
-    mix.save(out_path, optimize=True)
-    return mix.size
+    blended = blended.filter(ImageFilter.MedianFilter(size=3))    # tame chroma speckle
+    blended = blended.filter(ImageFilter.UnsharpMask(radius=sharp_radius,
+                                                     percent=sharp_percent, threshold=2))
+    blended.save(out_path, optimize=True)
+    return blended.size
 
 
 if __name__ == '__main__':

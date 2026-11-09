@@ -9,7 +9,6 @@ var _font: SystemFont
 var _brush_font: SystemFont
 var _new_button: Button
 var _continue_button: Button
-var _load_button: Button
 var _menu_buttons: Array[Button] = []
 var _first_load: Button = null
 var _slot_dim: ColorRect
@@ -128,113 +127,110 @@ func _build_motes() -> void:
 	_ember_layer.add_child(particles)
 
 func _build_title() -> void:
-	var title := Label.new()
-	title.text = "三国群侠传"
-	title.position = Vector2(0, 54)
-	title.size = Vector2(640, 84)
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_override("font", _brush_font)
-	title.add_theme_font_size_override("font_size", 58)
-	title.add_theme_color_override("font_color", Color(0.97, 0.88, 0.64))
-	title.add_theme_color_override("font_shadow_color", Color(0.05, 0.03, 0.02, 0.85))
-	title.add_theme_color_override("font_outline_color", Color(0.16, 0.1, 0.04, 0.9))
-	title.add_theme_constant_override("shadow_offset_x", 2)
-	title.add_theme_constant_override("shadow_offset_y", 4)
-	title.add_theme_constant_override("outline_size", 8)
-	_content.add_child(title)
+	# 标题用原版 TitleMenu.gxp 的毛笔题字（抠图 + 金色重着色 + PhotoCraft 墨迹立体），
+	# 系统楷体无法还原原版的浓墨飞白，故一律走图。朱印「豪侠篇」也在图内。
+	var ink := _load_art("res://art/ui/title_ink.png")
+	if ink != null:
+		var title_art := TextureRect.new()
+		title_art.texture = ink
+		title_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		title_art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		title_art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		# 原版题字占 x56..581（525/640 宽）、y158..276。这里取 522 宽、y=26，
+		# 与 640×480 画幅里的相对尺寸一致，不会顶出画面。
+		var w := 522.0
+		title_art.size = Vector2(w, w * float(ink.get_height()) / float(ink.get_width()))
+		title_art.position = Vector2((640.0 - w) * 0.5, 24)
+		title_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_content.add_child(title_art)
+	else:
+		var title := Label.new()
+		title.text = "三国群侠传"
+		title.position = Vector2(0, 26)
+		title.size = Vector2(640, 84)
+		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		title.add_theme_font_override("font", _brush_font)
+		title.add_theme_font_size_override("font_size", 58)
+		title.add_theme_color_override("font_color", Color(0.97, 0.88, 0.64))
+		title.add_theme_color_override("font_outline_color", Color(0.16, 0.1, 0.04, 0.9))
+		title.add_theme_constant_override("outline_size", 8)
+		_content.add_child(title)
 
-	var seal_row := HBoxContainer.new()
-	seal_row.position = Vector2(230, 145)
-	seal_row.size = Vector2(180, 24)
-	seal_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	seal_row.add_theme_constant_override("separation", 10)
-	_content.add_child(seal_row)
-	seal_row.add_child(_rule(34))
-	var seal := Label.new()
-	seal.text = "重 制 版"
-	seal.add_theme_font_override("font", _brush_font)
-	seal.add_theme_font_size_override("font_size", 16)
-	seal.add_theme_color_override("font_color", Color(0.82, 0.33, 0.24))
-	seal.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.7))
-	seal.add_theme_constant_override("shadow_offset_x", 1)
-	seal.add_theme_constant_override("shadow_offset_y", 1)
-	seal_row.add_child(seal)
-	seal_row.add_child(_rule(34))
-
-	var tagline := Label.new()
-	tagline.text = "群雄逐鹿 · 侠义长歌"
-	tagline.position = Vector2(0, 176)
-	tagline.size = Vector2(640, 24)
-	tagline.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	tagline.add_theme_font_override("font", _font)
-	tagline.add_theme_font_size_override("font_size", 14)
-	tagline.add_theme_color_override("font_color", Color(0.84, 0.76, 0.58, 0.85))
-	tagline.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8))
-	tagline.add_theme_constant_override("shadow_offset_x", 1)
-	tagline.add_theme_constant_override("shadow_offset_y", 2)
-	_content.add_child(tagline)
-
-func _rule(width: int) -> ColorRect:
-	var rule := ColorRect.new()
-	rule.color = Color(0.72, 0.57, 0.32, 0.7)
-	rule.custom_minimum_size = Vector2(width, 1)
-	rule.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	return rule
+func _load_art(path: String) -> Texture2D:
+	var absolute := ProjectSettings.globalize_path(path)
+	if not FileAccess.file_exists(absolute):
+		return null
+	var image := Image.load_from_file(absolute)
+	return ImageTexture.create_from_image(image) if image != null else null
 
 func _build_menu() -> void:
-	var menu := VBoxContainer.new()
-	menu.position = Vector2(196, 232)
-	menu.size = Vector2(248, 160)
-	menu.add_theme_constant_override("separation", 9)
-	_content.add_child(menu)
-
+	# 原版标题菜单只有三项（新的遊戲／繼續遊戲／離開遊戲），文字印在 TitleMenu.gxp 里，
+	# 悬停时整行换成 Cur.JVG 的 116/117/118 帧（见逆向指南 sub_426164）。
+	# 三行热区 X∈[200,460]、Y=290 + 44*i..333 + 44*i。
 	var entries := [
-		["新 的 旅 程", _on_new_game],
-		["继 续 游 戏", _on_continue],
-		["读 取 存 档", _open_slots],
-		["离 开 游 戏", _on_quit],
+		["res://art/ui/menu_idle_new.png", "res://art/ui/menu_hover_new.png", _on_new_game],
+		["res://art/ui/menu_idle_cont.png", "res://art/ui/menu_hover_cont.png", _on_continue],
+		["res://art/ui/menu_idle_quit.png", "res://art/ui/menu_hover_quit.png", _on_quit],
 	]
-	var first: Button = null
-	for entry in entries:
-		var button := _menu_button(String(entry[0]), entry[1])
-		menu.add_child(button)
+	for i in entries.size():
+		var entry: Array = entries[i]
+		var button := _menu_button(String(entry[0]), String(entry[1]), entry[2])
+		button.position = Vector2(200, 290 + 44 * i)
+		button.size = Vector2(227, 46)
+		_content.add_child(button)
 		_menu_buttons.append(button)
-		if first == null:
-			first = button
+		if i == 0:
 			_new_button = button
-		if String(entry[0]) == "继 续 游 戏":
+		elif i == 1:
 			_continue_button = button
-		elif String(entry[0]) == "读 取 存 档":
-			_load_button = button
 	_refresh_menu_focus()
 
-func _menu_button(text_value: String, callback: Callable) -> Button:
+func _menu_button(idle_path: String, hover_path: String, callback: Callable) -> Button:
 	var button := Button.new()
-	button.text = text_value
-	button.custom_minimum_size = Vector2(248, 34)
 	button.focus_mode = Control.FOCUS_ALL
-	button.add_theme_font_override("font", _font)
-	button.add_theme_font_size_override("font_size", 17)
-	button.add_theme_color_override("font_color", Color(0.9, 0.85, 0.72))
-	button.add_theme_color_override("font_hover_color", Color(1.0, 0.9, 0.6))
-	button.add_theme_color_override("font_focus_color", Color(1.0, 0.9, 0.6))
-	button.add_theme_color_override("font_disabled_color", Color(0.55, 0.51, 0.44, 0.8))
-	button.add_theme_color_override("font_outline_color", Color(0.03, 0.02, 0.01, 0.9))
-	button.add_theme_constant_override("outline_size", 4)
-	button.add_theme_stylebox_override("normal", _menu_style(0.0, 0.0))
-	button.add_theme_stylebox_override("hover", _menu_style(0.55, 0.9))
-	button.add_theme_stylebox_override("focus", _menu_style(0.45, 0.75))
-	button.add_theme_stylebox_override("pressed", _menu_style(0.7, 1.0))
 	button.pressed.connect(callback)
+	# 原版没有按钮底座：正常态直接露出背景，悬停/选中态换成 Cur.JVG 高亮字。
+	for state in ["normal", "hover", "focus", "pressed", "disabled"]:
+		button.add_theme_stylebox_override(state, StyleBoxEmpty.new())
+
+	var idle := _load_art(idle_path)
+	var hover := _load_art(hover_path)
+	var art := TextureRect.new()
+	art.texture = idle
+	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	# 原版是 640×480 位图，窗口放大时保持硬像素边，线性过滤会把淡墨笔画糊成雾
+	art.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# 两种态的画布尺寸不同（idle 带 2px 落影外扩），统一按左上角对齐，
+	# 原版 hover 帧与 GXP 文字本来就是同一原点。
+	art.position = Vector2(0, 0)
+	button.add_child(art)
+	button.set_meta("idle", idle)
+	button.set_meta("hover", hover)
+	button.set_meta("art", art)
+	for signal_name in ["focus_entered", "focus_exited", "mouse_entered", "mouse_exited"]:
+		button.connect(signal_name, _update_brush.bind(button))
 	return button
 
+func _update_brush(button: Button) -> void:
+	var art: TextureRect = button.get_meta("art", null)
+	if art == null:
+		return
+	var lit: bool = not button.disabled and (button.has_focus() or button.is_hovered())
+	art.texture = button.get_meta("hover") if lit else button.get_meta("idle")
+	# 1:1 摆放，不经缩放重采样，原版笔锋才不会被糊掉
+	art.size = Vector2(art.texture.get_width(), art.texture.get_height())
+	art.modulate = Color(0.45, 0.43, 0.39, 0.8) if button.disabled else Color(1, 1, 1)
+
 func _refresh_menu_focus() -> void:
+	# 原版只有两个按钮状态：新的遊戲总可选；繼續遊戲在没有存档时不可点；
+	# 讀取存檔在原版是「繼續遊戲」的子流程，不单独占一行。
 	var has_save := _latest_slot() >= 0
 	_continue_button.disabled = not has_save
-	_load_button.disabled = not has_save
 	var focusable: Array[Button] = []
 	for button in _menu_buttons:
 		button.focus_mode = Control.FOCUS_NONE if button.disabled else Control.FOCUS_ALL
+		_update_brush(button)
 		if not button.disabled:
 			focusable.append(button)
 	for i in focusable.size():
@@ -261,7 +257,7 @@ func _menu_style(alpha: float, border_alpha: float) -> StyleBoxFlat:
 func _build_footer() -> void:
 	var credits := Label.new()
 	credits.text = "原作 漢堂國際 · 逆向资料 TKSSuite（CC BY-NC-SA 4.0）· 非商业同人重制"
-	credits.position = Vector2(0, 452)
+	credits.position = Vector2(0, 462)
 	credits.size = Vector2(640, 18)
 	credits.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	credits.add_theme_font_override("font", _font)
@@ -434,7 +430,7 @@ func _open_slots() -> void:
 func _close_slots() -> void:
 	_slot_dim.hide()
 	_slot_panel.hide()
-	_load_button.grab_focus()
+	_continue_button.grab_focus()
 
 func _load_slot(slot: int) -> void:
 	_slot_dim.hide()
@@ -447,10 +443,8 @@ func _on_new_game() -> void:
 	new_game_requested.emit()
 
 func _on_continue() -> void:
-	var slot := _latest_slot()
-	if slot < 0:
-		return
-	_load_slot(slot)
+	# 原版「繼續遊戲」不是直接读最近存档，而是进存档页（sub_425F3C 选项 2 → save.gxp 读档模式）。
+	_open_slots()
 
 func _on_quit() -> void:
 	quit_requested.emit()

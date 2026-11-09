@@ -66,6 +66,11 @@ func reset_new_game() -> void:
 	# 由开局脚本显式打开，不能写死在数据里，也不能让重制版默认显示。
 	entity_override(0)["visible"] = false
 	entity_override(0)["enabled"] = false
+	# 仅供调试/录屏：SANGUO_SHOW_HERO=1 时让主角直接可见，绕过「召唤后才现身」。
+	# 默认不设置，因此不影响正常流程与原版行为。
+	if OS.get_environment("SANGUO_SHOW_HERO") == "1":
+		entity_override(0)["visible"] = true
+		entity_override(0)["enabled"] = true
 
 func make_character(character_id: int) -> Dictionary:
 	var record := GameData.warpc(character_id)

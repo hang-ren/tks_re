@@ -4,6 +4,7 @@ class_name MapEntity
 signal walk_finished
 
 const OCCLUSION_SHADER := preload("res://src/map/Occlusion.gdshader")
+const SUBTRACT_SHADER := preload("res://src/map/SubtractBlend.gdshader")
 ## 原版 sub_412BE8 剧情地图主循环节流 0x3C=60ms；实体 tick（d4）以该帧为单位。
 const TICK_SECONDS := 0.06
 
@@ -25,6 +26,8 @@ var frame_texture: Texture2D
 var sprite: Sprite2D
 var shadow: Sprite2D
 var occlusion_material: ShaderMaterial
+## d24 混合材质（加法/减法/翻转）；遮挡关闭时必须还原它而不是置空。
+var base_material: Material
 
 var enabled_state := false
 var visible_state := false
@@ -45,6 +48,11 @@ var ani_local := 0
 var moving_mode := 0
 var use_ani := false
 var tick_frames := 1
+## type=200 站立帧：raw[14] 是 Cha.JVG 全局帧号，这里存换算后的块内下标。
+var cha_base_frame := 0
+## 原版 d24 混合模式 / d25 参数（sub_406864:39-69）。
+var blend_mode := 0
+var blend_param := 0
 var cycle_wait := 0
 var hold_last := false
 var ani_wait_seconds := 0.0
@@ -77,6 +85,8 @@ func setup(record: Dictionary, owner_map: Node) -> void:
 	dir_mode = int(raw[53]) if raw.size() > 53 else 0
 	direction = int(raw[13]) if raw.size() > 13 else 1
 	priority_value = int(raw[22]) if raw.size() > 22 else 0
+	blend_mode = int(raw[24]) if raw.size() > 24 else 0
+	blend_param = int(raw[25]) if raw.size() > 25 else 0
 	if direction < 1 or direction > 8:
 		direction = 1
 	shadow_id = int(raw[55]) if raw.size() > 55 else 0
@@ -89,7 +99,12 @@ func setup(record: Dictionary, owner_map: Node) -> void:
 	if entity_type == 200:
 		# 原版 sub_405CBC:146-158：d70==1 的角色用 Ani.JVG 循环动画，d70==0 用 Cha.JVG 方向帧。
 		use_ani = moving_mode == 1 and ani_block > 0
-		frames = GameData.ani_frames(ani_block) if use_ani else GameData.cha_frames(cha_block)
+		if use_ani:
+			frames = GameData.ani_frames(ani_block)
+		else:
+			frames = GameData.cha_frames(cha_block)
+			# d14 是 Cha.JVG 全局帧号，必须换算成块内下标，否则 973 个角色全部越界。
+			cha_base_frame = GameData.cha_local_frame(cha_block, int(raw[14]) if raw.size() > 14 else 0)
 		if use_ani:
 			ani_start = int(raw[67]) if raw.size() > 67 else 0
 			ani_end = int(raw[68]) if raw.size() > 68 else 0
@@ -104,10 +119,18 @@ func setup(record: Dictionary, owner_map: Node) -> void:
 		ani_start = clampi(ani_start, 0, maxi(0, frames.size() - 1))
 		ani_end = clampi(ani_end, ani_start, maxi(0, frames.size() - 1))
 		speed = 80.0
-	if (flags_value & 0x2000) != 0 and (flags_value & 0x1000) == 0:
-		z_index = 1
-	elif (flags_value & 0x1000) != 0:
+	# 原版排序键 (sub_405CBC / sub_406444)：(d29 图层, 背景/前景标志, pos_y)。
+	# Godot 里用 z_index 表达前两键、world 的 y_sort 表达 pos_y：
+	#   背景层 flags&0x1000 → z=-1（永远最底）
+	#   前景层 flags&0x2000 → z=+1（永远最顶）
+	#   普通实体          → z=0，交给 y_sort 按脚下 Y 排
+	# d29 在原版数据中恒为 0（实测 2477/2477），故不参与，仅保留注释备查。
+	if (flags_value & 0x1000) != 0:
 		z_index = -1
+	elif (flags_value & 0x2000) != 0:
+		z_index = 1
+	else:
+		z_index = 0
 
 	_build_visuals()
 	_update_frame(true)
@@ -119,7 +142,9 @@ func _build_visuals() -> void:
 		shadow.centered = false
 		shadow.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		shadow.modulate = Color(0.0, 0.0, 0.0, 0.45)
-		shadow.z_index = -1
+		# 绝对层级：阴影永远贴在实体自身层级之下，不受父节点 z_index 叠加影响。
+		shadow.z_as_relative = false
+		shadow.z_index = z_index - 1
 		add_child(shadow)
 		_update_shadow()
 
@@ -135,6 +160,7 @@ func _build_visuals() -> void:
 	sprite = Sprite2D.new()
 	sprite.centered = false
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_apply_blend_mode()
 	add_child(sprite)
 
 	if not skip_occlusion and map != null and map.has_method("get_l1_texture"):
@@ -149,6 +175,32 @@ func _build_visuals() -> void:
 	visible = visible_state
 	if shadow != null:
 		shadow.visible = visible_state
+
+## 原版 sub_406864:39-69 主精灵混合模式（d24 / d25）。
+## 地图场景里 129 个实体用模式 2（加法饱和）、91 个用 3（减法压暗）、19 个用 4（亮度 alpha）。
+## 其中全屏光效/乌云（Ani 块 1/2/4/5/6/7/8/9/20/28/29）都是模式 2：
+## 若按普通贴图绘制，2% 不透明的暗色像素会变成实心黑块糊住画面。
+func _apply_blend_mode() -> void:
+	if sprite == null:
+		return
+	match blend_mode:
+		2:
+			# sub_4559D0 加法饱和：min(dst + src, MAX)。d25 为 1..31 时按比例缩放。
+			var mat := CanvasItemMaterial.new()
+			mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+			base_material = mat
+			sprite.material = mat
+			if blend_param >= 1 and blend_param <= 31:
+				sprite.modulate = Color(1, 1, 1, float(blend_param) / 32.0)
+		3:
+			# sub_45871C 减法压暗：max(dst - src, 0)。
+			var mat := ShaderMaterial.new()
+			mat.shader = SUBTRACT_SHADER
+			base_material = mat
+			sprite.material = mat
+		5:
+			# sub_458D08 水平翻转。
+			sprite.flip_h = true
 
 func _update_shadow() -> void:
 	if shadow == null:
@@ -208,8 +260,10 @@ func _process_glint(delta: float) -> void:
 
 func _process(delta: float) -> void:
 	if entity_type == 200:
-		if moving or manual_moving:
-			# 原版主循环每 60ms 推进一步，行走帧与位移同一节拍。
+		# 脚本 SetWalk 驱动的 NPC 走位：原版 sub_409618 每 tick 推进一步并推进行走帧。
+		if moving:
+			_advance_walk(delta)
+		elif manual_moving:
 			anim_timer += delta
 			if anim_timer >= TICK_SECONDS:
 				anim_timer -= TICK_SECONDS
@@ -229,8 +283,13 @@ func _process(delta: float) -> void:
 	_update_frame()
 	_update_occlusion_state()
 
-## 原版 sub_408704：每 d4 个 60ms 帧推进一帧，越过 d68 后回到 d67；
-## d66>0 时循环间随机停顿、d66<0 不循环、d69 非零停在末帧。
+## 原版 sub_408704:0x408A61-0x408B21 的越界分支（逐条对照反汇编）：
+##   flags & 0x10000（循环位）    → 回到 d67，d66>0 时随机停顿 rand(0..d66) tick
+##   否则 d66 >= 0               → 停在 d68（末帧）
+##   否则 d69 != 0               → 停在末帧
+##   否则                        → 回到 d67 循环
+## 换装特效（307/1206：d66=0 且无循环位）本应停在末帧，末帧是空帧即「特效消失」；
+## 旧实现把 d66<0 当成停帧，正好反了，特效就会无限循环不回收。
 func _advance_ani(delta: float) -> void:
 	if frames.is_empty():
 		return
@@ -245,15 +304,19 @@ func _advance_ani(delta: float) -> void:
 	var count := ani_end - ani_start + 1
 	if count <= 0:
 		count = 1
-	if ani_local + 1 >= count:
-		if hold_last or cycle_wait < 0:
-			ani_local = count - 1
-			return
+	if ani_local + 1 < count:
+		ani_local += 1
+		return
+	var looping := (flags_value & 0x10000) != 0
+	if looping:
 		ani_local = 0
 		if cycle_wait > 0:
 			ani_wait_seconds = float(randi_range(0, cycle_wait)) * TICK_SECONDS
-	else:
-		ani_local += 1
+		return
+	if cycle_wait >= 0 or hold_last:
+		ani_local = count - 1
+		return
+	ani_local = 0
 
 func _advance_walk(delta: float) -> void:
 	var to := move_target - position
@@ -307,11 +370,17 @@ func _resolve_frame_index() -> int:
 	var per_dir := int(frames.size() / groups)
 	if per_dir <= 0:
 		return 0
+	if groups == 1:
+		# d53=0 静态实体：d14 就是唯一帧。
+		return clampi(cha_base_frame, 0, frames.size() - 1)
 	var group := 0
 	if groups == 8:
 		group = clampi(direction - 1, 0, 7)
 	elif groups == 4:
 		group = clampi((direction - 1) >> 1, 0, 3)
+	# 原版 sub_4077E4：frame = block_base + per_dir*(dir_group)，即每个方向组的**首帧**。
+	# 数据里 d14 与「读档时的方向组首帧」一致（如主角 3384 = 147 块基址 + 9*7），
+	# 因此换方向后不能沿用 d14 在组内的偏移，否则会停在组中间的行走姿势。
 	var local := 0
 	if moving or manual_moving:
 		local = posmod(ani_local, per_dir)
@@ -326,7 +395,9 @@ func _update_occlusion_state() -> void:
 		entity_depth = float(map.compute_entity_depth(self))
 		depth_dirty = false
 	if entity_depth <= 1.0:
-		sprite.material = null
+		# 关掉遮挡时必须还原 d24 混合材质；置 null 会把加法/减法混合丢成普通贴图，
+		# 全屏乌云（Ani 5/6/7/8/9）就会变成实心黑块挡住三仙。
+		sprite.material = base_material
 		return
 	sprite.material = occlusion_material
 	occlusion_material.set_shader_parameter("entity_depth", entity_depth)
@@ -398,25 +469,38 @@ func mark_pickup_taken() -> void:
 func set_entity_enabled(on: bool) -> void:
 	enabled_state = on
 
-## 原版 sub_40C1A4：SetAni 强制把动画集切到 Ani.JVG（d9=4）；block<0 表示沿用记录的 d64。
-func set_ani(block: int, start: int, end: int, current: int, _anim_speed: int = 0, _loop: int = 0) -> void:
-	var target_block := block if block >= 0 else ani_block
-	if target_block < 0:
-		return
-	if target_block != ani_block or not use_ani:
-		ani_block = target_block
+## 原版 sub_40C1A4（0x40C249-0x40C381），参数 (entity, pic, start, end, cur, speed, loop)：
+##   pic <= 0   → 不切动画块，只改范围字段（0x40C253 `cmp [ebp+0xc],0; jle`）
+##   start/end  → 写 d67/d68；cur → 写 d17；speed → 写 d69；loop → 写 flags bit16
+## 参数为 -1 的项原版一律跳过（各字段单���比较 <0 后不写）。
+## 脚本里 SetAni(20,0,5,9,-1,-1,-1) 的 0 是「沿用当前块」而非 Ani 块 0：
+## 若按块 0 取帧，南华老仙会被换成 block0 的阴影椭圆（实机截图里的灰色椭圆）。
+func set_ani(block: int, start: int, end: int, current: int, anim_speed: int = -1, loop: int = -1) -> void:
+	if block > 0 and block != ani_block:
+		ani_block = block
 		use_ani = true
 		frames = GameData.ani_frames(ani_block)
 		frame_index = -1
+		ani_start = 0
+		ani_end = maxi(0, frames.size() - 1)
+		ani_local = 0
 	if frames.is_empty():
 		return
-	if end < 0:
-		end = frames.size() - 1
-	ani_start = clampi(start, 0, frames.size() - 1)
-	ani_end = clampi(end, ani_start, frames.size() - 1)
-	ani_local = 0
-	if current > 0:
+	if start >= 0:
+		ani_start = clampi(start, 0, frames.size() - 1)
+	if end >= 0:
+		ani_end = clampi(end, ani_start, maxi(0, frames.size() - 1))
+	if current >= 0:
+		# d17 是块内绝对帧号，ani_local 存相对 ani_start 的偏移。
 		ani_local = clampi(current - ani_start, 0, maxi(0, ani_end - ani_start))
+	if anim_speed >= 0:
+		# 原版 d69（+0x114）：非 0 时动画到末帧停住，0 时按 d66 规则循环。
+		hold_last = anim_speed != 0
+	if loop >= 0:
+		if loop != 0:
+			flags_value |= 0x10000
+		else:
+			flags_value &= ~0x10000
 	anim_timer = 0.0
 	_update_frame(true)
 

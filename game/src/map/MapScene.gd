@@ -33,6 +33,9 @@ var vm_scripts: Dictionary = {}
 var input_locks: Dictionary = {}
 var input_locked := false
 var completed_type5: Dictionary = {}
+## A 链自动脚本已执行过的 "entity:define"。原版靠 cur_A 推进阶段避免重播，
+## 这里按 define 记账，防止 End 模式未推进阶段时同一段剧情重入。
+var completed_auto: Dictionary = {}
 var trigger_armed: Dictionary = {}
 var pending_portals: Dictionary = {}
 var pending_scene_change: Dictionary = {}
@@ -318,7 +321,7 @@ func set_walk_cursor(group: int, frame: int, visible: bool) -> void:
 		_cursor_sprite = Sprite2D.new()
 		_cursor_sprite.centered = true
 		_cursor_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		_cursor_sprite.z_index = 5000
+		_cursor_sprite.z_index = 4096
 		add_child(_cursor_sprite)
 	var manifest_frames := GameData.cursor_frames(_cursor_group)
 	if manifest_frames.is_empty():
@@ -334,7 +337,7 @@ func _process(delta: float) -> void:
 	_debug_dump_ani()
 	_update_camera(delta)
 	_handle_player_movement(delta)
-	_run_type5_scripts(delta)
+	_run_auto_scripts(delta)
 	_update_triggers()
 	_update_encounters(delta)
 	_handle_skip(delta)
@@ -518,8 +521,6 @@ func _handle_player_movement(delta: float) -> void:
 		return
 
 	var input_vec := Input.get_vector("move_left", "move_right", "move_up", "move_down")
-	if OS.get_environment("SANGUO_WALK_DEBUG") == "1" and input_vec.length_squared() > 0.001:
-		print("[walk] input=", input_vec, " pos=", player.position, " dir=", player.direction, " frame=", player.frame_index)
 	if input_vec.length_squared() > 0.001:
 		move_target_active = false
 		pending_click_entity = -1
@@ -680,6 +681,8 @@ func _pickup_entity(entity: MapEntity) -> void:
 			qty = randi_range(qty_min, qty_max)
 		if qty <= 0:
 			continue
+		if OS.get_environment("SANGUO_MAP_DEBUG") == "1":
+			print("[pickup] entity=", entity.entity_id, " item=", item_id, " qty=", qty)
 		GameState.add_item(item_id, qty)
 		gained.append([item_id, qty])
 		total_qty += qty
@@ -753,7 +756,10 @@ func _current_define_for_chain(entity_id: int, chain: int) -> int:
 		return -1
 	return GameData.entity_stage_define(entity_id, chain, stage)
 
-func _run_type5_scripts(delta: float) -> void:
+## 原版 sub_409618：每 tick 遍历场景实体，flags bit0（enable）置位且 cur_A>0 时
+## 调用 sub_40EBD4 执行 A 链脚本。cur_A>0 是唯一的“自动执行”条件（见 0x4097B1
+## 处 `mov ecx,[edx+0x84]; test ecx,ecx; je 跳过`），与实体类型无关。
+func _run_auto_scripts(delta: float) -> void:
 	script_timer += delta
 	if script_timer < 0.35:
 		return
@@ -763,14 +769,12 @@ func _run_type5_scripts(delta: float) -> void:
 	for entity in entities.values():
 		if entity == null or not is_instance_valid(entity):
 			continue
-		if entity.entity_type != 5 or not entity.enabled_state:
-			continue
-		if completed_type5.has(entity.entity_id):
+		if entity.entity_type == 0 or not entity.enabled_state:
 			continue
 		if vm_scripts.has(entity.entity_id):
 			continue
 		var define_id := _current_define_for_chain(entity.entity_id, 0)
-		if define_id <= 0:
+		if define_id <= 0 or completed_auto.has("%d:%d" % [entity.entity_id, define_id]):
 			continue
 		_start_script(define_id, entity.entity_id)
 
@@ -789,6 +793,10 @@ func _on_script_finished(mode: int, entity_id: int) -> void:
 	if is_instance_valid(vm):
 		vm.queue_free()
 	var entity = entities.get(entity_id)
+	if entity != null and entity.entity_type != 5:
+		var played := _current_define_for_chain(entity_id, 0)
+		if played > 0:
+			completed_auto["%d:%d" % [entity_id, played]] = true
 	_advance_script_stage(entity, entity_id, mode)
 	if pending_portals.erase(entity_id) and entity != null:
 		_request_portal_change(entity)
@@ -1093,7 +1101,10 @@ func l2_at(x: int, y: int) -> int:
 func can_walk(pos: Vector2, exclude: MapEntity) -> bool:
 	if l2_bytes.is_empty():
 		return true
-	if pos.x < 8.0 or pos.y < 8.0 or pos.x > map_size.x - 8.0 or pos.y > map_size.y - 6.0:
+	# 原版只按 L2 地形网格判定（sub_410B74），网格边缘本身就是 0。
+	# 不能用固定边距卡住：脚本 ChangeScene(0,1692,2995) 的出生点距地图底边仅 5px，
+	# 旧实现用 map_size-6 判定，导致开局后任何一步都不可走（单击主角不移动的根因）。
+	if pos.x < 0.0 or pos.y < 0.0 or pos.x >= map_size.x or pos.y >= map_size.y:
 		return false
 	var hw := 8
 	var hh := 6

@@ -49,6 +49,7 @@ func abort() -> void:
 		return
 	_aborted = true
 	if dialogue != null and dialogue.visible:
+		dialogue.stop_voice()
 		dialogue.hide()
 		if dialogue.has_method("cancel_choice"):
 			dialogue.cancel_choice()
@@ -239,7 +240,6 @@ func _exec_cmd(name: String, args: Array) -> void:
 		"SetWalk":
 			var walker = _entity(_arg(args, 0, -2))
 			if walker != null:
-				_lock_input()
 				walker.walk_to(float(_arg(args, 1, 0)), float(_arg(args, 2, 0)))
 		"WaitWalk":
 			await _wait_walk(args)
@@ -276,7 +276,9 @@ func _exec_cmd(name: String, args: Array) -> void:
 		"SetAni":
 			var animated = _entity(_arg(args, 0, -2))
 			if animated != null:
-				animated.set_ani(_arg(args, 1, -1), _arg(args, 2, 0), _arg(args, 3, -1), _arg(args, 4, -1), _arg(args, 5, 0), _arg(args, 6, 0))
+				# 缺省值必须是 -1（原版 sub_40C1A4 对 <0 的参数一律跳过）：
+				# 用 0 会把帧起点/终点/速度/循环位全部写死，开场三仙就停在首帧。
+				animated.set_ani(_arg(args, 1, -1), _arg(args, 2, -1), _arg(args, 3, -1), _arg(args, 4, -1), _arg(args, 5, -1), _arg(args, 6, -1))
 		"SetChaPic":
 			var pictured = _entity(_arg(args, 0, -2))
 			if pictured != null:
@@ -402,8 +404,12 @@ func _exec_cmd(name: String, args: Array) -> void:
 			# 原版 sub_411BA4：装载 Cur.JVG 光标并切换显隐；脚本里与 PlayerAct 成对出现
 			if map != null and map.has_method("set_walk_cursor"):
 				map.set_walk_cursor(_arg(args, 0, 0), _arg(args, 1, 0), _arg(args, 2, 0) != 0)
-		"Fix", "Nop":
+		"Fix":
 			pass
+		"Nop":
+			# 原版 opcode 15「保存 PC 并出让」：脚本交还控制权、下一 tick 继续。
+			# Black 开场三仙的闪烁（SetVisible/Nop/SetVisible…）就靠它逐帧生效。
+			await get_tree().process_frame
 		_:
 			if not _unknown_commands.has(name):
 				_unknown_commands[name] = true
@@ -492,7 +498,7 @@ func _talk(args: Array) -> void:
 	_lock_input()
 	if dialogue == null:
 		return
-	dialogue.show_line(speaker, text, speaker_id)
+	dialogue.show_line(speaker, text, speaker_id, text_id)
 	await dialogue.advanced
 	if _aborted:
 		return
@@ -606,21 +612,21 @@ func _speaker_for(speaker_id: int) -> String:
 		return GameData.speaker_name(owner_entity_id)
 	return GameData.speaker_name(speaker_id)
 
+## 原版没有「脚本等待即锁玩家」这回事：玩家能否行动只由 PlayerAct 写 dword_755B60
+## 决定（sub_412390 每帧检查）。SetWalk/WaitWalk/SetWait 只是设置目标与让出 PC，
+## 主角之外的环境脚本（如「南华在房中走路」）会在 Amax 内反复重跑；
+## 若在这里全局锁输入，玩家会被永久锁死（实测：换装后按方向键也动不了）。
 func _wait_walk(args: Array) -> void:
 	var entity = _entity(_arg(args, 0, 0))
 	if entity == null or not entity.moving:
 		return
-	_lock_input()
 	await entity.walk_finished
-	if _aborted:
-		return
 
 func _wait_ticks(min_ticks: int, max_ticks: int) -> void:
 	var ticks := min_ticks
 	if max_ticks > min_ticks:
 		ticks = randi_range(min_ticks, max_ticks)
 	var remaining := maxf(0.0, float(ticks) * TICK_SECONDS)
-	_lock_input()
 	while remaining > 0.0 and not _aborted:
 		await get_tree().process_frame
 		remaining -= get_process_delta_time()

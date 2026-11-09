@@ -114,7 +114,10 @@ func load_scene(id: int, spawn_pos: Vector2i = Vector2i(-1, -1), spawn_dir: int 
 		background.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR if hd_background or id == 0 else CanvasItem.TEXTURE_FILTER_NEAREST
 		background.texture = bg_texture
 		if hd_background:
-			background.scale = Vector2(0.5, 0.5)
+			# 高清背景按贴图实际尺寸回落到逻辑地图尺寸，而不是固定 0.5：
+			# 2x 图（1600×1200 / 800×600）结果与原来一致，水彩重绘等非整 2 倍
+			# 的贴图也能铺满而不留黑边、不错位（L1 遮挡与实体坐标都以逻辑尺寸为准）。
+			background.scale = map_size / Vector2(bg_texture.get_width(), bg_texture.get_height())
 		background.z_index = -100
 		add_child(background)
 	else:

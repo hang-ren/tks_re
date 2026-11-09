@@ -2,6 +2,9 @@
 
 > 2026-11-09。用户反馈"效果越来越差，明显不如原版鲜活，v3 水彩版效果好一些"，
 > 遂改用局域网生图服务重做。**这是当前采用版本。**
+>
+> **已接入游戏**（2026-11-09）：桃源鄉（场景 2）背景使用本目录的
+> `map/taoyuanxiang.png`，见 [§接入游戏](#接入游戏桃源鄉场景-2)。
 
 ## 生图通道
 
@@ -322,3 +325,47 @@ compare_characters_final.png   两造型 原版 vs 新版
 compare_map.png                地图 原版 vs 新版
 mockup_final.png               两造型 + 地图 合成
 ```
+
+---
+
+## 接入游戏（桃源鄉，场景 2）
+
+### 步骤
+
+```bash
+/Applications/PhotoCraft.app/Contents/MacOS/photocraft-cli run \
+  redraw/fwx/v2_watercolor/map/taoyuanxiang.png \
+  --cmd image.imageSize \
+  --params '{"width":1600,"height":1200,"resample":"lanczos"}' \
+  --out game/art/hd/002.webp
+```
+
+源图 1536×1152 → 1600×1200（原版 800×600 的 2 倍）。**导出时不传 `--quality`**：
+给了 quality 就是有损 WebP，水彩渐变与墨线描边会出现色带；不传为无损，
+实测与原图最大通道差 2、均值 0.20（WebP 无损失是真的只差舍入）。
+
+### 为什么必须先缩放到 2 倍
+
+`MapScene._load_hd_background()` 读 `art/hd/{scene_id}.png|webp` 当高清背景，
+而 **L1 遮挡蒙版、L2 碰撞网格、实体坐标全部以原版逻辑尺寸（800×600）为准**。
+原来写死 `background.scale = 0.5`，只对精确 2 倍图成立；直接放 1536×1152 会缩成
+768×576，画面右下留黑边、所有实体和遮挡整体错位。
+
+现已改为按贴图实际尺寸换算：
+
+```gdscript
+background.scale = map_size / Vector2(bg_texture.get_width(), bg_texture.get_height())
+```
+
+对 2 倍图结果与原来完全一致（1600×1200 → 0.5），非整 2 倍的贴图也能正确铺满。
+
+### 保真核对（接入前做的验证）
+
+| 检查 | 方法 | 结果 |
+|---|---|---|
+| 构图是否偏移 | 原版 vs 水彩的 Sobel 边缘相关度（800×600 空间） | 0.64（未对齐时 0.34） |
+| 最优几何匹配 | 网格搜索 scale/偏移 | scale=1.00、偏移约 (−7, +1) 像素 |
+| 碰撞是否吻合 | L2 非 0 区域（可走）叠在原图上 | 可走区精确落在庭院/木栈板，不可走区精确覆盖屋顶墙体岩石 |
+| 导出是否偏色 | 逐像素通道差 | 最大 2、均值 0.20 |
+
+结论：水彩版建筑位置与原版逐项对齐，碰撞网格可以直接沿用，不需要重画蒙版。

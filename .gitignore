@@ -17,6 +17,11 @@ __pycache__/
 *.swp
 *~
 
+# ---- 原版游戏本体（参考资料，不纳入版本库）----
+# source/真三国群侠传 及 .rar 是原版游戏的原始数据与解压副本，
+# 仅作为对照参考；解包产物在 extracted/、game/assets/ 与 tools/TKSSuite/。
+/source/
+
 # ---- 本地产物（不纳入仓库）----
 /tmp/
 *.log

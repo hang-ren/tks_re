@@ -1,6 +1,6 @@
 {
  "factor": 2,
- "method": "Real-ESRGAN 4x-UltraSharp then Lanczos down to 2x",
+ "engine": "Real-ESRGAN 4x-UltraSharp -> 2x, 50% original high-freq mixed back, median denoise, unsharp 70/1.4",
  "convention": "art/hd/{scene_id}.png|webp at 2x (MapScene.gd _load_hd_background, runtime scale 0.5)",
  "items": [
   {

@@ -1,0 +1,688 @@
+extends Node
+class_name ScriptVM
+
+signal finished(mode: int)
+
+const TICK_SECONDS := 1.0 / 60.0
+
+static var _ast_cache: Dictionary = {}
+
+var map
+var dialogue
+var fader
+var shop_ui
+var battle_ui
+var minigame_ui
+var ending_ui
+var owner_entity_id: int = -1
+var end_mode: int = 0
+
+var _aborted := false
+var _ended := false
+var _finished_emitted := false
+var _locked := false
+var _menu_result := 0
+var _queued_talks: Array = []
+var _unknown_commands: Dictionary = {}
+var _unknown_conditions: Dictionary = {}
+
+func setup(map_node, dialogue_box, fade_node, shop_node = null, battle_node = null, minigame_node = null, ending_node = null) -> void:
+	map = map_node
+	dialogue = dialogue_box
+	fader = fade_node
+	shop_ui = shop_node
+	battle_ui = battle_node
+	minigame_ui = minigame_node
+	ending_ui = ending_node
+
+func run(define_id: int, entity_id: int) -> void:
+	owner_entity_id = entity_id
+	var body := GameData.define_body(define_id)
+	var ast := _get_ast(define_id, body)
+	print_verbose("[script] start define=", define_id, " entity=", entity_id, " nodes=", ast.size())
+	await _exec_nodes(ast)
+	print_verbose("[script] end define=", define_id, " mode=", end_mode)
+	_finish()
+
+func abort() -> void:
+	if _finished_emitted:
+		return
+	_aborted = true
+	if dialogue != null and dialogue.visible:
+		dialogue.hide()
+		if dialogue.has_method("cancel_choice"):
+			dialogue.cancel_choice()
+		dialogue.advanced.emit()
+	if map != null:
+		map.cancel_all_walks()
+	_unlock_input()
+
+func _finish() -> void:
+	if _finished_emitted:
+		return
+	_finished_emitted = true
+	_unlock_input()
+	finished.emit(end_mode)
+
+func _get_ast(define_id: int, body: String) -> Array:
+	if _ast_cache.has(define_id):
+		return _ast_cache[define_id]
+	var tokens := _tokenize(body)
+	var parser := _Parser.new(tokens)
+	var ast := parser.parse_program()
+	_ast_cache[define_id] = ast
+	return ast
+
+func _tokenize(source: String) -> Array:
+	var tokens: Array = []
+	var i := 0
+	var n := source.length()
+	while i < n:
+		var code := source.unicode_at(i)
+		if code == 59:
+			while i < n and source.unicode_at(i) != 10:
+				i += 1
+		elif code == 47 and i + 1 < n and source.unicode_at(i + 1) == 47:
+			while i < n and source.unicode_at(i) != 10:
+				i += 1
+		elif code == 123 or code == 125 or code == 40 or code == 41 or code == 44:
+			tokens.append(source.substr(i, 1))
+			i += 1
+		elif code == 45 or (code >= 48 and code <= 57):
+			var start := i
+			if code == 45:
+				i += 1
+			while i < n and source.unicode_at(i) >= 48 and source.unicode_at(i) <= 57:
+				i += 1
+			tokens.append(int(source.substr(start, i - start)))
+		elif _is_identifier_start(code):
+			var start := i
+			i += 1
+			while i < n and _is_identifier_char(source.unicode_at(i)):
+				i += 1
+			tokens.append(source.substr(start, i - start))
+		else:
+			i += 1
+	return tokens
+
+func _is_identifier_start(code: int) -> bool:
+	return (code >= 65 and code <= 90) or (code >= 97 and code <= 122) or code == 95
+
+func _is_identifier_char(code: int) -> bool:
+	return _is_identifier_start(code) or (code >= 48 and code <= 57)
+
+class _Parser:
+	var _tokens: Array
+	var _pos := 0
+
+	func _init(tokens: Array) -> void:
+		_tokens = tokens
+
+	func parse_program() -> Array:
+		return _parse_statements(false)
+
+	func _parse_statements(expect_close: bool) -> Array:
+		var result: Array = []
+		while _pos < _tokens.size():
+			var token = _tokens[_pos]
+			if typeof(token) == TYPE_STRING and token == "}":
+				_pos += 1
+				return result
+			if typeof(token) != TYPE_STRING:
+				_pos += 1
+				continue
+			var name := String(token)
+			_pos += 1
+			if name == "Else":
+				if _peek_string("{") :
+					_pos += 1
+					_parse_statements(true)
+				continue
+			var args: Array = []
+			if _peek_string("("):
+				_pos += 1
+				args = _parse_args()
+			var body: Array = []
+			var has_body := false
+			if _peek_string("{"):
+				_pos += 1
+				body = _parse_statements(true)
+				has_body = true
+			var else_body: Array = []
+			if has_body and _peek_string("Else"):
+				_pos += 1
+				if _peek_string("{"):
+					_pos += 1
+					else_body = _parse_statements(true)
+			result.append({
+				"name": name,
+				"args": args,
+				"body": null if not has_body else body,
+				"else_body": else_body,
+			})
+		return result
+
+	func _parse_args() -> Array:
+		var args: Array = []
+		while _pos < _tokens.size():
+			var token = _tokens[_pos]
+			if typeof(token) == TYPE_STRING and token == ")":
+				_pos += 1
+				break
+			if typeof(token) == TYPE_STRING and token == ",":
+				_pos += 1
+				continue
+			args.append(token)
+			_pos += 1
+		return args
+
+	func _peek_string(value: String) -> bool:
+		if _pos >= _tokens.size():
+			return false
+		var token = _tokens[_pos]
+		return typeof(token) == TYPE_STRING and String(token) == value
+
+func _exec_nodes(nodes: Array) -> void:
+	for statement in nodes:
+		if _aborted or _ended:
+			return
+		var name := String(statement.get("name", ""))
+		var args: Array = statement.get("args", [])
+		var body = statement.get("body", null)
+		if name == "War" and body is Array:
+			var won := await _run_war(args)
+			if _aborted or _ended:
+				return
+			var war_branch: Array = body if won else Array(statement.get("else_body", []))
+			await _exec_nodes(war_branch)
+			continue
+		if name == "MiniGame" and body is Array:
+			var score := await _run_minigame(args)
+			if _aborted or _ended:
+				return
+			var target := _arg(args, 1, 1)
+			var compare := _arg(args, 2, 1)
+			var passed := (target <= score) if compare == 1 else (target > score)
+			var game_branch: Array = body if passed else Array(statement.get("else_body", []))
+			await _exec_nodes(game_branch)
+			continue
+		if body is Array:
+			var condition := _eval_condition(name, args)
+			if _aborted or _ended:
+				return
+			var branch: Array = body if condition else Array(statement.get("else_body", []))
+			await _exec_nodes(branch)
+		else:
+			await _exec_cmd(name, args)
+
+func _exec_cmd(name: String, args: Array) -> void:
+	if _aborted or _ended:
+		return
+	match name:
+		"TalkB", "TalkA":
+			await _talk(args)
+		"SetTalkB":
+			_queued_talks.append(args)
+		"DoTalkB":
+			var queued := _queued_talks.duplicate()
+			_queued_talks.clear()
+			for talk_args in queued:
+				if _aborted:
+					return
+				await _talk(talk_args)
+		"MenuTalk":
+			await _menu_talk(args)
+		"SysTalk":
+			await _sys_talk(args)
+		"BlackTalk":
+			await _black_talk(args)
+		"SetWalk":
+			var walker = _entity(_arg(args, 0, -2))
+			if walker != null:
+				_lock_input()
+				walker.walk_to(float(_arg(args, 1, 0)), float(_arg(args, 2, 0)))
+		"WaitWalk":
+			await _wait_walk(args)
+		"StopWalk":
+			var stopper = _entity(_arg(args, 0, -2))
+			if stopper != null:
+				stopper.stop_walk()
+		"SetPos":
+			var poser = _entity(_arg(args, 0, -2))
+			if poser != null:
+				var px := float(_arg(args, 1, -1))
+				var py := float(_arg(args, 2, -1))
+				if px < 0.0:
+					px = poser.position.x
+				if py < 0.0:
+					py = poser.position.y
+				var pdir := _arg(args, 3, 0)
+				if map != null:
+					map.set_entity_position(poser.entity_id, px, py, pdir)
+				else:
+					poser.set_pos(px, py, pdir)
+		"Enable":
+			if map != null:
+				map.enable_entity(_resolve_entity_id(_arg(args, 0, -2)))
+		"Disable":
+			if map != null:
+				map.disable_entity(_resolve_entity_id(_arg(args, 0, -2)))
+		"SetEnabled":
+			if map != null:
+				map.set_entity_enabled_state(_resolve_entity_id(_arg(args, 0, -2)), _arg(args, 1, 1) != 0)
+		"SetVisible":
+			if map != null:
+				map.set_entity_visible_state(_resolve_entity_id(_arg(args, 0, -2)), _arg(args, 1, 1) != 0)
+		"SetAni":
+			var animated = _entity(_arg(args, 0, -2))
+			if animated != null:
+				animated.set_ani(_arg(args, 1, -1), _arg(args, 2, 0), _arg(args, 3, -1), _arg(args, 4, -1), _arg(args, 5, 0), _arg(args, 6, 0))
+		"SetChaPic":
+			var pictured = _entity(_arg(args, 0, -2))
+			if pictured != null:
+				var pic_block := _arg(args, 1, 0)
+				pictured.set_cha_pic(pic_block)
+				# 原版 sub_40D0CC 写的是实体表 d51（TKMat 运行时字段），会随存档 Frame1
+				# 保留下来；重制版不维护 TKMat 运行时态，改用 override 持久化。
+				# 关键：化妆事件 SetChaPic(0,1) 之后主角才是 Cha 1，此前一直是 Cha 147。
+				if pic_block >= 0:
+					GameState.set_entity_state(pictured.entity_id, "cha_pic", pic_block)
+		"SetWeather":
+			if map != null and map.has_method("set_weather"):
+				map.set_weather(_arg(args, 0, 0), _arg(args, 1, 0) != 0)
+		"SetTick":
+			var ticker = _entity(_arg(args, 0, -2))
+			if ticker != null:
+				ticker.set_tick(_arg(args, 1, 1))
+		"SetShadow":
+			var shadowed = _entity(_arg(args, 0, -2))
+			if shadowed != null:
+				shadowed.set_shadow(_arg(args, 1, 0))
+		"SetWait":
+			await _wait_ticks(_arg(args, 1, 0), _arg(args, 2, _arg(args, 1, 0)))
+		"PlaySound":
+			Audio.play_sfx(_arg(args, 0))
+		"StopSound":
+			Audio.stop_sfx(_arg(args, 0))
+		"PlayMusic":
+			var music_id := _arg(args, 0, -1)
+			var loop := _arg(args, 1, 1) != 0
+			if music_id < 0:
+				Audio.stop_bgm()
+			else:
+				Audio.play_bgm(music_id, loop)
+			if loop and GameState.current_scene >= 0:
+				GameState.set_scene_music(GameState.current_scene, music_id)
+		"SetMusic":
+			var scene_id := _arg(args, 0, -1)
+			var scene_music := _arg(args, 1, -1)
+			if scene_id >= 0:
+				GameState.set_scene_music(scene_id, scene_music)
+				if scene_id == GameState.current_scene and scene_music < 0:
+					Audio.stop_bgm()
+		"FadeOut":
+			await _fade(args, true)
+		"FadeIn":
+			await _fade(args, false)
+		"ChangeScene":
+			_lock_input()
+			if map != null:
+				map.request_scene_change(_arg(args, 0), _arg(args, 1), _arg(args, 2), _arg(args, 3))
+		"SetFlag":
+			GameState.set_flag(_arg(args, 0), _arg(args, 1))
+		"AddFlag":
+			GameState.add_flag(_arg(args, 0), _arg(args, 1, 1))
+		"SetFlagVar":
+			GameState.set_flag(_arg(args, 0), GameState.get_var(_arg(args, 1)))
+		"AddFlagVar":
+			GameState.add_flag(_arg(args, 0), GameState.get_var(_arg(args, 1)))
+		"SetVar":
+			GameState.set_var(_arg(args, 0), _arg(args, 1))
+		"SetSwitch":
+			GameState.set_switch(_arg(args, 0), _arg(args, 1))
+		"Random":
+			GameState.set_var(_arg(args, 0), randi_range(_arg(args, 1), _arg(args, 2)))
+		"GetItem":
+			GameState.add_item(_arg(args, 0), _arg(args, 1, 1))
+		"AddTeamJP":
+			# 重制版专用（GameData.SCRIPT_PATCHES 注入）：全队技点 +N。
+			GameState.grant_team_jp(_arg(args, 0, 0))
+		"Attribute":
+			GameState.apply_attribute(_arg(args, 0, -1), _arg(args, 1), _arg(args, 2))
+		"TeamMember":
+			_change_team_member(_arg(args, 0), _arg(args, 1, 1))
+		"Note":
+			GameState.notes[_arg(args, 0)] = _arg(args, 1)
+		"SetNowDef":
+			_set_now_def(args)
+		"SetBlock":
+			if map != null and map.has_method("set_entity_block"):
+				map.set_entity_block(_resolve_entity_id(_arg(args, 0, -2)), _arg(args, 1, 1) != 0)
+		"PlayerAct":
+			GameState.player_act = _arg(args, 0, 1) != 0
+			if map != null:
+				map.player_act = GameState.player_act
+		"SetPlayer":
+			if map != null and map.has_method("set_player_entity"):
+				map.set_player_entity(_arg(args, 0))
+		"SetCamera":
+			if map != null and map.has_method("set_camera_target"):
+				map.set_camera_target(_arg(args, 0))
+		"SetView":
+			if map != null and map.has_method("set_camera_position"):
+				map.set_camera_position(float(_arg(args, 0)), float(_arg(args, 1)))
+		"SlideTo":
+			_lock_input()
+			if map != null and map.has_method("slide_camera"):
+				await map.slide_camera(float(_arg(args, 0)), float(_arg(args, 1)), _arg(args, 2, 30))
+		"ShowMenu":
+			await _show_menu(args)
+		"BuyMenu":
+			await _buy_menu(args)
+		"Redraw":
+			await _wait_ticks(_arg(args, 0, 1), _arg(args, 0, 1))
+		"End":
+			end_mode = _arg(args, 0)
+			_ended = true
+		"TheEnd":
+			await _show_ending(_arg(args, 0, 0))
+		"SetHint":
+			var hinted = _entity(_arg(args, 0, -2))
+			if hinted != null and hinted.has_method("set_hint"):
+				hinted.set_hint(_arg(args, 1, 0), _arg(args, 2, 0) != 0)
+		"SetScene":
+			var scened = _entity(_arg(args, 0, -2))
+			if scened != null:
+				GameState.set_entity_state(scened.entity_id, "scene", _arg(args, 1, -1))
+		"Switch":
+			var switcher = _entity(_arg(args, 0, -2))
+			if switcher != null and switcher.has_method("set_walk_mode"):
+				switcher.set_walk_mode(_arg(args, 1, 0))
+		"SetCursor":
+			# 原版 sub_411BA4：装载 Cur.JVG 光标并切换显隐；脚本里与 PlayerAct 成对出现
+			if map != null and map.has_method("set_walk_cursor"):
+				map.set_walk_cursor(_arg(args, 0, 0), _arg(args, 1, 0), _arg(args, 2, 0) != 0)
+		"Fix", "Nop":
+			pass
+		_:
+			if not _unknown_commands.has(name):
+				_unknown_commands[name] = true
+				print_verbose("ScriptVM: unsupported command ", name)
+
+func _run_war(args: Array) -> bool:
+	var battle_id := _arg(args, 0, -1)
+	if battle_id < 0:
+		return true
+	if battle_ui == null or not battle_ui.has_method("open"):
+		print("[war] no battle ui, auto win battle ", battle_id)
+		return true
+	_lock_input()
+	var result: int = await battle_ui.open(battle_id)
+	_unlock_input()
+	print("[war] battle ", battle_id, " result=", result)
+	if result == 0 and map != null and map.has_method("request_game_over"):
+		map.request_game_over()
+	return result == 1
+
+func _run_minigame(args: Array) -> int:
+	var game_type := _arg(args, 0, 0)
+	if minigame_ui == null or not minigame_ui.has_method("open"):
+		print("[minigame] no minigame ui, auto pass type ", game_type)
+		GameState.results[23] = 1
+		return 1
+	_lock_input()
+	var score: int = await minigame_ui.open(game_type)
+	_unlock_input()
+	GameState.results[23] = score
+	print("[minigame] type ", game_type, " score=", score)
+	return score
+
+func _show_ending(ending_id: int) -> void:
+	_ended = true
+	if ending_ui == null or not ending_ui.has_method("show_ending"):
+		print("[ending] no ending ui, id=", ending_id)
+		return
+	await ending_ui.show_ending(ending_id)
+	print("[ending] finished id=", ending_id)
+
+func _eval_condition(name: String, args: Array) -> bool:
+	match name:
+		"CheckFlag":
+			return GameState.check_flag(_arg(args, 0), _arg(args, 1), _arg(args, 2))
+		"CheckItem":
+			var item_id := _arg(args, 0)
+			var count := GameState.money if item_id == 10000 else GameState.item_count(item_id)
+			return GameState.compare(count, _arg(args, 1), _arg(args, 2))
+		"CheckMember":
+			# 原版 sub_40E88C(char, offset, value, cmp)；offset=0 表示等级。
+			return GameState.check_member(_arg(args, 0), _arg(args, 1), _arg(args, 2), _arg(args, 3))
+		"CheckTeam":
+			return GameState.check_team(_arg(args, 0), _arg(args, 1), _arg(args, 2))
+		"CheckResult":
+			return int(GameState.results.get(_arg(args, 0), 0)) == _arg(args, 1)
+		"CheckSwitch":
+			return GameState.get_switch(_arg(args, 0)) == _arg(args, 1)
+		"CheckVar":
+			return GameState.get_var(_arg(args, 0)) == _arg(args, 1)
+		"CheckMoney":
+			return GameState.money >= _arg(args, 0)
+		"War":
+			# 原版 40EB10：War 只作语句执行（清寄存器后进战斗），条件分支里不该出现。
+			# 数据中若误用，按"未打赢"处理而不是自动获胜。
+			if not _unknown_conditions.has("War"):
+				_unknown_conditions["War"] = true
+				print_verbose("ScriptVM: War used as condition")
+			return false
+		_:
+			if not _unknown_conditions.has(name):
+				_unknown_conditions[name] = true
+				print_verbose("ScriptVM: unsupported condition ", name)
+			return false
+
+func _talk(args: Array) -> void:
+	if args.size() < 2:
+		return
+	var speaker_id := _arg(args, 0, -1)
+	var text_id := _arg(args, 1)
+	var speaker := _speaker_for(speaker_id)
+	var text := GameData.display_text(text_id)
+	if text.is_empty():
+		text = "……"
+	print_verbose("[talk] speaker=", speaker_id, " text=", text_id, " ", text.left(24))
+	_lock_input()
+	if dialogue == null:
+		return
+	dialogue.show_line(speaker, text, speaker_id)
+	await dialogue.advanced
+	if _aborted:
+		return
+
+func _menu_talk(args: Array) -> void:
+	var text_id := _arg(args, 0)
+	var result_slot := _arg(args, 1, 0)
+	var text := GameData.display_text(text_id)
+	_lock_input()
+	if dialogue == null:
+		GameState.results[result_slot] = 0
+		return
+	var options := _parse_menu_options(text)
+	var question := _menu_question(text)
+	if dialogue.has_method("show_choice"):
+		_menu_result = await dialogue.show_choice(question, options)
+	else:
+		dialogue.show_line("", text)
+		await dialogue.advanced
+		_menu_result = 0
+	if _aborted:
+		return
+	if _menu_result < 0:
+		_menu_result = 0
+	GameState.results[result_slot] = _menu_result
+
+func _menu_question(text: String) -> String:
+	var lines: Array = []
+	var regex := RegEx.new()
+	regex.compile("^\\s*[1-9]\\s*[．.、]\\s*(.*)$")
+	for line in text.split("\n"):
+		if regex.search(line) == null:
+			lines.append(line)
+	return "\n".join(lines).strip_edges()
+
+func _show_menu(args: Array) -> void:
+	var menu_type := _arg(args, 0, 0)
+	if menu_type == 0 and dialogue != null and dialogue.has_method("show_name_input"):
+		_lock_input()
+		var entered: String = await dialogue.show_name_input(GameState.player_name)
+		if not _aborted:
+			GameState.player_name = entered
+
+func _buy_menu(args: Array) -> void:
+	if shop_ui == null or not shop_ui.has_method("open"):
+		return
+	_lock_input()
+	await shop_ui.open(_arg(args, 0, 0), _arg(args, 1, 0), _arg(args, 2, 0))
+	_unlock_input()
+
+func _change_team_member(character_id: int, operation: int) -> void:
+	if character_id < 0:
+		return
+	if operation == 1:
+		if not GameState.add_team_member(character_id):
+			return
+		_hide_linked_entity(character_id)
+		return
+	if character_id == 0:
+		var members: Array = GameState.party.duplicate()
+		for member_id in members:
+			if int(member_id) == 0:
+				continue
+			GameState.remove_team_member(int(member_id))
+			_restore_linked_entity(int(member_id))
+	else:
+		GameState.remove_team_member(character_id)
+		_restore_linked_entity(character_id)
+
+func _hide_linked_entity(character_id: int) -> void:
+	var linked := int(GameData.warpc(character_id).get("entity_link", 0))
+	if linked > 0 and map != null and map.has_method("disable_entity"):
+		map.disable_entity(linked)
+
+func _restore_linked_entity(character_id: int) -> void:
+	var linked := int(GameData.warpc(character_id).get("entity_link", 0))
+	if linked > 0 and map != null and map.has_method("restore_entity_at_origin"):
+		map.restore_entity_at_origin(linked)
+
+func _parse_menu_options(text: String) -> Array:
+	var options: Array = []
+	var regex := RegEx.new()
+	regex.compile("^\\s*[1-9]\\s*[．.、]\\s*(.*)$")
+	for line in text.split("\n"):
+		var match := regex.search(line)
+		if match != null:
+			options.append(match.get_string(1).strip_edges())
+	if options.is_empty():
+		options = ["确定", "取消"]
+	return options
+
+func _sys_talk(args: Array) -> void:
+	var text_id := _arg(args, 0)
+	_lock_input()
+	if dialogue == null:
+		return
+	dialogue.show_line("", GameData.display_text(text_id))
+	await dialogue.advanced
+
+func _black_talk(args: Array) -> void:
+	var text_id := _arg(args, 0)
+	_lock_input()
+	if dialogue == null:
+		return
+	await dialogue.show_center(GameData.display_text(text_id), 2.4)
+
+func _speaker_for(speaker_id: int) -> String:
+	if speaker_id == -1:
+		return ""
+	if speaker_id == -2:
+		return GameData.speaker_name(owner_entity_id)
+	return GameData.speaker_name(speaker_id)
+
+func _wait_walk(args: Array) -> void:
+	var entity = _entity(_arg(args, 0, 0))
+	if entity == null or not entity.moving:
+		return
+	_lock_input()
+	await entity.walk_finished
+	if _aborted:
+		return
+
+func _wait_ticks(min_ticks: int, max_ticks: int) -> void:
+	var ticks := min_ticks
+	if max_ticks > min_ticks:
+		ticks = randi_range(min_ticks, max_ticks)
+	var remaining := maxf(0.0, float(ticks) * TICK_SECONDS)
+	_lock_input()
+	while remaining > 0.0 and not _aborted:
+		await get_tree().process_frame
+		remaining -= get_process_delta_time()
+
+func _fade(args: Array, out: bool) -> void:
+	var color := Color8(_arg(args, 0, 0), _arg(args, 1, 0), _arg(args, 2, 0))
+	var duration := maxf(0.01, float(_arg(args, 3, 200)) / 1000.0)
+	_lock_input()
+	if fader == null:
+		return
+	if out:
+		await fader.fade_out(color, duration)
+	else:
+		await fader.fade_in(color, duration)
+
+func _entity(id: int):
+	var target := _resolve_entity_id(id)
+	if map == null:
+		return null
+	return map.entities.get(target)
+
+func _resolve_entity_id(id: int) -> int:
+	if id == -2:
+		return owner_entity_id
+	if id == -1:
+		return 0
+	return id
+
+func _lock_input() -> void:
+	if _locked:
+		return
+	_locked = true
+	if map != null:
+		map.lock_input(self)
+
+func _unlock_input() -> void:
+	if not _locked:
+		return
+	_locked = false
+	if map != null and is_instance_valid(map):
+		map.unlock_input(self)
+
+func _arg(args: Array, index: int, fallback: int = 0) -> int:
+	if index < 0 or index >= args.size():
+		return fallback
+	var value = args[index]
+	if typeof(value) == TYPE_INT:
+		return int(value)
+	var text := String(value)
+	if text.is_valid_int():
+		return int(text)
+	return fallback
+
+func _set_now_def(args: Array) -> void:
+	var target_id := _arg(args, 0, -2)
+	if target_id == -2:
+		target_id = owner_entity_id
+	elif target_id < 0:
+		target_id = 0
+	var chain := clampi(_arg(args, 1, 1) - 1, 0, 2)
+	var stage := _arg(args, 2, 0)
+	var max_stage := GameData.entity_max_stage(target_id, chain)
+	if max_stage > 0:
+		stage = clampi(stage, 0, max_stage)
+	GameState.set_entity_stage(target_id, chain, stage)

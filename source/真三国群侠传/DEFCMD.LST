@@ -1,0 +1,73 @@
+[Normal]
+End							1 	0
+
+TalkB						4 	1
+SetTalkB				4 	2
+DoTalkB					0 	3
+SetNowDef				3		4
+SysTalk					6 	5
+SetHint					3 	6
+MenuTalk				2		7
+SetScene				2		8
+SetWalk					3		9
+WaitWalk				2		10
+StopWalk				2		11
+
+SetEnabled			2		12
+SetVisible			2		13
+SetWait					3		14
+Nop							0		15
+SetCursor				3		16
+FadeOut					4		17
+FadeIn					4		18
+ChangeScene			4   19
+SetAni					7   20
+SetTick					2		21
+SetShadow				2		22
+SetPos					4		23
+Disable					1		24
+Enable					1		25
+Redraw					1		26
+SetPlayer				1		27
+SetCamera				1		28
+SetView					2		29
+SlideTo					3		30
+PlayerAct				1		31
+SetFlag					2		32
+AddFlag					2		33
+TalkA						5 	34
+Switch					2 	35
+
+SetVar					2   36
+Random					3   37
+SetFlagVar			2		38
+AddFlagVar			2		39
+GetItem					2		40
+BlackTalk				4		41
+SetChaPic				2		42
+SetWeather			2		43
+ShowMenu				2		44
+TeamMember			2		45
+Note						2		46
+SetBlock				2		47
+Attribute				3		48
+SetSwitch				2		49
+BuyMenu					3		50
+PlaySound				2		51
+StopSound				1		52
+PlayMusic				2		53
+SetMusic				2		54
+
+TheEnd					1		55
+Fix							1		56
+[Special]
+CheckResult			2		60
+CheckFlag				3		61
+CheckItem				3		62
+CheckTeam				3		63
+MiniGame				3   64
+CheckMember			4		65
+War							1		66
+
+[NoArg]
+Else						82

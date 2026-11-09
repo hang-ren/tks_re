@@ -1,0 +1,38 @@
+{
+  "_format": 1,
+  "_group": "── 鲁肃情报技能等级溢出修复 ──",
+  "type": "patch_bytes",
+  "id": "lusu_intel_duration_x4_fix",
+  "name": "鲁肃情报技能溢出修复",
+  "desc": "鲁肃商賈情报技能持续时间计算 ×5→×4: byte 位点(0x95294F..) 在属性>51 时 5×属性 环回溢出; word 位点(0x952952) 实为与 byte 位点保持一致的重平衡",
+  "patterns": [
+    {
+      "pattern": "8D 04 89 88 82 65 28 95 00",
+      "expect_count": 1,
+      "replace": {
+        "0": "C1",
+        "1": "E1",
+        "2": "02",
+        "4": "8A"
+      }
+    },
+    {
+      "pattern": "8D 14 80 66 89 15 52 29 95 00",
+      "expect_count": 1,
+      "replace": {
+        "0": "C1",
+        "1": "E0",
+        "2": "02",
+        "4": "A3",
+        "5": "52",
+        "6": "29",
+        "7": "95",
+        "8": "00",
+        "9": "90"
+      }
+    }
+  ],
+  "optional": true,
+  "format": "TKSPATCH",
+  "format_version": 1
+}

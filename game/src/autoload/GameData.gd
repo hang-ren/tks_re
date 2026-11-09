@@ -1,0 +1,729 @@
+extends Node
+## Static game data extracted from the original TKMat / TKD / TKT / TKS data.
+
+var scene_manifest: Array = []
+var scenes: Dictionary = {}
+var entities: Dictionary = {}
+var defines: Dictionary = {}
+var defunits: Dictionary = {}
+var texts: Dictionary = {}
+var entity_scripts: Dictionary = {}
+var cha_manifest: Dictionary = {}
+var ani_manifest: Dictionary = {}
+var item_records: Dictionary = {}
+var item_by_index: Array = []
+var mu_icon_frames: Array = []
+var skill_records: Dictionary = {}
+var warpc_records: Dictionary = {}
+var tkkon_records: Array = []
+var tkact_records: Array = []
+var battle_records: Dictionary = {}
+var shop_records: Array = []
+var warway_records: Dictionary = {}
+var entity_to_character: Dictionary = {}
+## 原版 byte_755B74[250]：场景 → BGM，取自真实存档 BlockA +0x5C
+var scene_bgm_table: Array = []
+
+var speaker_names: Dictionary = {
+	0: "我",
+	38: "南华老仙",
+	39: "左慈",
+	40: "于吉",
+	301: "于吉",
+	303: "左慈",
+	304: "于吉",
+	305: "南华老仙",
+	309: "？？？",
+	310: "左慈",
+	311: "南华老仙",
+	312: "于吉",
+}
+
+func _ready() -> void:
+	_load_all()
+
+func _load_all() -> void:
+	scene_manifest = Assets.load_json("grp/sc/manifest.json")
+	if scene_manifest == null:
+		scene_manifest = []
+	for record in scene_manifest:
+		if String(record.get("type", "")) == "image":
+			scenes[int(record.scene_id)] = record
+
+	var entity_list: Array = Assets.load_json("data/tkmat.json")
+	if entity_list == null:
+		entity_list = []
+	for record in entity_list:
+		entities[int(record.index)] = record
+
+	var define_list: Array = Assets.load_json("text/tkd_defines_sc.json")
+	if define_list == null:
+		define_list = []
+	for record in define_list:
+		defines[int(record.id)] = record
+	_apply_script_patches()
+
+	texts = Assets.load_json("text/tkt_sc_by_id.json")
+	if texts == null:
+		texts = {}
+
+	var defunit_list: Array = Assets.load_json("data/tkdefunit.json")
+	if defunit_list == null:
+		defunit_list = []
+	for record in defunit_list:
+		var define_id := int(record.define_id)
+		defunits[int(record.index)] = record
+		if define_id == 0:
+			continue
+		var entity_id := define_id >> 16
+		if not entity_scripts.has(entity_id):
+			entity_scripts[entity_id] = []
+		entity_scripts[entity_id].append(define_id)
+
+	cha_manifest = Assets.load_json("jvg/Cha/manifest.json")
+	ani_manifest = Assets.load_json("jvg/Ani/manifest.json")
+	if cha_manifest == null:
+		cha_manifest = {"blocks": []}
+	if ani_manifest == null:
+		ani_manifest = {"blocks": []}
+
+	var item_list: Array = Assets.load_json("data/tkitem.json")
+	if item_list == null:
+		item_list = []
+	for record in item_list:
+		item_records[int(record.item_id)] = record
+		item_by_index.append(record)
+
+	var skill_list: Array = Assets.load_json("data/tkskill.json")
+	if skill_list == null:
+		skill_list = []
+	for record in skill_list:
+		skill_records[int(record.index)] = record
+
+	var warpc_list: Array = Assets.load_json("data/warpc.json")
+	if warpc_list == null:
+		warpc_list = []
+	for record in warpc_list:
+		warpc_records[int(record.index)] = record
+		var linked := int(record.get("entity_link", 0))
+		if linked > 0:
+			entity_to_character[linked] = int(record.index)
+
+	tkkon_records = Assets.load_json("data/tkkon.json")
+	if tkkon_records == null:
+		tkkon_records = []
+	tkact_records = Assets.load_json("data/tkact.json")
+	if tkact_records == null:
+		tkact_records = []
+
+	var battle_list: Array = Assets.load_json("data/wardata.json")
+	if battle_list == null:
+		battle_list = []
+	for record in battle_list:
+		battle_records[int(record.battle_id)] = record
+
+	shop_records = Assets.load_json("data/tkshop.json")
+	if shop_records == null:
+		shop_records = []
+
+	var warway_list: Array = Assets.load_json("data/warway.json")
+	if warway_list == null:
+		warway_list = []
+	for record in warway_list:
+		warway_records[int(record.map_id)] = record
+
+	var bgm_list: Array = Assets.load_json("data/scene_bgm.json")
+	if bgm_list != null:
+		scene_bgm_table = bgm_list
+
+func entity(id: int) -> Dictionary:
+	return entities.get(id, {})
+
+func scene(id: int) -> Dictionary:
+	return scenes.get(id, {})
+
+func scene_name(id: int) -> String:
+	return String(scene(id).get("name", ""))
+
+func scene_entities(scene_id: int) -> Array:
+	var result: Array = []
+	for record in entities.values():
+		var type_id := int(record.type)
+		if type_id == 0:
+			continue
+		var owner_scene := int(record.scene)
+		var override: Dictionary = GameState.entity_overrides.get(int(record.index), {})
+		var is_here := override.has("scene") and int(override["scene"]) == scene_id
+		if owner_scene == -1 or owner_scene == scene_id or is_here:
+			result.append(record.duplicate(true))
+	result.sort_custom(func(a, b): return int(a.index) < int(b.index))
+	return result
+
+func cha_frames(block: int) -> Array:
+	var blocks: Array = cha_manifest.get("blocks", [])
+	if block < 0 or block >= blocks.size():
+		return []
+	return blocks[block].get("frames", [])
+
+func ani_frames(block: int) -> Array:
+	var blocks: Array = ani_manifest.get("blocks", [])
+	if block < 0 or block >= blocks.size():
+		return []
+	return blocks[block].get("frames", [])
+
+var _cursor_manifest: Dictionary = {}
+
+## Cur.JVG：鼠标/行走光标精灵（22 块）。SetCursor(1,3,*) 用块 1 的帧。
+func cursor_frames(block: int) -> Array:
+	if _cursor_manifest.is_empty():
+		var manifest = Assets.load_json("jvg/Cur/manifest.json")
+		_cursor_manifest = manifest if manifest != null else {"blocks": []}
+	var blocks: Array = _cursor_manifest.get("blocks", [])
+	if block < 0 or block >= blocks.size():
+		return []
+	return blocks[block].get("frames", [])
+
+func script_for_entity(id: int) -> int:
+	if not entity_scripts.has(id):
+		return -1
+	var list: Array = entity_scripts[id]
+	var fallback := -1
+	for define_id in list:
+		var block := int(define_id) & 0xFFFF
+		if block == 0:
+			return int(define_id)
+		if fallback == -1:
+			fallback = int(define_id)
+	return fallback
+
+func entity_raw_value(id: int, index: int, fallback: int = 0) -> int:
+	var record: Dictionary = entities.get(id, {})
+	var raw: Array = record.get("raw", [])
+	if index < 0 or index >= raw.size():
+		return fallback
+	return int(raw[index])
+
+func entity_max_stage(id: int, chain: int) -> int:
+	return entity_raw_value(id, 30 + chain)
+
+func entity_chain_head(id: int, chain: int) -> int:
+	return entity_raw_value(id, 39 + chain)
+
+func chain_define_id(head_index: int, stage: int) -> int:
+	if head_index <= 0 or stage <= 0 or not defunits.has(head_index):
+		return -1
+	var index := head_index
+	var step := 1
+	while step < stage:
+		var record: Dictionary = defunits.get(index, {})
+		var next_index := int(record.get("next", 0))
+		if next_index == 0 or not defunits.has(next_index):
+			return -1
+		index = next_index
+		step += 1
+	var target: Dictionary = defunits.get(index, {})
+	return int(target.get("define_id", -1))
+
+## 重制版对原版脚本的数值补丁（资产文件本身不改，只改内存里的脚本文本）。
+## 94109954 = 司礼监交回蜀国回信的结算段：原版仅 GetItem(10000,300)。
+const SCRIPT_PATCHES := {
+	94109954: [
+		["GetItem(10000,300)", "GetItem(10000,600)\n  AddTeamJP(50)"],
+	],
+}
+
+func _apply_script_patches() -> void:
+	for define_id in SCRIPT_PATCHES:
+		var record: Dictionary = defines.get(define_id, {})
+		if record.is_empty():
+			continue
+		var body := String(record.get("body", ""))
+		var original := body
+		for patch in SCRIPT_PATCHES[define_id]:
+			body = body.replace(String(patch[0]), String(patch[1]))
+		if body != original:
+			record["body"] = body
+
+func entity_stage_define(id: int, chain: int, stage: int) -> int:
+	var head := entity_chain_head(id, chain)
+	if head <= 0:
+		return -1
+	return chain_define_id(head, stage)
+
+func define_body(define_id: int) -> String:
+	var record: Dictionary = defines.get(define_id, {})
+	return String(record.get("body", ""))
+
+func display_text(text_id: int) -> String:
+	var raw := String(texts.get(str(text_id), ""))
+	raw = raw.replace("\r", "")
+	var out := ""
+	for i in raw.length():
+		var code := raw.unicode_at(i)
+		if code == 10:
+			out += "\n"
+		elif code >= 32:
+			out += raw.substr(i, 1)
+	return out.strip_edges()
+
+## 原版 sub_418C90 用 "%-10.10s%4d" 直接打印 TKT 原始字节，
+## 292/350 个技能名带前导 ASCII 空格，必须原样保留（只去换行与控制符）。
+func display_text_raw(text_id: int) -> String:
+	var raw := String(texts.get(str(text_id), ""))
+	raw = raw.replace("\r", "")
+	var out := ""
+	for i in raw.length():
+		var code := raw.unicode_at(i)
+		if code == 10:
+			out += "\n"
+		elif code >= 32:
+			out += raw.substr(i, 1)
+	return out
+
+func skill_display_name(skill_id: int) -> String:
+	var record := skill(skill_id)
+	if record.is_empty():
+		return "未知技能"
+	var raw := display_text_raw(int(record.skill_text_id))
+	var line := raw.split("\n")[0] if raw.contains("\n") else raw
+	return line.strip_edges(true, false)
+
+func speaker_name(id: int) -> String:
+	if speaker_names.has(id):
+		return String(speaker_names[id])
+	var character_id := character_for_entity(id)
+	if character_id >= 0:
+		return character_name(character_id)
+	return "？？？"
+
+func item_icon_texture(icon_value: int) -> Texture2D:
+	return mu_frame_texture(icon_value + 130)
+
+## 原版 sub_4188D4：状态图标精灵索引 = 状态 ID + 241（Mu.jvg 帧号）。
+func status_icon_texture(status_id: int) -> Texture2D:
+	return mu_frame_texture(status_id + 242)
+
+func mu_frame_texture(index: int) -> Texture2D:
+	if mu_icon_frames.is_empty():
+		var manifest = Assets.load_json("jvg/Mu/manifest.json")
+		if manifest == null:
+			return null
+		for block in manifest.get("blocks", []):
+			for frame in block.get("frames", []):
+				mu_icon_frames.append(String(frame.get("png", "")))
+	if index < 0 or index >= mu_icon_frames.size():
+		return null
+	var png := String(mu_icon_frames[index])
+	if png.is_empty():
+		return null
+	return Assets.load_texture("jvg/Mu/" + png)
+
+func item(item_id: int) -> Dictionary:
+	return item_records.get(item_id, {})
+
+func item_at_index(index: int) -> Dictionary:
+	if index < 0 or index >= item_by_index.size():
+		return {}
+	return item_by_index[index]
+
+func item_name(item_id: int) -> String:
+	if item_id == 10000:
+		return "银两"
+	var record := item(item_id)
+	if record.is_empty():
+		return "未知物品"
+	return display_text(int(record.name_id))
+
+func item_description(item_id: int) -> String:
+	var record := item(item_id)
+	if record.is_empty():
+		return ""
+	return display_text(int(record.desc_id))
+
+func skill(skill_id: int) -> Dictionary:
+	return skill_records.get(skill_id, {})
+
+func skill_name(skill_id: int) -> String:
+	var record := skill(skill_id)
+	if record.is_empty():
+		return "未知技能"
+	return display_text(int(record.skill_text_id))
+
+func skill_description(skill_id: int) -> String:
+	var record := skill(skill_id)
+	if record.is_empty():
+		return ""
+	return display_text(int(record.skill_desc_id))
+
+func warpc(character_id: int) -> Dictionary:
+	return warpc_records.get(character_id, {})
+
+## 原版 WarPC[273 + skill_id] 存该角色使用该技能时的 TKKon 索引；
+## 敌方记录用它决定会哪些技能（sub_435D68 的 AI 技能选择）。
+func unit_skills(character_id: int) -> Array:
+	var record := warpc(character_id)
+	if record.is_empty():
+		return []
+	var raw: Array = record.get("_raw16", [])
+	var result: Array = []
+	for skill_id in range(0, 254):
+		var idx := 273 + skill_id
+		if idx >= raw.size():
+			break
+		if int(raw[idx]) <= 0:
+			continue
+		var skill := skill_record(skill_id)
+		if skill.is_empty():
+			continue
+		if int(skill.get("type", 0)) == 1:
+			continue
+		if int(skill.get("mp_cost", 0)) <= 0:
+			continue
+		result.append(skill_id)
+	return result
+
+func skill_record(skill_id: int) -> Dictionary:
+	return skill_records.get(skill_id, {})
+
+## 原版普通攻击动作：WarPC[525] -> TKKon[tkact_id] -> TKAct 中第一个
+## type=1 图层的 jvg_block。返回值同时含每方向帧数，供战斗动画计节拍。
+func attack_anim(character_id: int) -> Dictionary:
+	var record := warpc(character_id)
+	if record.is_empty():
+		return {}
+	var raw: Array = record.get("_raw16", [])
+	if raw.size() <= 525:
+		return {}
+	var kon_idx := int(raw[525])
+	if kon_idx <= 0 or kon_idx >= tkkon_records.size():
+		return {}
+	var tkact_id := int(tkkon_records[kon_idx].get("tkact_id", -1))
+	if tkact_id < 0 or tkact_id >= tkact_records.size():
+		return {}
+	var act: Dictionary = tkact_records[tkact_id]
+	for layer in act.get("layers", []):
+		if int(layer[0]) == 1:
+			return {
+				"block": int(layer[1]),
+				"dir_mode": int(layer[2]),
+				"tkact": tkact_id,
+				"total_frames": int(act.get("param16", [0])[2]) if act.get("param16", []).size() > 2 else 0,
+			}
+	return {}
+
+func character_name(character_id: int) -> String:
+	if character_id == 0:
+		return GameState.player_name
+	var record := warpc(character_id)
+	if record.is_empty():
+		return "？？？"
+	var name := display_text(int(record.name_id))
+	return "？？？" if name.is_empty() else name
+
+func character_record(character_id: int) -> Dictionary:
+	return warpc(character_id)
+
+func character_for_entity(entity_id: int) -> int:
+	return int(entity_to_character.get(entity_id, -1))
+
+## 原版 byte_755B74[250]（存档 BlockA +0x5C）。0 表示该场景无 BGM。
+func scene_default_music(scene_id: int) -> int:
+	if scene_id < 0:
+		return -1
+	if GameState.music_for_scene(scene_id) >= 0:
+		return GameState.music_for_scene(scene_id)
+	if scene_id < scene_bgm_table.size():
+		var music := int(scene_bgm_table[scene_id])
+		return music - 1 if music > 0 else -1
+	return -1
+
+## 原版 WarPC[527*i + 273 + skill] -> TKKon 记录索引。
+func skill_kon(character_id: int, skill_id: int) -> Dictionary:
+	var record := warpc(character_id)
+	if record.is_empty():
+		return {}
+	var raw: Array = record.get("_raw16", [])
+	var idx := 273 + skill_id
+	if idx < 0 or idx >= raw.size():
+		return {}
+	var kon_index := int(raw[idx])
+	if kon_index <= 0 or kon_index >= tkkon_records.size():
+		return {}
+	return tkkon_records[kon_index]
+
+## TKKon[0..5] 拆解（TKKon_字段语义逆向分析报告 §1-3）：
+##   exec_mode 高字节 = 攻击距离（<0 自身、0 单格、1-3 近战、>=6 远程），低字节 0=菱形扩散
+##   target_param 高字节 = 效果半径（<0 全场、-1 全场、-2 排除中心），低字节 0=扩散
+##   target_filter 高字节 = 格子类型（0 全部/1 仅角色/2 仅空地），低字节 = 阵营（0 敌/1 同/2 任意）
+func skill_kon_shape(character_id: int, skill_id: int) -> Dictionary:
+	var kon := skill_kon(character_id, skill_id)
+	if kon.is_empty():
+		return {}
+	var exec_mode := int(kon.get("exec_mode", 0))
+	var target_param := int(kon.get("target_param", 0))
+	var target_filter := int(kon.get("target_filter", 0))
+	var range_value := _signed_byte((exec_mode >> 8) & 0xFF)
+	var aoe_radius := _signed_byte((target_param >> 8) & 0xFF)
+	var cell_type := (target_filter >> 8) & 0xFF
+	var faction := target_filter & 0xFF
+	return {
+		"range": range_value,
+		"self_only": range_value < 0,
+		"diamond": (exec_mode & 0xFF) == 0,
+		"aoe_radius": aoe_radius,
+		"whole_field": aoe_radius < 0 and aoe_radius != -2 or aoe_radius == -1,
+		"exclude_center": aoe_radius == -2,
+		"cell_type": cell_type,
+		"faction": faction,
+		"hp_damage": int(kon.get("hp_damage", 0)),
+		"mp_damage": int(kon.get("mp_damage", 0)),
+		"accuracy": int(kon.get("accuracy", 0)),
+		"hp_restore": int(kon.get("hp_restore", 0)),
+		"mp_restore": int(kon.get("mp_restore", 0)),
+		"inflict": (int(kon.get("inflict_status_lo", 0)) & 0xFFFF) | ((int(kon.get("inflict_status_hi", 0)) & 0xFFFF) << 16),
+		"cure": (int(kon.get("remove_status_lo", 0)) & 0xFFFF) | ((int(kon.get("remove_status_hi", 0)) & 0xFFFF) << 16),
+		"timing_mod": int(kon.get("timing_mod", 0)),
+		"exec_flags": int(kon.get("exec_flags", 0)),
+	}
+
+func _signed_byte(value: int) -> int:
+	return value - 256 if value >= 128 else value
+
+## 技能消耗（金钱/兽元/灵魂/内力）与额外血气代价，原版 TKSkill 78-86 + 136 特判。
+func skill_cost(character_id: int, skill_id: int) -> Dictionary:
+	var record := skill(skill_id)
+	var result := {
+		"mp": int(record.get("mp_cost", 0)),
+		"gold": int(record.get("cost_gold", 0)),
+		"res2": int(record.get("cost_res2", 0)),
+		"res3": int(record.get("cost_res3", 0)),
+		"hp": 50 if skill_id == 136 else 0,
+	}
+	return result
+
+## 原版 sub_43E980 的天候归一：TKSkill 152-157 依次对应天候 1..6。
+## byte_95294D 的可用取值 1=烈阳 2=暴雨 3=风云 4=天阴 5=皓月 6=雷霆；
+## 只有 1/2/4 参与元素伤害翻倍（43E980 §3.3）。
+func weather_state_for_skill(skill_id: int) -> int:
+	if skill_id >= 152 and skill_id <= 157:
+		return skill_id - 151
+	return 0
+
+## 被动/移动技能按技能编号的硬编码行为（TKSkill 303-343，语义见 TKT 说明文本）。
+## 303-305 近战反击、307-308 远程反击、310 法术反弹、314 先发制人、
+## 316 时序回馈、329 有福同享；334 飘浮、335 飙行、337 解除陷阱、
+## 338-340 自愈、341-342 回气。
+func skill_passive_effect(skill_id: int) -> Dictionary:
+	match skill_id:
+		303:
+			return {"kind": "melee_counter", "chance": 30}
+		304:
+			return {"kind": "melee_counter", "chance": 60}
+		305:
+			return {"kind": "melee_counter", "chance": 90}
+		307:
+			return {"kind": "ranged_counter", "chance": 60}
+		308:
+			return {"kind": "ranged_counter", "chance": 90}
+		310:
+			return {"kind": "spell_reflect", "chance": 50}
+		314:
+			return {"kind": "first_strike", "range": 6}
+		316:
+			return {"kind": "timing_gain", "chance": 35, "extra": 1}
+		329:
+			return {"kind": "share_heal", "pct": 50}
+		334:
+			return {"kind": "float_move", "eva_pct": 10}
+		335:
+			return {"kind": "extra_move"}
+		337:
+			return {"kind": "disarm_trap"}
+		338:
+			return {"kind": "move_heal", "pct": 2}
+		339:
+			return {"kind": "move_heal", "pct": 3}
+		340:
+			return {"kind": "move_heal", "pct": 4}
+		341:
+			return {"kind": "move_mp", "pct": 2}
+		342:
+			return {"kind": "move_mp", "pct": 3}
+	return {}
+
+## 角色已装备/已学会的所有被动效果（合并 chance 等字段）。
+func character_passives(character: Dictionary) -> Array:
+	var ids: Array = []
+	for slot_skill in character.get("passives", []):
+		if int(slot_skill) > 0:
+			ids.append(int(slot_skill))
+	for skill_id in character.get("skills", []):
+		if int(skill(skill_id).get("type", 0)) in [2, 3]:
+			ids.append(int(skill_id))
+	var effects: Array = []
+	for skill_id in ids:
+		var effect := skill_passive_effect(skill_id)
+		if not effect.is_empty():
+			effect["id"] = skill_id
+			effects.append(effect)
+	return effects
+
+func character_passive_value(character: Dictionary, kind: String, field: String, fallback: int = 0) -> int:
+	for effect in character_passives(character):
+		if String(effect.get("kind", "")) == kind:
+			return int(effect.get(field, fallback))
+	return fallback
+
+func character_has_passive(character: Dictionary, kind: String) -> bool:
+	for effect in character_passives(character):
+		if String(effect.get("kind", "")) == kind:
+			return true
+	return false
+## 0 兵法 / 10 仙术 / 21 方术 / 32 异术，其余组头归到最近的页签。
+const SKILL_GROUP_HEADS := [0, 10, 21, 32, 43, 69, 83, 100, 107, 143, 151, 158, 171, 180, 193, 209, 223, 233, 241, 248]
+const SKILL_PAGE_BY_HEAD := {
+	0: 0, 10: 1, 21: 2, 32: 3,
+	43: 0, 69: 0, 83: 2, 100: 0, 107: 0, 143: 2, 151: 3,
+	158: 3, 171: 2, 180: 2, 193: 3, 209: 1, 223: 1, 233: 2,
+	241: 2, 248: 2,
+}
+
+## 返回技能所属页签 0..3。组头自身归其 group；组员归所属组头；其余归最近的前一个组头。
+func skill_page(skill_id: int) -> int:
+	var head := skill_group_head(skill_id)
+	if head >= 0:
+		return int(SKILL_PAGE_BY_HEAD.get(head, 0))
+	var last := 0
+	for group_head in SKILL_GROUP_HEADS:
+		if group_head > skill_id:
+			break
+		last = group_head
+	return int(SKILL_PAGE_BY_HEAD.get(last, 0))
+
+func skill_group_head(skill_id: int) -> int:
+	for group_head in SKILL_GROUP_HEADS:
+		if skill_id == group_head:
+			return group_head
+		var count := maxi(0, int(skill(group_head).get("sub_count", 0)))
+		if skill_id > group_head and skill_id <= group_head + count:
+			return group_head
+	return -1
+
+## 原版 sub_41E248 学习树：8 组 (ref_skill, ref_type)。
+func skill_tree_refs(skill_id: int) -> Array:
+	var record := skill(skill_id)
+	if record.is_empty():
+		return []
+	var refs: Array = []
+	for i in 8:
+		var ref_id := int(record.get("ref_skill%d" % i, 0))
+		var weight := int(record.get("ref_type%d" % i, 0))
+		if ref_id == 0 and weight == 0:
+			continue
+		refs.append({"ref": ref_id, "weight": weight})
+	return refs
+
+## 返回该技能当前是否满足学习条件；learnable 用状态表计算。
+func skill_tree_ready(character: Dictionary, skill_id: int) -> bool:
+	var refs := skill_tree_refs(skill_id)
+	if refs.is_empty():
+		return true
+	var states: Dictionary = character.get("skill_states", {})
+	var total := 0
+	for entry in refs:
+		var ref_id := int(entry["ref"])
+		var weight := int(entry["weight"])
+		var ref_state := int(states.get(ref_id, 0))
+		if ref_state >= 20:
+			total += maxi(weight, 10)
+		elif ref_state >= 1 and ref_state <= 9:
+			total += weight
+	return total >= 10
+
+## 原版 sub_422BBC：被动/移动技能对属性的加成。type 1=主动(装备加成) 2=被动 3=移动。
+## 返回 {atk_pct, def_pct, hit_pct, eva_pct, spd_pct, move_up, atk_count,
+##        hp_pct, mp_pct, mp_reduce, special_flags, immunity, magic_def, exp_bonus, jp_bonus}
+func skill_passive_bonus(skill_id: int) -> Dictionary:
+	var record := skill(skill_id)
+	if record.is_empty():
+		return {}
+	var bonus := {
+		"hp_pct": int(record.get("hp_pct", 0)),
+		"mp_pct": int(record.get("mp_pct", 0)),
+		"atk_pct": int(record.get("atk_pct", 0)),
+		"def_pct": int(record.get("def_pct", 0)),
+		"hit_pct": int(record.get("hit_pct", 0)),
+		"eva_pct": int(record.get("eva_pct", 0)),
+		"spd_pct": int(record.get("spd_pct", 0)),
+		"move_up": int(record.get("move_up", 0)),
+		"atk_count": int(record.get("atk_count", 0)),
+		"mp_reduce": int(record.get("mp_reduce", 0)),
+		"special_flags": int(record.get("special_flags", 0)),
+		"immunity": (int(record.get("immunity1", 0)) & 0xFFFF) | ((int(record.get("immunity2", 0)) & 0xFFFF) << 16),
+		"magic_def": int(record.get("magic_def", 0)),
+		"exp_bonus": int(record.get("exp_bonus", 0)),
+		"jp_bonus": int(record.get("jp_bonus", 0)),
+	}
+	return bonus
+
+## TKAct 末尾 0x2D0 起 16 组 (sound_id, trigger_frame)。见 tkact_record_structure.md §5。
+func tkact_sound_events(tkact_id: int) -> Array:
+	if tkact_id < 0 or tkact_id >= tkact_records.size():
+		return []
+	var act: Dictionary = tkact_records[tkact_id]
+	var tail: Array = act.get("tail", [])
+	var events: Array = []
+	for i in range(0, mini(tail.size(), 32) - 1, 2):
+		var sound_id := int(tail[i])
+		var frame := int(tail[i + 1])
+		if sound_id > 0:
+			events.append({"sound": sound_id, "frame": frame})
+	return events
+
+## 某角色普通攻击动作（WarPC[525] → TKKon → TKAct）的音效事件。
+func attack_sound_events(character_id: int) -> Array:
+	var anim := attack_anim(character_id)
+	if anim.is_empty():
+		return []
+	return tkact_sound_events(int(anim.get("tkact", -1)))
+
+## 某角色使用某技能时的音效事件（WarPC[273+skill] → TKKon → TKAct）。
+func skill_sound_events(character_id: int, skill_id: int) -> Array:
+	var kon := skill_kon(character_id, skill_id)
+	if kon.is_empty():
+		return []
+	return tkact_sound_events(int(kon.get("tkact_id", -1)))
+
+func warway(map_id: int) -> Dictionary:
+	return warway_records.get(map_id, {})
+
+func battle(battle_id: int) -> Dictionary:
+	return battle_records.get(battle_id, {})
+
+func battle_map_info(map_id: int) -> Dictionary:
+	var manifest: Array = Assets.load_json("grp/wsc/manifest.json")
+	if manifest == null:
+		return {}
+	if map_id < 0 or map_id >= manifest.size():
+		return {}
+	return manifest[map_id]
+
+func item_is_equipment(item_id: int) -> bool:
+	var record := item(item_id)
+	if record.is_empty():
+		return false
+	var tab := int(record.get("tab_code", -1))
+	return tab >= 2 and tab <= 4
+
+func item_equip_slot(item_id: int) -> int:
+	var record := item(item_id)
+	if record.is_empty():
+		return -1
+	match int(record.get("tab_code", -1)):
+		2:
+			return 0
+		3:
+			return 1
+		4:
+			return 2
+	return -1

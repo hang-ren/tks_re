@@ -1,0 +1,60 @@
+[grp] SC 0/214 3500x3000 大地圖
+[grp] SC 20/214 800x600 成都藥材店
+[grp] SC 40/214 800x600 睢陽珠寶店
+[grp] SC 60/214 800x600 長沙民房
+[grp] SC 80/214 800x600 馬騰舊宅
+[grp] SC 100/214 800x600 鉅鹿村口
+[grp] SC 120/214 800x600 新野武器店
+[grp] SC 140/214 800x600 南蠻村莊
+[grp] SC 160/214 800x600 烏林第一景
+[grp] SC 180/214 800x600 洛陽皇宮正殿
+[grp] SC 200/214 800x600 潼關
+[grp] SC: 214 sections in 31.7s
+[grp] WSC 0/83 1280x960 
+[grp] WSC 20/83 1280x960 
+[grp] WSC 40/83 800x600 
+[grp] WSC 60/83 1280x960 
+[grp] WSC 80/83 800x600 
+[grp] WSC: 83 sections in 21.7s
+[gxp] 00.gxp 640x480
+[gxp] 01.gxp 640x480
+[gxp] 02.gxp 640x480
+[gxp] 03.gxp 640x480
+[gxp] 04.gxp 640x480
+[gxp] 05.gxp 640x480
+[gxp] 06.gxp 640x480
+[gxp] 07.gxp 640x480
+[gxp] MG_44.gxp 640x480
+[gxp] MG_Ball.gxp 640x480
+[gxp] MG_EIGHT.gxp 640x480
+[gxp] MG_Eighteen.gxp 640x480
+[gxp] MG_WA.gxp 640x480
+[gxp] MG_reverse.gxp 640x480
+[gxp] MG_rotate.gxp 640x480
+[gxp] Mb_name.gxp 640x480
+[gxp] TitleMenu.gxp 640x480
+[gxp] lm.gxp 640x480
+[gxp] mb.gxp 640x480
+[gxp] save.gxp 640x480
+[audio] SSF: 63 wav
+[audio] SWS: 506 wav
+[audio] SMG: 21 wav
+[jvg] Aa: 158 blocks / 6899 frames in 6.2s
+[jvg] Af: 367 blocks / 10666 frames in 39.5s
+[jvg] Ani: 593 blocks / 5543 frames in 10.0s
+[jvg] Awk: 155 blocks / 3790 frames in 3.2s
+[jvg] Awt: 155 blocks / 2544 frames in 2.2s
+[jvg] Cha: 178 blocks / 3853 frames in 2.8s
+[jvg] Cur: 22 blocks / 119 frames in 0.0s
+[jvg] Fa: 180 blocks / 180 frames in 0.1s
+[jvg] MG_44: 17 blocks / 17 frames in 0.0s
+[jvg] MG_BALL: 7 blocks / 7 frames in 0.0s
+[jvg] MG_EIGHT: 6 blocks / 71 frames in 0.0s
+[jvg] MG_REVERSE: 33 blocks / 33 frames in 0.0s
+[jvg] MG_WA: 6 blocks / 13 frames in 0.0s
+[jvg] MG_eighteen: 6 blocks / 30 frames in 0.0s
+[jvg] MG_rotate: 37 blocks / 37 frames in 0.0s
+[jvg] Mu: 100 blocks / 276 frames in 0.2s
+[jvg] Mu2: 57 blocks / 107 frames in 0.0s
+[jvg] wm: 16 blocks / 80 frames in 0.1s
+DONE

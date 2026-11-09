@@ -1,0 +1,715 @@
+extends Node
+
+const MapSceneScript := preload("res://src/map/MapScene.gd")
+const DialogueScript := preload("res://src/ui/DialogueBox.gd")
+const FaderScript := preload("res://src/ui/Fader.gd")
+const GameMenuScript := preload("res://src/ui/GameMenu.gd")
+const ShopUIScript := preload("res://src/ui/ShopUI.gd")
+const BattleSceneScript := preload("res://src/battle/BattleScene.gd")
+const TitleScreenScript := preload("res://src/ui/TitleScreen.gd")
+const MinigameUIScript := preload("res://src/ui/MinigameUI.gd")
+const EndingScreenScript := preload("res://src/ui/EndingScreen.gd")
+const OpeningCutsceneScript := preload("res://src/ui/OpeningCutscene.gd")
+
+var map_host: Node2D
+var ui_layer: CanvasLayer
+var dialogue
+var fader
+var game_menu
+var shop_ui
+var battle_ui
+var minigame_ui
+var ending_ui
+var title_screen
+var opening_cutscene
+var current_map
+var changing := false
+
+var auto_mode := false
+var auto_timer := 0.0
+var shot_path := ""
+var shot_delay := 4.0
+var shot_timer := 0.0
+var shot_taken := false
+var press_plan: Array = []
+var interact_plan: Array = []
+var elapsed := 0.0
+var held_actions: Dictionary = {}
+var debug_menu_at := -1.0
+var debug_menu_page := ""
+var debug_shop := ""
+var debug_shop_timer := 0.0
+var debug_shop_opened := false
+var debug_battle := -1
+var debug_battle_started := false
+var debug_save_slot := -1
+var debug_save_done := false
+var debug_save_at := 1.0
+var debug_save_timer := 0.0
+var debug_load_slot := -1
+var debug_load_done := false
+var debug_minigame := -1
+var debug_minigame_done := false
+var debug_ending := -1
+var debug_ending_done := false
+var debug_weather := -1
+var debug_weather_done := false
+var debug_exit_at := -1.0
+var debug_exit_timer := 0.0
+var key_plan: Array = []
+var key_plan_index := 0
+var debug_click: Dictionary = {}
+var debug_menu_click: Dictionary = {}
+var debug_menu_click_timer := 0.0
+var debug_encounter := -1
+var debug_encounter_done := false
+var debug_gate_check := ""
+var debug_gate_done := false
+var debug_selfcheck := false
+var debug_selfcheck_done := false
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_setup_input()
+	_build_ui()
+	_parse_debug_env()
+	_setup_window()
+	DisplayServer.window_set_title("三国群侠传 · 重制版")
+	if _debug_boot_requested():
+		_start_new_game(true)
+	else:
+		_show_title()
+
+func _setup_window() -> void:
+	var screen := DisplayServer.window_get_current_screen()
+	var usable := DisplayServer.screen_get_usable_rect(screen)
+	var max_height := usable.size.y - 56
+	var max_width := usable.size.x - 24
+	var height := mini(max_height, int(max_width * 3.0 / 4.0))
+	var width := int(height * 4.0 / 3.0)
+	var window_size := Vector2i(width, height)
+	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+	DisplayServer.window_set_size(window_size)
+	DisplayServer.window_set_position(usable.position + (usable.size - window_size) / 2)
+
+func _toggle_fullscreen() -> void:
+	var mode := DisplayServer.window_get_mode()
+	if mode == DisplayServer.WINDOW_MODE_FULLSCREEN or mode == DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_MAXIMIZED)
+	else:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+
+func _parse_debug_env() -> void:
+	auto_mode = OS.get_environment("SANGUO_AUTO") == "1"
+	shot_path = OS.get_environment("SANGUO_SHOT")
+	var env_delay := OS.get_environment("SANGUO_SHOT_DELAY")
+	if env_delay.is_valid_float():
+		shot_delay = float(env_delay)
+	_parse_press_plan(OS.get_environment("SANGUO_PRESS"))
+	_parse_interact_plan(OS.get_environment("SANGUO_INTERACT"))
+	var env_click := OS.get_environment("SANGUO_CLICK")
+	if not env_click.is_empty():
+		var parts := env_click.split(":", false)
+		if parts.size() >= 3:
+			debug_click = {"x": float(parts[0]), "y": float(parts[1]), "time": float(parts[2]), "done": false}
+	var env_menu := OS.get_environment("SANGUO_MENU")
+	if env_menu.is_valid_float():
+		debug_menu_at = float(env_menu)
+	debug_menu_page = OS.get_environment("SANGUO_MENU_PAGE")
+	var env_menu_click := OS.get_environment("SANGUO_MENU_CLICK")
+	if not env_menu_click.is_empty():
+		var parts := env_menu_click.split(":", false)
+		if parts.size() >= 3:
+			debug_menu_click = {"x": float(parts[0]), "y": float(parts[1]), "time": float(parts[2]), "done": false}
+	debug_shop = OS.get_environment("SANGUO_SHOP")
+	var env_battle := OS.get_environment("SANGUO_BATTLE")
+	if env_battle.is_valid_int():
+		debug_battle = int(env_battle)
+	var env_save := OS.get_environment("SANGUO_SAVE_TEST")
+	if env_save.is_valid_int():
+		debug_save_slot = int(env_save)
+	var env_save_at := OS.get_environment("SANGUO_SAVE_AT")
+	if env_save_at.is_valid_float():
+		debug_save_at = float(env_save_at)
+	var env_encounter := OS.get_environment("SANGUO_ENCOUNTER")
+	if env_encounter.is_valid_int():
+		debug_encounter = int(env_encounter)
+	debug_gate_check = OS.get_environment("SANGUO_GATE")
+	debug_selfcheck = OS.get_environment("SANGUO_SELFCHECK") == "1"
+	var env_load := OS.get_environment("SANGUO_LOAD_TEST")
+	if env_load.is_valid_int():
+		debug_load_slot = int(env_load)
+	var env_minigame := OS.get_environment("SANGUO_MINIGAME")
+	if env_minigame.is_valid_int():
+		debug_minigame = int(env_minigame)
+	var env_ending := OS.get_environment("SANGUO_ENDING")
+	if env_ending.is_valid_int():
+		debug_ending = int(env_ending)
+	var env_weather := OS.get_environment("SANGUO_WEATHER")
+	if env_weather.is_valid_int():
+		debug_weather = int(env_weather)
+	var env_exit := OS.get_environment("SANGUO_EXIT_AT")
+	if env_exit.is_valid_float():
+		debug_exit_at = float(env_exit)
+	_parse_key_plan(OS.get_environment("SANGUO_KEYS"))
+
+func _debug_boot_requested() -> bool:
+	if OS.get_environment("SANGUO_TITLE") == "1":
+		return false
+	for key in [
+		"SANGUO_SCENE", "SANGUO_X", "SANGUO_Y", "SANGUO_MONEY",
+		"SANGUO_AUTO", "SANGUO_SHOT", "SANGUO_PRESS", "SANGUO_INTERACT",
+		"SANGUO_MENU", "SANGUO_SHOP", "SANGUO_BATTLE", "SANGUO_KEYS", "SANGUO_SAVE_TEST",
+		"SANGUO_MINIGAME", "SANGUO_ENDING", "SANGUO_WEATHER", "SANGUO_EXIT_AT", "SANGUO_PARTY",
+		"SANGUO_FLAGS", "SANGUO_ITEMS", "SANGUO_EQUIP", "SANGUO_JP", "SANGUO_SKILLS", "SANGUO_CLICK",
+		"SANGUO_LOAD_TEST", "SANGUO_SAVE_AT", "SANGUO_ENCOUNTER", "SANGUO_MENU_CLICK", "SANGUO_GATE",
+	]:
+		if not OS.get_environment(key).is_empty():
+			return true
+	return false
+
+func _show_title() -> void:
+	title_screen.open()
+
+func _start_new_game(debug_spawn: bool) -> void:
+	GameState.reset_new_game()
+	var env_money := OS.get_environment("SANGUO_MONEY")
+	if env_money.is_valid_int():
+		GameState.money = clampi(int(env_money), 0, GameState.MONEY_CAP)
+	var env_party := OS.get_environment("SANGUO_PARTY")
+	if not env_party.is_empty():
+		for entry in env_party.split(",", false):
+			var member := int(entry)
+			if member > 0:
+				GameState.add_team_member(member)
+	var env_flags := OS.get_environment("SANGUO_FLAGS")
+	if not env_flags.is_empty():
+		for entry in env_flags.split(",", false):
+			var parts := entry.split(":", false)
+			if parts.size() == 2:
+				GameState.set_flag(int(parts[0]), int(parts[1]))
+	var env_items := OS.get_environment("SANGUO_ITEMS")
+	if not env_items.is_empty():
+		for entry in env_items.split(",", false):
+			var parts := entry.split(":", false)
+			if parts.size() == 2:
+				GameState.add_item(int(parts[0]), int(parts[1]))
+	var env_equip := OS.get_environment("SANGUO_EQUIP")
+	if not env_equip.is_empty():
+		for entry in env_equip.split(",", false):
+			var item_id := int(entry)
+			if item_id > 0:
+				GameState.add_item(item_id, 1)
+				GameState.equip_item(0, item_id)
+	var env_jp := OS.get_environment("SANGUO_JP")
+	if env_jp.is_valid_int():
+		GameState.character(0).jp = maxi(0, int(env_jp))
+	var env_skills := OS.get_environment("SANGUO_SKILLS")
+	if not env_skills.is_empty():
+		for entry in env_skills.split(",", false):
+			var skill_id := int(entry)
+			if skill_id > 0:
+				GameState.add_character_skill(GameState.character(0), skill_id)
+	var start_scene := 2
+	var spawn := Vector2i(-1, -1)
+	if debug_spawn:
+		var env_scene := OS.get_environment("SANGUO_SCENE")
+		if env_scene.is_valid_int():
+			start_scene = int(env_scene)
+		var env_x := OS.get_environment("SANGUO_X")
+		var env_y := OS.get_environment("SANGUO_Y")
+		if env_x.is_valid_int() and env_y.is_valid_int():
+			spawn = Vector2i(int(env_x), int(env_y))
+	title_screen.hide()
+	if fader != null and fader.has_method("clear"):
+		fader.clear()
+	get_tree().paused = false
+	changing = false
+	# 原版新游戏先播片头（Logo/Title.avi），这里用同一开场叙事过场
+	if not debug_spawn and GameState.intro_stage == 0:
+		GameState.intro_stage = 1
+		Audio.stop_bgm()
+		await opening_cutscene.play()
+	_mount_scene(start_scene, spawn, 0)
+
+func _on_title_load(slot: int) -> void:
+	if not GameState.load_game(slot):
+		_show_title()
+		return
+	if fader != null and fader.has_method("clear"):
+		fader.clear()
+	get_tree().paused = false
+	changing = false
+	_mount_scene(GameState.current_scene, GameState.player_pos, GameState.player_dir)
+
+func _on_title_quit() -> void:
+	get_tree().quit()
+
+func _parse_press_plan(spec: String) -> void:
+	for entry in spec.split(",", false):
+		var parts := entry.split(":", false)
+		if parts.size() < 3:
+			continue
+		press_plan.append({
+			"action": parts[0],
+			"start": float(parts[1]),
+			"end": float(parts[2]),
+		})
+
+func _parse_interact_plan(spec: String) -> void:
+	for entry in spec.split(",", false):
+		var parts := entry.split(":", false)
+		if parts.size() < 2:
+			continue
+		interact_plan.append({
+			"entity": int(parts[0]),
+			"time": float(parts[1]),
+			"done": false,
+		})
+
+func _parse_key_plan(spec: String) -> void:
+	for entry in spec.split(",", false):
+		var parts := entry.split(":", false)
+		if parts.size() < 2:
+			continue
+		key_plan.append({"key": parts[0], "time": float(parts[1])})
+
+func _build_ui() -> void:
+	map_host = Node2D.new()
+	map_host.name = "MapHost"
+	add_child(map_host)
+
+	ui_layer = CanvasLayer.new()
+	ui_layer.name = "UILayer"
+	ui_layer.layer = 10
+	add_child(ui_layer)
+
+	fader = FaderScript.new()
+	fader.name = "Fader"
+	ui_layer.add_child(fader)
+
+	dialogue = DialogueScript.new()
+	dialogue.name = "Dialogue"
+	ui_layer.add_child(dialogue)
+
+	game_menu = GameMenuScript.new()
+	game_menu.name = "GameMenu"
+	ui_layer.add_child(game_menu)
+	game_menu.load_requested.connect(_on_menu_load_requested)
+	game_menu.member_dismissed.connect(_on_menu_member_dismissed)
+
+	shop_ui = ShopUIScript.new()
+	shop_ui.name = "ShopUI"
+	ui_layer.add_child(shop_ui)
+
+	battle_ui = BattleSceneScript.new()
+	battle_ui.name = "Battle"
+	ui_layer.add_child(battle_ui)
+
+	minigame_ui = MinigameUIScript.new()
+	minigame_ui.name = "Minigame"
+	ui_layer.add_child(minigame_ui)
+
+	ending_ui = EndingScreenScript.new()
+	ending_ui.name = "Ending"
+	ui_layer.add_child(ending_ui)
+	ending_ui.closed.connect(_on_ending_closed)
+
+	opening_cutscene = OpeningCutsceneScript.new()
+	opening_cutscene.name = "Opening"
+	ui_layer.add_child(opening_cutscene)
+
+	title_screen = TitleScreenScript.new()
+	title_screen.name = "Title"
+	ui_layer.add_child(title_screen)
+	title_screen.new_game_requested.connect(_start_new_game.bind(false))
+	title_screen.load_requested.connect(_on_title_load)
+	title_screen.quit_requested.connect(_on_title_quit)
+	# Fader 必须画在所有 UI 之上：它最早加入 UILayer，若保持原序会被对话框/菜单/战斗盖住，
+	# 脚本 Fade 与切场景的黑幕就会漏出下层界面。标题页自带的 _fade 不受影响。
+	ui_layer.move_child(fader, ui_layer.get_child_count() - 1)
+
+func _run_selfcheck() -> void:
+	var ch := GameState.character(0)
+	print("[selfcheck] skill44 tree=", GameData.skill_tree_refs(44), " ready=", GameData.skill_tree_ready(ch, 44))
+	ch.jp = 99999
+	ch.skill_states[44] = 10
+	print("[selfcheck] learn44=", GameState.learn_skill(0, 44), " state=", ch.skill_states.get(44))
+	var before_atk := int(ch.eva)
+	print("[selfcheck] passive303 effect=", GameData.skill_passive_effect(303))
+	ch.passives.append(334)
+	GameState._apply_equipment_stats(ch)
+	print("[selfcheck] eva ", before_atk, " -> ", ch.eva, " (>0 means 飘浮 +10%)")
+	for scene_id in [1, 7, 17, 103, 144, 200, 220]:
+		print("[selfcheck] scene ", scene_id, " bgm=", GameData.scene_default_music(scene_id))
+	var kon := GameData.skill_kon_shape(0, 44)
+	print("[selfcheck] kon44=", kon)
+	print("[selfcheck] kon44 hp_mult(atk24)=", battle_ui._kon_hp_damage_multiplier(int(kon["hp_damage"]), {"atk": 24}, {"hp": 100}, 44))
+	print("[selfcheck] resource 1030 of 200=", battle_ui._kon_resource_amount(1030, 200), " 80=", battle_ui._kon_resource_amount(80, 200))
+	print("[selfcheck] item rights: 8070(btl)=", GameState.can_use_item(0, 8070, true), " 8006(btl/non)=", GameState.can_use_item(0, 8006, true), "/", GameState.can_use_item(0, 8006, false))
+	print("[selfcheck] tkact sounds(attack hero)=", GameData.attack_sound_events(0).size())
+	print("[selfcheck] money cap=", GameState.MONEY_CAP, " mail patch=", GameData.define_body(94109954).contains("AddTeamJP(50)"),
+		" reward doubled=", GameData.define_body(94109954).contains("GetItem(10000,600)"))
+	for character_id in [1, 11, 30]:
+		var member := GameState.character(character_id)
+		print("[selfcheck] char", character_id, " lv=", member.level, " base_hp=", member.base_hp, " max_hp=", member.max_hp,
+			" base_atk=", member.base_atk, " atk=", member.atk, " eva=", member.eva, " slots=", member.skill_slots)
+	_check_mail_reward()
+	_run_save_codec_check()
+	get_tree().quit()
+
+## 送信结算段（DEFINE 94109954）补丁的运行时验证：解析打完补丁的正文并真正执行奖励指令。
+func _check_mail_reward() -> void:
+	var vm: Node = load("res://src/script/ScriptVM.gd").new()
+	add_child(vm)
+	var ast: Array = vm._get_ast(94109954, GameData.define_body(94109954))
+	var reward: Array = []
+	_collect_commands(ast, ["GetItem", "AddTeamJP"], reward)
+	GameState.reset_new_game()
+	for statement in reward:
+		vm._exec_cmd(String(statement["name"]), statement["args"])
+	print("[selfcheck] mail reward money=", GameState.money, " jp=", int(GameState.character(0).get("jp", 0)),
+		" cmds=", reward.size())
+	var reachable: Array = []
+	for chain in 3:
+		for stage in range(0, GameData.entity_max_stage(1436, chain) + 1):
+			reachable.append(GameData.entity_stage_define(1436, chain, stage))
+	print("[selfcheck] mail defines reachable=", reachable, " has_reward_stage=", reachable.has(94109954))
+	GameState.add_money(50000)
+	var past_old_cap := GameState.money
+	GameState.add_money(9999999)
+	print("[selfcheck] money past 30000=", past_old_cap, " capped=", GameState.money, " cap=", GameState.MONEY_CAP)
+	vm.queue_free()
+
+func _collect_commands(nodes: Array, names: Array, out: Array) -> void:
+	for statement in nodes:
+		if not statement is Dictionary:
+			continue
+		if names.has(String(statement.get("name", ""))):
+			out.append(statement)
+		for key in ["body", "else_body"]:
+			var branch = statement.get(key)
+			if branch is Array:
+				_collect_commands(branch, names, out)
+
+func _run_save_codec_check() -> void:
+	var path := "/Users/tianzuoxin/Desktop/sanguo/source/真三国群侠传/Save/sav.1"
+	var seg := TKSSaveCodec.load_sav(path)
+	if seg.is_empty():
+		print("[selfcheck] sav.1 decode failed")
+		return
+	var raw: PackedByteArray = seg["warpc"]
+	var rec_offset: int = 1 * TKSSaveCodec.WARPC_REC
+	var words: Array = []
+	for i in range(0, 12):
+		words.append(TKSSaveCodec.read_i16(raw, rec_offset + i * 2))
+	print("[selfcheck] sav.1 raw char1 w0..11=", words)
+	print("[selfcheck] sav.1 A=", seg["block_a"].size(), " B=", seg["block_b"].size(), " C=", seg["warpc"].size())
+	var state := TKSSaveCodec.to_state(seg)
+	print("[selfcheck] sav.1 gold=", state["money"], " party=", state["party"], " flags=", state["flags"].size(), " items=", state["items"].size())
+	var probe_id := 1
+	var probe: Dictionary = state["characters"].get(str(probe_id), {})
+	if not probe.is_empty():
+		print("[selfcheck] sav.1 char", probe_id, " lv=", probe["level"], " hp=", probe["hp"], "/", probe["max_hp"],
+			" equipment=", probe["equipment"], " slots=", probe["skill_slots"])
+	var out := TKSSaveCodec.from_state(state, seg["block_a"], seg["block_b"], seg["warpc"])
+	var ok := TKSSaveCodec.save_sav("/tmp/rt1.sav", out["block_a"], out["block_b"], out["warpc"])
+	var seg2 := TKSSaveCodec.load_sav("/tmp/rt1.sav")
+	print("[selfcheck] roundtrip ok=", ok,
+		" A=", seg2["block_a"] == seg["block_a"],
+		" B=", seg2["block_b"] == seg["block_b"],
+		" C=", seg2["warpc"] == seg["warpc"])
+	_print_diff("A", seg["block_a"], seg2["block_a"])
+	_print_diff("B", seg["block_b"], seg2["block_b"])
+	_print_diff("C", seg["warpc"], seg2["warpc"])
+	# 原生存档接入：用 codec 直接写 /tmp，避免污染 user:// 存档槽
+	var native_state := {
+		"flags": {}, "variables": {}, "switches": {}, "results": {}, "notes": {},
+		"items": {"8037": 2}, "money": 12345, "party": [0, 1],
+		"characters": {}, "current_scene": 7, "counters": {"12": 3, "15": 9},
+		# dword_755B5C：受控实体必须能过原生存档往返（SetPlayer 后切场景/存档要保住）。
+		"current_char": 448,
+	}
+	var a := PackedByteArray()
+	a.resize(TKSSaveCodec.SEG1_SIZE)
+	var b2 := PackedByteArray()
+	b2.resize(TKSSaveCodec.SEG2_SIZE)
+	var c2 := PackedByteArray()
+	c2.resize(TKSSaveCodec.WARPC_REC * TKSSaveCodec.WARPC_COUNT)
+	var built2 := TKSSaveCodec.from_state(native_state, a, b2, c2)
+	var wrote := TKSSaveCodec.save_sav("/tmp/native9.sav", built2["block_a"], built2["block_b"], built2["warpc"])
+	var reread := TKSSaveCodec.to_state(TKSSaveCodec.load_sav("/tmp/native9.sav"))
+	print("[selfcheck] native current_char=", reread.get("current_char", -1), " (expect 448)")
+	print("[selfcheck] native write=", wrote, " read money=", reread["money"],
+		" scene=", reread["current_scene"], " party=", reread["party"],
+		" items=", reread["items"], " counters=", reread["counters"])
+
+func _print_diff(tag: String, before: PackedByteArray, after: PackedByteArray) -> void:
+	var diff := 0
+	var samples: Array = []
+	for i in mini(before.size(), after.size()):
+		if before[i] != after[i]:
+			diff += 1
+			if samples.size() < 6:
+				samples.append([i, before[i], after[i]])
+	print("[selfcheck] diff ", tag, " count=", diff, " first=", samples)
+
+func _on_menu_load_requested() -> void:
+	if fader != null and fader.has_method("clear"):
+		fader.clear()
+	changing = false
+	_mount_scene(GameState.current_scene, GameState.player_pos, GameState.player_dir)
+
+func _on_menu_member_dismissed(member_id: int) -> void:
+	if current_map == null or not is_instance_valid(current_map):
+		return
+	var linked := int(GameData.warpc(member_id).get("entity_link", 0))
+	if linked > 0:
+		current_map.restore_entity_at_origin(linked)
+
+func _mount_scene(scene_id: int, spawn: Vector2i, direction: int) -> void:
+	if current_map != null and is_instance_valid(current_map):
+		map_host.remove_child(current_map)
+		current_map.queue_free()
+		current_map = null
+	var map = MapSceneScript.new()
+	map.name = "Map"
+	map.setup(dialogue, fader, shop_ui, battle_ui, minigame_ui, ending_ui)
+	map_host.add_child(map)
+	map.scene_change_requested.connect(_on_scene_change_requested)
+	map.game_over_requested.connect(_on_game_over)
+	current_map = map
+	map.load_scene(scene_id, spawn, direction)
+	var music := GameState.music_for_scene(scene_id)
+	if music < 0:
+		music = GameData.scene_default_music(scene_id)
+	if music >= 0:
+		Audio.play_bgm(music)
+	else:
+		Audio.stop_bgm()
+
+func _on_game_over() -> void:
+	if changing:
+		return
+	changing = true
+	if fader != null and fader.has_method("fade_out"):
+		await fader.fade_out(Color(0.3, 0.02, 0.02), 0.4)
+	await _return_to_title()
+	changing = false
+
+func _on_scene_change_requested(scene_id: int, x: int, y: int, direction: int) -> void:
+	if changing:
+		return
+	changing = true
+	call_deferred("_apply_scene_change", scene_id, x, y, direction)
+
+func _apply_scene_change(scene_id: int, x: int, y: int, direction: int) -> void:
+	print("ChangeScene -> ", scene_id, " spawn=(", x, ",", y, ") dir=", direction)
+	if fader != null and fader.has_method("fade_out"):
+		await fader.fade_out(Color.BLACK, 0.16)
+	_mount_scene(scene_id, Vector2i(x, y), direction)
+	if fader != null and fader.has_method("fade_in"):
+		await fader.fade_in(Color.BLACK, 0.2)
+	changing = false
+
+func _process(delta: float) -> void:
+	if not debug_menu_click.is_empty() and not bool(debug_menu_click.done) and game_menu != null and game_menu.visible:
+		debug_menu_click_timer += delta
+		if debug_menu_click_timer >= float(debug_menu_click.time):
+			debug_menu_click.done = true
+			game_menu._on_click(Vector2(float(debug_menu_click.x), float(debug_menu_click.y)))
+	if debug_save_slot >= 0 and not debug_save_done:
+		debug_save_timer += delta
+		if debug_save_timer >= debug_save_at:
+			debug_save_done = true
+			var saved := GameState.save_game(debug_save_slot)
+			print("[debug] save slot ", debug_save_slot, " ok=", saved)
+	if debug_exit_at > 0.0:
+		debug_exit_timer += delta
+		if debug_exit_timer >= debug_exit_at:
+			get_tree().quit()
+	if not get_tree().paused:
+		elapsed += delta
+		if title_screen == null or not title_screen.visible:
+			GameState.play_seconds += delta
+		_update_press_plan()
+		_update_key_plan()
+		if debug_menu_at >= 0.0 and elapsed >= debug_menu_at and game_menu != null and not game_menu.visible:
+			debug_menu_at = -1.0
+			game_menu.open(debug_menu_page)
+		if debug_encounter >= 0 and not debug_encounter_done and elapsed >= 1.2 and current_map != null:
+			debug_encounter_done = true
+			current_map.debug_encounter(debug_encounter)
+		if not debug_gate_check.is_empty() and not debug_gate_done and elapsed >= 1.0 and current_map != null:
+			debug_gate_done = true
+			var parts := debug_gate_check.split(",", false)
+			if parts.size() >= 3:
+				var gx := int(parts[0])
+				var gy := int(parts[1])
+				var gid := int(parts[2])
+				print("[gate] before=", current_map.l2_at(gx, gy))
+				current_map.set_entity_block(gid, true)
+				print("[gate] blocked=", current_map.l2_at(gx, gy), " walk=", current_map.can_walk(Vector2(gx, gy), null))
+				current_map.set_entity_block(gid, false)
+				print("[gate] opened=", current_map.l2_at(gx, gy), " walk=", current_map.can_walk(Vector2(gx, gy), null))
+		if debug_selfcheck and not debug_selfcheck_done and elapsed >= 1.0:
+			debug_selfcheck_done = true
+			_run_selfcheck()
+		if not debug_click.is_empty() and not bool(debug_click.done) and elapsed >= float(debug_click.time) and current_map != null:
+			debug_click.done = true
+			current_map.handle_world_click(Vector2(float(debug_click.x), float(debug_click.y)))
+		if not debug_shop.is_empty() and not debug_shop_opened and shop_ui != null:
+			debug_shop_timer += delta
+			if debug_shop_timer >= 1.0:
+				debug_shop_opened = true
+				var parts := debug_shop.split(",", false)
+				shop_ui.open(int(parts[0]) if parts.size() > 0 else 1,
+					int(parts[1]) if parts.size() > 1 else 1,
+					int(parts[2]) if parts.size() > 2 else 0)
+		if debug_battle >= 0 and not debug_battle_started and elapsed >= 0.6 and battle_ui != null:
+			debug_battle_started = true
+			_start_debug_battle(debug_battle)
+		if debug_load_slot >= 0 and not debug_load_done and elapsed >= 1.0:
+			debug_load_done = true
+			var loaded := GameState.load_game(debug_load_slot)
+			print("[debug] load slot ", debug_load_slot, " ok=", loaded, " ov=", GameState.entity_overrides.get(903, {}))
+			if loaded:
+				_on_menu_load_requested()
+		if debug_minigame >= 0 and not debug_minigame_done and elapsed >= 0.8 and minigame_ui != null:
+			debug_minigame_done = true
+			_start_debug_minigame(debug_minigame)
+		if debug_ending >= 0 and not debug_ending_done and elapsed >= 1.6 and ending_ui != null:
+			debug_ending_done = true
+			ending_ui.show_ending(debug_ending)
+		if debug_weather >= 0 and not debug_weather_done and elapsed >= 1.0 and current_map != null:
+			debug_weather_done = true
+			current_map.set_weather(debug_weather, true)
+		if auto_mode and dialogue != null and dialogue.visible:
+			auto_timer += delta
+			if auto_timer >= 0.18:
+				auto_timer = 0.0
+				dialogue.advance_now()
+	if not shot_path.is_empty() and not shot_taken:
+		shot_timer += delta
+		if shot_timer >= shot_delay:
+			shot_taken = true
+			_capture_screenshot()
+
+func _start_debug_battle(battle_id: int) -> void:
+	var result: int = await battle_ui.open(battle_id)
+	print("[debug] battle ", battle_id, " finished result=", result)
+
+func _start_debug_minigame(type: int) -> void:
+	var score: int = await minigame_ui.open(type)
+	print("[debug] minigame ", type, " score=", score)
+
+func _on_ending_closed() -> void:
+	if current_map != null and is_instance_valid(current_map):
+		map_host.remove_child(current_map)
+		current_map.queue_free()
+		current_map = null
+	Audio.stop_bgm()
+	if fader != null and fader.has_method("clear"):
+		fader.clear()
+	get_tree().paused = false
+	_show_title()
+
+func _return_to_title() -> void:
+	if current_map != null and is_instance_valid(current_map):
+		map_host.remove_child(current_map)
+		current_map.queue_free()
+		current_map = null
+	Audio.stop_bgm()
+	if fader != null and fader.has_method("clear"):
+		fader.clear()
+	get_tree().paused = false
+	_show_title()
+
+func _capture_screenshot() -> void:
+	await RenderingServer.frame_post_draw
+	var image := get_viewport().get_texture().get_image()
+	var error := image.save_png(shot_path)
+	print("SANGUO_SHOT saved=", shot_path, " error=", error)
+	get_tree().quit()
+
+func _update_press_plan() -> void:
+	for item in interact_plan:
+		if not item.done and elapsed >= item.time and current_map != null:
+			item.done = true
+			current_map.debug_interact(item.entity)
+	for item in press_plan:
+		var action: String = item.action
+		var should_hold: bool = elapsed >= item.start and elapsed < item.end
+		if should_hold and not held_actions.has(action):
+			held_actions[action] = true
+			Input.action_press(action)
+		elif not should_hold and held_actions.has(action):
+			held_actions.erase(action)
+			Input.action_release(action)
+
+func _update_key_plan() -> void:
+	while key_plan_index < key_plan.size() and elapsed >= float(key_plan[key_plan_index].time):
+		var key_name := String(key_plan[key_plan_index].key)
+		key_plan_index += 1
+		var code := OS.find_keycode_from_string(key_name)
+		if code == KEY_NONE:
+			continue
+		var down := InputEventKey.new()
+		down.keycode = code
+		down.physical_keycode = code
+		down.pressed = true
+		Input.parse_input_event(down)
+		var up := InputEventKey.new()
+		up.keycode = code
+		up.physical_keycode = code
+		up.pressed = false
+		Input.parse_input_event(up)
+
+func _setup_input() -> void:
+	_add_action("move_up", [KEY_W, KEY_UP])
+	_add_action("move_down", [KEY_S, KEY_DOWN])
+	_add_action("move_left", [KEY_A, KEY_LEFT])
+	_add_action("move_right", [KEY_D, KEY_RIGHT])
+	_add_action("skip_cutscene", [KEY_ESCAPE])
+	_add_action("open_menu", [KEY_TAB])
+
+func _add_action(action: StringName, keys: Array) -> void:
+	if not InputMap.has_action(action):
+		InputMap.add_action(action)
+	for key in keys:
+		var event := InputEventKey.new()
+		event.physical_keycode = key
+		InputMap.action_add_event(action, event)
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo:
+		var key_event := event as InputEventKey
+		if key_event.keycode == KEY_F11:
+			get_viewport().set_input_as_handled()
+			_toggle_fullscreen()
+			return
+	if title_screen != null and title_screen.visible:
+		return
+	if ending_ui != null and ending_ui.visible:
+		return
+	if minigame_ui != null and minigame_ui.visible:
+		return
+	if game_menu == null or game_menu.visible or changing:
+		return
+	if battle_ui != null and battle_ui.visible:
+		return
+	if dialogue != null and dialogue.visible:
+		return
+	if current_map == null or not is_instance_valid(current_map):
+		return
+	if not current_map.vm_scripts.is_empty():
+		return
+	var wants_menu := false
+	if event is InputEventMouseButton:
+		var mouse := event as InputEventMouseButton
+		wants_menu = mouse.pressed and mouse.button_index == MOUSE_BUTTON_RIGHT
+	elif event.is_action_pressed("open_menu"):
+		wants_menu = true
+	if wants_menu:
+		get_viewport().set_input_as_handled()
+		game_menu.open()

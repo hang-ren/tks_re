@@ -1,0 +1,14 @@
+{
+  "_format": 1,
+  "_group": "── TKItem 数据扩容 ──",
+  "_comment": "组合补丁 (bundle): prepare.py 展开为两个操作 —— “物品表扩容”(data_expand.json, 仅 TKItem.dat 超过原版 600 条时生效) 与 “战斗物品图标跟随 Mu.JVG”(icon.json, 仅当物品表实际出现「图标值 ≥ 本目录 Mu2.JVG 总帧数(JVG 头 +0x10, 原版 107)」的条目 且 Mu.JVG 存在时注入)。战斗内的物品图标 (道具菜单详情 / 地面掉落 / 结算页) 一律以战斗初始化载入的 Mu2.JVG 对象取帧, 帧号 = 图标值, 而原版 Mu2 只有 107 帧 (0..75 = 物品图标, 与 Mu 帧 130..205 逐字节相同; 76..106 = 状态图标); 扩展图标只在 Mu.JVG (帧 = 图标值 + 130), 因此需要在战斗初始化把该 JVG 对象原地重载为 Mu.JVG 并把帧表整体前移 130 帧, 同时交换帧表 252/253 还原 Mu2 的状态 11/12 次序。把图标补进 Mu2.JVG (帧号 = 图标值) 的纯数据方案会使该判据不成立 → 不注入, 两条路线互不干扰。逆向依据与机器码清单见 icon_cave.py, 数据扩容细节见 data_expand.json。",
+  "type": "bundle",
+  "id": "tkitem_expand",
+  "name": "物品数据扩容",
+  "desc": "TKItem.dat 超过原版 600 条时启用扩容: 独立数据段扩至 1024 槽 + 商店交易数量数组, 并同步修正战斗内物品图标取帧, 使 MOD 追加在 Mu.JVG 的扩展图标在道具菜单/地面掉落/战斗结算页与菜单商店显示一致",
+  "prepare_file": "prepare.py",
+  "optional": false,
+  "default_checked": true,
+  "format": "TKSPATCH",
+  "format_version": 1
+}

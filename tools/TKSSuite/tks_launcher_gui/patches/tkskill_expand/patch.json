@@ -1,0 +1,33 @@
+{
+  "_format": 1,
+  "_group": "── 技能扩展 ──",
+  "type": "bundle",
+  "id": "tkskill_expand",
+  "name": "扩展技能支持",
+  "desc": "启用后自动依赖技能加载长度、存档支持和 WarPC 扩容，统一保护技能定义表、学习装备状态、效果及战斗映射；未启用时仍保留基础扫描限制和菜单溢出保护。",
+  "optional": true,
+  "default_checked": false,
+  "baseline": true,
+  "prepare_file": "prepare.py",
+  "requires": [
+    "tkskill_size",
+    "tksave_expand",
+    "warpc_base_refs",
+    "warpc_size_refs"
+  ],
+  "migrate_from": [
+    "skill_ext_learn_state",
+    "skill_ext_effect_resolver"
+  ],
+  "supersedes": [
+    "skill_ext_learn_state",
+    "skill_ext_effect_resolver",
+    "skill_scan_bound",
+    "skill_menu_cap"
+  ],
+  "resources": [
+    "WarPC.dat.tksx"
+  ],
+  "format": "TKSPATCH",
+  "format_version": 1
+}

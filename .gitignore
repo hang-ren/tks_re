@@ -1,0 +1,23 @@
+# ---- macOS ----
+.DS_Store
+._*
+
+# ---- Godot 缓存（可由编辑器重新生成）----
+game/.godot/
+*.translation
+
+# ---- Python 缓存 ----
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# ---- 编辑器/工具临时 ----
+.idea/
+.vscode/
+*.swp
+*~
+
+# ---- 本地产物（不纳入仓库）----
+/tmp/
+*.log
+!game/assets/extract_assets.log

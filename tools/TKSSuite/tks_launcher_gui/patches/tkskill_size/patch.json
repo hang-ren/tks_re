@@ -1,0 +1,13 @@
+{
+  "_format": 1,
+  "type": "bundle",
+  "id": "tkskill_size",
+  "name": "技能数据加载长度（内部依赖）",
+  "desc": "技能数据加载长度只由本包写入，按实际大小与 64 KiB 的较大值设置；由扩展技能支持自动依赖，不单独启用。",
+  "internal": true,
+  "optional": true,
+  "default_checked": false,
+  "prepare_file": "prepare.py",
+  "format": "TKSPATCH",
+  "format_version": 1
+}

@@ -1,0 +1,47 @@
+{
+  "equip_type_labels": {
+    "description": "装备类型使用权限位值→中文标签映射",
+    "category": "editor",
+    "schema": "page_map",
+    "primary_editor": "item_editor",
+    "consumers": ["warpc_editor"],
+    "merge_strategy": "page_union",
+    "user_editable": true
+  },
+  "drop_probability": {
+    "description": "物品掉落概率自定义配置",
+    "category": "launcher",
+    "schema": "key_value",
+    "primary_editor": "configs_editor",
+    "consumers": ["tks_launcher_gui"],
+    "merge_strategy": "key_override",
+    "user_editable": true
+  },
+  "summon_table": {
+    "description": "召唤技能→WarPC 映射表",
+    "category": "launcher",
+    "schema": "key_value",
+    "primary_editor": null,
+    "consumers": ["tks_launcher_gui"],
+    "merge_strategy": "key_override",
+    "user_editable": true
+  },
+  "font_config": {
+    "description": "游戏默认字体自定义 (FTYPE 1-8 对应 FONT9696 区段)",
+    "category": "launcher",
+    "schema": "nested_key_value",
+    "primary_editor": null,
+    "consumers": ["tks_launcher_gui"],
+    "merge_strategy": "key_override",
+    "user_editable": true
+  },
+  "exp_lock": {
+    "description": "战斗经验锁定：锁定队伍槽位0-5指定槽的战斗经验增长",
+    "category": "launcher",
+    "schema": "key_value",
+    "primary_editor": "configs_editor",
+    "consumers": ["tks_launcher_gui"],
+    "merge_strategy": "key_override",
+    "user_editable": true
+  }
+}

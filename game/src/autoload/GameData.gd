@@ -26,17 +26,10 @@ var scene_bgm_table: Array = []
 
 var speaker_names: Dictionary = {
 	0: "我",
-	38: "南华老仙",
-	39: "左慈",
-	40: "于吉",
-	301: "于吉",
-	303: "左慈",
-	304: "于吉",
-	305: "南华老仙",
+	## 实体 20 是 type=20（Ani 特效对象，不是角色），Cha 块映射覆盖不到，只能直接命名。
+	## Black 开场三仙里 21/23 是 type=200，由 SAGE_CHA_BLOCKS 按 Cha 块 33/34 自动解析。
+	20: "南华老仙",
 	309: "？？？",
-	310: "左慈",
-	311: "南华老仙",
-	312: "于吉",
 }
 
 func _ready() -> void:
@@ -171,6 +164,18 @@ func ani_frames(block: int) -> Array:
 		return []
 	return blocks[block].get("frames", [])
 
+## TKMat 的 d14（帧索引）对 type=200 存的是 **Cha.JVG 全局帧号**：跨块累加计数。
+## 例：南华老仙 #305 cha=32 frame=929 -> 全局第 929 帧落在块 32 的第 14 帧。
+## 直接当作块内下标会让 973 个 type=200 实体全部越界。
+func cha_local_frame(block: int, global_frame: int) -> int:
+	var blocks: Array = cha_manifest.get("blocks", [])
+	if block < 0 or block >= blocks.size() or global_frame < 0:
+		return global_frame
+	var base := 0
+	for i in block:
+		base += (blocks[i].get("frames", []) as Array).size()
+	return global_frame - base
+
 var _cursor_manifest: Dictionary = {}
 
 ## Cur.JVG：鼠标/行走光标精灵（22 块）。SetCursor(1,3,*) 用块 1 的帧。
@@ -294,7 +299,50 @@ func speaker_name(id: int) -> String:
 	var character_id := character_for_entity(id)
 	if character_id >= 0:
 		return character_name(character_id)
+	# 原版 TalkA/TalkB 的说话人名取自实体造型：type=200 查 Cha.JVG 块对应的角色。
+	var sage := sage_name_for_entity(id)
+	if not sage.is_empty():
+		return sage
+	var by_cha := character_for_cha_block(id)
+	if by_cha >= 0:
+		return character_name(by_cha)
 	return "？？？"
+
+## Cha.JVG 块 -> 角色 id。块 1..30 与 WarPC 1..30 一一对应（用 30 条 entity_link
+## 交叉验证）；32/33/34 是南华老仙/左慈/于吉，全游戏有 23 个实体复用这三块
+## （场景 1/2/3/4/5/7/180/209），三位散仙不在 WarPC 内，用 speaker_names 兜底。
+## 块 0 与 147 是“通用/玩家默认造型”，上百个角色共用，不能据此判定身份。
+func character_for_cha_block(entity_id: int) -> int:
+	var record := entity(entity_id)
+	if record.is_empty():
+		return -1
+	if int(record.get("type", 0)) != 200:
+		return -1
+	var raw: Array = record.get("raw", [])
+	if raw.size() <= 51:
+		return -1
+	var cha_block := int(raw[51])
+	if cha_block < 1 or cha_block > 30:
+		return -1
+	return cha_block - 1
+
+## 三仙的 Cha 块是固定的三块，散仙身份只由造型决定，与具体实体编号无关。
+const SAGE_CHA_BLOCKS := {32: "南华老仙", 33: "左慈", 34: "于吉"}
+## 三仙的 Ani 块（type=20 特效体，场景 2 召唤时是 38/39/40）：
+## 27=南华老仙、26=左慈、25=于吉（逐帧看图确认）。
+const SAGE_ANI_BLOCKS := {27: "南华老仙", 26: "左慈", 25: "于吉"}
+
+func sage_name_for_entity(entity_id: int) -> String:
+	var record := entity(entity_id)
+	if record.is_empty():
+		return ""
+	var raw: Array = record.get("raw", [])
+	if raw.size() <= 64:
+		return ""
+	if int(record.get("type", 0)) == 200:
+		return String(SAGE_CHA_BLOCKS.get(int(raw[51]), ""))
+	# type=20 的实体没有 Cha 造型，只能按 Ani 块判定（三仙施法体）。
+	return String(SAGE_ANI_BLOCKS.get(int(raw[64]), ""))
 
 func item_icon_texture(icon_value: int) -> Texture2D:
 	return mu_frame_texture(icon_value + 130)
@@ -426,7 +474,9 @@ func character_record(character_id: int) -> Dictionary:
 func character_for_entity(entity_id: int) -> int:
 	return int(entity_to_character.get(entity_id, -1))
 
-## 原版 byte_755B74[250]（存档 BlockA +0x5C）。0 表示该场景无 BGM。
+## 原版 byte_755B74[250]（存档 BlockA +0x5C）。
+## sub_40C044 直接把这个字节当曲目号传给 sub_44AC50 加载 Sound/%04d.mp3，不减一；
+## 0xFF(255) 表示该场景无 BGM（sub_44ACE8 停播）。
 func scene_default_music(scene_id: int) -> int:
 	if scene_id < 0:
 		return -1
@@ -434,7 +484,7 @@ func scene_default_music(scene_id: int) -> int:
 		return GameState.music_for_scene(scene_id)
 	if scene_id < scene_bgm_table.size():
 		var music := int(scene_bgm_table[scene_id])
-		return music - 1 if music > 0 else -1
+		return music if music >= 0 and music < 255 else -1
 	return -1
 
 ## 原版 WarPC[527*i + 273 + skill] -> TKKon 记录索引。

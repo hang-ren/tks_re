@@ -178,8 +178,12 @@ func _process(delta: float) -> void:
 				sage.position.y += sin(_elapsed * 1.6 + sage.get_instance_id() % 7) * 0.05
 
 func _play_sequence() -> void:
-	_backdrop.texture = _load_texture("res://art/title_bg.png")
-	_backdrop.modulate = Color(0.32, 0.36, 0.52)
+	# 首页图（三仙 + 九鼎）会与紧接着的「三仙议事」台词重复，
+	# 开场第一幕单独用「时空崩裂·中原错乱」的全景过场图。
+	_backdrop.texture = _load_texture("res://art/opening_bg.png")
+	if _backdrop.texture == null:
+		_backdrop.texture = _load_texture("res://art/title_bg.png")
+	_backdrop.modulate = Color(1.0, 1.0, 1.0)
 	_vignette.modulate.a = 1.0
 
 	await _show_caption("东汉末年，天下将乱。\n南华、左慈、于吉三位散仙，以「九龙逆天大法」妄改天命，\n却令时空崩裂——中原大地，人物错乱。", 0.9, 4.4)
@@ -215,7 +219,7 @@ func _scene_art_2_high() -> Texture2D:
 	var texture := _scene_art(2)
 	if texture != null:
 		return texture
-	return _load_texture("res://art/title_bg.png")
+	return _load_texture("res://art/opening_bg.png")
 
 func _load_texture(path: String) -> Texture2D:
 	var absolute := ProjectSettings.globalize_path(path)

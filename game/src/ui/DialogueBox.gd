@@ -30,6 +30,7 @@ var _type_progress := 0.0
 var _type_total := 0
 var _blink := 0.0
 var _center_tween: Tween
+var _voice: AudioStreamPlayer
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -286,7 +287,7 @@ func _set_portrait(entity_id: int) -> void:
 		_text_label.position = Vector2(18, 12)
 		_text_label.size = Vector2(568, 96)
 
-func show_line(speaker: String, text: String, portrait_entity: int = -1) -> void:
+func show_line(speaker: String, text: String, portrait_entity: int = -1, voice_text_id: int = -1) -> void:
 	show()
 	_name_panel.visible = not speaker.is_empty()
 	_name_label.text = speaker
@@ -298,6 +299,30 @@ func show_line(speaker: String, text: String, portrait_entity: int = -1) -> void
 	_text_label.visible_characters = 0 if _typing else -1
 	_hint_label.visible = not _typing
 	_blink = 0.0
+	_play_voice(voice_text_id)
+
+## 开场等关键场景的配音按台词文本 ID 存放（assets/audio/voice/<id>.wav）。
+## 没有对应文件的台词静默跳过，不影响原有流程。
+func _play_voice(text_id: int) -> void:
+	if text_id < 0:
+		return
+	var path := Assets.file_path("audio/voice/%d.wav" % text_id)
+	if not FileAccess.file_exists(path):
+		return
+	var stream := AudioStreamWAV.load_from_file(path)
+	if stream == null:
+		return
+	if _voice == null:
+		_voice = AudioStreamPlayer.new()
+		_voice.bus = "Master"
+		_voice.volume_db = -4.0
+		add_child(_voice)
+	_voice.stream = stream
+	_voice.play()
+
+func stop_voice() -> void:
+	if _voice != null and _voice.playing:
+		_voice.stop()
 
 func show_and_wait(speaker: String, text: String, portrait_entity: int = -1) -> void:
 	show_line(speaker, text, portrait_entity)
@@ -389,6 +414,7 @@ func advance_now() -> void:
 	if _typing:
 		_finish_typing()
 		return
+	stop_voice()
 	hide()
 	advanced.emit()
 

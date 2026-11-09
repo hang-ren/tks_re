@@ -210,7 +210,9 @@ func _start_new_game(debug_spawn: bool) -> void:
 			var skill_id := int(entry)
 			if skill_id > 0:
 				GameState.add_character_skill(GameState.character(0), skill_id)
-	var start_scene := 2
+	# 原版新游戏从场景 1「Black」开始：实体 21 触发 DEFINE 1376256「左慈Black1」，
+	# 演完由脚本自身 ChangeScene(3,394,331) 进入南华老仙住所。
+	var start_scene := 1
 	var spawn := Vector2i(-1, -1)
 	if debug_spawn:
 		var env_scene := OS.get_environment("SANGUO_SCENE")

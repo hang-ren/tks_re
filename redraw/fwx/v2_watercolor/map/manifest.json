@@ -1,0 +1,80 @@
+{
+  "003": {
+    "scene_id": 3,
+    "name": "南華老仙住所",
+    "file": "003_南華老仙住所.png",
+    "src": "sc_003_800x600.png",
+    "seeds": [
+      8825967869396922
+    ],
+    "kind": "indoor",
+    "prompt": "Repaint this exact image as a Chinese ink-wash and gouache watercolour painting, changing only the rendering technique and nothing else. The image is one background of a 2002 Chinese role-playing game and must be followed exactly: keep every building, wall, roof, beam, pillar, staircase, step, doorway, window, railing, piece of furniture, rock, plant, tree, path, puddle, light patch and shadow in exactly the same position, at the same size, in the same perspective. Do not move, add, remove, resize, mirror, straighten or rearrange anything, do not change the camera angle, do not reframe or crop, and do not invent new props, lanterns, banners, signs, decorations, people or animals. This is an interior room of an ancient Chinese building: keep the wooden floor boards, the ceiling beams, the plastered walls, the screens, the wall scrolls, the shelves and every piece of furniture exactly where they are. Only the brushwork changes: replace flat digital shading with visible soft watercolour washes, warm dark-brown rounded brush linework of varying thickness, gentle two-tone cel shading and a faint paper grain. Keep the deep shadows, the floor contact shadows, the silhouette edges and the overall darkness or lightness of the original exactly as they are; keep it plain, rustic and ancient, NOT brighter, NOT glowing, NOT washed out, NOT grey, NOT more saturated. No text, no letters, no signature, no watermark, no logo, no border, no frame.",
+    "factor": 2.0,
+    "seconds": 89.7,
+    "stats_src": {
+      "lum": 30.87,
+      "sat": 0.36,
+      "edge": 6.32,
+      "dark": 80.62
+    },
+    "stats_out": {
+      "lum": 34.15,
+      "sat": 0.33,
+      "edge": 7.21,
+      "dark": 77.83
+    },
+    "edge_corr": 0.469
+  },
+  "004": {
+    "scene_id": 4,
+    "name": "左慈住所",
+    "file": "004_左慈住所.png",
+    "src": "sc_004_800x600.png",
+    "seeds": [
+      1556042726653277
+    ],
+    "kind": "indoor",
+    "prompt": "Repaint this exact image as a Chinese ink-wash and gouache watercolour painting, changing only the rendering technique and nothing else. The image is one background of a 2002 Chinese role-playing game and must be followed exactly: keep every building, wall, roof, beam, pillar, staircase, step, doorway, window, railing, piece of furniture, rock, plant, tree, path, puddle, light patch and shadow in exactly the same position, at the same size, in the same perspective. Do not move, add, remove, resize, mirror, straighten or rearrange anything, do not change the camera angle, do not reframe or crop, and do not invent new props, lanterns, banners, signs, decorations, people or animals. This is an interior room of an ancient Chinese building: keep the wooden floor boards, the ceiling beams, the plastered walls, the screens, the wall scrolls, the shelves and every piece of furniture exactly where they are. Only the brushwork changes: replace flat digital shading with visible soft watercolour washes, warm dark-brown rounded brush linework of varying thickness, gentle two-tone cel shading and a faint paper grain. Keep the deep shadows, the floor contact shadows, the silhouette edges and the overall darkness or lightness of the original exactly as they are; keep it plain, rustic and ancient, NOT brighter, NOT glowing, NOT washed out, NOT grey, NOT more saturated. No text, no letters, no signature, no watermark, no logo, no border, no frame.",
+    "factor": 2.0,
+    "seconds": 80.7,
+    "stats_src": {
+      "lum": 25.63,
+      "sat": 0.67,
+      "edge": 5.2,
+      "dark": 83.22
+    },
+    "stats_out": {
+      "lum": 27.43,
+      "sat": 0.78,
+      "edge": 5.38,
+      "dark": 80.6
+    },
+    "edge_corr": 0.294
+  },
+  "005": {
+    "scene_id": 5,
+    "name": "于吉住處",
+    "file": "005_于吉住處.png",
+    "src": "sc_005_800x600.png",
+    "seeds": [
+      5912252367814917
+    ],
+    "kind": "indoor",
+    "prompt": "Repaint this exact image as a Chinese ink-wash and gouache watercolour painting, changing only the rendering technique and nothing else. The image is one background of a 2002 Chinese role-playing game and must be followed exactly: keep every building, wall, roof, beam, pillar, staircase, step, doorway, window, railing, piece of furniture, rock, plant, tree, path, puddle, light patch and shadow in exactly the same position, at the same size, in the same perspective. Do not move, add, remove, resize, mirror, straighten or rearrange anything, do not change the camera angle, do not reframe or crop, and do not invent new props, lanterns, banners, signs, decorations, people or animals. This is an interior room of an ancient Chinese building: keep the wooden floor boards, the ceiling beams, the plastered walls, the screens, the wall scrolls, the shelves and every piece of furniture exactly where they are. Only the brushwork changes: replace flat digital shading with visible soft watercolour washes, warm dark-brown rounded brush linework of varying thickness, gentle two-tone cel shading and a faint paper grain. Keep the deep shadows, the floor contact shadows, the silhouette edges and the overall darkness or lightness of the original exactly as they are; keep it plain, rustic and ancient, NOT brighter, NOT glowing, NOT washed out, NOT grey, NOT more saturated. No text, no letters, no signature, no watermark, no logo, no border, no frame.",
+    "factor": 2.0,
+    "seconds": 80.7,
+    "stats_src": {
+      "lum": 33.46,
+      "sat": 0.33,
+      "edge": 6.23,
+      "dark": 73.8
+    },
+    "stats_out": {
+      "lum": 34.87,
+      "sat": 0.36,
+      "edge": 7.42,
+      "dark": 72.78
+    },
+    "edge_corr": 0.369
+  }
+}

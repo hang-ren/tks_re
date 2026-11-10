@@ -416,6 +416,12 @@ func advance_now() -> void:
 		# 否则 SetCursor(0) 之后的整条剧情会永久卡在命名面板。
 		_submit_name(_name_entry_edit.text)
 		return
+	if _choice_active:
+		# 同理：MenuTalk 选项面板也需要一次确认，自动模式下按当前焦点项提交，
+		# 否则九鼎七齐的「选将」等剧情会永久停在这里。
+		if _choice_index >= 0 and _choice_index < _choice_buttons.size():
+			_choose(_choice_index)
+		return
 	if _typing:
 		_finish_typing()
 		return

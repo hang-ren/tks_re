@@ -621,6 +621,8 @@ func handle_world_click(click_world: Vector2) -> void:
 var _walk_path: Array = []
 var _walk_path_index := 0
 var _walk_stall := 0.0
+var _walk_allowed_portal := -1
+var _walk_start_portal := -1
 
 func debug_walk_towards(target: Vector2) -> void:
 	if player == null or l2_bytes.is_empty():
@@ -641,13 +643,35 @@ func debug_walk_towards(target: Vector2) -> void:
 					best_d = d
 					best = c
 		goal = best
+	_walk_allowed_portal = _portal_at(goal)
+	_walk_start_portal = _portal_at(start)
 	_walk_path = _find_grid_path(start, goal)
 	_walk_path_index = 0
 	_walk_stall = 0.0
 	if _walk_path.is_empty():
 		print("[walkto] no path from ", start, " to ", goal)
 		return
-	print("[walkto] path cells=", _walk_path.size(), " ", start, " -> ", goal)
+	print("[walkto] path cells=", _walk_path.size(), " ", start, " -> ", goal,
+		" start_portal=", _walk_start_portal, " goal_portal=", _walk_allowed_portal)
+	if OS.get_environment("SANGUO_WALK_DEBUG") == "1":
+		var bad := 0
+		for c in _walk_path:
+			var pid := _portal_at(c)
+			if pid >= 0 and pid != _walk_allowed_portal and pid != _walk_start_portal:
+				bad += 1
+		print("[walkto] cells inside forbidden portals: ", bad, "/", _walk_path.size())
+
+## 诊断用：某格作为脚底中心时，会踩进哪个传送盒（-1 表示不会踩到）。
+## 判定用脚底矩形（20×16），必须与 _update_triggers 里的 intersects 一致：
+## 只判单点会漏掉「中心在盒外、脚底边缘已探进盒子」的情况（实测被于吉住处抓走）。
+func _portal_at(cell: Vector2i) -> int:
+	var foot := Rect2(Vector2(cell) - Vector2(10, 8), Vector2(20, 16))
+	for entity in entities.values():
+		if entity == null or not is_instance_valid(entity) or entity.entity_type != 10:
+			continue
+		if _trigger_rect(entity).intersects(foot):
+			return entity.entity_id
+	return -1
 
 func walk_in_progress() -> bool:
 	return _walk_path_index < _walk_path.size()
@@ -673,6 +697,12 @@ func _advance_debug_walk(delta: float) -> void:
 	var step := delta_pos.normalized() * player.speed * delta
 	if step.length() > delta_pos.length():
 		step = delta_pos
+	# 斜向移动会同时推进两轴，可能切进 BFS 明确避开的传送盒（桃源鄉去大地图
+	# 时被于吉住处的门抓走）。落点若落在「本次不允许的门」里，就只沿单轴推进。
+	var next_pos := player.position + step
+	var avoided := _portal_at(Vector2i(int(next_pos.x), int(next_pos.y)))
+	if avoided >= 0 and avoided != _walk_allowed_portal and avoided != _walk_start_portal:
+		step = Vector2(step.x, 0.0) if absf(step.x) >= absf(step.y) else Vector2(0.0, step.y)
 	_move_player(step)
 	if player.position.distance_to(before) < 0.01:
 		_walk_stall += delta
@@ -688,6 +718,31 @@ func _find_grid_path(from: Vector2i, to: Vector2i) -> Array:
 	var prev: Dictionary = {from: from}
 	var head := 0
 	var found := false
+	# 目标格所在的传送盒（若目标就是某扇门）视为可达；其它传送盒一律绕开，
+	# 否则走到半路会被别的门抓走（桃源鄉去大地图时踩进于吉住处实测）。
+	var goal_portal := -1
+	var portal_mask := PackedInt32Array()
+	portal_mask.resize(int(map_size.x) * int(map_size.y))
+	var w := int(map_size.x)
+	for entity in entities.values():
+		if entity == null or not is_instance_valid(entity) or entity.entity_type != 10:
+			continue
+		var rect := _trigger_rect(entity)
+		if rect.has_point(Vector2(to) + Vector2(0.5, 0.5)):
+			goal_portal = entity.entity_id
+		# 掩码按脚底矩形外扩（半宽 10 / 半高 8）：某格被判定为「在门内」，
+		# 是「以该格为脚底中心时脚底矩形与门盒相交」，不是中心点落在门盒里。
+		var x0 := maxi(0, int(rect.position.x) - 10)
+		var y0 := maxi(0, int(rect.position.y) - 8)
+		var x1 := mini(w - 1, int(rect.position.x + rect.size.x) + 10)
+		var y1 := mini(int(map_size.y) - 1, int(rect.position.y + rect.size.y) + 8)
+		for yy in range(y0, y1 + 1):
+			var row := yy * w
+			for xx in range(x0, x1 + 1):
+				portal_mask[row + xx] = entity.entity_id + 1
+	# 起点所在的传送盒允许离开（玩家本来就站在门里，例如从南华住所返回桃源鄉时
+	# 出生点整个压在竹屋平台的传送区上），否则 BFS 第一步就被自己的门挡住。
+	var start_portal := portal_mask[from.y * w + from.x] - 1
 	while head < queue.size():
 		var cur: Vector2i = queue[head]
 		head += 1
@@ -696,9 +751,12 @@ func _find_grid_path(from: Vector2i, to: Vector2i) -> Array:
 			break
 		for d in [Vector2i(1,0), Vector2i(-1,0), Vector2i(0,1), Vector2i(0,-1)]:
 			var nx: Vector2i = cur + d
-			if nx.x < 0 or nx.y < 0 or nx.x >= int(map_size.x) or nx.y >= int(map_size.y):
+			if nx.x < 0 or nx.y < 0 or nx.x >= w or nx.y >= int(map_size.y):
 				continue
 			if l2_at(nx.x, nx.y) == 0 or prev.has(nx):
+				continue
+			var owner_id := portal_mask[nx.y * w + nx.x] - 1
+			if owner_id >= 0 and owner_id != goal_portal and owner_id != start_portal:
 				continue
 			prev[nx] = cur
 			queue.append(nx)
@@ -956,19 +1014,30 @@ func _update_triggers() -> void:
 		if entity.entity_type == 10 and entity.blocked:
 			continue
 		var inside := _trigger_rect(entity).intersects(foot)
+		if OS.get_environment("SANGUO_WALK_DEBUG") == "1" and entity.entity_type == 10:
+			print("[trig] id=", entity.entity_id, " inside=", inside,
+				" armed=", trigger_armed.get(entity.entity_id, false),
+				" cond_ok=", _portal_condition_ok(entity),
+				" depth=", _player_priority(), " dir=", player.direction,
+				" pos=", player.position, " box=", _trigger_rect(entity))
 		if not inside:
 			trigger_armed[entity.entity_id] = true
 			continue
 		if entity.entity_type == 16:
 			continue
-		# 传送点（type=10）：原版 sub_4081F8 每帧「条件满足就传送」，没有 once 语义。
-		# 玩家站在传送区里，只要深度/朝向满足就当帧走人；不能加门闩，
-		# 曾加过一次，结果玩家以错误朝向踏进门里后再也出不去。
 		if entity.entity_type == 10:
-			if _portal_condition_ok(entity):
-				_trigger_portal(entity)
-				return
-			continue
+			# 传送点：槽位初始为「已消费」。这样从别的场景传送落在门盒正中心时
+			# （场景 3 → 场景 2 的落点 (504,155) 就是门盒中心）不会立刻被弹回去，
+			# 玩家走出门盒后再进来（或原地转身让朝向满足）才生效。
+			if not bool(trigger_armed.get(entity.entity_id, false)):
+				if OS.get_environment("SANGUO_WALK_DEBUG") == "1" and entity.entity_id == 9:
+					print("[portal] id=9 inside but NOT armed")
+				continue
+			if not _portal_condition_ok(entity):
+				continue
+			trigger_armed[entity.entity_id] = false
+			_trigger_portal(entity)
+			return
 		# 事件区（type=15）：进区触发一次，离开后重新布防。
 		if not bool(trigger_armed.get(entity.entity_id, true)):
 			continue
@@ -977,6 +1046,13 @@ func _update_triggers() -> void:
 		return
 
 func _trigger_portal(entity) -> void:
+	if OS.get_environment("SANGUO_WALK_DEBUG") == "1":
+		var raw_dbg: Array = entity.data.get("raw", [])
+		print("[portal] TRIGGER id=", entity.entity_id, " cond=", raw_dbg[50] if raw_dbg.size() > 50 else -1,
+			" dirmask=", raw_dbg[51] if raw_dbg.size() > 51 else -1,
+			" -> scene ", raw_dbg[52] if raw_dbg.size() > 52 else -1,
+			" player=", player.position if player != null else Vector2.ZERO,
+			" dir=", player.direction if player != null else -1)
 	var define_id := _current_define_for_chain(entity.entity_id, 1)
 	if define_id > 0 and not GameData.define_body(define_id).contains("ChangeScene"):
 		pending_portals[entity.entity_id] = true

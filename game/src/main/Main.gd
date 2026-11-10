@@ -66,8 +66,9 @@ var debug_encounter_done := false
 ## SANGUO_TRACE=1：每 0.5s 打印一次「玩家此刻能否操作」的判据，用来排查剧情锁与卡死。
 var debug_trace := false
 var debug_trace_timer := 0.0
-## SANGUO_WALKTO="x1,y1,@t1;x2,y2,@t2;..."：按顺序逐段走过去（与按方向键等价）。
-## 每段带上期望的开始时刻，用来跟剧情解锁对齐；到点未解锁就等。
+## SANGUO_WALKTO="scene:x,y;scene:x,y;..."：按顺序逐段走，每段带目标场景号。
+## 只在「当前场景 == 该段场景」且玩家真的可控时才开始，避免开场剧情期间
+## 就把后续目标提前消费掉。
 var debug_walk_segments: Array = []
 var debug_walk_seg_index := 0
 var debug_gate_check := ""
@@ -163,13 +164,27 @@ func _parse_debug_env() -> void:
 	var env_walkto := OS.get_environment("SANGUO_WALKTO")
 	if not env_walkto.is_empty():
 		for seg in env_walkto.split(";", false):
-			var parts := seg.split(",", false)
+			# 格式 "scene:x,y[@min_elapsed]"；省略 scene 表示任意场景
+			var head := seg.split(":", false)
+			if head.size() < 2:
+				continue
+			var scene_filter := -1
+			var body := seg
+			if head[0].is_valid_int():
+				scene_filter = int(head[0])
+				body = seg.substr(seg.find(":") + 1)
+			var parts := body.split(",", false)
 			if parts.size() < 2:
 				continue
-			var t := 1.0
-			if parts.size() >= 3:
-				t = float(String(parts[2]).trim_prefix("@"))
-			debug_walk_segments.append({"x": int(parts[0]), "y": int(parts[1]), "time": t})
+			var t := 0.0
+			var y_part := String(parts[1])
+			if "@" in y_part:
+				var sp := y_part.split("@", false)
+				y_part = sp[0]
+				t = float(sp[1]) if sp.size() > 1 else 0.0
+			debug_walk_segments.append({
+				"scene": scene_filter, "x": int(parts[0]), "y": int(y_part), "time": t,
+			})
 
 func _debug_boot_requested() -> bool:
 	if OS.get_environment("SANGUO_TITLE") == "1":
@@ -580,8 +595,16 @@ func _process(delta: float) -> void:
 			current_map.handle_world_click(Vector2(float(debug_click.x), float(debug_click.y)))
 		if debug_walk_seg_index < debug_walk_segments.size() and current_map != null:
 			var seg: Dictionary = debug_walk_segments[debug_walk_seg_index]
-			if elapsed >= float(seg.time) and not current_map.walk_in_progress():
+			var scene_ok: bool = int(seg.scene) < 0 or int(seg.scene) == int(current_map.scene_id)
+			# 必须等玩家真的可控再开始走：开场剧情期间 input_locked/player_act
+			# 会反复变化，提前下达的目标会撞在剧情锁上并卡住整条路径。
+			var controllable: bool = not current_map.input_locked and current_map.player_act \
+				and not current_map._ui_modal_open() \
+				and not (dialogue != null and dialogue.visible)
+			if scene_ok and elapsed >= float(seg.time) and controllable and not current_map.walk_in_progress():
 				debug_walk_seg_index += 1
+				print("[walkto] segment ", debug_walk_seg_index, "/", debug_walk_segments.size(),
+					" scene=", current_map.scene_id, " -> (", seg.x, ",", seg.y, ")")
 				current_map.debug_walk_towards(Vector2(float(seg.x), float(seg.y)))
 		if not debug_shop.is_empty() and not debug_shop_opened and shop_ui != null:
 			debug_shop_timer += delta

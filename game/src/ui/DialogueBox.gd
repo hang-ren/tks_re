@@ -8,7 +8,7 @@ signal name_submitted(name: String)
 var _panel: Panel
 var _name_panel: Panel
 var _name_label: Label
-var _text_label: Label
+var _text_label: RichTextLabel
 var _portrait_frame: Panel
 var _portrait: TextureRect
 var _hint_label: Label
@@ -102,16 +102,18 @@ func _ready() -> void:
 	_portrait.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_portrait_frame.add_child(_portrait)
 
-	_text_label = Label.new()
+	_text_label = RichTextLabel.new()
 	_text_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_text_label.position = Vector2(18, 12)
 	_text_label.size = Vector2(568, 96)
+	_text_label.bbcode_enabled = true
+	_text_label.fit_content = false
+	_text_label.scroll_active = false
 	_text_label.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
-	_text_label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-	_text_label.add_theme_font_override("font", _font)
-	_text_label.add_theme_font_size_override("font_size", 16)
-	_text_label.add_theme_color_override("font_color", Color(0.94, 0.92, 0.86))
-	_text_label.add_theme_constant_override("line_spacing", 6)
+	_text_label.add_theme_font_override("normal_font", _font)
+	_text_label.add_theme_font_size_override("normal_font_size", 16)
+	_text_label.add_theme_color_override("default_color", GameData.fcolor(17))
+	_text_label.add_theme_constant_override("line_separation", 6)
 	_text_label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8))
 	_text_label.add_theme_constant_override("shadow_offset_x", 1)
 	_text_label.add_theme_constant_override("shadow_offset_y", 1)
@@ -292,8 +294,12 @@ func show_line(speaker: String, text: String, portrait_entity: int = -1, voice_t
 	_name_panel.visible = not speaker.is_empty()
 	_name_label.text = speaker
 	_set_portrait(portrait_entity)
-	_text_label.text = text
-	_type_total = text.length()
+	# 原版 sub_44E49C 按 FCOLOR 分段上色：TKT 里的关键词（人名/九鼎等）本来就是红的。
+	var segments := GameData.display_segments(voice_text_id) if voice_text_id >= 0 else []
+	if segments.is_empty():
+		segments = [{"text": text, "color": 17}]
+	_text_label.text = GameData.segments_to_bbcode(segments)
+	_type_total = _text_label.get_total_character_count()
 	_type_progress = 0.0
 	_typing = _type_total > 0
 	_text_label.visible_characters = 0 if _typing else -1

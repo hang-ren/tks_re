@@ -10,10 +10,12 @@ const TitleScreenScript := preload("res://src/ui/TitleScreen.gd")
 const MinigameUIScript := preload("res://src/ui/MinigameUI.gd")
 const EndingScreenScript := preload("res://src/ui/EndingScreen.gd")
 const OpeningCutsceneScript := preload("res://src/ui/OpeningCutscene.gd")
+const FloatTextScript := preload("res://src/ui/FloatText.gd")
 
 var map_host: Node2D
 var ui_layer: CanvasLayer
 var dialogue
+var float_text
 var fader
 var game_menu
 var shop_ui
@@ -84,6 +86,7 @@ var debug_gate_check := ""
 var debug_gate_done := false
 var debug_selfcheck := false
 var debug_selfcheck_done := false
+var debug_dialog_done := false
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -93,7 +96,9 @@ func _ready() -> void:
 	_setup_window()
 	DisplayServer.window_set_title("三国群侠传 · 重制版")
 	if _debug_boot_requested():
-		_start_new_game(true)
+		# SANGUO_NEWGAME=1 走完整新游戏（含片头/三仙开场），用于截取剧情画面；
+		# 其余调试钩子默认跳过片头直接进指定场景。
+		_start_new_game(OS.get_environment("SANGUO_NEWGAME") != "1")
 	else:
 		_show_title()
 
@@ -211,7 +216,8 @@ func _debug_boot_requested() -> bool:
 		"SANGUO_MINIGAME", "SANGUO_ENDING", "SANGUO_WEATHER", "SANGUO_EXIT_AT", "SANGUO_PARTY",
 		"SANGUO_FLAGS", "SANGUO_ITEMS", "SANGUO_EQUIP", "SANGUO_JP", "SANGUO_SKILLS", "SANGUO_CLICK",
 		"SANGUO_LOAD_TEST", "SANGUO_SAVE_AT", "SANGUO_ENCOUNTER", "SANGUO_MENU_CLICK", "SANGUO_GATE",
-		"SANGUO_LV", "SANGUO_ROUNDS", "SANGUO_ALL_ITEMS", "SANGUO_MENU_DETAIL",
+		"SANGUO_LV", "SANGUO_ROUNDS", "SANGUO_ALL_ITEMS", "SANGUO_MENU_DETAIL", "SANGUO_NEWGAME",
+		"SANGUO_DIALOG",
 	]:
 		if not OS.get_environment(key).is_empty():
 			return true
@@ -370,6 +376,11 @@ func _build_ui() -> void:
 	dialogue.name = "Dialogue"
 	ui_layer.add_child(dialogue)
 
+	# 原版浮动文字队列（sub_40B1B4）：GetItem 的「得到 XXX」提示画在这里。
+	float_text = FloatTextScript.new()
+	float_text.name = "FloatText"
+	ui_layer.add_child(float_text)
+
 	game_menu = GameMenuScript.new()
 	game_menu.name = "GameMenu"
 	ui_layer.add_child(game_menu)
@@ -507,9 +518,50 @@ func _run_equip_verify() -> void:
 		GameState._apply_equipment_stats(ch)
 		break
 
+## 文本控制码自检：原版 sub_44E49C 的 FCOLOR/FRESET 分段必须还原，
+## 否则三仙台词里的「太古九鼎」「董卓」等关键词不会标红。
+## 同时验证 GetItem 模板 9/10 的 VARTXT/VARNUM 255 能取到 last_acquired。
+func _run_text_check() -> void:
+	var colored := 0
+	var sample := ""
+	for text_id in [1010, 1015, 1019, 1020, 25241]:
+		var segments := GameData.display_segments(text_id)
+		var colors: Array = []
+		for seg in segments:
+			colors.append(int(seg["color"]))
+			if int(seg["color"]) != 17:
+				colored += 1
+		if text_id == 1010:
+			sample = GameData.segments_to_bbcode(segments)
+		print("[textcheck] id=", text_id, " segs=", segments.size(), " colors=", colors)
+	print("[textcheck] red segments=", colored)
+	print("[textcheck] bbcode=", sample.left(120))
+	GameState.add_item(8001, 1)
+	print("[textcheck] last_acquired=", GameState.last_acquired, " tmpl10=",
+		GameData.segments_plain_text(GameData.display_segments(10)))
+	GameState.add_item(10000, 250)
+	print("[textcheck] money last_acq=", GameState.last_acquired, " tmpl9=",
+		GameData.segments_plain_text(GameData.display_segments(9)))
+
+## SANGUO_DIALOG=<text_id>：用真实台词驱动对话框，供截图核对标红/提示效果。
+func _debug_show_dialog() -> void:
+	var env := OS.get_environment("SANGUO_DIALOG")
+	if not env.is_valid_int():
+		return
+	var text_id := int(env)
+	var speaker_id := int(OS.get_environment("SANGUO_DIALOG_SPEAKER")) if OS.get_environment("SANGUO_DIALOG_SPEAKER").is_valid_int() else 34
+	dialogue.show_line(GameData.speaker_name(speaker_id), GameData.display_text(text_id), speaker_id, text_id)
+	var item_env := OS.get_environment("SANGUO_DIALOG_ITEM")
+	if item_env.is_valid_int() and float_text != null:
+		GameState.add_item(int(item_env), 1)
+		float_text.push(9 if int(item_env) == 10000 else 10)
+		print("[dialog] pushed toast item=", item_env, " last_acq=", GameState.last_acquired)
+
 func _run_selfcheck() -> void:
 	if OS.get_environment("SANGUO_ITEMCHECK") == "1":
 		_run_item_check()
+	if OS.get_environment("SANGUO_TEXTCHECK") == "1":
+		_run_text_check()
 	var ch := GameState.character(0)
 	print("[selfcheck] skill44 tree=", GameData.skill_tree_refs(44), " ready=", GameData.skill_tree_ready(ch, 44))
 	ch.jp = 99999
@@ -655,6 +707,7 @@ func _mount_scene(scene_id: int, spawn: Vector2i, direction: int) -> void:
 	var map = MapSceneScript.new()
 	map.name = "Map"
 	map.setup(dialogue, fader, shop_ui, battle_ui, minigame_ui, ending_ui)
+	map.float_text = float_text
 	map_host.add_child(map)
 	map.scene_change_requested.connect(_on_scene_change_requested)
 	map.game_over_requested.connect(_on_game_over)
@@ -760,6 +813,9 @@ func _process(delta: float) -> void:
 		if debug_selfcheck and not debug_selfcheck_done and elapsed >= 1.0:
 			debug_selfcheck_done = true
 			_run_selfcheck()
+		if not OS.get_environment("SANGUO_DIALOG").is_empty() and not debug_dialog_done and elapsed >= 1.0:
+			debug_dialog_done = true
+			_debug_show_dialog()
 		if not debug_click.is_empty() and not bool(debug_click.done) and elapsed >= float(debug_click.time) and current_map != null:
 			debug_click.done = true
 			current_map.handle_world_click(Vector2(float(debug_click.x), float(debug_click.y)))

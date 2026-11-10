@@ -12,6 +12,7 @@ var dialogue
 var fader
 var shop_ui
 var battle_ui
+var float_text
 var minigame_ui
 var ending_ui
 var owner_entity_id: int = -1
@@ -345,7 +346,13 @@ func _exec_cmd(name: String, args: Array) -> void:
 		"Random":
 			GameState.set_var(_arg(args, 0), randi_range(_arg(args, 1), _arg(args, 2)))
 		"GetItem":
-			GameState.add_item(_arg(args, 0), _arg(args, 1, 1))
+			var item_id := _arg(args, 0)
+			var count := _arg(args, 1, 1)
+			GameState.add_item(item_id, count)
+			# 原版 sub_40CE30 第三个参数 show_msg 恒为 1（opcode 40 只传两个参数），
+			# 所以在脚本里获得物品一定会弹浮动提示：金钱走模板 9、物品走模板 10。
+			if count > 0 and float_text != null and float_text.has_method("push"):
+				float_text.push(9 if item_id == 10000 else 10)
 		"AddTeamJP":
 			# 重制版专用（GameData.SCRIPT_PATCHES 注入）：全队技点 +N。
 			GameState.grant_team_jp(_arg(args, 0, 0))
@@ -592,7 +599,12 @@ func _parse_menu_options(text: String) -> Array:
 	return options
 
 func _sys_talk(args: Array) -> void:
+	# 原版 opcode 5：sub_40B1B4(text, color, timer, blink, centered, update) —— 压入浮动队列，不阻塞。
 	var text_id := _arg(args, 0)
+	if float_text != null and float_text.has_method("push"):
+		float_text.push(text_id, _arg(args, 1, 17), _arg(args, 2, 40),
+			_arg(args, 4, 1) != 0, _arg(args, 3, 0) != 0)
+		return
 	_lock_input()
 	if dialogue == null:
 		return

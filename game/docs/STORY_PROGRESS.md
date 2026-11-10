@@ -477,3 +477,68 @@ Note(224,2)/Note(225,2) → Attribute(-1,10,2) ×2
 技能 281 的 `immunity` 位（0x0F0000，状态免疫）被正确写入 `character.immunity`，
 并在 `BattleScene` 的状态结算里通过 `bits &= ~immunity` 生效。
 `combat_flag`（战后经验/JP 特判位、无方戒 JP×2~3）在战后结算里同样被读取。
+
+### 第十四段：对话标红与获得物品提示（原版控制码 + 浮动文字队列）
+
+这一段补回两条一直缺失的原版表现层，依据都是数据本身与反汇编，不是近似：
+
+**1. 台词里的红色是 TKT 数据自带的**
+
+TKT 文本流用 `<FCOLOR,19>` / `<FRESET,1>` 这类控制码标记颜色（`sub_44E49C` 渲染，
+见 `docs/tkt_editor/控制标签体系.md`）。三仙在左慈南华屋的长段解说里，
+「魔神刑天」「董卓」「太古九鼎」「南斗北斗」「曹操/刘备/孙权」全部包在
+`0x02 0x13 … 0x01 0x01` 里，而重制版的 `display_text()` 把所有 <32 的控制字节直接丢弃，
+所以这些关键词一直是普通白色。全库 14435 条文本里有 442 条带 FCOLOR。
+
+修复：新增 `GameData.display_segments()`，按原版语义展开
+FCOLOR(0x02) / FRESET(0x01) / FSIZE(0x04) / FTYPE(0x05) / TEXT(0x14) /
+VARNUM(0x15) / VARTXT(0x16) / NAME(0x1D) / FCOLORD(0x03)，
+输出 `{text, color}` 分段；调色板取自原版 `dword_A2C524[32]`（RGB565）。
+对话框正文改为 RichTextLabel，按分段上色。`display_text()` 保持原样供不需要着色的场合使用。
+
+自检 `SANGUO_TEXTCHECK=1`：
+
+```
+[textcheck] id=1010 segs=5 colors=[17, 19, 17, 19, 17]
+[textcheck] id=1020 segs=11 colors=[17, 19, 17, 19, 17, 19, 17, 19, 17, 19, 17]
+```
+
+截图核对：句子主体为调色板 17（#F7F3DE 米白），关键词为调色板 19（#FF0000 纯红），
+与数据里的两个索引逐一对应。
+
+**2. 获得物品必须弹提示**
+
+原版 `sub_40CE30`（GetItem，opcode 40）第三个参数 show_msg 恒为 1，
+物品入包后立刻调用 `sub_40B1B4(10, 26, 40, 0, 1, 0)`；
+金钱走模板 9 `sub_40B1B4(9, 26, 40, 0, 1, 0)`。
+`sub_40B1B4` 是一个最多 10 条的浮动文字队列（计数 `dword_754708`，
+记录含文本/颜色/计时器/闪烁/居中位，每条 20 字节），由 `sub_40B2D0` 每帧绘制：
+居中分支 y=260、非居中分支 y=460、每条上移 17px、框高 24、文字内缩 12；
+计时器递减到 0 即出队，闪烁位开启时 `timer & 3 == 0` 的帧整条跳过。
+
+修复：
+- `GameState.last_acquired` 对应 `word_75607E`（Block A 0x566）；
+  `add_item()` 写入物品名 TKT ID（金钱写数量）。
+- 新增 `src/ui/FloatText.gd` 复刻上述队列与绘制；
+  `ScriptVM` 的 GetItem 在 `count > 0` 时压入模板 9/10，
+  `SysTalk` 改为压队列（原版就是不阻塞脚本的即时提示）。
+- 地图 type110 拾取（`sub_408B30` 每组物品各调一次 `GetItem`）逐件推送同一模板。
+- 原先自定义的绿色 `得到 XXX ×N` Toast 与 `toast_layer` 一并删除。
+
+自检 `SANGUO_TEXTCHECK=1`：
+
+```
+[textcheck] last_acquired=10095 tmpl10=得到  治论
+[textcheck] money last_acq=250 tmpl9=得到银两  250  两
+```
+
+截图核对：居中显示「得到 治论」，「得到」为调色板 26（#FF4184 玫红）、
+「治论」为模板里的 FCOLOR 19（#FF0000），2 秒后自行消失。
+
+**新增调试钩子**
+
+- `SANGUO_DIALOG=<text_id>`：直接用真实 TKT 台词驱动对话框（配 `SANGUO_DIALOG_SPEAKER`）。
+- `SANGUO_DIALOG_ITEM=<item_id>`：同时压一条获得物品提示。
+- `SANGUO_NEWGAME=1`：走完整新游戏（含片头），其余钩子仍可直接跳场景。
+- `SANGUO_TEXTCHECK=1`：打印控制码分段结果与 last_acquired 模板。
+

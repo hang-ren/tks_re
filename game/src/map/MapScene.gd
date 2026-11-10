@@ -56,7 +56,7 @@ var _cursor_frame := 0
 var _cursor_visible := false
 var ambient_layer: CanvasLayer
 var ambient_particles: CPUParticles2D
-var toast_layer: CanvasLayer
+var float_text: Node
 var encounter_cooldowns: Dictionary = {}
 var battle_requested := false
 
@@ -299,9 +299,6 @@ func _clear_scene() -> void:
 	player = null
 	encounter_cooldowns.clear()
 	battle_requested = false
-	if toast_layer != null:
-		toast_layer.queue_free()
-		toast_layer = null
 
 func set_walk_cursor(group: int, frame: int, visible: bool) -> void:
 	# 原版 sub_411BA4 装载 Cur.JVG 光标：脚本 SetCursor(1,3,0/1) 切换显隐。
@@ -848,6 +845,9 @@ func _pickup_entity(entity: MapEntity) -> void:
 		GameState.add_item(item_id, qty)
 		gained.append([item_id, qty])
 		total_qty += qty
+		# 原版 408B30 每组物品各自调用 sub_40CE30(show_msg=1)，所以是逐条提示。
+		if float_text != null and float_text.has_method("push"):
+			float_text.push(9 if item_id == 10000 else 10)
 	if total_qty > 0:
 		var define_id := interaction_define_for(entity.entity_id)
 		if define_id > 0:
@@ -863,40 +863,9 @@ func _pickup_entity(entity: MapEntity) -> void:
 		GameState.set_entity_state(entity.entity_id, "enabled", false)
 	if gained.is_empty():
 		return
-	_show_pickup_toast(gained)
 	lock_input(self)
 	await get_tree().create_timer(0.9).timeout
 	unlock_input(self)
-
-func _show_pickup_toast(gained: Array) -> void:
-	if toast_layer == null:
-		toast_layer = CanvasLayer.new()
-		toast_layer.name = "Toasts"
-		toast_layer.layer = 8
-		add_child(toast_layer)
-	var font := SystemFont.new()
-	font.font_names = PackedStringArray(["Heiti SC", "Hiragino Sans GB", "PingFang SC", "PingFang TC", "Heiti TC"])
-	font.allow_system_fallback = true
-	var offset := 0.0
-	for entry in gained:
-		var item_id := int(entry[0])
-		var qty := int(entry[1])
-		var label := Label.new()
-		label.text = "得到 %s ×%d" % [GameData.item_name(item_id), qty]
-		label.add_theme_font_override("font", font)
-		label.add_theme_font_size_override("font_size", 15)
-		label.add_theme_color_override("font_color", Color(0.62, 1.0, 0.62))
-		label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 1))
-		label.add_theme_constant_override("outline_size", 4)
-		label.position = Vector2(220, 214 + offset)
-		label.modulate.a = 0.0
-		toast_layer.add_child(label)
-		var tween := create_tween()
-		tween.tween_property(label, "modulate:a", 1.0, 0.16)
-		tween.tween_interval(1.1)
-		tween.tween_property(label, "modulate:a", 0.0, 0.4)
-		tween.tween_callback(label.queue_free)
-		offset += 22.0
 
 
 func interaction_define_for(entity_id: int) -> int:
@@ -950,6 +919,7 @@ func _start_script(define_id: int, entity_id: int) -> void:
 	vm.name = "Script%d" % entity_id
 	add_child(vm)
 	vm.setup(self, dialogue, fader, shop_ui, battle_ui, minigame_ui, ending_ui)
+	vm.float_text = float_text
 	vm_scripts[entity_id] = vm
 	vm.finished.connect(_on_script_finished.bind(entity_id))
 	vm.run(define_id, entity_id)

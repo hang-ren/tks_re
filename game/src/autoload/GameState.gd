@@ -5,6 +5,9 @@ var flags: Dictionary = {}
 var variables: Dictionary = {}
 var switches: Dictionary = {}
 var notes: Dictionary = {}
+## 原版 word_75607E / Block A 0x566：最近获得的物品 TKT ID（金钱则为数量）。
+## 文本模板 9/10 用 VARTXT/VARNUM 255 引用它，所以获得提示天然携带具体物品名。
+var last_acquired: int = 0
 var items: Dictionary = {}
 var money: int = 0
 var party: Array[int] = []
@@ -1025,8 +1028,13 @@ func grant_team_jp(delta: int) -> void:
 
 func add_item(item_id: int, count: int) -> void:
 	if item_id == 10000:
+		# 原版 40CE96：word_75607E = 数量（金钱走模板 9 打印金额）
+		last_acquired = count
 		add_money(count)
 		return
+	if count > 0:
+		# 原版 40D0A5：word_75607E = 物品名 TKT ID（模板 10 用 VARTXT 255 展开）
+		last_acquired = int(GameData.item(item_id).get("name_id", 0))
 	items[item_id] = clampi(int(items.get(item_id, 0)) + count, 0, 99)
 	if int(items[item_id]) <= 0:
 		items.erase(item_id)

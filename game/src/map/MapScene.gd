@@ -579,6 +579,11 @@ func _move_player(step: Vector2) -> void:
 		moved = true
 	if moved:
 		player.depth_dirty = true
+	# 原版 sub_4075C0：按住方向键就先转向，位移被地形挡住也一样。
+	# 传送点的方向掩码 d51 只认特定朝向（例如桃源鄉去南华住所的门只接受
+	# 上/右上/左上），玩家靠「贴着门按方向键转身」触发；只在移动成功时改朝向
+	# 会让这类门永远打不开。
+	if step.length_squared() > 0.0001:
 		player.set_direction_value(MapEntity.dir_from_vector(step))
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -655,14 +660,16 @@ func _advance_debug_walk(delta: float) -> void:
 		return
 	var cell: Vector2i = _walk_path[_walk_path_index]
 	var before := player.position
-	var delta_pos := Vector2(cell) - player.position
-	if delta_pos.length() < 0.9:
+	# 以「所在格」判到达，不要求贴到格中心：玩家坐标是浮点，且 _move_player
+	# 分轴推进，强求中心点会永远差几个像素而卡住。
+	if Vector2i(int(player.position.x), int(player.position.y)) == cell:
 		_walk_path_index += 1
 		_walk_stall = 0.0
 		if _walk_path_index >= _walk_path.size():
 			print("[walkto] arrived at ", player.position)
 			_walk_path.clear()
 		return
+	var delta_pos := Vector2(cell) - player.position
 	var step := delta_pos.normalized() * player.speed * delta
 	if step.length() > delta_pos.length():
 		step = delta_pos
@@ -952,20 +959,21 @@ func _update_triggers() -> void:
 		if not inside:
 			trigger_armed[entity.entity_id] = true
 			continue
-		if not bool(trigger_armed.get(entity.entity_id, true)):
-			continue
 		if entity.entity_type == 16:
 			continue
-		# 原版只在「这一步真的触发了」时才消费 armed。条件不满足（d50 与玩家 d22
-		# 不符、传送点被判 blocked、脚本还没就绪）时必须保持 armed，否则玩家站进
-		# 传送区后，等深度/条件变成满足时反而再也触发不了（桃源鄉出口实测）。
-		if entity.entity_type == 10 and not _portal_condition_ok(entity):
+		# 传送点（type=10）：原版 sub_4081F8 每帧「条件满足就传送」，没有 once 语义。
+		# 玩家站在传送区里，只要深度/朝向满足就当帧走人；不能加门闩，
+		# 曾加过一次，结果玩家以错误朝向踏进门里后再也出不去。
+		if entity.entity_type == 10:
+			if _portal_condition_ok(entity):
+				_trigger_portal(entity)
+				return
+			continue
+		# 事件区（type=15）：进区触发一次，离开后重新布防。
+		if not bool(trigger_armed.get(entity.entity_id, true)):
 			continue
 		trigger_armed[entity.entity_id] = false
-		if entity.entity_type == 10:
-			_trigger_portal(entity)
-		else:
-			_trigger_event_zone(entity)
+		_trigger_event_zone(entity)
 		return
 
 func _trigger_portal(entity) -> void:
@@ -977,12 +985,22 @@ func _trigger_portal(entity) -> void:
 	_request_portal_change(entity)
 
 ## 原版 sub_4081F8：d50>0 时必须等于玩家实时 d22（sub_406E50 从 L2 求的深度），
-## 否则这一步不传送。别把它当成静态 raw[22]：d22 随脚下地形每帧重算，
-## 桃源鄉通大地图的出口 (40,569) 要求 2，而该格 L2 本身是 1。
+## d51 是方向掩码，只认玩家当前朝向对应的那一位。
 func _portal_condition_ok(entity) -> bool:
 	var raw: Array = entity.data.get("raw", [])
-	var cond := int(raw[50]) if raw.size() > 50 else 0
-	return cond <= 0 or cond == _player_priority()
+	if raw.size() <= 51:
+		return true
+	var cond := int(raw[50])
+	if cond > 0 and cond != _player_priority():
+		return false
+	var dir_mask := int(raw[51])
+	if dir_mask != 0 and player != null:
+		var d := player.direction
+		if d < 1 or d > 8:
+			return false
+		if (dir_mask & (1 << (d - 1))) == 0:
+			return false
+	return true
 
 ## 玩家实时 d22（sub_406E50）：脚下 L2 网格里 >1 的最小值。无值时为 1。
 func _player_priority() -> int:

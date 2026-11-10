@@ -535,10 +535,50 @@ VARNUM(0x15) / VARTXT(0x16) / NAME(0x1D) / FCOLORD(0x03)，
 截图核对：居中显示「得到 治论」，「得到」为调色板 26（#FF4184 玫红）、
 「治论」为模板里的 FCOLOR 19（#FF0000），2 秒后自行消失。
 
+**提示与入包是否一致（端到端核对）**
+
+验收时被问到「显示得到物品的提示后，物品真的得到了吗」。沿着
+`GetItem → grant_item → add_item` 与浮动队列两条路径逐项对拍，
+在场景 12 的真实拾取点（实体 903，`GetItem(8099,1)`）做端到端运行：
+
+```
+[pickup] granted item=8099 qty=1 bag=1 name=文王卦签
+```
+
+同一帧内 `bag=1` 且弹出「得到 文王卦签」，提示与入包确实来自同一次调用。
+同时发现并修掉两个真实缺陷：
+
+24. **`GetItem(id,-1)` 语义完全错**。原版 `40CF69` 起遍历队伍 6 个 WarPC 槽，
+    对每个成员调用 `422EF4` 卸下该装备（`qty == -1` 是「剧情没收装备」，
+    不是「扣库存」）。全库 **381 处**这样用，涉及 **82 个全是装备**的 ID
+    （`equip_type >= 1`）。旧实现走 `add_item(id,-1)` 只扣库存，
+    而装备在角色身上、库存里本来是 0，于是 `clampi(0-1, 0, 99) = 0`，
+    装备留在身上、剧情继续，等于没收失败。
+    修法：新增 `GameState.grant_item()`，`qty == -1` 且是装备时走
+    `remove_equipped_from_party()`（卸下 + 解除技能 + 重算属性），
+    其余情况仍走 `add_item()`。
+    自检 `SANGUO_GRANTCHECK=1`：`slot=-1 bag=0 atk 38 -> 24`。
+25. **装备数组写回丢失**。`character.get("equipment")` 取到的是数组副本，
+    只改副本不会写回字典；必须整段 `member["equipment"] = equipment` 再 `_apply_equipment_stats`。
+    这条曾让 24 的修复看似无效（`slot` 仍为 301、`atk` 不回落到 24）。
+
+**核对通过的部分**（与反汇编逐条对齐）
+
+| 行为 | 原版 | 重制版 |
+|---|---|---|
+| 叠加上限 | `40CEF2` cmp 0x63，超出写 99 | `clampi(...,0,99)` ✓ |
+| 数量归零删槽 | `40CF17` 调 `sub_40CD90(idx)` | `items.erase()` ✓ |
+| 金钱并入 Block A | `40CE41` id==0x2710 → `word_756882` | `add_money()` ✓ |
+| 提示模板选择 | 金钱走 9、物品走 10 | 同 ✓ |
+| `last_acq` 写入 | `40CE96` 写数量 / `40D0A5` 写名称 ID | `GameState.last_acquired` ✓ |
+| 脚本 GetItem 的 ID | 全部存在于 `tkitem.json`（337 条） | 无悬空 ID ✓ |
+
 **新增调试钩子**
 
 - `SANGUO_DIALOG=<text_id>`：直接用真实 TKT 台词驱动对话框（配 `SANGUO_DIALOG_SPEAKER`）。
 - `SANGUO_DIALOG_ITEM=<item_id>`：同时压一条获得物品提示。
 - `SANGUO_NEWGAME=1`：走完整新游戏（含片头），其余钩子仍可直接跳场景。
 - `SANGUO_TEXTCHECK=1`：打印控制码分段结果与 last_acquired 模板。
+- `SANGUO_GRANTCHECK=1`：入包 / 叠加 / 金钱 / 没收装备 四条发放链路。
+- `SANGUO_TEXTCHECK` 与 `SANGUO_GRANTCHECK` 都要配 `SANGUO_SELFCHECK=1`。
 

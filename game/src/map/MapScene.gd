@@ -843,6 +843,8 @@ func _pickup_entity(entity: MapEntity) -> void:
 		if OS.get_environment("SANGUO_MAP_DEBUG") == "1":
 			print("[pickup] entity=", entity.entity_id, " item=", item_id, " qty=", qty)
 		GameState.add_item(item_id, qty)
+		print("[pickup] granted item=", item_id, " qty=", qty,
+			" bag=", GameState.item_count(item_id), " name=", GameData.item_name(item_id))
 		gained.append([item_id, qty])
 		total_qty += qty
 		# 原版 408B30 每组物品各自调用 sub_40CE30(show_msg=1)，所以是逐条提示。

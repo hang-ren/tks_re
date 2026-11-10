@@ -1039,6 +1039,36 @@ func add_item(item_id: int, count: int) -> void:
 	if int(items[item_id]) <= 0:
 		items.erase(item_id)
 
+## 原版 sub_40CE30 的 qty == -1 分支：从队伍成员身上卸下该装备并弃置，
+## 而不是扣库存 —— 脚本用 GetItem(装备,-1) 表示「剧情没收装备」。
+## 全库 82 个这样用的 ID 全是装备（equip_type >= 1），381 处调用。
+func remove_equipped_from_party(item_id: int) -> void:
+	# 原版 40CF69 遍历 WarPC[6] 的 6 个队伍槽；重制版队伍是动态表，
+	# 因此遍历已建好的角色（含刚建好但尚未入队的那个）。
+	for character_id in characters.keys():
+		var member := character(int(character_id))
+		var equipment: Array = member.get("equipment", [])
+		var changed := false
+		for slot in equipment.size():
+			if int(equipment[slot]) != item_id:
+				continue
+			var learn := int(GameData.item(item_id).get("equip_learn", 0))
+			if learn > 0:
+				unequip_learn_skill(member, learn)
+			equipment[slot] = -1
+			changed = true
+		if changed:
+			# 字典里的数组是值拷贝，必须整段写回才会生效。
+			member["equipment"] = equipment
+			_apply_equipment_stats(member)
+
+## 脚本 GetItem 的入口：区分「获得」与「没收装备」两种语义。
+func grant_item(item_id: int, count: int) -> void:
+	if count == -1 and item_id != 10000 and GameData.item_is_equipment(item_id):
+		remove_equipped_from_party(item_id)
+		return
+	add_item(item_id, count)
+
 func add_counter(id: int, delta: int) -> void:
 	counters[id] = get_counter(id) + delta
 

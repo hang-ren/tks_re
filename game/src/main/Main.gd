@@ -557,11 +557,46 @@ func _debug_show_dialog() -> void:
 		float_text.push(9 if int(item_env) == 10000 else 10)
 		print("[dialog] pushed toast item=", item_env, " last_acq=", GameState.last_acquired)
 
+## 物品发放链路自检：验证「弹提示」与「真的入包/卸装」是同一次调用，
+## 并覆盖脚本里真实存在的三种用法：正数入包、金钱、qty=-1 没收装备。
+func _run_grant_check() -> void:
+	var ch := GameState.character(0)
+	# 1) 正数入包
+	GameState.items.clear()
+	GameState.grant_item(8001, 1)
+	print("[grant] item 8001 bag=", GameState.item_count(8001),
+		" tmpl=", GameData.segments_plain_text(GameData.display_segments(10)))
+	# 2) 叠加 + 上限 99
+	GameState.items.clear()
+	GameState.grant_item(8070, 60)
+	GameState.grant_item(8070, 60)
+	print("[grant] stack 8070 =", GameState.item_count(8070), "(原版上限 99)")
+	# 3) 金钱
+	var before := GameState.money
+	GameState.grant_item(10000, 250)
+	print("[grant] money ", before, " -> ", GameState.money,
+		" tmpl=", GameData.segments_plain_text(GameData.display_segments(9)))
+	# 4) qty=-1：从队员身上没收装备（库存里本来没有）
+	GameState.items.clear()
+	ch.equipment = [0, 0, 0, 0]
+	GameState._apply_equipment_stats(ch)
+	var base_atk := int(ch.atk)
+	ch.equipment = [301, 0, 0, 0]
+	GameState._apply_equipment_stats(ch)
+	var eq_atk := int(ch.atk)
+	GameState.grant_item(301, -1)
+	print("[grant] remove -1: slot=", ch.equipment[0], " bag=", GameState.item_count(301),
+		" atk base=", base_atk, " equipped=", eq_atk, " after=", int(ch.atk))
+	ch.equipment = [0, 0, 0, 0]
+	GameState._apply_equipment_stats(ch)
+
 func _run_selfcheck() -> void:
 	if OS.get_environment("SANGUO_ITEMCHECK") == "1":
 		_run_item_check()
 	if OS.get_environment("SANGUO_TEXTCHECK") == "1":
 		_run_text_check()
+	if OS.get_environment("SANGUO_GRANTCHECK") == "1":
+		_run_grant_check()
 	var ch := GameState.character(0)
 	print("[selfcheck] skill44 tree=", GameData.skill_tree_refs(44), " ready=", GameData.skill_tree_ready(ch, 44))
 	ch.jp = 99999

@@ -348,9 +348,10 @@ func _exec_cmd(name: String, args: Array) -> void:
 		"GetItem":
 			var item_id := _arg(args, 0)
 			var count := _arg(args, 1, 1)
-			GameState.add_item(item_id, count)
-			# 原版 sub_40CE30 第三个参数 show_msg 恒为 1（opcode 40 只传两个参数），
-			# 所以在脚本里获得物品一定会弹浮动提示：金钱走模板 9、物品走模板 10。
+			# 原版 sub_40CE30：qty == -1 是「从队员身上卸下该装备」，其余是入包。
+			GameState.grant_item(item_id, count)
+			# 第三个参数 show_msg 恒为 1（opcode 40 只传两个参数），
+			# 所以只在真正获得时弹提示：金钱走模板 9、物品走模板 10。
 			if count > 0 and float_text != null and float_text.has_method("push"):
 				float_text.push(9 if item_id == 10000 else 10)
 		"AddTeamJP":

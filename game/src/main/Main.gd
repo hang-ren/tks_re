@@ -199,7 +199,7 @@ func _debug_boot_requested() -> bool:
 		"SANGUO_MINIGAME", "SANGUO_ENDING", "SANGUO_WEATHER", "SANGUO_EXIT_AT", "SANGUO_PARTY",
 		"SANGUO_FLAGS", "SANGUO_ITEMS", "SANGUO_EQUIP", "SANGUO_JP", "SANGUO_SKILLS", "SANGUO_CLICK",
 		"SANGUO_LOAD_TEST", "SANGUO_SAVE_AT", "SANGUO_ENCOUNTER", "SANGUO_MENU_CLICK", "SANGUO_GATE",
-		"SANGUO_LV",
+		"SANGUO_LV", "SANGUO_ROUNDS",
 	]:
 		if not OS.get_environment(key).is_empty():
 			return true
@@ -386,7 +386,9 @@ func _build_ui() -> void:
 	title_screen.quit_requested.connect(_on_title_quit)
 	# Fader 必须画在所有 UI 之上：它最早加入 UILayer，若保持原序会被对话框/菜单/战斗盖住，
 	# 脚本 Fade 与切场景的黑幕就会漏出下层界面。标题页自带的 _fade 不受影响。
+	# 例外：结局页要能压住 FadeOut 留下的满屏白幕（原版 TheEnd 之前就是先 FadeOut 再换画面）。
 	ui_layer.move_child(fader, ui_layer.get_child_count() - 1)
+	ui_layer.move_child(ending_ui, ui_layer.get_child_count() - 1)
 
 func _run_selfcheck() -> void:
 	var ch := GameState.character(0)
@@ -743,9 +745,15 @@ func _print_trace() -> void:
 		str(vec), current_map._player_priority() if current_map.player != null else -1,
 	])
 	if OS.get_environment("SANGUO_FLAG_TRACE") == "1":
-		print("[flags] 0=%d 1=%d 2=%d 349=%d 353=%d 360=%d" % [
+		print("[flags] 0=%d 1=%d 2=%d 146=%d 349=%d 353=%d 360=%d" % [
 			GameState.get_flag(0), GameState.get_flag(1), GameState.get_flag(2),
-			GameState.get_flag(349), GameState.get_flag(353), GameState.get_flag(360)])
+			GameState.get_flag(146), GameState.get_flag(349),
+			GameState.get_flag(353), GameState.get_flag(360)])
+		var owned: Array = []
+		for ding_id in range(8053, 8062):
+			if GameState.item_count(ding_id) > 0:
+				owned.append(ding_id)
+		print("[dings] %s" % str(owned))
 
 func _capture_screenshot() -> void:
 	await RenderingServer.frame_post_draw

@@ -445,6 +445,7 @@ func _run_minigame(args: Array) -> int:
 
 func _show_ending(ending_id: int) -> void:
 	_ended = true
+	print("[ending] start id=", ending_id)
 	if ending_ui == null or not ending_ui.has_method("show_ending"):
 		print("[ending] no ending ui, id=", ending_id)
 		return

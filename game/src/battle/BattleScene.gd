@@ -505,6 +505,7 @@ func open(id: int) -> int:
 	await _fade_to(0.0, 0.25)
 	await _show_intro()
 	var result: int = await _battle_loop()
+	_record_round_flag()
 	_record_battle_stats(result)
 	await _show_result(result)
 	await _fade_to(1.0, 0.3)
@@ -512,6 +513,22 @@ func open(id: int) -> int:
 	_cleanup()
 	finished.emit(result)
 	return result
+
+## 原版 0x43CD89..0x43CE20：战斗收尾时把「本场经过的回合数」写进 flags[354]
+## （word_756344，与存档 Block A 0x82C 的 map_timer 共址）。
+## 公式：回合数 = (行动计数 0x9D6C80 + 每回合行动数 0x9D6C82/2) / 每回合行动数。
+## 剧情要用它：干天鼎 DEFINE 98959360 的 CheckFlag(354,10,-2/1) 决定董卓是否变身。
+func _record_round_flag() -> void:
+	var actions := _turn_serial
+	var per_round := maxi(1, allies.size() + enemies.size())
+	var rounds := int((actions + per_round / 2) / per_round)
+	# 调试用：剧情分支（干天鼎「十回合内/后」）需要另一条回合数才能验证，
+	# 但本作战斗十几回合就能打完，没法自然凑到 10 回合以上。
+	var override := OS.get_environment("SANGUO_ROUNDS")
+	if override.is_valid_int() and int(override) > 0:
+		rounds = int(override)
+	GameState.set_flag(354, rounds)
+	print("[battle] rounds=", rounds, " actions=", actions, " per_round=", per_round, " flag354=", GameState.get_flag(354))
 
 ## 原版 Block B 战绩字段：胜场 0x163A、败场 0x163C、杀敌 0x163E。
 ## 菜单「团队」页按 win/loss/kill 三项显示。

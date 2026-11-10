@@ -27,3 +27,6 @@ __pycache__/
 /tmp/
 *.log
 !game/assets/extract_assets.log
+# 生图中间产物：map/_raw/ 是模型原文件（仅用于重跑后处理），
+# 成品与参数已由 map/manifest.json 记录，可从成品反推，不必入库。
+redraw/fwx/v2_watercolor/map/_raw/

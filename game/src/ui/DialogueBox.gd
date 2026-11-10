@@ -411,6 +411,11 @@ func _finish_typing() -> void:
 func advance_now() -> void:
 	if not visible:
 		return
+	if _name_entry_active:
+		# 自动推进/调试模式下没人按确认键，直接用当前输入框内容提交，
+		# 否则 SetCursor(0) 之后的整条剧情会永久卡在命名面板。
+		_submit_name(_name_entry_edit.text)
+		return
 	if _typing:
 		_finish_typing()
 		return

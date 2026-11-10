@@ -938,6 +938,8 @@ func _run_auto_scripts(delta: float) -> void:
 		var define_id := _current_define_for_chain(entity.entity_id, 0)
 		if define_id <= 0 or completed_auto.has("%d:%d" % [entity.entity_id, define_id]):
 			continue
+		if OS.get_environment("SANGUO_WALK_DEBUG") == "1":
+			print("[auto] start entity=", entity.entity_id, " define=", define_id)
 		_start_script(define_id, entity.entity_id)
 
 func _start_script(define_id: int, entity_id: int) -> void:

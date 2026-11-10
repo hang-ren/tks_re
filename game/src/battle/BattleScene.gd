@@ -3615,6 +3615,14 @@ func _show_result(result: int) -> void:
 	refresh_unit_huds_after_result()
 	if OS.get_environment("SANGUO_BATTLE_DEBUG") == "1":
 		print("[battle] result=", result, " exp=", _exp_pool, " jp=", _jp_pool, " gold=", _gold_pool, " drops=", _drop_lines)
+	# 结算页取证：等文字淡入结束后抓一张，再把窗口截图落盘。
+	var result_shot := OS.get_environment("SANGUO_RESULT_SHOT")
+	if not result_shot.is_empty():
+		await _delay(1.4)
+		await RenderingServer.frame_post_draw
+		var image := get_viewport().get_texture().get_image()
+		var shot_err := image.save_png(result_shot)
+		print("[battle] result shot=", result_shot, " err=", shot_err)
 	var wait_limit := 1.2 if (_auto_mode or _debug_auto) else 3.0
 	if OS.get_environment("SANGUO_BATTLE_HOLD_RESULT") == "1":
 		wait_limit = 60.0

@@ -63,6 +63,7 @@ def main() -> None:
     mats = load("tkmat.json")
     defines = load_text("tkd_defines_sc.json")
     defunits = load("tkdefunit.json")
+    defunit_by_index = {int(d["index"]): d for d in defunits}
     names = scene_names()
     by_id = {int(r["id"]): r for r in defines}
 
@@ -123,6 +124,50 @@ def main() -> None:
             elif name == "AddFlag" and len(nums) >= 2:
                 flags_gate[nums[0]].append({"define": did, "entity": ent, "delta": nums[1], "comment": comment})
 
+    # 九鼎（名称见 text/tkt_sc_by_id.json）：从 GetItem 注释反查获取点
+    ding_names = {8053: "中天鼎", 8054: "干天鼎", 8055: "坤天鼎", 8056: "震天鼎",
+                  8057: "艮天鼎", 8058: "坎天鼎", 8059: "离天鼎", 8060: "兑天鼎", 8061: "巽天鼎"}
+    owner = defaultdict(list)
+    for rec in mats:
+        raw = rec.get("raw") or []
+        if len(raw) <= 39:
+            continue
+        for chain in range(3):
+            head = int(raw[39 + chain]) if len(raw) > 39 + chain else 0
+            max_stage = int(raw[30 + chain]) if len(raw) > 30 + chain else 0
+            index, stage = head, 1
+            while index in defunit_by_index and stage <= max(max_stage, 1):
+                owner[int(defunit_by_index[index].get("define_id", -1))].append(
+                    (int(rec["index"]), int(rec.get("scene", -1)), chain, stage))
+                nxt = int(defunit_by_index[index].get("next", 0))
+                if nxt == 0:
+                    break
+                index, stage = nxt, stage + 1
+    ding_rows = []
+    for item_id, item_name in ding_names.items():
+        for did, rec in by_id.items():
+            if ("GetItem(%d,1)" % item_id) not in (rec.get("body") or ""):
+                continue
+            locs = owner.get(did) or [(-1, -1, -1, -1)]
+            eid, scene, chain, _stage = locs[0]
+            ding_rows.append({"item": item_id, "name": item_name, "scene": scene,
+                              "entity": eid, "chain": chain, "define": did})
+    ding_rows.sort(key=lambda r: (r["item"], r["scene"], r["entity"], r["define"]))
+    # 同一道具在多处出现时，多数是互斥分支（幼帝生/死、吕布认识/不认识）。
+    # 用首行注释作为分支标签，让读者一眼看出「只需拿一个」。
+    for row in ding_rows:
+        body = by_id.get(row["define"], {}).get("body") or ""
+        first = next((ln.strip().lstrip(";") for ln in body.splitlines() if ln.strip()), "")
+        row["label"] = first
+        row["exclusive"] = False
+    by_item = defaultdict(list)
+    for row in ding_rows:
+        by_item[row["item"]].append(row)
+    for rows in by_item.values():
+        if len(rows) > 1:
+            for row in rows:
+                row["exclusive"] = True
+
     lines: list[str] = []
     add = lines.append
 
@@ -157,6 +202,23 @@ def main() -> None:
         add("")
         for t in transitions[dst]:
             add(f"- DEFINE `{t['define']}`（实体 #{t['entity']}）{('· ' + t['comment']) if t['comment'] else ''}")
+        add("")
+
+    add("## 2.5 主线道具（九鼎）获取点")
+    add("")
+    add("九鼎是打开英雄亭决战与结局的前置条件（`CheckFlag(146,7,1)` = 已拿七鼎以上）。")
+    add("下表从 `GetItem(<id>,1)` 与 `;得…鼎` 注释反查，来源场景取首次挂载该 DEFINE 的实体链。")
+    add("")
+    add("| 道具 | 名称 | 来源场景 | 实体 | 链 | DEFINE | 触发分支 |")
+    add("|---|---|---|---|---|---|---|")
+    for row in ding_rows:
+        branch = row["label"] if row["exclusive"] else ""
+        add("| %d | %s | %d %s | #%d | %d | %d | %s |" % (
+            row["item"], row["name"], row["scene"], names.get(row["scene"], ""),
+            row["entity"], row["chain"], row["define"], branch))
+    add("")
+    if any(r["exclusive"] for r in ding_rows):
+        add("同一道具出现多行表示**互斥分支**：只需在其中一条路线拿到即可（例如幼帝死/活、吕布是否认识主角）。")
         add("")
 
     add("## 3. 战斗点")

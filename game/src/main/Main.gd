@@ -71,6 +71,9 @@ var debug_trace_timer := 0.0
 ## 就把后续目标提前消费掉。
 var debug_walk_segments: Array = []
 var debug_walk_seg_index := 0
+var debug_walk_retry_timer := 0.0
+## 当前这一段是在哪个场景里迈步的；场景一变就说明本段已经通过传送门完成。
+var debug_walk_scene_started := -1
 var debug_gate_check := ""
 var debug_gate_done := false
 var debug_selfcheck := false
@@ -292,13 +295,22 @@ func _parse_press_plan(spec: String) -> void:
 		})
 
 func _parse_interact_plan(spec: String) -> void:
+	# 格式 "entity:time[@scene]"；场景号可选，给了就只在该场景执行
+	# （实体号跨场景会重名，长链路里必须能区分）。
 	for entry in spec.split(",", false):
 		var parts := entry.split(":", false)
 		if parts.size() < 2:
 			continue
+		var scene_filter := -1
+		var time_part := String(parts[1])
+		if "@" in time_part:
+			var sp := time_part.split("@", false)
+			time_part = sp[0]
+			scene_filter = int(sp[1]) if sp.size() > 1 else -1
 		interact_plan.append({
 			"entity": int(parts[0]),
-			"time": float(parts[1]),
+			"time": float(time_part),
+			"scene": scene_filter,
 			"done": false,
 		})
 
@@ -593,19 +605,37 @@ func _process(delta: float) -> void:
 		if not debug_click.is_empty() and not bool(debug_click.done) and elapsed >= float(debug_click.time) and current_map != null:
 			debug_click.done = true
 			current_map.handle_world_click(Vector2(float(debug_click.x), float(debug_click.y)))
-		if debug_walk_seg_index < debug_walk_segments.size() and current_map != null:
+		# 战斗全灭会走 _on_game_over → _return_to_title，此时 current_map 已被释放。
+		if debug_walk_seg_index < debug_walk_segments.size() and current_map != null and is_instance_valid(current_map):
 			var seg: Dictionary = debug_walk_segments[debug_walk_seg_index]
 			var scene_ok: bool = int(seg.scene) < 0 or int(seg.scene) == int(current_map.scene_id)
-			# 必须等玩家真的可控再开始走：开场剧情期间 input_locked/player_act
-			# 会反复变化，提前下达的目标会撞在剧情锁上并卡住整条路径。
-			var controllable: bool = not current_map.input_locked and current_map.player_act \
-				and not current_map._ui_modal_open() \
-				and not (dialogue != null and dialogue.visible)
-			if scene_ok and elapsed >= float(seg.time) and controllable and not current_map.walk_in_progress():
+			# 本段的走路指令是在哪个场景下达的：段目标若是跨场景传送口，
+			# 场景一变就说明已经穿过去了，本段完成。
+			if debug_walk_scene_started >= 0 and int(current_map.scene_id) != debug_walk_scene_started:
+				debug_walk_scene_started = -1
+				debug_walk_retry_timer = 0.0
 				debug_walk_seg_index += 1
-				print("[walkto] segment ", debug_walk_seg_index, "/", debug_walk_segments.size(),
-					" scene=", current_map.scene_id, " -> (", seg.x, ",", seg.y, ")")
-				current_map.debug_walk_towards(Vector2(float(seg.x), float(seg.y)))
+				print("[walkto] portal crossed, segment ", debug_walk_seg_index, "/", debug_walk_segments.size(), " done")
+			elif scene_ok and elapsed >= float(seg.time) and _debug_controllable() and not current_map.walk_in_progress():
+				# 上一段可能是被剧情脚本打断的（脚本把玩家挪走了），这时不能直接
+				# 跳下一段，否则后面的目标会在错误位置起算、整条路线作废。
+				# 只有站在目标格上、或本段目标本身就是跨场景传送口时才推进，
+				# 否则原地重走这一段。
+				var goal := Vector2i(int(seg.x), int(seg.y))
+				var here := Vector2i(int(current_map.player.position.x), int(current_map.player.position.y))
+				if here.distance_to(goal) <= 2:
+					debug_walk_scene_started = -1
+					debug_walk_retry_timer = 0.0
+					debug_walk_seg_index += 1
+					print("[walkto] segment ", debug_walk_seg_index, "/", debug_walk_segments.size(), " done")
+				else:
+					debug_walk_retry_timer += delta
+					if debug_walk_retry_timer >= 1.0:
+						debug_walk_retry_timer = 0.0
+						print("[walkto] segment ", debug_walk_seg_index + 1, "/", debug_walk_segments.size(),
+							" scene=", current_map.scene_id, " -> (", seg.x, ",", seg.y, ")")
+						debug_walk_scene_started = int(current_map.scene_id)
+						current_map.debug_walk_towards(Vector2(float(seg.x), float(seg.y)))
 		if not debug_shop.is_empty() and not debug_shop_opened and shop_ui != null:
 			debug_shop_timer += delta
 			if debug_shop_timer >= 1.0:
@@ -695,6 +725,10 @@ func _print_trace() -> void:
 		str(vm_ids), str(current_map.player.moving if current_map.player != null else false),
 		str(vec), current_map._player_priority() if current_map.player != null else -1,
 	])
+	if OS.get_environment("SANGUO_FLAG_TRACE") == "1":
+		print("[flags] 0=%d 1=%d 2=%d 349=%d 353=%d 360=%d" % [
+			GameState.get_flag(0), GameState.get_flag(1), GameState.get_flag(2),
+			GameState.get_flag(349), GameState.get_flag(353), GameState.get_flag(360)])
 
 func _capture_screenshot() -> void:
 	await RenderingServer.frame_post_draw
@@ -703,11 +737,35 @@ func _capture_screenshot() -> void:
 	print("SANGUO_SHOT saved=", shot_path, " error=", error)
 	get_tree().quit()
 
+## 调试宿主用：玩家此刻能否被真实操作（剧情锁/模态 UI/对话都排除）。
+func _debug_controllable() -> bool:
+	if current_map == null:
+		return false
+	return not current_map.input_locked and current_map.player_act \
+		and not current_map._ui_modal_open() \
+		and not (dialogue != null and dialogue.visible)
+
 func _update_press_plan() -> void:
 	for item in interact_plan:
-		if not item.done and elapsed >= item.time and current_map != null:
-			item.done = true
-			current_map.debug_interact(item.entity)
+		if item.done or elapsed < item.time or current_map == null:
+			continue
+		var want_scene := int(item.scene)
+		if want_scene >= 0 and want_scene != int(current_map.scene_id):
+			continue
+		# 必须在玩家真的能操作、且已经走到目标身边时再交互，
+		# 否则剧情锁或半路触发都点不到人。
+		# 只看「是否真的锁住玩家」：有些 A 链脚本是每 tick 重跑的桩（End(0)），
+		# vm_scripts 永远不空，但不能因此判定玩家不可操作。
+		if current_map.input_locked or not current_map.player_act:
+			continue
+		if current_map.walk_in_progress():
+			continue
+		var target = current_map.entities.get(int(item.entity))
+		if target != null and not current_map.within_interact_range(target):
+			continue
+		item.done = true
+		print("[interact] plan fire entity=", item.entity, " scene=", current_map.scene_id)
+		current_map.debug_interact(item.entity)
 	for item in press_plan:
 		var action: String = item.action
 		var should_hold: bool = elapsed >= item.start and elapsed < item.end

@@ -439,6 +439,51 @@ func _run_item_check() -> void:
 			print("[itemcheck] item=", item_id, " name=", GameData.item_name(item_id),
 				" extra=", GameData.item_extra_description(item_id).replace("\n", " / "))
 	print("[itemcheck] total=", total, " with_bonus=", with_bonus, " mismatch=", mismatch)
+	_run_equip_verify()
+
+## 装备加成核对：把每件装备真装到角色身上，比对实际属性增量与 TKItem 字段是否一致。
+## 用来验证「菜单里写的加成」与「战斗里生效的加成」是同一份数据。
+func _run_equip_verify() -> void:
+	var checked := 0
+	var bad := 0
+	for record in GameData.item_by_index:
+		var item_id := int(record.get("item_id", -1))
+		if item_id <= 0 or not GameData.item_is_equipment(item_id):
+			continue
+		# 带附加技能的装备会叠加百分比加成，平加字段与实际增量本来就不相等，
+		# 这类交给 item_bonus_lines 的「特效」行走另一条核对。
+		if int(record.get("attach_skill", 0)) > 0:
+			continue
+		var ch := GameState.character(0)
+		GameState._apply_equipment_stats(ch)
+		var before := {
+			"atk": int(ch.atk), "def": int(ch.def), "hit": int(ch.hit),
+			"eva": int(ch.eva), "spd": int(ch.spd), "luk": int(ch.luk),
+			"max_hp": int(ch.max_hp), "max_mp": int(ch.max_mp),
+		}
+		ch.equipment = [item_id, 0, 0, 0]
+		GameState._apply_equipment_stats(ch)
+		var after := {
+			"atk": int(ch.atk), "def": int(ch.def), "hit": int(ch.hit),
+			"eva": int(ch.eva), "spd": int(ch.spd), "luk": int(ch.luk),
+			"max_hp": int(ch.max_hp), "max_mp": int(ch.max_mp),
+		}
+		ch.equipment = [0, 0, 0, 0]
+		GameState._apply_equipment_stats(ch)
+		checked += 1
+		var flat := [
+			["atk", "atk"], ["def", "def_"], ["hit", "hit"], ["eva", "dodge"],
+			["spd", "spd"], ["luk", "luk"],
+		]
+		for pair in flat:
+			var want := int(record.get(String(pair[1]), 0))
+			var got := int(after[String(pair[0])]) - int(before[String(pair[0])])
+			if want != got:
+				bad += 1
+				print("[equipverify] MISMATCH item=", item_id, " stat=", pair[0],
+					" field=", want, " applied=", got)
+				break
+	print("[equipverify] equipment=", checked, " mismatches=", bad)
 
 func _run_selfcheck() -> void:
 	if OS.get_environment("SANGUO_ITEMCHECK") == "1":

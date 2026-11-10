@@ -388,6 +388,121 @@ func item_description(item_id: int) -> String:
 		return ""
 	return display_text(int(record.desc_id))
 
+## 物品附加属性（「隐藏属性」）的展示文本：只保留原版描述里没写到的项，
+## 由菜单在独立的「附加属性」格里显示，不挤占原版描述框。
+func item_extra_description(item_id: int) -> String:
+	var record := item(item_id)
+	if record.is_empty():
+		return ""
+	var base := display_text(int(record.desc_id))
+	var merged: Array = []
+	for line in item_bonus_lines(item_id):
+		var parts: String = _bonus_items_covered(base, String(line))
+		if parts.is_empty():
+			continue
+		merged.append(parts)
+	return "\n".join(merged)
+
+## 把一条加成文案（「属性：防御+8　闪避+8　体质+1」）逐项和原版描述比对，
+## 只返回描述里没写到的那些项（保持原格式）；全部写过则返回空串。
+func _bonus_items_covered(desc: String, line: String) -> String:
+	var normalized := desc.replace("＋", "+").replace("　", " ").replace("、", " ").replace("，", " ")
+	var start := line.find("：")
+	if start < 0:
+		return line
+	var prefix := line.substr(0, start + 1)
+	var body := line.substr(start + 1)
+	var items := body.split("　", false)
+	var missing: Array = []
+	for raw_item in items:
+		var token := String(raw_item).strip_edges()
+		var digits := ""
+		for i in range(token.length() - 1, -1, -1):
+			var ch := token[i]
+			if ch == "+" or ch == "-" or (ch >= "0" and ch <= "9"):
+				digits = ch + digits
+			else:
+				break
+		var label := token.substr(0, token.length() - digits.length()).strip_edges()
+		if label.is_empty() or digits.is_empty() or not normalized.contains(label + digits):
+			missing.append(token)
+	if missing.is_empty():
+		return ""
+	return prefix + "　".join(missing)
+
+## 物品的「隐藏属性加成」文本：TKItem 的直加字段 + attach_skill 指向的被动技能加成。
+## 原版菜单不展示这些数字（只在装备/战斗内部生效），重制版把它们写成文字附在描述后。
+func item_bonus_lines(item_id: int) -> Array:
+	var record := item(item_id)
+	if record.is_empty():
+		return []
+	var lines: Array = []
+	var pairs := [
+		["hp_inc", "生命上限"],
+		["mp_inc", "内力上限"],
+		["atk", "攻击"],
+		["def_", "防御"],
+		["hit", "命中"],
+		["dodge", "闪避"],
+		["spd", "速度"],
+		["luk", "幸运"],
+		["spi", "精神"],
+		["vit", "体质"],
+		["medicine", "医术"],
+	]
+	var flat: Array = []
+	for pair in pairs:
+		var value := int(record.get(String(pair[0]), 0))
+		if value != 0:
+			flat.append("%s%+d" % [String(pair[1]), value])
+	if not flat.is_empty():
+		lines.append("属性：" + "　".join(flat))
+	var jp := int(record.get("jp_bonus", 0))
+	if jp != 0:
+		lines.append("修练加成：技点%+d%%" % jp)
+	var skill_id := int(record.get("attach_skill", 0))
+	if skill_id > 0:
+		var skill_lines := _passive_bonus_lines(skill_id)
+		if not skill_lines.is_empty():
+			lines.append("特效：" + "　".join(skill_lines))
+	var combat := int(record.get("combat_flag", 0))
+	if combat != 0:
+		lines.append("战斗结算效果：0x%X" % combat)
+	return lines
+
+func _passive_bonus_lines(skill_id: int) -> Array:
+	var bonus := skill_passive_bonus(skill_id)
+	if bonus.is_empty():
+		return []
+	var lines: Array = []
+	var percents := [
+		["hp_pct", "生命"], ["mp_pct", "内力"], ["atk_pct", "攻击"],
+		["def_pct", "防御"], ["hit_pct", "命中"], ["eva_pct", "闪避"], ["spd_pct", "速度"],
+	]
+	for pair in percents:
+		var value := int(bonus.get(String(pair[0]), 0))
+		if value != 0:
+			lines.append("%s%+d%%" % [String(pair[1]), value])
+	var move := int(bonus.get("move_up", 0))
+	if move != 0:
+		lines.append("移动%+d" % move)
+	var extra := int(bonus.get("atk_count", 0))
+	if extra != 0:
+		lines.append("攻击次数%+d" % extra)
+	var reduce := int(bonus.get("mp_reduce", 0))
+	if reduce != 0:
+		lines.append("耗气-%d%%" % reduce)
+	var magic := int(bonus.get("magic_def", 0))
+	if magic != 0:
+		lines.append("法防%+d" % magic)
+	var exp := int(bonus.get("exp_bonus", 0))
+	if exp != 0:
+		lines.append("经验%+d%%" % exp)
+	var jp_bonus := int(bonus.get("jp_bonus", 0))
+	if jp_bonus != 0:
+		lines.append("技点%+d%%" % jp_bonus)
+	return lines
+
 func skill(skill_id: int) -> Dictionary:
 	return skill_records.get(skill_id, {})
 

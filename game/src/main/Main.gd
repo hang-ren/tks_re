@@ -61,6 +61,12 @@ var key_plan_index := 0
 var debug_click: Dictionary = {}
 var debug_menu_click: Dictionary = {}
 var debug_menu_click_timer := 0.0
+## SANGUO_LOAD_TEST 读档后重新排队的菜单延迟（读档会重置 elapsed）。
+var menu_delay_after_load := -1.0
+## SANGUO_MENU_DETAIL=<row>：物品/装备页打开后，选中第 N 行并弹出详情框（等价右键）。
+var debug_menu_detail_row := -1
+var debug_menu_detail_done := false
+var debug_menu_detail_timer := 0.0
 var debug_encounter := -1
 var debug_encounter_done := false
 ## SANGUO_TRACE=1：每 0.5s 打印一次「玩家此刻能否操作」的判据，用来排查剧情锁与卡死。
@@ -126,12 +132,18 @@ func _parse_debug_env() -> void:
 	var env_menu := OS.get_environment("SANGUO_MENU")
 	if env_menu.is_valid_float():
 		debug_menu_at = float(env_menu)
+		if OS.get_environment("SANGUO_LOAD_TEST").is_valid_int():
+			menu_delay_after_load = float(env_menu)
 	debug_menu_page = OS.get_environment("SANGUO_MENU_PAGE")
 	var env_menu_click := OS.get_environment("SANGUO_MENU_CLICK")
 	if not env_menu_click.is_empty():
-		var parts := env_menu_click.split(":", false)
+		# 兼容 "x,y,time"（与 SANGUO_CLICK 一致）与旧写法 "x:y:time"。
+		var parts := env_menu_click.replace(":", ",").split(",", false)
 		if parts.size() >= 3:
 			debug_menu_click = {"x": float(parts[0]), "y": float(parts[1]), "time": float(parts[2]), "done": false}
+	var env_menu_detail := OS.get_environment("SANGUO_MENU_DETAIL")
+	if env_menu_detail.is_valid_int():
+		debug_menu_detail_row = int(env_menu_detail)
 	debug_shop = OS.get_environment("SANGUO_SHOP")
 	var env_battle := OS.get_environment("SANGUO_BATTLE")
 	if env_battle.is_valid_int():
@@ -199,7 +211,7 @@ func _debug_boot_requested() -> bool:
 		"SANGUO_MINIGAME", "SANGUO_ENDING", "SANGUO_WEATHER", "SANGUO_EXIT_AT", "SANGUO_PARTY",
 		"SANGUO_FLAGS", "SANGUO_ITEMS", "SANGUO_EQUIP", "SANGUO_JP", "SANGUO_SKILLS", "SANGUO_CLICK",
 		"SANGUO_LOAD_TEST", "SANGUO_SAVE_AT", "SANGUO_ENCOUNTER", "SANGUO_MENU_CLICK", "SANGUO_GATE",
-		"SANGUO_LV", "SANGUO_ROUNDS",
+		"SANGUO_LV", "SANGUO_ROUNDS", "SANGUO_ALL_ITEMS", "SANGUO_MENU_DETAIL",
 	]:
 		if not OS.get_environment(key).is_empty():
 			return true
@@ -238,6 +250,13 @@ func _start_new_game(debug_spawn: bool) -> void:
 			if item_id > 0:
 				GameState.add_item(item_id, 1)
 				GameState.equip_item(0, item_id)
+	# 调试用：背包塞满全部物品（各 1 个），用于菜单物品页逐项验收。
+	if OS.get_environment("SANGUO_ALL_ITEMS") == "1":
+		for record in GameData.item_by_index:
+			var full_id := int(record.get("item_id", -1))
+			if full_id > 0:
+				GameState.add_item(full_id, 1)
+		print("[debug] all items loaded count=", GameState.items.size())
 	# 调试用等级：把队伍全员拉到指定等级（真实走 gain_exp 的升级公式），
 	# 后期剧情战斗的敌人动辄 Lv30+，低等级队伍打不过属于难度而非缺陷。
 	var env_lv := OS.get_environment("SANGUO_LV")
@@ -390,7 +409,40 @@ func _build_ui() -> void:
 	ui_layer.move_child(fader, ui_layer.get_child_count() - 1)
 	ui_layer.move_child(ending_ui, ui_layer.get_child_count() - 1)
 
+## 物品加成自检：把每件物品的「隐藏属性」文案与 TKItem/TKSkill 原始字段逐项比对，
+## 并统计有多少件物品真的会多出加成行（用于菜单描述的完整性验收）。
+func _run_item_check() -> void:
+	var total := 0
+	var with_bonus := 0
+	var mismatch := 0
+	for record in GameData.item_by_index:
+		var item_id := int(record.get("item_id", -1))
+		if item_id <= 0:
+			continue
+		total += 1
+		var lines := GameData.item_bonus_lines(item_id)
+		if lines.is_empty():
+			continue
+		with_bonus += 1
+		var text := "\n".join(lines)
+		for pair in [["hp_inc", "生命上限"], ["mp_inc", "内力上限"], ["atk", "攻击"],
+				["def_", "防御"], ["hit", "命中"], ["dodge", "闪避"], ["spd", "速度"]]:
+			var value := int(record.get(String(pair[0]), 0))
+			if value == 0:
+				continue
+			var want := "%s%+d" % [String(pair[1]), value]
+			if not text.contains(want):
+				mismatch += 1
+				print("[itemcheck] MISS item=", item_id, " want=", want, " got=", text)
+				break
+		if with_bonus <= 8:
+			print("[itemcheck] item=", item_id, " name=", GameData.item_name(item_id),
+				" extra=", GameData.item_extra_description(item_id).replace("\n", " / "))
+	print("[itemcheck] total=", total, " with_bonus=", with_bonus, " mismatch=", mismatch)
+
 func _run_selfcheck() -> void:
+	if OS.get_environment("SANGUO_ITEMCHECK") == "1":
+		_run_item_check()
 	var ch := GameState.character(0)
 	print("[selfcheck] skill44 tree=", GameData.skill_tree_refs(44), " ready=", GameData.skill_tree_ready(ch, 44))
 	ch.jp = 99999
@@ -574,11 +626,36 @@ func _apply_scene_change(scene_id: int, x: int, y: int, direction: int) -> void:
 	changing = false
 
 func _process(delta: float) -> void:
-	if not debug_menu_click.is_empty() and not bool(debug_menu_click.done) and game_menu != null and game_menu.visible:
-		debug_menu_click_timer += delta
-		if debug_menu_click_timer >= float(debug_menu_click.time):
+	# 菜单打开时 get_tree().paused = true，process 的 delta 会归零；
+	# 暂停时改用真实帧间隔计时，否则调试点击永远等不到触发时刻。
+	var ui_delta := get_process_delta_time() if get_tree().paused else delta
+	if ui_delta <= 0.0:
+		ui_delta = 1.0 / 60.0
+	if not debug_menu_click.is_empty() and not bool(debug_menu_click.done):
+		if game_menu == null or not game_menu.visible:
+			print("[debug] menu click waiting: menu_visible=", game_menu != null and game_menu.visible,
+				" paused=", get_tree().paused, " ui_delta=", ui_delta)
+		if game_menu != null and game_menu.visible:
+			debug_menu_click_timer += ui_delta
+		if game_menu != null and game_menu.visible and debug_menu_click_timer >= float(debug_menu_click.time):
 			debug_menu_click.done = true
+			print("[debug] menu click ", debug_menu_click.x, ",", debug_menu_click.y,
+				" page=", game_menu._page, " item_cat=", game_menu._item_category)
 			game_menu._on_click(Vector2(float(debug_menu_click.x), float(debug_menu_click.y)))
+			print("[debug] menu click after page=", game_menu._page, " item_cat=", game_menu._item_category)
+	if debug_menu_detail_row >= 0 and not debug_menu_detail_done and game_menu != null and game_menu.visible:
+		# 等分类点击（SANGUO_MENU_CLICK）先切好页，再选中行。
+		debug_menu_detail_timer += ui_delta
+		if debug_menu_detail_timer >= 1.2 and (game_menu._page == 2 or game_menu._page == 3):
+			debug_menu_detail_done = true
+			var rows: Array = game_menu._inventory_rows(game_menu._item_category)
+			if debug_menu_detail_row < rows.size():
+				game_menu._item_row = debug_menu_detail_row
+				game_menu._detail_item = int(rows[debug_menu_detail_row])
+				game_menu._canvas.queue_redraw()
+				print("[debug] menu detail row=", debug_menu_detail_row,
+					" item=", game_menu._detail_item,
+					" desc=", GameData.item_description(game_menu._detail_item).replace("\n", " / "))
 	if debug_save_slot >= 0 and not debug_save_done:
 		debug_save_timer += delta
 		if debug_save_timer >= debug_save_at:
@@ -672,6 +749,11 @@ func _process(delta: float) -> void:
 			print("[debug] load slot ", debug_load_slot, " ok=", loaded, " ov=", GameState.entity_overrides.get(903, {}))
 			if loaded:
 				_on_menu_load_requested()
+				# 读档会重建地图并重置 elapsed 语义，菜单延迟要重新起算，
+				# 否则 SANGUO_MENU 的绝对时间点早已过去，菜单永远打不开。
+				if menu_delay_after_load > 0.0:
+					debug_menu_at = elapsed + menu_delay_after_load
+					menu_delay_after_load = -1.0
 		if debug_minigame >= 0 and not debug_minigame_done and elapsed >= 0.8 and minigame_ui != null:
 			debug_minigame_done = true
 			_start_debug_minigame(debug_minigame)

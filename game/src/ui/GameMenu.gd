@@ -426,7 +426,30 @@ func _draw_items() -> void:
 		if box_y > 360:
 			box_y = base_y - 139
 		_blit(158, 252, box_y)
-		MenuFont.draw_wrapped(_canvas, GameData.item_description(_detail_item), 262, box_y + 8, 350, 16, MenuFont.palette(16), box_y + 108)
+		# 原版详情框 372×113、行高 16，约 6 行；超出的文字按原版行为裁切。
+		MenuFont.draw_wrapped(_canvas, GameData.item_description(_detail_item), 262, box_y + 8, 350, 16, MenuFont.palette(16), box_y + 111)
+		_draw_item_extra(box_y)
+
+## 独立的「附加属性」格：放在原版描述框正下方，不与原版文本混排。
+## 内容来自 GameData.item_extra_description（只列原版描述没写到的加成）。
+func _draw_item_extra(box_y: float) -> void:
+	var extra := GameData.item_extra_description(_detail_item)
+	if extra.strip_edges().is_empty():
+		return
+	var lines := extra.split("\n", false)
+	var text_h := lines.size() * 16
+	# 与原版描述框同一张图（Mu 158），只取上部 16+text_h+16 高，
+	# 保证边框、底色与原版完全一致；不足一个完整框高时不拉伸。
+	var panel_h := mini(113.0, 16.0 + text_h + 16.0)
+	var panel_y := box_y + 113
+	if panel_y + panel_h > 452:
+		panel_y = maxf(38.0, box_y - panel_h)
+	var texture := _mu(158)
+	if texture != null:
+		var region := Rect2(0, 0, texture.get_width(), panel_h)
+		_canvas.draw_texture_rect_region(texture, Rect2(252 + _mu_offset(158).x, panel_y + _mu_offset(158).y, texture.get_width(), panel_h), region)
+	MenuFont.draw(_canvas, "附加属性", 262, panel_y + 3, 16, MenuFont.palette(19))
+	MenuFont.draw_wrapped(_canvas, extra, 262, panel_y + 19, 350, 16, MenuFont.palette(16), panel_y + 19 + text_h + 4)
 
 func _equip_candidates(category: int) -> Array:
 	var character := _character()

@@ -872,6 +872,9 @@ func load_native(slot: int) -> bool:
 	counters = _int_keys(state["counters"])
 	# 原版造型来自 TKMat 实体表的 d51；重制版不维护 TKMat 运行时态，
 	# 这里把每条记录的 d51 折成 entity_overrides[i].cha_pic，切场景/重建实体时恢复。
+	# 先清掉残留的 cha_pic：读入换装前的存档时不能被上一次的覆盖留住。
+	for key in entity_overrides.keys():
+		(entity_overrides[key] as Dictionary).erase("cha_pic")
 	var mats: PackedByteArray = segments.get("tkmats", PackedByteArray())
 	var record_count := int(mats.size() / TKMAT_RECORD_SIZE)
 	for i in record_count:

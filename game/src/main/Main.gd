@@ -641,6 +641,8 @@ func _run_dress_check() -> void:
 		print("[dress] no player entity")
 		return
 	print("[dress] before: cha_block=", hero.cha_block, " override=", GameState.entity_overrides.get(0, {}))
+	# 先留一份「换装前」的 sav.8，稍后用来验证反方向（读旧档要能退回原造型）。
+	GameState.save_game(8)
 	hero.set_cha_pic(1)
 	GameState.set_entity_state(0, "cha_pic", 1)
 	print("[dress] after SetChaPic(0,1): cha_block=", hero.cha_block,
@@ -697,6 +699,17 @@ func _run_dress_check() -> void:
 		var h = current_map.player if current_map != null else null
 		print("[dress] scene ", scene_id, " cha_block=", h.cha_block if h != null else -1,
 			" override=", GameState.entity_overrides.get(0, {}))
+	# 反方向：读回换装前的那份 sav（TKMat 里没有 cha 变化），
+	# 内存里残留的 cha_pic 覆盖必须被清掉，否则造型会赖在 Cha 1。
+	if FileAccess.file_exists(GameState.native_save_path(8)):
+		var reverted := GameState.load_native(8)
+		print("[dress] pre-dress sav load=", reverted, " override=", GameState.entity_overrides.get(0, {}))
+		if reverted:
+			_mount_scene(GameState.current_scene, GameState.player_pos, GameState.player_dir)
+			await get_tree().process_frame
+			var hero5 = current_map.player if current_map != null else null
+			print("[dress] after pre-dress load+mount: cha_block=",
+				hero5.cha_block if hero5 != null else -1, " expected=147")
 
 func _debug_show_dialog() -> void:
 	var env := OS.get_environment("SANGUO_DIALOG")

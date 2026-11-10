@@ -428,8 +428,14 @@
 [dress] native-only ok=true   sav_fields={ "d13": 1, "d14": 3, "d16": 9, "d17": 0, "d51": 1, "d52": 3, "d53": 8 }
 [dress] after native load+mount: cha_block=1
 [dress] scene 2 / 3 / 12:        cha_block=1
+[dress] pre-dress sav load=true  override={}                     ← 反方向：读旧档要退回原造型
+[dress] after pre-dress load+mount: cha_block=147 expected=147
 ```
 （`d14=3` 是因为测试时机无方向数据、`d13` 被补成 1；真存档里 `d13=2` 时按公式得 12。）
+
+`load_native()` 在折 override 前会先清掉所有残留的 `cha_pic`，否则先读换装档、
+再读换装前的档时造型会赖在 Cha 1（原先 `entity_overrides` 只在 JSON 存档里整体替换，
+原生读档不碰它）。上表最后一组即为这项的回归验证。
 
 **真实剧情跑通**（`SANGUO_DRESSSCRIPT=19791872`，跑完整段南华换装 DEFINE）：
 ```

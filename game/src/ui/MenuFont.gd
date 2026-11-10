@@ -65,34 +65,43 @@ static func draw(canvas: CanvasItem, text: String, x: float, y: float, size: int
 		pos.x += adv
 
 static func draw_wrapped(canvas: CanvasItem, text: String, x: float, y: float, max_width: float, size: int = 16, color := Color(1, 1, 1), max_y: float = INF) -> void:
+	_draw_wrapped_segmented(canvas, [{"text": text, "color": -1}], x, y, max_width, size, color, max_y)
+
+## 带 FCOLOR 分段的换行绘制：color 为 -1 的段落用传入的默认色，
+## 其余按原版调色板索引上色（日记/回忆里的关键词同样有颜色）。
+static func draw_wrapped_segments(canvas: CanvasItem, segments: Array, x: float, y: float, max_width: float, size: int = 16, color := Color(1, 1, 1), max_y: float = INF) -> void:
+	_draw_wrapped_segmented(canvas, segments, x, y, max_width, size, color, max_y)
+
+static func _draw_wrapped_segmented(canvas: CanvasItem, segments: Array, x: float, y: float, max_width: float, size: int, color: Color, max_y: float) -> void:
 	_ensure(size)
 	var glyphs: Dictionary = _metrics[size]["glyphs"]
 	var atlas: Texture2D = _atlas[size]
 	var pos := Vector2(x, y)
-	var lines := 0
-	for ch in text:
-		if ch == "\n":
-			pos.x = x
-			pos.y += size
-			lines += 1
-			if pos.y + size > max_y:
-				return
-			continue
-		var entry = glyphs.get(ch)
-		var adv: int = size if entry == null else int(entry[4])
-		if pos.x + adv - x > max_width and pos.x > x:
-			pos.x = x
-			pos.y += size
-			lines += 1
-			if pos.y + size > max_y:
-				return
-		if entry != null:
-			var gx: int = entry[0]
-			var gy: int = entry[1]
-			var w: int = entry[2]
-			var h: int = entry[3]
-			canvas.draw_texture_rect_region(atlas, Rect2(pos.x, pos.y, w, h), Rect2(gx, gy, w, h), color)
-		pos.x += adv
+	for seg in segments:
+		var seg_color: Color = color
+		if int(seg.get("color", -1)) >= 0:
+			seg_color = palette(int(seg["color"]))
+		for ch in String(seg["text"]):
+			if ch == "\n":
+				pos.x = x
+				pos.y += size
+				if pos.y + size > max_y:
+					return
+				continue
+			var entry = glyphs.get(ch)
+			var adv: int = size if entry == null else int(entry[4])
+			if pos.x + adv - x > max_width and pos.x > x:
+				pos.x = x
+				pos.y += size
+				if pos.y + size > max_y:
+					return
+			if entry != null:
+				var gx: int = entry[0]
+				var gy: int = entry[1]
+				var w: int = entry[2]
+				var h: int = entry[3]
+				canvas.draw_texture_rect_region(atlas, Rect2(pos.x, pos.y, w, h), Rect2(gx, gy, w, h), seg_color)
+			pos.x += adv
 
 static func palette(index: int) -> Color:
 	var colors := {

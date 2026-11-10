@@ -601,7 +601,7 @@ func _draw_party() -> void:
 		var history_id := int(raw[262]) if raw.size() > 262 else 0
 		if history_id == 0:
 			history_id = 9050 + _member_id()
-		MenuFont.draw_wrapped(_canvas, GameData.display_text(history_id), 237, 108, 340, 16, MenuFont.palette(16), 452)
+		MenuFont.draw_wrapped_segments(_canvas, GameData.display_segments(history_id, 16), 237, 108, 340, 16, MenuFont.palette(16), 452)
 		return
 
 	var entries := _journal_entries(_team_tab)
@@ -613,7 +613,7 @@ func _draw_party() -> void:
 			break
 		var record: Dictionary = entries[index]
 		var text_id := int(record.get("text_id", 0))
-		MenuFont.draw_wrapped(_canvas, GameData.display_text(text_id), 237, [108, 225, 339][slot], 340, 16, MenuFont.palette(16), [210, 325, 452][slot])
+		MenuFont.draw_wrapped_segments(_canvas, GameData.display_segments(text_id, 16), 237, [108, 225, 339][slot], 340, 16, MenuFont.palette(16), [210, 325, 452][slot])
 	_blit(57, 250, 210)
 	_blit(57, 250, 325)
 	if _journal_page > 0:

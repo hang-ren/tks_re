@@ -254,6 +254,35 @@ def _erode(mask, px):
     return out
 
 
+def _frame_mask(lum, dark_th=24, max_share=0.92):
+    """原版室内图的「画框」= 与画布边缘连通的近黑区域。
+
+    不能简单用亮度阈值：洞窟/密道本身就有大片接近黑的画面内容，
+    一刀切会把真实画面当边框抹掉。这里先取近黑像素，再从四条边向内
+    做一次连通扩张，只有连着画布边缘的那一大片才算画框。
+    """
+    dark = lum < dark_th
+    if dark.mean() > max_share:      # 整张都很暗的图不适合这套判定
+        return np.zeros_like(dark)
+    h, w = dark.shape
+    frame = np.zeros_like(dark)
+    frame[0, :] = dark[0, :]
+    frame[-1, :] = dark[-1, :]
+    frame[:, 0] = dark[:, 0]
+    frame[:, -1] = dark[:, -1]
+    while True:
+        grow = frame.copy()
+        grow[1:, :] |= frame[:-1, :]
+        grow[:-1, :] |= frame[1:, :]
+        grow[:, 1:] |= frame[:, :-1]
+        grow[:, :-1] |= frame[:, 1:]
+        grow &= dark
+        if np.array_equal(grow, frame):
+            break
+        frame = grow
+    return frame
+
+
 def match_tone(src_path, out_path, valid_only=True, strength=0.85, edge_shrink=2):
     """把重绘结果的整体明暗/色彩分布拉回原图。
 
@@ -269,7 +298,10 @@ def match_tone(src_path, out_path, valid_only=True, strength=0.85, edge_shrink=2
     a = np.asarray(src, np.uint8)
     b = np.asarray(out, np.uint8)
     lum_a = 0.299 * a[..., 0] + 0.587 * a[..., 1] + 0.114 * a[..., 2]
-    valid = lum_a > 8
+    # 「有效区」= 非画框。原版画框不是纯黑（实测 10~16），单纯用亮度阈值
+    # 会把它并进有效区，模型的溢出笔触就留成了一圈纸白描边。
+    frame = _frame_mask(lum_a)
+    valid = ~frame
 
     if valid_only:
         b = b.copy()

@@ -63,6 +63,13 @@ var debug_menu_click: Dictionary = {}
 var debug_menu_click_timer := 0.0
 var debug_encounter := -1
 var debug_encounter_done := false
+## SANGUO_TRACE=1：每 0.5s 打印一次「玩家此刻能否操作」的判据，用来排查剧情锁与卡死。
+var debug_trace := false
+var debug_trace_timer := 0.0
+## SANGUO_WALKTO="x1,y1,@t1;x2,y2,@t2;..."：按顺序逐段走过去（与按方向键等价）。
+## 每段带上期望的开始时刻，用来跟剧情解锁对齐；到点未解锁就等。
+var debug_walk_segments: Array = []
+var debug_walk_seg_index := 0
 var debug_gate_check := ""
 var debug_gate_done := false
 var debug_selfcheck := false
@@ -152,6 +159,17 @@ func _parse_debug_env() -> void:
 	if env_exit.is_valid_float():
 		debug_exit_at = float(env_exit)
 	_parse_key_plan(OS.get_environment("SANGUO_KEYS"))
+	debug_trace = OS.get_environment("SANGUO_TRACE") == "1"
+	var env_walkto := OS.get_environment("SANGUO_WALKTO")
+	if not env_walkto.is_empty():
+		for seg in env_walkto.split(";", false):
+			var parts := seg.split(",", false)
+			if parts.size() < 2:
+				continue
+			var t := 1.0
+			if parts.size() >= 3:
+				t = float(String(parts[2]).trim_prefix("@"))
+			debug_walk_segments.append({"x": int(parts[0]), "y": int(parts[1]), "time": t})
 
 func _debug_boot_requested() -> bool:
 	if OS.get_environment("SANGUO_TITLE") == "1":
@@ -560,6 +578,11 @@ func _process(delta: float) -> void:
 		if not debug_click.is_empty() and not bool(debug_click.done) and elapsed >= float(debug_click.time) and current_map != null:
 			debug_click.done = true
 			current_map.handle_world_click(Vector2(float(debug_click.x), float(debug_click.y)))
+		if debug_walk_seg_index < debug_walk_segments.size() and current_map != null:
+			var seg: Dictionary = debug_walk_segments[debug_walk_seg_index]
+			if elapsed >= float(seg.time) and not current_map.walk_in_progress():
+				debug_walk_seg_index += 1
+				current_map.debug_walk_towards(Vector2(float(seg.x), float(seg.y)))
 		if not debug_shop.is_empty() and not debug_shop_opened and shop_ui != null:
 			debug_shop_timer += delta
 			if debug_shop_timer >= 1.0:
@@ -591,6 +614,11 @@ func _process(delta: float) -> void:
 			if auto_timer >= 0.18:
 				auto_timer = 0.0
 				dialogue.advance_now()
+		if debug_trace:
+			debug_trace_timer += delta
+			if debug_trace_timer >= 0.5:
+				debug_trace_timer = 0.0
+				_print_trace()
 	if not shot_path.is_empty() and not shot_taken:
 		shot_timer += delta
 		if shot_timer >= shot_delay:
@@ -626,6 +654,24 @@ func _return_to_title() -> void:
 		fader.clear()
 	get_tree().paused = false
 	_show_title()
+
+## 只读诊断：把「玩家能不能动」的全部判据打出来。只看状态，不改变任何行为。
+func _print_trace() -> void:
+	if current_map == null:
+		print("[trace] map=null")
+		return
+	var vm_ids: Array = current_map.vm_scripts.keys()
+	var vec := Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	print("[trace] t=%.1f scene=%d pos=%s dir=%d locked=%s player_act=%s modal=%s dlg=%s vms=%s moving=%s input=%s depth=%d" % [
+		elapsed, current_map.scene_id,
+		str(current_map.player.position) if current_map.player != null else "null",
+		current_map.player.direction if current_map.player != null else -1,
+		str(current_map.input_locked), str(current_map.player_act),
+		str(current_map._ui_modal_open()),
+		str(dialogue != null and dialogue.visible),
+		str(vm_ids), str(current_map.player.moving if current_map.player != null else false),
+		str(vec), current_map._player_priority() if current_map.player != null else -1,
+	])
 
 func _capture_screenshot() -> void:
 	await RenderingServer.frame_post_draw

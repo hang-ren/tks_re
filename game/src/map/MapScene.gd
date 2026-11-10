@@ -339,6 +339,7 @@ func _process(delta: float) -> void:
 		return
 	_debug_dump_ani()
 	_update_camera(delta)
+	_advance_debug_walk(delta)
 	_handle_player_movement(delta)
 	_run_auto_scripts(delta)
 	_update_triggers()
@@ -610,6 +611,99 @@ func handle_world_click(click_world: Vector2) -> void:
 	move_target_active = true
 	click_target = click_world
 
+## 调试用：按玩家方向键的方式逐帧走向目标（BFS 求格路径，再逐格 _move_player）。
+## 不瞬移、不绕过 can_walk，所以卡住的位置照样会卡住，能真实反映可玩性。
+var _walk_path: Array = []
+var _walk_path_index := 0
+var _walk_stall := 0.0
+
+func debug_walk_towards(target: Vector2) -> void:
+	if player == null or l2_bytes.is_empty():
+		return
+	var start := Vector2i(int(player.position.x), int(player.position.y))
+	var goal := Vector2i(int(target.x), int(target.y))
+	if l2_at(goal.x, goal.y) == 0:
+		# 目标落在不可走格（如传送区中心的墙）时，就近取最近的可走格。
+		var best := goal
+		var best_d := INF
+		for dy in range(-24, 25, 2):
+			for dx in range(-24, 25, 2):
+				var c := goal + Vector2i(dx, dy)
+				if l2_at(c.x, c.y) == 0:
+					continue
+				var d := Vector2(c - goal).length()
+				if d < best_d:
+					best_d = d
+					best = c
+		goal = best
+	_walk_path = _find_grid_path(start, goal)
+	_walk_path_index = 0
+	_walk_stall = 0.0
+	if _walk_path.is_empty():
+		print("[walkto] no path from ", start, " to ", goal)
+		return
+	print("[walkto] path cells=", _walk_path.size(), " ", start, " -> ", goal)
+
+func walk_in_progress() -> bool:
+	return _walk_path_index < _walk_path.size()
+
+func _advance_debug_walk(delta: float) -> void:
+	if _walk_path.is_empty() or _walk_path_index >= _walk_path.size():
+		return
+	if player == null or input_locked or not player_act or _ui_modal_open() \
+			or (dialogue != null and dialogue.visible):
+		return
+	var cell: Vector2i = _walk_path[_walk_path_index]
+	var before := player.position
+	var delta_pos := Vector2(cell) - player.position
+	if delta_pos.length() < 0.9:
+		_walk_path_index += 1
+		_walk_stall = 0.0
+		if _walk_path_index >= _walk_path.size():
+			print("[walkto] arrived at ", player.position)
+			_walk_path.clear()
+		return
+	var step := delta_pos.normalized() * player.speed * delta
+	if step.length() > delta_pos.length():
+		step = delta_pos
+	_move_player(step)
+	if player.position.distance_to(before) < 0.01:
+		_walk_stall += delta
+		if _walk_stall > 1.5:
+			print("[walkto] STUCK at ", player.position, " heading cell ", cell,
+				" l2=", l2_at(cell.x, cell.y))
+			_walk_path.clear()
+	else:
+		_walk_stall = 0.0
+
+func _find_grid_path(from: Vector2i, to: Vector2i) -> Array:
+	var queue: Array = [from]
+	var prev: Dictionary = {from: from}
+	var head := 0
+	var found := false
+	while head < queue.size():
+		var cur: Vector2i = queue[head]
+		head += 1
+		if cur == to:
+			found = true
+			break
+		for d in [Vector2i(1,0), Vector2i(-1,0), Vector2i(0,1), Vector2i(0,-1)]:
+			var nx: Vector2i = cur + d
+			if nx.x < 0 or nx.y < 0 or nx.x >= int(map_size.x) or nx.y >= int(map_size.y):
+				continue
+			if l2_at(nx.x, nx.y) == 0 or prev.has(nx):
+				continue
+			prev[nx] = cur
+			queue.append(nx)
+	if not found:
+		return []
+	var path: Array = []
+	var node := to
+	while node != from:
+		path.push_front(node)
+		node = prev[node]
+	return path
+
 func interact_distance(entity) -> int:
 	var raw: Array = entity.data.get("raw", [])
 	if raw.size() <= 15:
@@ -862,6 +956,11 @@ func _update_triggers() -> void:
 			continue
 		if entity.entity_type == 16:
 			continue
+		# 原版只在「这一步真的触发了」时才消费 armed。条件不满足（d50 与玩家 d22
+		# 不符、传送点被判 blocked、脚本还没就绪）时必须保持 armed，否则玩家站进
+		# 传送区后，等深度/条件变成满足时反而再也触发不了（桃源鄉出口实测）。
+		if entity.entity_type == 10 and not _portal_condition_ok(entity):
+			continue
 		trigger_armed[entity.entity_id] = false
 		if entity.entity_type == 10:
 			_trigger_portal(entity)
@@ -876,6 +975,20 @@ func _trigger_portal(entity) -> void:
 		_start_script(define_id, entity.entity_id)
 		return
 	_request_portal_change(entity)
+
+## 原版 sub_4081F8：d50>0 时必须等于玩家实时 d22（sub_406E50 从 L2 求的深度），
+## 否则这一步不传送。别把它当成静态 raw[22]：d22 随脚下地形每帧重算，
+## 桃源鄉通大地图的出口 (40,569) 要求 2，而该格 L2 本身是 1。
+func _portal_condition_ok(entity) -> bool:
+	var raw: Array = entity.data.get("raw", [])
+	var cond := int(raw[50]) if raw.size() > 50 else 0
+	return cond <= 0 or cond == _player_priority()
+
+## 玩家实时 d22（sub_406E50）：脚下 L2 网格里 >1 的最小值。无值时为 1。
+func _player_priority() -> int:
+	if player == null:
+		return 1
+	return compute_entity_depth(player)
 
 func _request_portal_change(entity) -> void:
 	var target_scene := int(entity.data.get("raw", [])[52]) if entity.data.get("raw", []).size() > 56 else -1
@@ -924,7 +1037,7 @@ func _update_encounters(delta: float) -> void:
 		if not _trigger_rect(entity).intersects(foot):
 			continue
 		var cond := int(raw[50])
-		if cond > 0 and cond != player.priority_value:
+		if cond > 0 and cond != _player_priority():
 			continue
 		var dir_mask := int(raw[51])
 		if dir_mask != 0 and (dir_mask & (1 << (player.direction - 1))) == 0:
@@ -1108,23 +1221,19 @@ func can_walk(pos: Vector2, exclude: MapEntity) -> bool:
 	# 不能用固定边距卡住：脚本 ChangeScene(0,1692,2995) 的出生点距地图底边仅 5px，
 	# 旧实现用 map_size-6 判定，导致开局后任何一步都不可走（单击主角不移动的根因）。
 	if pos.x < 0.0 or pos.y < 0.0 or pos.x >= map_size.x or pos.y >= map_size.y:
+		if OS.get_environment("SANGUO_WALK_DEBUG") == "1":
+			print("[can_walk] OUT OF BOUNDS pos=", pos, " map=", map_size)
 		return false
-	var hw := 8
-	var hh := 6
-	for ox in [-hw, 0, hw]:
-		for oy in [-hh, 0, hh]:
-			if l2_at(int(pos.x) + ox, int(pos.y) + oy) == 0:
-				return false
-	var probe := Rect2(pos - Vector2(hw, hh), Vector2(hw * 2, hh * 2))
-	for entity in entities.values():
-		if entity == exclude or entity == null or not is_instance_valid(entity):
-			continue
-		if entity.entity_type != 200 or not entity.visible_state:
-			continue
-		var size: Vector2 = entity.get_box_size()
-		var rect := Rect2(entity.position - size * 0.5, size)
-		if rect.intersects(probe):
-			return false
+	# 只按脚底所在的那一格判定，与原版 sub_410B74 读单个 L2 格子的行为一致。
+	# 不能用 ±8/±6 的九宫格探针：角色贴着墙时探针会同时伸出墙外，整条贴边的
+	# 路都被封死（实测南华住所内主角贴南墙走到 (415,496) 后，向下/向左全卡住，
+	# 而同一位置的脚底格子是可走的）。
+	var v := l2_at(int(pos.x), int(pos.y))
+	if v == 0:
+		if OS.get_environment("SANGUO_WALK_DEBUG") == "1":
+			print("[can_walk] BLOCKED pos=", pos, " cell=(", int(pos.x), ",", int(pos.y), ")")
+		return false
+	# NPC 不阻挡玩家：原版判定只看地形网格。
 	return true
 
 func compute_entity_depth(entity: MapEntity) -> int:

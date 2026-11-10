@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """批量水彩地图的验收报告：拼版图 + 指标汇总 + 需要人工复核的清单。
 
-判据见 `redraw/fwx/v2_watercolor/map/README.md` 第五节。
+判据见 `redraw/fwx/v2_watercolor/map/README.md` 的「验收判据」一节。
 """
 import argparse
 import json

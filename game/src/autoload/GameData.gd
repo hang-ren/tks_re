@@ -446,8 +446,9 @@ func item_bonus_lines(item_id: int) -> Array:
 		["dodge", "闪避"],
 		["spd", "速度"],
 		["luk", "幸运"],
-		["spi", "精神"],
-		["vit", "体质"],
+		# spi/vit 在原版 42234C 里分别加到 wis_base 与 mov_base，不是「精神/体质」。
+		["spi", "悟性"],
+		["vit", "移动"],
 		["medicine", "医术"],
 	]
 	var flat: Array = []

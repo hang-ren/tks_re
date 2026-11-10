@@ -379,7 +379,14 @@ func _apply_equipment_stats(character: Dictionary) -> void:
 		eva += int(record.get("dodge", 0))
 		spd += int(record.get("spd", 0))
 		luk += int(record.get("luk", 0))
+		# 原版 42234C 把 TKItem[0x22] 加到 WarPC wis_base、TKItem[0x24] 加到 mov_base：
+		# 这两个字段在数据里叫 spi / vit，但语义是「悟性」与「移动」，不是体质。
 		wis += int(record.get("spi", 0))
+		mov += int(record.get("vit", 0))
+		# 原版 42234C 还把 TKItem[0x0e]/[0x12] 直接加到 hp_base / mp_base。
+		# 目前全部装备的这两个字段都是 0，仍按原版实现以免将来数据变化丢失加成。
+		max_hp += int(record.get("hp_inc", 0))
+		max_mp += int(record.get("mp_inc", 0))
 		# 原版 42234C：a2[33] |= TKItem[20]，装备的“战斗结算效果”进入 special_flag。
 		combat_flags |= int(record.get("combat_flag", 0))
 		var attach := int(record.get("attach_skill", 0))

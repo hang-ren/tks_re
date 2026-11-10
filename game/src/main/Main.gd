@@ -459,6 +459,7 @@ func _run_equip_verify() -> void:
 		var before := {
 			"atk": int(ch.atk), "def": int(ch.def), "hit": int(ch.hit),
 			"eva": int(ch.eva), "spd": int(ch.spd), "luk": int(ch.luk),
+			"wis": int(ch.wis), "mov": int(ch.mov),
 			"max_hp": int(ch.max_hp), "max_mp": int(ch.max_mp),
 		}
 		ch.equipment = [item_id, 0, 0, 0]
@@ -466,6 +467,7 @@ func _run_equip_verify() -> void:
 		var after := {
 			"atk": int(ch.atk), "def": int(ch.def), "hit": int(ch.hit),
 			"eva": int(ch.eva), "spd": int(ch.spd), "luk": int(ch.luk),
+			"wis": int(ch.wis), "mov": int(ch.mov),
 			"max_hp": int(ch.max_hp), "max_mp": int(ch.max_mp),
 		}
 		ch.equipment = [0, 0, 0, 0]
@@ -473,7 +475,7 @@ func _run_equip_verify() -> void:
 		checked += 1
 		var flat := [
 			["atk", "atk"], ["def", "def_"], ["hit", "hit"], ["eva", "dodge"],
-			["spd", "spd"], ["luk", "luk"],
+			["spd", "spd"], ["luk", "luk"], ["wis", "spi"], ["mov", "vit"],
 		]
 		for pair in flat:
 			var want := int(record.get(String(pair[1]), 0))
@@ -484,6 +486,26 @@ func _run_equip_verify() -> void:
 					" field=", want, " applied=", got)
 				break
 	print("[equipverify] equipment=", checked, " mismatches=", bad)
+	# 带附加技能的装备：核对装备后技能被动确实被计入（取第一件做样例打印）。
+	for record in GameData.item_by_index:
+		var item_id := int(record.get("item_id", -1))
+		var skill_id := int(record.get("attach_skill", 0))
+		if item_id <= 0 or skill_id <= 0 or not GameData.item_is_equipment(item_id):
+			continue
+		var ch := GameState.character(0)
+		ch.equipment = [0, 0, 0, 0]
+		GameState._apply_equipment_stats(ch)
+		var base_atk := int(ch.atk)
+		var base_hp := int(ch.max_hp)
+		ch.equipment = [item_id, 0, 0, 0]
+		GameState._apply_equipment_stats(ch)
+		var bonus := GameData.skill_passive_bonus(skill_id)
+		print("[equipverify] attach sample item=", item_id, " skill=", skill_id,
+			" atk ", base_atk, "->", int(ch.atk), " max_hp ", base_hp, "->", int(ch.max_hp),
+			" skill_bonus=", bonus)
+		ch.equipment = [0, 0, 0, 0]
+		GameState._apply_equipment_stats(ch)
+		break
 
 func _run_selfcheck() -> void:
 	if OS.get_environment("SANGUO_ITEMCHECK") == "1":

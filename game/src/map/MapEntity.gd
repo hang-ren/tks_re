@@ -264,10 +264,9 @@ func _process(delta: float) -> void:
 		if moving:
 			_advance_walk(delta)
 		elif manual_moving:
-			anim_timer += delta
-			if anim_timer >= TICK_SECONDS:
-				anim_timer -= TICK_SECONDS
-				ani_local += 1
+			# 玩家手动/点击行走：换帧由 set_manual_motion 按 tick 推进，
+			# 与 MapScene 的位移量化保持同一节拍（见 _handle_player_movement）。
+			pass
 		elif use_ani:
 			# 原版 sub_409618：仅对 flags bit0 置位的实体每帧调 sub_408704 推进 Ani 帧。
 			if enabled_state:
@@ -328,11 +327,16 @@ func _advance_walk(delta: float) -> void:
 		return
 	var dir_vec := to.normalized()
 	direction = MapEntity.dir_from_vector(dir_vec)
-	position += dir_vec * speed * delta
+	# 原版一拍 60ms 走一格并换一帧：位移与换帧必须同拍，否则人动腿不动。
 	anim_timer += delta
 	if anim_timer >= TICK_SECONDS:
-		anim_timer -= TICK_SECONDS
-		ani_local += 1
+		var ticks := int(anim_timer / TICK_SECONDS)
+		anim_timer -= TICK_SECONDS * float(ticks)
+		var step := dir_vec * speed * TICK_SECONDS * float(ticks)
+		if step.length() > to.length():
+			step = to
+		position += step
+		ani_local += ticks
 	depth_dirty = true
 
 func _update_frame(force: bool = false) -> void:
@@ -429,13 +433,18 @@ func stop_walk(dir: int = 0) -> void:
 	if dir >= 1 and dir <= 8:
 		direction = dir
 
-func set_manual_motion(motion: Vector2) -> void:
+## 原版每拍（60ms）推进一次行走帧；调用方按 tick 频率传入 ticks，避免
+## 「位移按渲染帧连续、换帧按 60ms」造成的滑行+抽搐。
+func set_manual_motion(motion: Vector2, ticks: float = -1.0) -> void:
 	if motion.length_squared() < 0.0001:
 		manual_moving = false
 		ani_local = 0
 		return
 	manual_moving = true
 	direction = MapEntity.dir_from_vector(motion)
+	if ticks > 0.0:
+		# 一拍走一格：位移与换帧在同一拍内一起前进。
+		ani_local += 1
 
 func set_pos(x: float, y: float, dir: int = 0) -> void:
 	moving = false

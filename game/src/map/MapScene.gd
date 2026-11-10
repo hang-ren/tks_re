@@ -41,6 +41,8 @@ var pending_portals: Dictionary = {}
 var pending_scene_change: Dictionary = {}
 var script_timer := 0.0
 var move_target_active := false
+## 玩家位移的 tick 累加器：原版一拍 60ms 走一格，位移与换帧同步。
+var _move_tick_accum := 0.0
 var click_target := Vector2.ZERO
 var pending_click_entity := -1
 var camera_target: Node2D = null
@@ -519,15 +521,24 @@ func _ui_modal_open() -> bool:
 func _handle_player_movement(delta: float) -> void:
 	if input_locked or not player_act or _ui_modal_open() or (dialogue != null and dialogue.visible):
 		player.set_manual_motion(Vector2.ZERO)
+		_move_tick_accum = 0.0
 		return
+	# 原版 sub_412BE8 主循环一拍 60ms，一拍内位移与换帧同时发生一次。
+	# 若按渲染帧连续插值位移、却只每 60ms 换一次精灵帧，画面上就是「人滑行、腿抽搐」；
+	# 这里把位移同样量化到 tick，恢复原版逐格移动的手感。
+	_move_tick_accum += delta
+	var tick := MapEntity.TICK_SECONDS
+	if _move_tick_accum < tick:
+		return
+	_move_tick_accum = fmod(_move_tick_accum, tick)
 
 	var input_vec := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	if input_vec.length_squared() > 0.001:
 		move_target_active = false
 		pending_click_entity = -1
-		var step := input_vec.normalized() * player.speed * delta
+		var step := input_vec.normalized() * player.speed * tick
 		_move_player(step)
-		player.set_manual_motion(input_vec)
+		player.set_manual_motion(input_vec, tick)
 		return
 
 	if move_target_active:
@@ -537,7 +548,7 @@ func _handle_player_movement(delta: float) -> void:
 			player.set_manual_motion(Vector2.ZERO)
 			_finish_click_walk()
 			return
-		var step := to.normalized() * player.speed * delta
+		var step := to.normalized() * player.speed * tick
 		if step.length() > to.length():
 			step = to
 		var before := player.position
@@ -547,7 +558,7 @@ func _handle_player_movement(delta: float) -> void:
 			player.set_manual_motion(Vector2.ZERO)
 			_finish_click_walk()
 		else:
-			player.set_manual_motion(to)
+			player.set_manual_motion(to, tick)
 		return
 
 	player.set_manual_motion(Vector2.ZERO)

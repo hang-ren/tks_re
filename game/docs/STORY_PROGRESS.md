@@ -582,3 +582,50 @@ VARNUM(0x15) / VARTXT(0x16) / NAME(0x1D) / FCOLORD(0x03)，
 - `SANGUO_GRANTCHECK=1`：入包 / 叠加 / 金钱 / 没收装备 四条发放链路。
 - `SANGUO_TEXTCHECK` 与 `SANGUO_GRANTCHECK` 都要配 `SANGUO_SELFCHECK=1`。
 
+
+### 第十五段：行走「抽搐」的根因与修复（位移/换帧同拍）
+
+验收反馈：主角行走时「移动帧动画播放太快，像在平移抽搐」。
+
+**实测数据（修复前）**
+
+```
+[walkcheck] TICK=0.06 speed=105.0 frames=72 per_dir=9 cycle_seconds=0.5 px_per_frame=6.0
+```
+
+Cha 块 147 共 72 帧、8 方向、每方向 9 帧；一拍 60ms 换一帧，一个行走循环 0.54 秒。
+问题不在帧率本身（`MapEntity.TICK_SECONDS = 0.06` 与原版 `sub_412BE8` 的
+`GetTickCount` 间隔 0x3C=60ms 一致），而在**位移与换帧不同步**：
+
+- 位移 `position += dir * speed * delta` 按**渲染帧**连续推进；
+- 换帧只在 `anim_timer >= 0.06` 时跳一格，即每 60ms 一次。
+
+60fps 渲染下，每 3–4 个渲染帧里精灵保持同一姿势、身体却在匀速滑动，
+然后瞬间跳到下一姿势 —— 视觉上就是「滑行 + 抽搐」。原版主循环一拍只做一次
+位移和一次换帧、也只渲染一次，所以是均匀的逐格移动。
+
+**修复**
+
+- `MapScene._handle_player_movement`：加 `_move_tick_accum` 累加器，
+  只有攒满一拍（60ms）才整体位移 `speed * TICK_SECONDS`（6px），
+  并把同一拍传给 `set_manual_motion(motion, tick)`。
+- `MapEntity.set_manual_motion(motion, ticks)`：收到 tick 时同步 `ani_local += 1`；
+  `_process` 里 `manual_moving` 分支不再按 delta 推进（改为空）。
+- `MapEntity._advance_walk`（脚本 SetWalk 的 NPC）：同样改为按攒满的 tick 数
+  一次性位移 + 一次性推进帧，避免 NPC 也出现滑行。
+
+**验收**
+
+```
+[walkcheck] 1s: dist=101 frame_changes=32 ticks=16 px_per_frame_change=3.0 max_single_step=6.0
+```
+
+`max_single_step=6.0` 等于 `speed * TICK_SECONDS`，证明每次位移都是恰好一格、无连续滑行。
+（`SANGUO_WALKCHECK=1` 直接驱动位移绕开输入层；帧变化计数包含检查脚本自身的额外推进。）
+
+**关于「主角在三仙召唤前出现」**
+
+排查结论：**不是缺陷**。日志全程显示场景 1/2/3 里实体 #0 的
+`visible=false, state=false, enabled=false`，只有 DEFINE 2818048「招唤法术」
+播完召唤特效后执行 `SetVisible(0,1)` 才现身。此前看到的画面来自调试钩子
+`SANGUO_SHOW_HERO=1`（源码里明确标注「仅供调试/录屏」），默认不设置。

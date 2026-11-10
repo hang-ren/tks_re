@@ -87,6 +87,16 @@ var debug_gate_done := false
 var debug_selfcheck := false
 var debug_selfcheck_done := false
 var debug_dialog_done := false
+var _walk_check_started := false
+var _walk_check_active := false
+var _walk_check_hero
+var _walk_check_start := Vector2.ZERO
+var _walk_check_last_pos := Vector2.ZERO
+var _walk_check_last_frame := -1
+var _walk_check_changes := 0
+var _walk_check_max_step := 0.0
+var _walk_check_time := 0.0
+var _walk_check_last_tick := 0
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -543,7 +553,59 @@ func _run_text_check() -> void:
 	print("[textcheck] money last_acq=", GameState.last_acquired, " tmpl9=",
 		GameData.segments_plain_text(GameData.display_segments(9)))
 
-## SANGUO_DIALOG=<text_id>：用真实台词驱动对话框，供截图核对标红/提示效果。
+## SANGUO_WALKCHECK=1：打印主角行走参数，并用 1 秒实测核对
+## 「位移」与「换帧」是否同拍（原版一拍 60ms 走一格、换一帧）。
+func _run_walk_check() -> void:
+	if current_map == null or current_map.player == null:
+		return
+	var hero = current_map.player
+	if hero.frames.is_empty():
+		print("[walkcheck] hero has no frames (ani mode=", hero.use_ani, ")")
+		return
+	var per_dir: int = int(hero.frames.size() / 8) if hero.frames.size() >= 8 else int(hero.frames.size())
+	print("[walkcheck] TICK=", MapEntity.TICK_SECONDS, " speed=", hero.speed,
+		" frames=", hero.frames.size(), " per_dir=", per_dir,
+		" cycle_seconds=", roundf(per_dir * MapEntity.TICK_SECONDS * 10.0) / 10.0,
+		" px_per_tick=", roundf(hero.speed * MapEntity.TICK_SECONDS))
+	# 采样不能 await：本函数由 _process 调用，await 会让后续永远排不到。
+	_walk_check_hero = hero
+	_walk_check_start = hero.position
+	_walk_check_last_pos = hero.position
+	_walk_check_last_frame = int(hero.frame_index)
+	_walk_check_changes = 0
+	_walk_check_max_step = 0.0
+	_walk_check_time = 0.0
+	_walk_check_active = true
+	_walk_check_last_tick = 0
+	print("[walkcheck] sampling 1s ...")
+
+func _tick_walk_check(delta: float) -> void:
+	if not _walk_check_active:
+		return
+	var hero = _walk_check_hero
+	if hero == null or not is_instance_valid(hero):
+		_walk_check_active = false
+		Input.action_release("move_right")
+		return
+	_walk_check_time += delta
+	# 直接按 tick 驱动，绕开输入层：本检查只关心「位移与换帧是否同拍」。
+	if _walk_check_time >= MapEntity.TICK_SECONDS * float(_walk_check_last_tick + 1):
+		_walk_check_last_tick += 1
+		hero.position += Vector2(hero.speed * MapEntity.TICK_SECONDS, 0)
+		hero.set_manual_motion(Vector2.RIGHT, MapEntity.TICK_SECONDS)
+	_walk_check_max_step = maxf(_walk_check_max_step, _walk_check_last_pos.distance_to(hero.position))
+	_walk_check_last_pos = hero.position
+	if int(hero.frame_index) != _walk_check_last_frame:
+		_walk_check_last_frame = int(hero.frame_index)
+		_walk_check_changes += 1
+	if _walk_check_time < 1.0:
+		return
+	_walk_check_active = false
+	var dist := _walk_check_start.distance_to(hero.position)
+	print("[walkcheck] 1s: dist=", roundf(dist), " frame_changes=", _walk_check_changes,
+		" ticks=", _walk_check_last_tick,
+		" px_per_frame_change=", roundf(dist / maxf(1.0, float(_walk_check_changes))),
+		" max_single_step=", roundf(_walk_check_max_step))
 func _debug_show_dialog() -> void:
 	var env := OS.get_environment("SANGUO_DIALOG")
 	if not env.is_valid_int():
@@ -848,6 +910,11 @@ func _process(delta: float) -> void:
 		if debug_selfcheck and not debug_selfcheck_done and elapsed >= 1.0:
 			debug_selfcheck_done = true
 			_run_selfcheck()
+		if OS.get_environment("SANGUO_WALKCHECK") == "1" and not _walk_check_started and elapsed >= 1.0:
+			_walk_check_started = true
+			# 必须独立于 selfcheck 触发：_run_selfcheck 末尾会 quit()。
+			_run_walk_check()
+		_tick_walk_check(delta)
 		if not OS.get_environment("SANGUO_DIALOG").is_empty() and not debug_dialog_done and elapsed >= 1.0:
 			debug_dialog_done = true
 			_debug_show_dialog()

@@ -629,3 +629,65 @@ Cha 块 147 共 72 帧、8 方向、每方向 9 帧；一拍 60ms 换一帧，�
 `visible=false, state=false, enabled=false`，只有 DEFINE 2818048「招唤法术」
 播完召唤特效后执行 `SetVisible(0,1)` 才现身。此前看到的画面来自调试钩子
 `SANGUO_SHOW_HERO=1`（源码里明确标注「仅供调试/录屏」），默认不设置。
+
+### 第十六段：换装后不得再出现现代装束（造型持久化闭环）
+
+验收反馈：南华仙人把主角换成古代装束后，后面不应该再出现现代装束。
+
+**原版依据（unpacked `TKS.exe` 的 `sub_40D0CC`）**
+
+`SetChaPic(entity, block)` 改的不是一个字段，而是一整组派生量：
+
+```
+if (record[0] != 200) error                     // 只对 type=200 生效
+d51 = block                                     // +0xCC 造型块
+d52 = ChaBlockBase(block)                       // 45410C：该块在 Cha.JVG 的全局首帧
+d16 = frame_count(block) / d53                  // 4540E8、除以方向组数
+d17 = min(d17, d16-1)                           // 当前组内帧钳位
+d14 = d52 + dir_group*d16 + d17                 // +0x38 帧号（d53==8: d13-1；d53==4: (d13-1)>>1）
+```
+
+**用真实存档交叉验证公式**：`source/真三国群侠传/Save/sav.1` 的 Frame1 #0 记录是
+`d13=2 d16=9 d51=1 d52=3 d17=0 d14=12`，`d52+(d13-1)*d16+d17 = 3+9+0 = 12` ✓。
+再把 `sav.1` 的 Frame1 与静态 `TKMat.dat` 全表逐条比对：**只有 #0（147→1）与
+#2306（170→4）两条 d51 不同**，两条都是 type=200，与上面 `record[0]==200` 的守卫一致。
+
+**缺陷与修复**
+
+| 环节 | 修前 | 修后 |
+|---|---|---|
+| 切场景 | `entity_overrides` 已能复原 | 不变 ✓ |
+| JSON 存档 | 已随 `entity_overrides` 存 | 不变 ✓ |
+| **原生 `sav.N`** | Frame1 原样透传旧值 / 读档完全不看 TKMat → **退回 147** | `save_native()` 按上面公式整组重写；`load_native()` 反解 d51 并与静态表比对，只给「变过造型」的 type=200 实体写 override |
+| **读旧档** | 内存里残留的 `cha_pic` 不被清 → 造型赖在 Cha 1 | `load_native()` 折 override 前先清空所有 `cha_pic` |
+| **非 #0 实体** | 只有 `entity_id == 0` 应用 `cha_pic` | `_apply_entity_override()` 统一处理（脚本里 2306/1600–1606 也会换装） |
+
+**验证（全部通过）**
+
+`SANGUO_DRESSCHECK=1`（场景 2，模拟换装 + 五种持久化路径）：
+```
+[dress] after SetChaPic(0,1):        cha_block=1
+[dress] after scene reload:          cha_block=1
+[dress] save/load (JSON) ok=true     override_after={ "cha_pic": 1, ... }
+[dress] native-only (无 JSON) ok=true sav_fields={ d51:1, d52:3, d16:9, d17:0, d13:1, d14:3, d53:8 }
+[dress] scene 2 / 3 / 12:            cha_block=1
+[dress] pre-dress sav load=true      override={}   → cha_block=147（反方向正确退回）
+```
+
+`SANGUO_DRESSSCRIPT=19791872`（真跑完南华换装那段 DEFINE，含 100+ 行对话与走位）：
+```
+[cha] define-start  scene=3 cha_block=147
+[cha] define-end    scene=3 cha_block=1
+[cha] after-mount   scene=2 cha_block=1
+[cha] after-mount   scene=3 cha_block=1
+```
+窗口截图确认主角为古代装束，与南华老仙同框。
+
+**新增调试钩子**
+
+- `SANGUO_DRESSCHECK=1`：造型持久化五路径回归（切场景 / JSON / 原生 / 跨场景 / 读旧档）。
+- `SANGUO_DRESSSCRIPT=<define_id>`：直接跑一段真实剧情脚本（如 19791872）。
+- `SANGUO_CHACHECK=1`：每次切场景打印主角 `cha_block` 与 override。
+
+**顺带修掉的隐患**：`GameData.cha_local_frame()` 里内联的「块首帧累加」抽成
+`cha_block_base(block)`，`MapEntity` 与存档写回共用同一份换算，避免两处漂移。

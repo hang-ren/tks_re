@@ -764,8 +764,85 @@ func save_native(slot: int) -> bool:
 		"current_char": controlled_entity, "counters": counters,
 	}
 	var built := TKSSaveCodec.from_state(state, block_a, block_b, warpc)
+	# 造型只活在 TKMat 帧（原版 SetChaPic 直接改实体表）。不写回的话，
+	# 原版存档里的造型会停在换装前的值，读档后就退回现代装束。
+	tkmats = _apply_cha_pics_to_tkmats(tkmats)
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://saves"))
 	return TKSSaveCodec.save_sav(base, built["block_a"], built["block_b"], built["warpc"], tkmats)
+
+## TKMat 每条 384B（96 × int32），Frame1 第 i 条记录就是实体 #i。
+const TKMAT_RECORD_SIZE := 384
+const TKMAT_D51_OFFSET := 204
+## 记录内字段偏移（字段号 × 4）。
+const TKMAT_D13_OFFSET := 52
+const TKMAT_D14_OFFSET := 56
+const TKMAT_D16_OFFSET := 64
+const TKMAT_D17_OFFSET := 68
+const TKMAT_D52_OFFSET := 208
+const TKMAT_D53_OFFSET := 212
+
+## 原版 sub_40D0CC(entity, block) 改造型时写的是一整组派生字段，不只是 d51：
+##   d51 = block
+##   d52 = 该块在 Cha.JVG 的全局首帧                       （45410C）
+##   d16 = 该块帧数 / d53(方向组数)                          （4540E8、40/d4）
+##   d17 = min(d17, d16-1)
+##   d14 = d52 + (d13-1)*d16（d53==8）/(d13-1)>>1 * d16（d53==4）+ d17
+## 真实 sav.1 的 #0 记录是 dir=2 per_dir=9 base=3 cur=0 frame=12，与公式一致；
+## 只写 d51 会让原版读档后帧号仍落在旧块的帧上。
+func _apply_cha_pics_to_tkmats(tkmats: PackedByteArray) -> PackedByteArray:
+	var out := tkmats
+	if out.size() < TKSSaveCodec.TKMAT_SIZE:
+		out.resize(TKSSaveCodec.TKMAT_SIZE)
+	for key in entity_overrides.keys():
+		var entity_id := int(key)
+		if entity_id < 0 or entity_id * TKMAT_RECORD_SIZE >= out.size():
+			continue
+		var override: Dictionary = entity_overrides[key]
+		if not override.has("cha_pic"):
+			continue
+		# sub_40D0CC 开头要求记录类型 == 0xC8(200)，其它类型的 d51 是方向掩码/帧偏移。
+		if int(GameData.entity(entity_id).get("type", 0)) != 200:
+			continue
+		_write_cha_record(out, entity_id * TKMAT_RECORD_SIZE, int(override["cha_pic"]))
+	return out
+
+func _write_cha_record(out: PackedByteArray, record_offset: int, block: int) -> void:
+	var groups := out.decode_s32(record_offset + TKMAT_D53_OFFSET)
+	var dir := out.decode_s32(record_offset + TKMAT_D13_OFFSET)
+	var cur := out.decode_s32(record_offset + TKMAT_D17_OFFSET)
+	var frames := GameData.cha_frames(block)
+	# 新存档的 TKMat 是空块（d53/d13 都是 0）；原版读到 0 会走非法分支，
+	# 这里按 Cha 表补成合法的 8 向。
+	var groups_sane := groups if groups in [1, 4, 8] else 8
+	var dir_sane := dir if dir >= 1 and dir <= 8 else 1
+	var per_dir := int(frames.size() / groups_sane) if not frames.is_empty() else 0
+	if per_dir <= 0:
+		return
+	var base := GameData.cha_block_base(block)
+	cur = clampi(cur, 0, per_dir - 1)
+	var group_index := 0
+	if groups_sane == 8:
+		group_index = dir_sane - 1
+	elif groups_sane == 4:
+		group_index = (dir_sane - 1) >> 1
+	out.encode_s32(record_offset + TKMAT_D51_OFFSET, block)
+	out.encode_s32(record_offset + TKMAT_D52_OFFSET, base)
+	out.encode_s32(record_offset + TKMAT_D16_OFFSET, per_dir)
+	out.encode_s32(record_offset + TKMAT_D17_OFFSET, cur)
+	out.encode_s32(record_offset + TKMAT_D14_OFFSET, base + group_index * per_dir + cur)
+	if groups_sane != groups:
+		out.encode_s32(record_offset + TKMAT_D53_OFFSET, groups_sane)
+	if dir_sane != dir:
+		out.encode_s32(record_offset + TKMAT_D13_OFFSET, dir_sane)
+
+## 实体在静态 TKMat 数据里的 d51；读档时与存档值比对，
+## 只有变过造型的实体才写 override（99% 的实体保持原值，不必逐条污染）。
+func _static_cha_block(entity_id: int) -> int:
+	var record: Dictionary = GameData.entity(entity_id)
+	if record.is_empty():
+		return -1
+	var raw: Array = record.get("raw", [])
+	return int(raw[51]) if raw.size() > 51 else -1
 
 func native_save_path(slot: int) -> String:
 	return "user://saves/sav.%d" % slot
@@ -793,6 +870,20 @@ func load_native(slot: int) -> bool:
 	current_scene = int(state["current_scene"])
 	controlled_entity = int(state.get("current_char", 0))
 	counters = _int_keys(state["counters"])
+	# 原版造型来自 TKMat 实体表的 d51；重制版不维护 TKMat 运行时态，
+	# 这里把每条记录的 d51 折成 entity_overrides[i].cha_pic，切场景/重建实体时恢复。
+	var mats: PackedByteArray = segments.get("tkmats", PackedByteArray())
+	var record_count := int(mats.size() / TKMAT_RECORD_SIZE)
+	for i in record_count:
+		if int(GameData.entity(i).get("type", 0)) != 200:
+			continue
+		var cha := mats.decode_s32(i * TKMAT_RECORD_SIZE + TKMAT_D51_OFFSET)
+		if cha <= 0:
+			continue
+		var static_cha := _static_cha_block(i)
+		if static_cha < 0 or static_cha == cha:
+			continue
+		set_entity_state(i, "cha_pic", cha)
 	if party.is_empty():
 		add_character(0)
 	return true

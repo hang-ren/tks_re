@@ -1201,6 +1201,9 @@ func _apply_entity_override(entity) -> void:
 		entity.position = Vector2(float(override.x), float(override.y))
 	if override.has("dir"):
 		entity.set_direction_value(int(override.dir))
+	if override.has("cha_pic"):
+		# 原版 SetChaPic 是永久改 TKMat 表项，切场景后造型仍然保留。
+		entity.set_cha_pic(int(override["cha_pic"]))
 	if override.has("block"):
 		entity.blocked = bool(override.block)
 	if override.has("taken") and entity.entity_type == 110:

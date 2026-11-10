@@ -171,10 +171,17 @@ func cha_local_frame(block: int, global_frame: int) -> int:
 	var blocks: Array = cha_manifest.get("blocks", [])
 	if block < 0 or block >= blocks.size() or global_frame < 0:
 		return global_frame
+	return global_frame - cha_block_base(block)
+
+## 块在整张 Cha.JVG 中的全局首帧号（跨块累加），即原版 SetChaPic 写入的 d52。
+func cha_block_base(block: int) -> int:
+	var blocks: Array = cha_manifest.get("blocks", [])
+	if block <= 0 or blocks.is_empty():
+		return 0
 	var base := 0
-	for i in block:
+	for i in mini(block, blocks.size()):
 		base += (blocks[i].get("frames", []) as Array).size()
-	return global_frame - base
+	return base
 
 var _cursor_manifest: Dictionary = {}
 

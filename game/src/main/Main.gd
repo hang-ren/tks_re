@@ -88,6 +88,8 @@ var debug_selfcheck := false
 var debug_selfcheck_done := false
 var debug_dialog_done := false
 var _walk_check_started := false
+var _dress_check_done := false
+var _dress_check_pending := false
 var _walk_check_active := false
 var _walk_check_hero
 var _walk_check_start := Vector2.ZERO
@@ -227,7 +229,7 @@ func _debug_boot_requested() -> bool:
 		"SANGUO_FLAGS", "SANGUO_ITEMS", "SANGUO_EQUIP", "SANGUO_JP", "SANGUO_SKILLS", "SANGUO_CLICK",
 		"SANGUO_LOAD_TEST", "SANGUO_SAVE_AT", "SANGUO_ENCOUNTER", "SANGUO_MENU_CLICK", "SANGUO_GATE",
 		"SANGUO_LV", "SANGUO_ROUNDS", "SANGUO_ALL_ITEMS", "SANGUO_MENU_DETAIL", "SANGUO_NEWGAME",
-		"SANGUO_DIALOG",
+		"SANGUO_DIALOG", "SANGUO_DRESSCHECK", "SANGUO_DRESSSCRIPT", "SANGUO_CHACHECK",
 	]:
 		if not OS.get_environment(key).is_empty():
 			return true
@@ -606,6 +608,96 @@ func _tick_walk_check(delta: float) -> void:
 		" ticks=", _walk_check_last_tick,
 		" px_per_frame_change=", roundf(dist / maxf(1.0, float(_walk_check_changes))),
 		" max_single_step=", roundf(_walk_check_max_step))
+## SANGUO_DRESSCHECK=1：模拟「南华换装 → 切场景 → 存档 → 读档」，确认造型不回落。
+## SANGUO_CHACHECK=1：每次切场景打印主角造型，确认换装后不再回落现代装束。
+func _log_hero_cha(tag: String) -> void:
+	if OS.get_environment("SANGUO_CHACHECK") != "1":
+		return
+	if current_map == null or current_map.player == null:
+		return
+	var hero = current_map.player
+	print("[cha] ", tag, " scene=", current_map.scene_id, " cha_block=", hero.cha_block,
+		" override=", GameState.entity_overrides.get(0, {}), " flags302=", GameState.get_flag(302))
+
+## SANGUO_DRESSSCRIPT=<define_id>：直接跑一段真实剧情脚本（如 19791872=南华换装），
+## 用于验证换装后造型是否持久。
+func _debug_run_define() -> void:
+	var env := OS.get_environment("SANGUO_DRESSSCRIPT")
+	if not env.is_valid_int():
+		return
+	var define_id := int(env)
+	var vm: Node = load("res://src/script/ScriptVM.gd").new()
+	add_child(vm)
+	vm.setup(current_map, dialogue, fader, shop_ui, battle_ui, minigame_ui, ending_ui)
+	vm.float_text = float_text
+	vm.run(define_id, 302)
+	_log_hero_cha("define-start")
+	await vm.finished
+	_log_hero_cha("define-end")
+
+func _run_dress_check() -> void:
+	var hero = current_map.player if current_map != null else null
+	if hero == null:
+		print("[dress] no player entity")
+		return
+	print("[dress] before: cha_block=", hero.cha_block, " override=", GameState.entity_overrides.get(0, {}))
+	hero.set_cha_pic(1)
+	GameState.set_entity_state(0, "cha_pic", 1)
+	print("[dress] after SetChaPic(0,1): cha_block=", hero.cha_block,
+		" override=", GameState.entity_overrides.get(0, {}))
+	var scene_now := int(current_map.scene_id)
+	current_map.load_scene(scene_now)
+	var hero2 = current_map.player
+	print("[dress] after scene reload: cha_block=", hero2.cha_block if hero2 != null else -1,
+		" expected=1")
+	# 存档 → 清空 → 读档
+	GameState.save_game(9)
+	var saved_override: Dictionary = GameState.entity_overrides.get(0, {}).duplicate()
+	GameState.entity_overrides.erase(0)
+	var loaded := GameState.load_game(9)
+	print("[dress] save/load ok=", loaded,
+		" override_before=", saved_override,
+		" override_after=", GameState.entity_overrides.get(0, {}))
+	if loaded:
+		_mount_scene(GameState.current_scene, GameState.player_pos, GameState.player_dir)
+		await get_tree().process_frame
+		var hero3 = current_map.player if current_map != null else null
+		print("[dress] after load+mount: cha_block=", hero3.cha_block if hero3 != null else -1,
+			" expected=1")
+	# 只走原版 sav.9：删掉 JSON 让 load_game 回落到 load_native
+	var json_path := GameState.save_path(9)
+	if FileAccess.file_exists(json_path):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(json_path))
+	GameState.entity_overrides.erase(0)
+	var native_loaded := GameState.load_native(9)
+	var segments := TKSSaveCodec.load_sav(GameState.native_save_path(9))
+	var fields := {}
+	if segments.has("tkmats") and int(segments["tkmats"].size()) >= TKSSaveCodec.TKMAT_SIZE:
+		var mats: PackedByteArray = segments["tkmats"]
+		var offsets := {
+			"d13": GameState.TKMAT_D13_OFFSET, "d14": GameState.TKMAT_D14_OFFSET,
+			"d16": GameState.TKMAT_D16_OFFSET, "d17": GameState.TKMAT_D17_OFFSET,
+			"d51": GameState.TKMAT_D51_OFFSET, "d52": GameState.TKMAT_D52_OFFSET,
+			"d53": GameState.TKMAT_D53_OFFSET,
+		}
+		for field in offsets:
+			fields[field] = mats.decode_s32(int(offsets[field]))
+	print("[dress] native-only ok=", native_loaded, " sav_fields=", fields,
+		" override=", GameState.entity_overrides.get(0, {}))
+	if native_loaded:
+		_mount_scene(GameState.current_scene, GameState.player_pos, GameState.player_dir)
+		await get_tree().process_frame
+		var hero4 = current_map.player if current_map != null else null
+		print("[dress] after native load+mount: cha_block=",
+			hero4.cha_block if hero4 != null else -1, " expected=1")
+	# 再切三个场景，确认造型一路保持
+	for scene_id in [2, 3, 12]:
+		_mount_scene(scene_id, Vector2i(-1, -1), 0)
+		await get_tree().process_frame
+		var h = current_map.player if current_map != null else null
+		print("[dress] scene ", scene_id, " cha_block=", h.cha_block if h != null else -1,
+			" override=", GameState.entity_overrides.get(0, {}))
+
 func _debug_show_dialog() -> void:
 	var env := OS.get_environment("SANGUO_DIALOG")
 	if not env.is_valid_int():
@@ -810,6 +902,7 @@ func _mount_scene(scene_id: int, spawn: Vector2i, direction: int) -> void:
 	map.game_over_requested.connect(_on_game_over)
 	current_map = map
 	map.load_scene(scene_id, spawn, direction)
+	_log_hero_cha("after-mount")
 	var music := GameState.music_for_scene(scene_id)
 	if music < 0:
 		music = GameData.scene_default_music(scene_id)
@@ -910,11 +1003,20 @@ func _process(delta: float) -> void:
 		if debug_selfcheck and not debug_selfcheck_done and elapsed >= 1.0:
 			debug_selfcheck_done = true
 			_run_selfcheck()
+		if OS.get_environment("SANGUO_DRESSSCRIPT").is_valid_int() and not _dress_check_done and elapsed >= 1.0:
+			_dress_check_done = true
+			_debug_run_define()
+		if OS.get_environment("SANGUO_DRESSCHECK") == "1" and not _dress_check_done and elapsed >= 1.0:
+			_dress_check_done = true
+			_dress_check_pending = true
 		if OS.get_environment("SANGUO_WALKCHECK") == "1" and not _walk_check_started and elapsed >= 1.0:
 			_walk_check_started = true
 			# 必须独立于 selfcheck 触发：_run_selfcheck 末尾会 quit()。
 			_run_walk_check()
 		_tick_walk_check(delta)
+		if _dress_check_pending:
+			_dress_check_pending = false
+			await _run_dress_check()
 		if not OS.get_environment("SANGUO_DIALOG").is_empty() and not debug_dialog_done and elapsed >= 1.0:
 			debug_dialog_done = true
 			_debug_show_dialog()

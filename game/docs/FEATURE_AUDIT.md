@@ -407,6 +407,39 @@
 - `SANGUO_AUTO=1` 跑到 26 秒截图：主角以 **Cha 147（蓝发白衣）** 出现，三仙在场。
 - 构造 `entity_overrides["0"].cha_pic=1` 的存档 → `SANGUO_LOAD_TEST=2` 截图：主角渲染为 **Cha 1（成年胡须）**，跨场景保留。
 
+#### L7-2b 补：造型必须写回 TKMat 帧，而不是只活在 JSON 存档
+
+上一轮只补了 `entity_overrides`，而 **原生 `sav.N`（Frame1 = TKMat 快照）没有这个字段**：
+一旦走 `load_native()`（原版存档互通 / JSON 缺失时的回落），造型就退回 147。
+
+| 项 | 事实 |
+|---|---|
+| 原版依据 | `sub_40D0CC`（unpacked exe）实际写的是**一整组派生字段**：`d51=block`、`d52=Cha 全局块首帧`（`45410C`）、`d16=帧数/d53`（`4540E8`）、`d17=min(d17,d16-1)`、`d14=d52+组索引*d16+d17`；并且入口先校验记录 `d0==0xC8(200)` |
+| 数据佐证 | 真 `sav.1` 的 #0 记录：`d13=2 d16=9 d51=1 d52=3 d17=0 d14=12`，与 `d14=d52+(d13-1)*d16+d17` 完全吻合（块 1 全局首帧=3） |
+| 数据佐证 2 | 全表比对 `sav.1` Frame1 与静态 `TKMat.dat`：**只有 #0(147→1) 与 #2306(170→4) 两条 d51 不同**，两条都是 type=200，与 `sub_40D0CC` 的 `0xC8` 守卫一致 |
+| 修前 | `save_native()` 原样透传旧 Frame1；`load_native()` 完全不读 TKMat |
+| 修后 | `save_native()` 遍历 `entity_overrides` 中带 `cha_pic` 的实体，按上述公式重写该记录的 d51/d52/d16/d17/d14（并在空表时补合法 d53/d13）；`load_native()` 反过来比对存档 d51 与静态表，只给**变过造型**的 type=200 实体写 override |
+
+**验证**（`SANGUO_DRESSCHECK=1`，全部通过）：
+```
+[dress] after SetChaPic(0,1): cha_block=1
+[dress] after scene reload:   cha_block=1
+[dress] save/load ok=true     override_after={ "cha_pic": 1, ... }
+[dress] native-only ok=true   sav_fields={ "d13": 1, "d14": 3, "d16": 9, "d17": 0, "d51": 1, "d52": 3, "d53": 8 }
+[dress] after native load+mount: cha_block=1
+[dress] scene 2 / 3 / 12:        cha_block=1
+```
+（`d14=3` 是因为测试时机无方向数据、`d13` 被补成 1；真存档里 `d13=2` 时按公式得 12。）
+
+**真实剧情跑通**（`SANGUO_DRESSSCRIPT=19791872`，跑完整段南华换装 DEFINE）：
+```
+[cha] define-start  scene=3 cha_block=147
+[cha] define-end    scene=3 cha_block=1    ← SetChaPic(0,1) 生效
+[cha] after-mount   scene=2 cha_block=1
+[cha] after-mount   scene=3 cha_block=1
+```
+窗口截图确认主角为**古代装束（蓝发、古袍、腰带）**，站在南华老仙身前。
+
 ### L7-3 铁笼机关（小游戏类型 1）
 
 | # | 问题（修前） | 依据 | 修复 |

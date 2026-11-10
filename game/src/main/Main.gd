@@ -199,6 +199,7 @@ func _debug_boot_requested() -> bool:
 		"SANGUO_MINIGAME", "SANGUO_ENDING", "SANGUO_WEATHER", "SANGUO_EXIT_AT", "SANGUO_PARTY",
 		"SANGUO_FLAGS", "SANGUO_ITEMS", "SANGUO_EQUIP", "SANGUO_JP", "SANGUO_SKILLS", "SANGUO_CLICK",
 		"SANGUO_LOAD_TEST", "SANGUO_SAVE_AT", "SANGUO_ENCOUNTER", "SANGUO_MENU_CLICK", "SANGUO_GATE",
+		"SANGUO_LV",
 	]:
 		if not OS.get_environment(key).is_empty():
 			return true
@@ -237,6 +238,17 @@ func _start_new_game(debug_spawn: bool) -> void:
 			if item_id > 0:
 				GameState.add_item(item_id, 1)
 				GameState.equip_item(0, item_id)
+	# 调试用等级：把队伍全员拉到指定等级（真实走 gain_exp 的升级公式），
+	# 后期剧情战斗的敌人动辄 Lv30+，低等级队伍打不过属于难度而非缺陷。
+	var env_lv := OS.get_environment("SANGUO_LV")
+	if env_lv.is_valid_int():
+		var want := clampi(int(env_lv), 1, 60)
+		for member_id in GameState.party:
+			var member: Dictionary = GameState.character(int(member_id))
+			while int(member.level) < want:
+				GameState.gain_exp(int(member_id), 8 * int(member.level) * int(member.level) + 92)
+			GameState.character(int(member_id)).hp = int(GameState.character(int(member_id)).max_hp)
+			GameState.character(int(member_id)).mp = int(GameState.character(int(member_id)).max_mp)
 	var env_jp := OS.get_environment("SANGUO_JP")
 	if env_jp.is_valid_int():
 		GameState.character(0).jp = maxi(0, int(env_jp))
@@ -636,6 +648,11 @@ func _process(delta: float) -> void:
 							" scene=", current_map.scene_id, " -> (", seg.x, ",", seg.y, ")")
 						debug_walk_scene_started = int(current_map.scene_id)
 						current_map.debug_walk_towards(Vector2(float(seg.x), float(seg.y)))
+						# 目标不可达（落在墙里/被围死）时不重试，直接跳过这一段，
+						# 否则每秒钟重规划一次、整条路线卡死在这里。
+						if not current_map.walk_in_progress():
+							debug_walk_seg_index += 1
+							print("[walkto] segment unreachable, skip to ", debug_walk_seg_index, "/", debug_walk_segments.size())
 		if not debug_shop.is_empty() and not debug_shop_opened and shop_ui != null:
 			debug_shop_timer += delta
 			if debug_shop_timer >= 1.0:

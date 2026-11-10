@@ -936,10 +936,13 @@ func _run_auto_scripts(delta: float) -> void:
 		if vm_scripts.has(entity.entity_id):
 			continue
 		var define_id := _current_define_for_chain(entity.entity_id, 0)
+		if OS.get_environment("SANGUO_WALK_DEBUG") == "1":
+			print("[auto] check entity=", entity.entity_id, " type=", entity.entity_type,
+				" enabled=", entity.enabled_state, " curA=", _current_stage(entity.entity_id, 0),
+				" define=", define_id,
+				" done=", completed_auto.has("%d:%d" % [entity.entity_id, define_id]))
 		if define_id <= 0 or completed_auto.has("%d:%d" % [entity.entity_id, define_id]):
 			continue
-		if OS.get_environment("SANGUO_WALK_DEBUG") == "1":
-			print("[auto] start entity=", entity.entity_id, " define=", define_id)
 		_start_script(define_id, entity.entity_id)
 
 func _start_script(define_id: int, entity_id: int) -> void:

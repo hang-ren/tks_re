@@ -11,9 +11,13 @@ const MinigameUIScript := preload("res://src/ui/MinigameUI.gd")
 const EndingScreenScript := preload("res://src/ui/EndingScreen.gd")
 const OpeningCutsceneScript := preload("res://src/ui/OpeningCutscene.gd")
 const FloatTextScript := preload("res://src/ui/FloatText.gd")
+## 原版鼠标指针（Cur.JVG + sub_411BA4/sub_411D18）：全局一份，层级最高，
+## 且 process_mode=ALWAYS，菜单暂停时照样跟随鼠标（原版各页面都会调 sub_411D18）。
+const GameCursorScript := preload("res://src/ui/GameCursor.gd")
 
 var map_host: Node2D
 var ui_layer: CanvasLayer
+var game_cursor
 var dialogue
 var float_text
 var fader
@@ -73,6 +77,11 @@ var debug_encounter := -1
 var debug_encounter_done := false
 ## SANGUO_TRACE=1：每 0.5s 打印一次「玩家此刻能否操作」的判据，用来排查剧情锁与卡死。
 var debug_trace := false
+## SANGUO_CURSOR_AT="x,y[@t];..."：把指针依次钉在世界坐标这些点（验收指针块用）。
+var cursor_plan: Array = []
+## SANGUO_CURSOR_DEBUG=1：指针块号变化时打印一行。
+var debug_cursor_log := false
+var _cursor_log_block := -999
 var debug_trace_timer := 0.0
 ## SANGUO_WALKTO="scene:x,y;scene:x,y;..."：按顺序逐段走，每段带目标场景号。
 ## 只在「当前场景 == 该段场景」且玩家真的可控时才开始，避免开场剧情期间
@@ -193,6 +202,24 @@ func _parse_debug_env() -> void:
 		debug_exit_at = float(env_exit)
 	_parse_key_plan(OS.get_environment("SANGUO_KEYS"))
 	debug_trace = OS.get_environment("SANGUO_TRACE") == "1"
+	# SANGUO_CURSOR_AT="x,y[@t];x,y[@t];..."：把指针依次钉在**世界坐标**这些点，
+	# 用来截图/自检 sub_412390 选出的 Cur.JVG 块号（如隐藏物品上的抓取手势）。
+	# 省略 @t 表示立刻切换。
+	var env_cursor_at := OS.get_environment("SANGUO_CURSOR_AT")
+	if not env_cursor_at.is_empty():
+		for seg in env_cursor_at.split(";", false):
+			var body := seg
+			var at := 0.0
+			if "@" in body:
+				var sp := body.split("@", false)
+				body = sp[0]
+				at = float(sp[1]) if sp.size() > 1 else 0.0
+			var parts := body.split(",", false)
+			if parts.size() < 2:
+				continue
+			cursor_plan.append({"pos": Vector2(float(parts[0]), float(parts[1])), "time": at})
+	# SANGUO_CURSOR_DEBUG=1：每次块号变化打印一行，核对换块链路。
+	debug_cursor_log = OS.get_environment("SANGUO_CURSOR_DEBUG") == "1"
 	var env_walkto := OS.get_environment("SANGUO_WALKTO")
 	if not env_walkto.is_empty():
 		for seg in env_walkto.split(";", false):
@@ -230,6 +257,7 @@ func _debug_boot_requested() -> bool:
 		"SANGUO_LOAD_TEST", "SANGUO_SAVE_AT", "SANGUO_ENCOUNTER", "SANGUO_MENU_CLICK", "SANGUO_GATE",
 		"SANGUO_LV", "SANGUO_ROUNDS", "SANGUO_ALL_ITEMS", "SANGUO_MENU_DETAIL", "SANGUO_NEWGAME",
 		"SANGUO_DIALOG", "SANGUO_DRESSCHECK", "SANGUO_DRESSSCRIPT", "SANGUO_CHACHECK",
+		"SANGUO_CURSOR_AT", "SANGUO_CURSOR_DEBUG",
 	]:
 		if not OS.get_environment(key).is_empty():
 			return true
@@ -374,6 +402,12 @@ func _build_ui() -> void:
 	map_host = Node2D.new()
 	map_host.name = "MapHost"
 	add_child(map_host)
+
+	# 原版指针必须压在所有 UI 之上（sub_411D18 是各页面绘制流程的最后一步），
+	# 并且在暂停时仍要跟随鼠标，所以放在独立 CanvasLayer + PROCESS_MODE_ALWAYS。
+	game_cursor = GameCursorScript.new()
+	game_cursor.name = "GameCursor"
+	add_child(game_cursor)
 
 	ui_layer = CanvasLayer.new()
 	ui_layer.name = "UILayer"
@@ -910,6 +944,11 @@ func _mount_scene(scene_id: int, spawn: Vector2i, direction: int) -> void:
 	map.name = "Map"
 	map.setup(dialogue, fader, shop_ui, battle_ui, minigame_ui, ending_ui)
 	map.float_text = float_text
+	# 原版指针在 Main 里只有一份（0x8242C8 等全局），地图只负责决定块号。
+	map.game_cursor = game_cursor
+	if game_cursor != null:
+		# 进入地图才接管指针（Cur.JVG）；标题/菜单仍用系统指针。
+		game_cursor.set_active(true)
 	map_host.add_child(map)
 	map.scene_change_requested.connect(_on_scene_change_requested)
 	map.game_over_requested.connect(_on_game_over)
@@ -1118,6 +1157,32 @@ func _process(delta: float) -> void:
 		if shot_timer >= shot_delay:
 			shot_taken = true
 			_capture_screenshot()
+	_update_cursor_debug()
+
+## 验收用：把指针钉在 cursor_plan 的当前世界坐标点，并打印当前 Cur.JVG 块号。
+## 世界坐标 → 屏幕坐标按当前 Camera2D 换算，这样「隐藏物品上的抓取手势」
+## 可以用固定坐标复现，不必真的移动鼠标。
+func _update_cursor_debug() -> void:
+	if game_cursor == null:
+		return
+	var pinned := Vector2(-1, -1)
+	for item in cursor_plan:
+		if elapsed >= float(item.time):
+			pinned = item.pos
+	if pinned.x >= 0.0 and current_map != null and is_instance_valid(current_map):
+		var cam = current_map.camera
+		if cam != null:
+			var center: Vector2 = cam.get_screen_center_position()
+			var half: Vector2 = get_viewport().get_visible_rect().size * 0.5
+			game_cursor.set_override_screen(pinned - center + half)
+	if debug_cursor_log:
+		var block := int(game_cursor.block)
+		if block != _cursor_log_block:
+			_cursor_log_block = block
+			var frames := GameData.cursor_frames(block)
+			var png := "" if frames.is_empty() else String(frames[0].get("png", ""))
+			print("[cursor] block=", block, " frames=", frames.size(), " png=", png,
+				" world=", pinned, " state=", game_cursor.current_state())
 
 func _start_debug_battle(battle_id: int) -> void:
 	var result: int = await battle_ui.open(battle_id)
@@ -1143,6 +1208,9 @@ func _return_to_title() -> void:
 		map_host.remove_child(current_map)
 		current_map.queue_free()
 		current_map = null
+	# 回到标题就交还系统指针（Cur.JVG 只在有地图时接管）。
+	if game_cursor != null:
+		game_cursor.set_active(false)
 	Audio.stop_bgm()
 	if fader != null and fader.has_method("clear"):
 		fader.clear()

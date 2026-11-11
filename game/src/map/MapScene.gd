@@ -52,10 +52,15 @@ var state_timer := 0.0
 
 var weather_layer: CanvasLayer
 var weather_overlay
-var _cursor_sprite: Sprite2D
-var _cursor_group := 0
-var _cursor_frame := 0
+## 原版指针由 Main 持有一份（Cur.JVG + sub_411BA4/sub_411D18），地图只负责
+## 每帧用 sub_412390 的悬停结果决定块号，再交给它。
+var game_cursor
+## 脚本 SetCursor 的默认块与显隐（原版 0x8242C8 / dword_4E7CF0）。
+var _cursor_group := 1
+var _cursor_frame := 3
 var _cursor_visible := false
+## 原版 sub_412390 交给 sub_411BA4 的第二个参数：3 拍换一帧。
+const CURSOR_FRAME_TICKS := 3
 var ambient_layer: CanvasLayer
 var ambient_particles: CPUParticles2D
 var float_text: Node
@@ -302,36 +307,21 @@ func _clear_scene() -> void:
 	encounter_cooldowns.clear()
 	battle_requested = false
 
+## 原版 sub_411BA4 的脚本入口：SetCursor(组, 帧, 显隐)。
+## 逐条对照 0x40F422：`sub_411BA4(脚本参数2, 脚本参数3)` 写块号与换帧间隔，
+## 紧接着 `sub_411C0C(脚本参数4)` 写 dword_4E7CF0 = 指针显隐。
+## 所以脚本里的 1 只是「箭头块」，真正决定块号的是 sub_412390 每帧的悬停判定；
+## 剧情里 SetCursor(1,3,0) 的目的是**收起指针**（过场动画不需要指针），
+## 成对的 SetCursor(1,3,1) 再打开。
 func set_walk_cursor(group: int, frame: int, visible: bool) -> void:
-	# 原版 sub_411BA4 装载 Cur.JVG 光标：脚本 SetCursor(1,3,0/1) 切换显隐。
-	# group = -1 表示还原默认行走光标（TKD 数据里的 SetCursor(-1,1,*)）。
-	if group < 0:
-		_cursor_group = 0
-		_cursor_frame = 1
-	else:
+	if group >= 0:
 		_cursor_group = group
-		_cursor_frame = frame
+	_cursor_frame = frame
 	_cursor_visible = visible
-	if not visible:
-		if _cursor_sprite != null:
-			_cursor_sprite.visible = false
-		return
-	if _cursor_sprite == null:
-		var frames := GameData.cursor_frames(_cursor_group)
-		if frames.is_empty():
-			return
-		_cursor_sprite = Sprite2D.new()
-		_cursor_sprite.centered = true
-		_cursor_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		_cursor_sprite.z_index = 4096
-		add_child(_cursor_sprite)
-	var manifest_frames := GameData.cursor_frames(_cursor_group)
-	if manifest_frames.is_empty():
-		return
-	var frame_data: Dictionary = manifest_frames[clampi(_cursor_frame, 0, manifest_frames.size() - 1)]
-	_cursor_sprite.texture = Assets.load_texture("jvg/Cur/" + String(frame_data.get("png", "")))
-	_cursor_sprite.offset = Vector2(float(frame_data.get("x_off", 0)), float(frame_data.get("y_off", 0)))
-	_cursor_sprite.visible = true
+	if game_cursor != null:
+		game_cursor.set_shown(visible)
+		if visible and group >= 0:
+			game_cursor.set_block(group, maxi(1, frame))
 
 func _process(delta: float) -> void:
 	if player == null:
@@ -344,7 +334,7 @@ func _process(delta: float) -> void:
 	_update_triggers()
 	_update_encounters(delta)
 	_handle_skip(delta)
-	_update_walk_cursor()
+	_update_walk_cursor(delta)
 	state_timer += delta
 	if state_timer >= 0.4:
 		state_timer = 0.0
@@ -363,10 +353,191 @@ func _debug_dump_ani() -> void:
 				" frame=", entity.frame_index, " range=", entity.ani_start, "-", entity.ani_end,
 				" enabled=", entity.enabled_state)
 
-func _update_walk_cursor() -> void:
-	if _cursor_sprite == null or not _cursor_visible:
+## 原版 sub_412390 的指针块选择（逐分支对照 0x412390..0x412523）：
+##
+##   0x4123A0  id = sub_410B74(2)            # 拾取缓冲 + bbox 兜底命中
+##   0x4123AC  mask = L2[鼠标世界格]          # 同一时刻取网格值
+##   0x4123D8  0x8242BC = -1 / 0x8242C0 = mask
+##   0x4123F0  if (id < 0) goto 0x4124EE
+##
+##   命中分支：
+##     0x412417 if !(flags & 1)          → 0x412511（保持块号，不动）
+##     0x412438 if type == 10 && d62 > 0 → 块 0（禁止符：门是锁着的）
+##     0x41246E if (flags & 8) && d23>0  → sub_4070E0 显示提示文字
+##     0x41249D if d8 != 0               → 用 d8 作块号（0x4124B3）
+##     0x4124C3 switch(type)：5/20/110/200 → 0x4124E2 记下命中
+##                           其它        → 0x412511
+##
+##   未命中分支（0x4124EE）：
+##     if (0x8242C0 > 0) → 请求块 1（箭头）
+##     else if (0x8242C0 == 0) → 块 0（禁止符：鼠标压在不可走地面）
+##
+## 最后 `sub_411BA4(块号, 3)`。隐藏物品 type 110 的 d8 恒为 4 → Cur.JVG 块 4
+## = 张手抓取样式，这就是原版「移到可捡的东西上会变成抓取手势」的来源。
+func _update_walk_cursor(delta: float) -> void:
+	if game_cursor == null or player == null:
 		return
-	_cursor_sprite.position = get_global_mouse_position() + Vector2(0, 8)
+	var screen: Vector2 = game_cursor.mouse_position()
+	var mouse := _screen_to_world(screen)
+	var mask := l2_at(int(mouse.x), int(mouse.y)) if not l2_bytes.is_empty() else 1
+	var hit = _cursor_hit_entity(mouse)
+	var block := -1
+	if hit == null:
+		# 0x4124EE 起：没有实体时，只有「脚下是可行走格」才用箭头，否则禁止符。
+		block = 1 if mask > 0 else 0
+	else:
+		var entity = hit
+		if (entity.flags_value & 1) == 0:
+			block = -1
+		elif entity.entity_type == 10 and _entity_raw(entity, 62) > 0:
+			block = 0
+		else:
+			var cid := _entity_raw(entity, 8)
+			var takeable: bool = [5, 20, 110, 200].has(entity.entity_type)
+			if cid != 0:
+				block = cid
+			elif takeable:
+				block = 1
+			else:
+				block = -1
+	if block >= 0:
+		game_cursor.set_block(block, CURSOR_FRAME_TICKS)
+		if hit != null:
+			_hover_hint(hit)
+
+## 原版 0x824280/0x824284 = 视口原点 + 鼠标客户区坐标（sub_406CE0 每帧重算）。
+## 这里用同一个换算：屏幕点 → 世界点，命中判定与渲染用的是同一套坐标。
+func _screen_to_world(screen: Vector2) -> Vector2:
+	if camera == null:
+		return screen
+	var center: Vector2 = camera.get_screen_center_position()
+	var half: Vector2 = get_viewport().get_visible_rect().size * 0.5
+	return center + (screen - half)
+
+func _entity_raw(entity, index: int) -> int:
+	var raw: Array = entity.data.get("raw", [])
+	if index < 0 or index >= raw.size():
+		return 0
+	return int(raw[index])
+
+## 原版 sub_410B74(2) 的命中判定（逐条对照 0x410BC8..0x410E12）：
+##   缓冲 id = word_78E276[640*Y + X]（sub_406864 逐像素写入的实体索引）
+##   自可见列表**末位向前**遍历（末位 = 最后绘制 = 最靠前）：
+##     · list[i] == 缓冲 id → 直接命中
+##     · 否则若 d9(anim_set) == 0（该实体**没有**精灵，没写进拾取缓冲）
+##       且 (flags & 1) && (flags & 4) 且 bbox 含鼠标世界坐标
+##       且 d23(掩码帧) <= 0 或 L2[掩码] == d23 → 命中
+## 也就是说：**有精灵的实体只认逐像素拾取缓冲**（透明像素点不到），
+## 无精灵的实体（type 5/10/15/16/110）才用 bbox 兜底。
+## 这里用同样两条路径：有精灵→按 sprite 不透明像素判定；无精灵→bbox。
+func _cursor_hit_entity(mouse: Vector2):
+	var ordered: Array = []
+	for entity in entities.values():
+		if entity == null or not is_instance_valid(entity):
+			continue
+		ordered.append(entity)
+	ordered.sort_custom(_cursor_order_before)
+	# 原版从末位（最前）向前找第一个命中。
+	for i in range(ordered.size() - 1, -1, -1):
+		var entity = ordered[i]
+		if _cursor_hits(entity, mouse):
+			return entity
+	return null
+
+## 原版 sub_405CBC/sub_406444 的排序键：(d29, 背景/普通/前景, pos_y)。
+## 全部 TKMat 的 d29 实测恒为 0，故主键退化；这里照抄三段键保证顺序一致。
+func _cursor_order_before(a, b) -> bool:
+	var la := int(a.data.get("raw", [])[29]) if a.data.get("raw", []).size() > 29 else 0
+	var lb := int(b.data.get("raw", [])[29]) if b.data.get("raw", []).size() > 29 else 0
+	if la != lb:
+		return la < lb
+	var ga := _cursor_layer_group(a)
+	var gb := _cursor_layer_group(b)
+	if ga != gb:
+		return ga < gb
+	return a.position.y < b.position.y
+
+## 0=背景层(flags&0x1000 最先画)、1=普通、2=前景层(flags&0x2000 最后画)。
+func _cursor_layer_group(entity) -> int:
+	var flags := int(entity.flags_value)
+	if (flags & 0x1000) != 0:
+		return 0
+	if (flags & 0x2000) != 0:
+		return 2
+	return 1
+
+## 单个实体的命中判定，按原版两条路径：
+##   · 有精灵（d9 != 0）→ 走拾取缓冲语义：必须是**不透明像素**
+##   · 无精灵（d9 == 0）→ bbox + flags + d23 掩码
+## 另外原版先把 (flags & 1) 与 (flags & 4) 两个位都置位的实体才写进拾取缓冲，
+## 所以有精灵而这两位不全的实体，缓冲区里根本没有它。
+func _cursor_hits(entity, mouse: Vector2) -> bool:
+	var flags := int(entity.flags_value)
+	if (flags & 1) == 0:
+		return false
+	var anim_set := _entity_raw(entity, 9)
+	if anim_set != 0:
+		# 有精灵：只认不透明像素（等价于原版逐像素拾取缓冲）。
+		if (flags & 4) == 0:
+			return false
+		return _sprite_pixel_hit(entity, mouse)
+	# 无精灵：原版 bbox 兜底，同样要求 flags & 4。
+	if (flags & 4) == 0:
+		return false
+	if not _cursor_rect(entity).has_point(mouse):
+		return false
+	# 原版 0x410CD6：`d50 > 0` 时还要求 L2 掩码值 == d50（0x4E700C 里的索引是 50，
+	# 不是 d23——d23 是 hover 提示 id，走的是另一条 0x412482 分支）。
+	var mask_id := _entity_raw(entity, 50)
+	if mask_id > 0 and not l2_bytes.is_empty():
+		if l2_at(int(mouse.x), int(mouse.y)) != mask_id:
+			return false
+	return true
+
+## 精灵不透明像素判定：把鼠标世界坐标换算到精灵贴图的像素坐标再取 alpha。
+func _sprite_pixel_hit(entity, mouse: Vector2) -> bool:
+	if entity.sprite == null or entity.sprite.texture == null:
+		# 精灵还没建好时退回 bbox，避免完全点不到。
+		return _cursor_rect(entity).has_point(mouse)
+	var tex: Texture2D = entity.sprite.texture
+	var img: Image = tex.get_image()
+	if img == null:
+		return _cursor_rect(entity).has_point(mouse)
+	if img.is_compressed():
+		img.decompress()
+	var origin: Vector2 = entity.sprite.global_position
+	var local := mouse - origin
+	var px := int(floor(local.x * float(img.get_width()) / maxf(1.0, float(entity.sprite.texture.get_width()))))
+	var py := int(floor(local.y * float(img.get_height()) / maxf(1.0, float(entity.sprite.texture.get_height()))))
+	if px < 0 or py < 0 or px >= img.get_width() or py >= img.get_height():
+		return false
+	return img.get_pixel(px, py).a > 0.0
+
+## 原版 0x412482：flags & 8 且 d23 > 0 时调用 sub_4070E0 在鼠标上方画提示文字。
+func _hover_hint(entity) -> void:
+	if (entity.flags_value & 8) == 0:
+		return
+	var hint := _entity_raw(entity, 23)
+	if hint <= 0:
+		return
+	entity.set_hint(hint, true)
+
+## 光标命中矩形。原版 sub_410B74 的 bbox 兜底读的就是 d18..d21（世界坐标碰撞盒），
+## type 110 没有精灵可采样，统一用它，命中范围才和原版一致。
+func _cursor_rect(entity) -> Rect2:
+	return _entity_box_rect(entity)
+
+func _entity_box_rect(entity) -> Rect2:
+	var raw: Array = entity.data.get("raw", [])
+	if raw.size() <= 21:
+		return Rect2(entity.position - Vector2(16, 14), Vector2(32, 28))
+	var bx := int(raw[18])
+	var by := int(raw[19])
+	var bw := int(raw[20])
+	var bh := int(raw[21])
+	if bw <= 0 or bh <= 0:
+		return Rect2(entity.position - Vector2(16, 14), Vector2(32, 28))
+	return Rect2(float(bx), float(by), float(bw), float(bh))
 
 func _update_camera(delta: float) -> void:
 	if camera == null:

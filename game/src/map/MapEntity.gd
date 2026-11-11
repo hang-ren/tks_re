@@ -67,6 +67,10 @@ var sprite_size := Vector2.ONE
 var hint_value := 0
 var hint_enabled := false
 var walk_mode := 0
+## 原版 d8（偏移 32）= cursor_id：鼠标移上去时 sub_412390 交给 sub_411BA4 的
+## Cur.JVG 块号。实测 2477 条 TKMat：type 110（可拾取物）恒为 4（张手抓取），
+## type 10（出入口）多为 3（门），NPC 为 2（对话气泡），0 = 沿用默认箭头。
+var cursor_id := 0
 
 func setup(record: Dictionary, owner_map: Node) -> void:
 	map = owner_map
@@ -90,6 +94,8 @@ func setup(record: Dictionary, owner_map: Node) -> void:
 	if direction < 1 or direction > 8:
 		direction = 1
 	shadow_id = int(raw[55]) if raw.size() > 55 else 0
+	# 原版 d8（偏移 32）= cursor_id：Cur.JVG 块号，由 sub_412390 悬停时取用。
+	cursor_id = int(raw[8]) if raw.size() > 8 else 0
 	skip_occlusion = (flags_value & 0x4000) != 0
 	moving_mode = int(raw[70]) if raw.size() > 70 else 0
 	tick_frames = maxi(1, int(raw[4])) if raw.size() > 4 else 1

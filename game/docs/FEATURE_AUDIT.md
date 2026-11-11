@@ -200,6 +200,7 @@
 | # | 功能 | 原版依据 | 验收标准 | 现状 |
 |---|---|---|---|---|
 | N1 | SetCursor（363 次调用） | `sub_411BA4` 切换调色板/光标资源 | 光标贴图随场景变化 | **PASS**：`ScriptVM` 走 `MapScene.set_walk_cursor()`，按 Cur.JVG 块装载并支持 `group=-1` 还原默认光标 |
+| N7 | 悬停指针块（可拾取物/出入口/NPC 各自的手型） | `sub_412390` → `sub_411BA4` → `sub_411D18` | 鼠标移到 type 110 显示抓取手势、type 10 显示门、NPC 显示对话气泡、不可走格显示禁止符、空地显示箭头 | **PASS（本轮）**：`GameCursor` 按 Cur.JVG 块绘制，`MapScene._update_walk_cursor` 逐分支复刻 `sub_412390`（详见 N3 段） |
 | N2 | 技能页分类 | `438AFC` 组头 10/21/32 | 兵法/仙术/方术/武术 4 类 | **PASS**：四页签按 `TKSkill.type` 0/1/2/3（指令/主动/被动/移动），与指南 §4.3 一致 |
 | N3 | 技能页名字前导空格 | `游戏菜单界面1比1复刻逆向指南 §4.3`：292/350 技能名带前导 ASCII 空格，`"%-10.10s%4d"` | 名字按字节原样、消耗右对齐 | **PASS**：`skill_display_name()` 保留前导空格，`_skill_name_field()` 按 10 字节补位后接消耗 |
 | N4 | 菜单音效编号 | `指南 §4.3/§六`：点击=SSF 轨 0 | 所有点击播同一轨 | **PASS**：`Audio.play_menu_sfx()` 统一 SSF 轨 0 |
@@ -488,3 +489,67 @@
 打印 `same_unit= / atk_ally= / tgt_ally=`：修后全程 `same_unit=false`，敌方技能全部 `atk_ally=false tgt_ally=true`，
 且 `skill=89`（治疗）出现时 `same_unit=true` 属合法的自我治疗；战斗正常跑到 `result=1` 结算。
 `SANGUO_SELFCHECK=1` 的 A/B/C 三段 `diff count=0` 与各项自检保持通过；`SANGUO_SCENE=145` 地图场景无报错。
+
+## N3. 鼠标指针（Cur.JVG + 悬停换块）—— 2026-11-11
+
+原版指针不是系统光标，而是 `Cur.JVG` 的贴图，块号由每帧的悬停判定决定。本轮按反汇编逐条复刻。
+
+### 依据（TKS.exe 解包镜像，逐条对照）
+
+| 地址 | 作用 |
+|---|---|
+| `sub_411BA4(块号, 间隔)` @0x411BA4 | 块号<0 直接返回；同块跳过；否则取块首帧(45408C)/块帧数(4540E8)，清零帧计数 |
+| `sub_411C0C(显隐)` @0x411C0C | 写 `dword_4E7CF0`（`.data` 初值 1） |
+| `sub_411D18(目标面)` @0x411D18 | `if(!0x4E7CF0) return`；`sub_4544EC(Cur.JVG, 鼠标X, 鼠标Y, 帧, dst, -1)`；每画一次帧计数+1，满间隔换帧、末帧回卷 |
+| `sub_412390` @0x412390 | 每帧：`sub_410B74(2)` 求命中 → 取 L2 掩码 → 选块号 → `sub_411BA4(块号, 3)` |
+| `sub_410B74(2)` @0x410B74 | 拾取缓冲 `word_78E276` 命中；未命中则对 `d9(anim_set)==0` 的实体做 bbox + `flags&1/&4` + `d50` 掩码兜底 |
+| 脚本 opcode 16 `SetCursor` @0x40F422 | `sub_411BA4(参数2, 参数3)` + `sub_411C0C(参数4)` |
+
+### 选块规则（`sub_412390` 逐分支）
+
+```
+命中实体：
+  !(flags & 1)                      → 不改块
+  type==10 && d62>0                 → 块 0（锁着的门 = 禁止符）
+  d8 != 0                           → 块 d8
+  type ∈ {5,20,110,200}             → 块 1（箭头）
+  其它                              → 不改块
+未命中：
+  L2[鼠标格] > 0                    → 块 1（箭头）
+  L2[鼠标格] == 0                   → 块 0（禁止符）
+```
+
+### 数据事实（`tkmat.json` 全量 2477 条）
+
+| 类型 | n | d8 (cursor_id) |
+|---|---|---|
+| 110 可拾取物 / 隐藏物品 | 50 | **全部 = 4**（Cur.JVG 块 4 = 张手抓取，4 帧） |
+| 10 出入口 | 395 | 388 条 = 3（门，3 帧开合） |
+| 200 NPC | 980 | 517 条 = 2（对话气泡，3 帧） |
+| 5 / 15 / 16 | 632 | 多为 0 → 箭头或保持不变 |
+
+`d9(anim_set)`：type 5/10/15/16/110 全为 0（无精灵 → 走 bbox 兜底）；type 20/200 有精灵（走逐像素掩码）。
+
+### 本轮改动
+
+| 文件 | 改动 |
+|---|---|
+| `src/ui/GameCursor.gd` | **新增**：Cur.JVG 指针节点（CanvasLayer 120、`PROCESS_MODE_ALWAYS`、接管时 `MOUSE_MODE_HIDDEN`）；`set_block/set_shown/set_active`，按 `tick×间隔` 换帧并在末帧回卷 |
+| `src/map/MapScene.gd` | 删掉旧的 `_cursor_sprite` 自绘逻辑；`_update_walk_cursor` 逐分支复刻 `sub_412390`；`_cursor_hit_entity` 按「有精灵→不透明像素 / 无精灵→bbox+flags+d50 掩码」判定，遍历顺序按 `(d29, 背景/普通/前景, pos_y)` 从末位（最前）向前找 |
+| `src/map/MapEntity.gd` | 新增 `cursor_id`（读 d8） |
+| `src/main/Main.gd` | 挂 `GameCursor`；`SANGUO_CURSOR_AT` / `SANGUO_CURSOR_DEBUG` 验收钩子；回标题交还系统指针 |
+
+### 验收（实机截图 + 日志）
+
+`SANGUO_SCENE=12 SANGUO_CURSOR_AT="313,330@1;443,420@4;360,359@5.5;240,300@7" SANGUO_CURSOR_DEBUG=1`：
+
+```
+[cursor] block=1 frames=1 png=b001/f0000.png   # 默认食指箭头
+[cursor] block=4 frames=4 png=b004/f0000.png   # 隐藏物品 #903 → 张手抓取
+[cursor] block=2 frames=3 png=b002/f0000.png   # NPC #1089 → 对话气泡
+[cursor] block=3 frames=3 png=b003/f0000.png   # 传送门 #4312 → 门
+[cursor] block=0 frames=1 png=b000/f0000.png   # 不可走格 → 禁止符
+```
+
+截图核对：隐藏物品上显示白手套抓取手势（块 4 首帧），空地显示食指箭头（块 1），
+系统指针已隐藏、无重影；标题页不接管指针，仍用系统光标。

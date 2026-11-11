@@ -25,8 +25,8 @@
 | 产物 | 数量 |
 |---|---|
 | `redraw/player/hybrid_hd/`（V5 混合人物） | 72 帧（8方向×9帧） |
-| `redraw/player/sr_x4/`（纯 AI 超分） | 72 帧 |
-| `redraw/player/photocraft_repaint/`（PhotoCraft 忠实重绘） | 72 帧 |
+| ~~`player/sr_x4/`~~ 纯 AI 超分（已删除） | 曾 72 帧 |
+| ~~`player/photocraft_repaint/`~~ PhotoCraft 重绘（已删除） | 曾 72 帧 |
 | `redraw/map_2x/`（城镇地图 2x） | 6 张 |
 | `redraw/ui_2x/`（菜单 UI 2x） | 20 张 |
 

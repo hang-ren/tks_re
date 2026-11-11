@@ -1,0 +1,219 @@
+{
+ "job_id": "f45519183a10",
+ "status": "done",
+ "action": "walk",
+ "progress": {
+  "done": 6,
+  "total": 6
+ },
+ "elapsed": 251.5,
+ "_local": {
+  "frames": {
+   "64": [
+    "redraw/sprite_hd/exp_player/walk/frames/64_00.png",
+    "redraw/sprite_hd/exp_player/walk/frames/64_01.png",
+    "redraw/sprite_hd/exp_player/walk/frames/64_02.png",
+    "redraw/sprite_hd/exp_player/walk/frames/64_03.png",
+    "redraw/sprite_hd/exp_player/walk/frames/64_04.png",
+    "redraw/sprite_hd/exp_player/walk/frames/64_05.png"
+   ],
+   "96": [
+    "redraw/sprite_hd/exp_player/walk/frames/96_00.png",
+    "redraw/sprite_hd/exp_player/walk/frames/96_01.png",
+    "redraw/sprite_hd/exp_player/walk/frames/96_02.png",
+    "redraw/sprite_hd/exp_player/walk/frames/96_03.png",
+    "redraw/sprite_hd/exp_player/walk/frames/96_04.png",
+    "redraw/sprite_hd/exp_player/walk/frames/96_05.png"
+   ]
+  },
+  "sheets": {
+   "64": "redraw/sprite_hd/exp_player/walk/sheets/sheet_64.png",
+   "96": "redraw/sprite_hd/exp_player/walk/sheets/sheet_96.png"
+  },
+  "meta": {
+   "64": {
+    "image": "sheet_64.png",
+    "frame_width": 64,
+    "frame_height": 64,
+    "pivot": {
+     "x": 0.5,
+     "y": 1.0
+    },
+    "fps": 10,
+    "loop": true,
+    "frames": [
+     {
+      "name": "walk_1",
+      "x": 0,
+      "y": 0,
+      "w": 64,
+      "h": 64,
+      "trim": {
+       "x": 22,
+       "y": 3,
+       "w": 19,
+       "h": 60
+      }
+     },
+     {
+      "name": "walk_2",
+      "x": 64,
+      "y": 0,
+      "w": 64,
+      "h": 64,
+      "trim": {
+       "x": 22,
+       "y": 4,
+       "w": 19,
+       "h": 59
+      }
+     },
+     {
+      "name": "walk_3",
+      "x": 128,
+      "y": 0,
+      "w": 64,
+      "h": 64,
+      "trim": {
+       "x": 23,
+       "y": 3,
+       "w": 19,
+       "h": 60
+      }
+     },
+     {
+      "name": "walk_4",
+      "x": 192,
+      "y": 0,
+      "w": 64,
+      "h": 64,
+      "trim": {
+       "x": 22,
+       "y": 3,
+       "w": 19,
+       "h": 60
+      }
+     },
+     {
+      "name": "walk_5",
+      "x": 256,
+      "y": 0,
+      "w": 64,
+      "h": 64,
+      "trim": {
+       "x": 22,
+       "y": 2,
+       "w": 20,
+       "h": 61
+      }
+     },
+     {
+      "name": "walk_6",
+      "x": 320,
+      "y": 0,
+      "w": 64,
+      "h": 64,
+      "trim": {
+       "x": 22,
+       "y": 2,
+       "w": 21,
+       "h": 61
+      }
+     }
+    ]
+   },
+   "96": {
+    "image": "sheet_96.png",
+    "frame_width": 96,
+    "frame_height": 96,
+    "pivot": {
+     "x": 0.5,
+     "y": 1.0
+    },
+    "fps": 10,
+    "loop": true,
+    "frames": [
+     {
+      "name": "walk_1",
+      "x": 0,
+      "y": 0,
+      "w": 96,
+      "h": 96,
+      "trim": {
+       "x": 34,
+       "y": 5,
+       "w": 28,
+       "h": 90
+      }
+     },
+     {
+      "name": "walk_2",
+      "x": 96,
+      "y": 0,
+      "w": 96,
+      "h": 96,
+      "trim": {
+       "x": 34,
+       "y": 6,
+       "w": 29,
+       "h": 89
+      }
+     },
+     {
+      "name": "walk_3",
+      "x": 192,
+      "y": 0,
+      "w": 96,
+      "h": 96,
+      "trim": {
+       "x": 34,
+       "y": 4,
+       "w": 29,
+       "h": 91
+      }
+     },
+     {
+      "name": "walk_4",
+      "x": 288,
+      "y": 0,
+      "w": 96,
+      "h": 96,
+      "trim": {
+       "x": 34,
+       "y": 5,
+       "w": 29,
+       "h": 90
+      }
+     },
+     {
+      "name": "walk_5",
+      "x": 384,
+      "y": 0,
+      "w": 96,
+      "h": 96,
+      "trim": {
+       "x": 33,
+       "y": 4,
+       "w": 29,
+       "h": 91
+      }
+     },
+     {
+      "name": "walk_6",
+      "x": 480,
+      "y": 0,
+      "w": 96,
+      "h": 96,
+      "trim": {
+       "x": 32,
+       "y": 4,
+       "w": 31,
+       "h": 91
+      }
+     }
+    ]
+   }
+  }
+ },
+ "_job_id": "f45519183a10"
+}

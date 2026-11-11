@@ -103,7 +103,8 @@ alpha           ← 源图 alpha 最近邻放大后盖回
 
 ### 2.5 工具与产物
 - 工具：`redraw/tools/hybrid_shared_brush.py`（V5 正式）
-- 依赖：`redraw/tools/photocraft_repaint.py`（头部来源）、`pipeline.py`（身体来源）
+- 依赖：头部来自 PhotoCraft 重绘、身体来自 Real-ESRGAN；对应临时脚本已清理，
+  统一入口见 `redraw/tools/tks_art.py`
 - 产物：`redraw/player/hybrid_hd/` 72 帧 + `manifest.json`（含 `x_off_hd` / `y_off_hd`）
 - 对照：`redraw/player/hybrid_hd/compare_4routes.png`
 
@@ -236,8 +237,7 @@ redraw/
 ├── README_map_ui.md            # 地图 / UI 试水结论
 ├── player/
 │   ├── hybrid_hd/              # ★ 采用：V5 混合，72 帧
-│   ├── sr_x4/                  # 路线1：纯 AI 超分（眼睛坏，留作对照）
-│   ├── photocraft_repaint/     # 路线3：PhotoCraft 忠实重绘（V5 头部来源）
+│   ├── hybrid_hd/              # ★ 采用：V5 混合（唯一保留的人物帧产物）
 │   └── redesign/               # 路线2：AI 重新设计（仅样张）
 ├── map_2x/                     # ★ 地图 2x + manifest + 对照图
 ├── ui_2x/                      # ★ UI 2x（安全路径）
@@ -245,7 +245,6 @@ redraw/
     ├── hybrid_shared_brush.py  # ★ V5 人物正式
     ├── map_hd.py               # ★ 地图正式
     ├── ui_hd.py                # ★ UI 正式
-    ├── photocraft_repaint.py   # 路线3
     ├── pipeline.py             # 路线1 超分
     ├── rrdbnet.py / rrbd_ext.py / sr2.py   # 推理底座
     ├── hybrid_final.py / hybrid_balanced.py / hybrid_unify.py  # 中间尝试（已废弃）

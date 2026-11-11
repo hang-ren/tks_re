@@ -32,3 +32,4 @@ __pycache__/
 redraw/fwx/v2_watercolor/map/_raw/
 # 验收拼版图（map_review.py 生成，仅本地复核用）
 redraw/fwx/v2_watercolor/map/_review/
+/.tools/

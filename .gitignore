@@ -33,3 +33,6 @@ redraw/fwx/v2_watercolor/map/_raw/
 # 验收拼版图（map_review.py 生成，仅本地复核用）
 redraw/fwx/v2_watercolor/map/_review/
 /.tools/
+
+# 通关验收用的临时存档（SANGUO_SAVE_ROOT 指向此处，可随时重建）
+game/.tmp_saves/

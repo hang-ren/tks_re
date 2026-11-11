@@ -168,6 +168,9 @@ func _ready() -> void:
 	_auto_mode = OS.get_environment("SANGUO_AUTO") == "1"
 	_debug_auto = OS.get_environment("SANGUO_BATTLE_AUTO") == "1"
 	_debug_autoplay = OS.get_environment("SANGUO_BATTLE_AUTOPLAY") == "1"
+	var env_speed := OS.get_environment("SANGUO_BATTLE_SPEED")
+	if env_speed.is_valid_float():
+		_debug_speed = clampf(float(env_speed), 1.0, 500.0)
 	_build_ui()
 	hide()
 
@@ -495,6 +498,7 @@ func open(id: int) -> int:
 		print("[battle] cannot start battle ", id, " - auto win")
 		_cleanup()
 		return 1
+	_start_speed_scale()
 	black_fade.modulate.a = 1.0
 	black_fade.visible = true
 	show()
@@ -509,6 +513,7 @@ func open(id: int) -> int:
 	_record_battle_stats(result)
 	await _show_result(result)
 	await _fade_to(1.0, 0.3)
+	_end_speed_scale()
 	hide()
 	_cleanup()
 	finished.emit(result)
@@ -3862,6 +3867,18 @@ func _fade_to(alpha: float, duration: float) -> void:
 	await tween.finished
 	if alpha <= 0.01:
 		black_fade.visible = false
+
+## 调试用时间倍速：战斗期间把 Engine.time_scale 抬到 N（默认 1 = 原速）。
+## 只压缩播放时长，不改变回合顺序、伤害、命中与奖励。一局 5 回合的普通战斗原速
+## 约 2 分钟，整条主线几十场战斗无法在验收里跑完。
+var _debug_speed := 1.0
+
+func _start_speed_scale() -> void:
+	if _debug_speed > 1.0:
+		Engine.time_scale = _debug_speed
+
+func _end_speed_scale() -> void:
+	Engine.time_scale = 1.0
 
 func _delay(seconds: float) -> void:
 	var remaining := maxf(0.0, seconds)

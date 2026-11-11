@@ -728,9 +728,13 @@ func save_game(slot: int) -> bool:
 		"player_act": player_act,
 		"intro_stage": intro_stage,
 	}
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://saves"))
+	var err := DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(_save_dir()))
+	if err != OK and err != ERR_ALREADY_EXISTS:
+		print("[save] mkdir failed err=", err, " dir=", _save_dir())
+		return false
 	var file := FileAccess.open(save_path(slot), FileAccess.WRITE)
 	if file == null:
+		print("[save] open failed slot=", slot, " err=", FileAccess.get_open_error())
 		return false
 	file.store_string(JSON.stringify(data, "\t"))
 	file.close()
@@ -767,7 +771,7 @@ func save_native(slot: int) -> bool:
 	# 造型只活在 TKMat 帧（原版 SetChaPic 直接改实体表）。不写回的话，
 	# 原版存档里的造型会停在换装前的值，读档后就退回现代装束。
 	tkmats = _apply_cha_pics_to_tkmats(tkmats)
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://saves"))
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(_save_dir()))
 	return TKSSaveCodec.save_sav(base, built["block_a"], built["block_b"], built["warpc"], tkmats)
 
 ## TKMat 每条 384B（96 × int32），Frame1 第 i 条记录就是实体 #i。
@@ -845,7 +849,7 @@ func _static_cha_block(entity_id: int) -> int:
 	return int(raw[51]) if raw.size() > 51 else -1
 
 func native_save_path(slot: int) -> String:
-	return "user://saves/sav.%d" % slot
+	return "%s/sav.%d" % [_save_dir(), slot]
 
 ## 从原版 sav.N 导入到当前运行时状态（不含只存于 JSON 的扩展字段）。
 func load_native(slot: int) -> bool:
@@ -1024,8 +1028,22 @@ func _coerce_values(source: Dictionary) -> Dictionary:
 			result[key] = int(value)
 	return result
 
+## 存档根目录。默认 `user://saves`（原版 9 槽行为不变）。
+## 验收/CI 用 `SANGUO_SAVE_ROOT=/abs/path` 把存档落到指定目录（例如工程内的临时目录），
+## 读写仍走同一个 save_game/load_game，不改变任何存档格式或槽位语义。
+var save_root := "user://saves"
+
+func _init() -> void:
+	var override := OS.get_environment("SANGUO_SAVE_ROOT")
+	if not override.is_empty():
+		save_root = override.trim_suffix("/")
+		DirAccess.make_dir_recursive_absolute(save_root)
+
+func _save_dir() -> String:
+	return save_root
+
 func save_path(slot: int) -> String:
-	return "user://saves/slot_%d.json" % slot
+	return "%s/slot_%d.json" % [_save_dir(), slot]
 
 func has_save(slot: int) -> bool:
 	return FileAccess.file_exists(save_path(slot)) or FileAccess.file_exists(native_save_path(slot))

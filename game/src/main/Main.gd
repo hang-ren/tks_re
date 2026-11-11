@@ -11,6 +11,7 @@ const MinigameUIScript := preload("res://src/ui/MinigameUI.gd")
 const EndingScreenScript := preload("res://src/ui/EndingScreen.gd")
 const OpeningCutsceneScript := preload("res://src/ui/OpeningCutscene.gd")
 const FloatTextScript := preload("res://src/ui/FloatText.gd")
+const PlayScriptScript := preload("res://src/main/PlayScript.gd")
 ## 原版鼠标指针（Cur.JVG + sub_411BA4/sub_411D18）：全局一份，层级最高，
 ## 且 process_mode=ALWAYS，菜单暂停时照样跟随鼠标（原版各页面都会调 sub_411D18）。
 const GameCursorScript := preload("res://src/ui/GameCursor.gd")
@@ -39,6 +40,9 @@ var shot_timer := 0.0
 var shot_taken := false
 var press_plan: Array = []
 var interact_plan: Array = []
+## SANGUO_PLAY="walk:..;interact:..;..." 像玩家一样分步推进主线（见 PlayScript.gd）。
+var play_driver
+var play_spec := ""
 var elapsed := 0.0
 var held_actions: Dictionary = {}
 var debug_menu_at := -1.0
@@ -201,6 +205,8 @@ func _parse_debug_env() -> void:
 	if env_exit.is_valid_float():
 		debug_exit_at = float(env_exit)
 	_parse_key_plan(OS.get_environment("SANGUO_KEYS"))
+	# SANGUO_PLAY="walk:..;interact:..;..."：像玩家一样分步推进（PlayScript.gd）。
+	play_spec = OS.get_environment("SANGUO_PLAY")
 	debug_trace = OS.get_environment("SANGUO_TRACE") == "1"
 	# SANGUO_CURSOR_AT="x,y[@t];x,y[@t];..."：把指针依次钉在**世界坐标**这些点，
 	# 用来截图/自检 sub_412390 选出的 Cur.JVG 块号（如隐藏物品上的抓取手势）。
@@ -257,7 +263,7 @@ func _debug_boot_requested() -> bool:
 		"SANGUO_LOAD_TEST", "SANGUO_SAVE_AT", "SANGUO_ENCOUNTER", "SANGUO_MENU_CLICK", "SANGUO_GATE",
 		"SANGUO_LV", "SANGUO_ROUNDS", "SANGUO_ALL_ITEMS", "SANGUO_MENU_DETAIL", "SANGUO_NEWGAME",
 		"SANGUO_DIALOG", "SANGUO_DRESSCHECK", "SANGUO_DRESSSCRIPT", "SANGUO_CHACHECK",
-		"SANGUO_CURSOR_AT", "SANGUO_CURSOR_DEBUG",
+		"SANGUO_CURSOR_AT", "SANGUO_CURSOR_DEBUG", "SANGUO_PLAY",
 	]:
 		if not OS.get_environment(key).is_empty():
 			return true
@@ -1025,7 +1031,9 @@ func _process(delta: float) -> void:
 			var saved := GameState.save_game(debug_save_slot)
 			print("[debug] save slot ", debug_save_slot, " ok=", saved)
 	if debug_exit_at > 0.0:
-		debug_exit_timer += delta
+		# 用墙钟计时：Engine.time_scale（战斗倍速）会放大 delta，
+		# 否则 SANGUO_EXIT_AT 会在加速战斗里被提前耗尽。
+		debug_exit_timer += _wall_delta(delta)
 		if debug_exit_timer >= debug_exit_at:
 			get_tree().quit()
 	if not get_tree().paused:
@@ -1152,12 +1160,40 @@ func _process(delta: float) -> void:
 			if debug_trace_timer >= 0.5:
 				debug_trace_timer = 0.0
 				_print_trace()
+		_tick_play_script(delta)
 	if not shot_path.is_empty() and not shot_taken:
 		shot_timer += delta
 		if shot_timer >= shot_delay:
 			shot_taken = true
 			_capture_screenshot()
 	_update_cursor_debug()
+
+## 像玩家一样分步推进剧情的执行器（SANGUO_PLAY）。只在拿到控制权后推进：
+## 剧情锁定 / 对话 / 模态 UI 期间一律不动作，与原版「玩家点不了」一致。
+## 墙钟 delta：Engine.time_scale 为战斗倍速时会放大 _process 的 delta，
+## 而超时/退出这类验收计时必须按真实秒数算。
+func _wall_delta(delta: float) -> float:
+	var scale := Engine.time_scale
+	return delta / scale if scale > 0.0 else delta
+
+func _tick_play_script(delta: float) -> void:
+	if play_spec.is_empty():
+		return
+	if play_driver == null:
+		play_driver = PlayScriptScript.new()
+		play_driver.name = "PlayScript"
+		add_child(play_driver)
+		play_driver.setup(self)
+		play_driver.load_spec(play_spec)
+		var env_timeout := OS.get_environment("SANGUO_PLAY_TIMEOUT")
+		if env_timeout.is_valid_float():
+			play_driver.timeout_seconds = maxf(5.0, float(env_timeout))
+		print("[play] loaded ", play_driver.steps.size(), " steps")
+	if play_driver.finished_all():
+		return
+	if current_map == null or not is_instance_valid(current_map):
+		return
+	play_driver.tick(_wall_delta(delta) if not get_tree().paused else 0.0)
 
 ## 验收用：把指针钉在 cursor_plan 的当前世界坐标点，并打印当前 Cur.JVG 块号。
 ## 世界坐标 → 屏幕坐标按当前 Camera2D 换算，这样「隐藏物品上的抓取手势」

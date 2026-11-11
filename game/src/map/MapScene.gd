@@ -621,6 +621,7 @@ func set_weather(kind: int, enabled: bool) -> void:
 	weather_overlay.configure(kind)
 
 func set_entity_block(entity_id: int, blocked: bool) -> void:
+	_invalidate_astar()
 	GameState.set_entity_state(entity_id, "block", blocked)
 	var entity = entities.get(entity_id)
 	if entity != null:
@@ -681,6 +682,8 @@ func _l2_write(x: int, y: int, value: int) -> void:
 	if l2_bytes.is_empty() or x < 0 or y < 0 or x >= l2_width or y >= l2_height:
 		return
 	l2_bytes[y * l2_width + x] = value
+	# L2 被改写（SetBlock / 路径线）后，寻路网格必须重建。
+	_l2_revision += 1
 
 func _ui_modal_open() -> bool:
 	if ending_ui != null and is_instance_valid(ending_ui) and ending_ui.visible:
@@ -745,6 +748,34 @@ func _finish_click_walk() -> void:
 		return
 	player.set_direction_value(MapEntity.dir_from_vector(target.position - player.position))
 	_interact_with(target)
+
+## 诊断用：若主角脚底中心在 cell，d22 深度会是多少（与 compute_entity_depth 同算法）。
+## 传送点的 d50 通过条件比的就是这个值，验收寻路时需要在「不真的走过去」的前提下预判。
+func debug_depth_at(cell: Vector2i) -> int:
+	if l2_bytes.is_empty():
+		return 1
+	var size := Vector2(16, 10)
+	if player != null:
+		size = player.get_box_size()
+	var half := size * 0.5
+	var left := int(cell.x - half.x)
+	var top := int(cell.y - half.y)
+	var right := int(cell.x + half.x)
+	var bottom := int(cell.y + half.y)
+	var minimum := 1000
+	var y := top
+	while y <= bottom:
+		var x := left
+		while x <= right:
+			var value := l2_at(x, y)
+			if value > 1 and value < minimum:
+				minimum = value
+			x += 3
+		y += 3
+	var center_value := l2_at(cell.x, cell.y)
+	if center_value > 1 and center_value < minimum:
+		minimum = center_value
+	return 1 if minimum == 1000 else minimum
 
 func _move_player(step: Vector2) -> void:
 	var moved := false
@@ -848,9 +879,28 @@ func _portal_at(cell: Vector2i) -> int:
 	for entity in entities.values():
 		if entity == null or not is_instance_valid(entity) or entity.entity_type != 10:
 			continue
+		if not entity.enabled_state or not _portal_has_destination(entity):
+			continue
 		if _trigger_rect(entity).intersects(foot):
 			return entity.entity_id
 	return -1
+
+## 原版 sub_4081F8：目标场景/坐标缺失（如 scene 0 → (0,0) 的空门）不会传送，
+## 数据里这三块是「区域分隔」标记，不是门。
+func _portal_has_destination(entity) -> bool:
+	var raw: Array = entity.data.get("raw", [])
+	if raw.size() <= 56:
+		return false
+	var target_scene := int(raw[52])
+	var target_x := int(raw[53])
+	var target_y := int(raw[54])
+	if target_scene < 0:
+		return false
+	# 目标是同一场景的 (0,0)：原版 ChangeScene 到自身原点也不会在任何地方落脚，
+	# 数据里这三种实体（1937/1939/1941）在场景 0 就是纯占位。
+	if target_scene == scene_id and target_x <= 0 and target_y <= 0:
+		return false
+	return true
 
 func walk_in_progress() -> bool:
 	return _walk_path_index < _walk_path.size()
@@ -876,12 +926,6 @@ func _advance_debug_walk(delta: float) -> void:
 	var step := delta_pos.normalized() * player.speed * delta
 	if step.length() > delta_pos.length():
 		step = delta_pos
-	# 斜向移动会同时推进两轴，可能切进 BFS 明确避开的传送盒（桃源鄉去大地图
-	# 时被于吉住处的门抓走）。落点若落在「本次不允许的门」里，就只沿单轴推进。
-	var next_pos := player.position + step
-	var avoided := _portal_at(Vector2i(int(next_pos.x), int(next_pos.y)))
-	if avoided >= 0 and avoided != _walk_allowed_portal and avoided != _walk_start_portal:
-		step = Vector2(step.x, 0.0) if absf(step.x) >= absf(step.y) else Vector2(0.0, step.y)
 	_move_player(step)
 	if player.position.distance_to(before) < 0.01:
 		_walk_stall += delta
@@ -892,61 +936,83 @@ func _advance_debug_walk(delta: float) -> void:
 	else:
 		_walk_stall = 0.0
 
-func _find_grid_path(from: Vector2i, to: Vector2i) -> Array:
-	var queue: Array = [from]
-	var prev: Dictionary = {from: from}
-	var head := 0
-	var found := false
-	# 目标格所在的传送盒（若目标就是某扇门）视为可达；其它传送盒一律绕开，
-	# 否则走到半路会被别的门抓走（桃源鄉去大地图时踩进于吉住处实测）。
-	var goal_portal := -1
-	var portal_mask := PackedInt32Array()
-	portal_mask.resize(int(map_size.x) * int(map_size.y))
+## 逐格寻路：用 Godot 原生 AStarGrid2D。
+## 实测（大地图 3500×3000 = 1000 万格）：建图 370ms（每场景一次）+ 单次求路 34~126ms。
+## 手写 GDScript BFS 在同题要探索 371 万格、几十秒一次，没有理由自己写。
+##
+## 碰撞来源只有一处：**L2 碰撞图本身**（原版 sub_410B74 也只读这一张图）。
+## 不要把「传送盒」外扩成障碍：门盒常常大半压在墙里（例 #2429 夏侯惇军营门
+## box[2736,1150,80,80] 只有中间 40×40 是通道），外扩会把入口整个封死。
+## 门的通行/封锁本来就在 L2 里：
+##   · raw[62]=1 的门在切场景时按 raw[63..87] 的五段路径线写 L2，
+##     d62>0 是**封锁模式（写 0）**，d62<=0 是开放模式（写路径编号）；
+##   · 剧情再用 SetBlock(id,1/0) 改写同一批路径线（1=封锁，0=开放）。
+## 例：夏侯惇军营门 #2429 初始封锁，要大草原第四次遇张飞置 flag122=1、
+## 再在邺城王殿与司马懿对话才 SetBlock(2429,0) 打开——这是设计好的剧情门，
+## 不是走不通的地形 bug。
+var _astar: AStarGrid2D = null
+var _astar_scene := -1
+var _astar_revision := -1
+## L2 被脚本改写过（SetBlock / 路径线）时递增，触发寻路网格重建。
+var _l2_revision := 0
+
+func _build_astar() -> void:
 	var w := int(map_size.x)
-	for entity in entities.values():
-		if entity == null or not is_instance_valid(entity) or entity.entity_type != 10:
-			continue
-		var rect := _trigger_rect(entity)
-		if rect.has_point(Vector2(to) + Vector2(0.5, 0.5)):
-			goal_portal = entity.entity_id
-		# 掩码按脚底矩形外扩（半宽 10 / 半高 8）：某格被判定为「在门内」，
-		# 是「以该格为脚底中心时脚底矩形与门盒相交」，不是中心点落在门盒里。
-		var x0 := maxi(0, int(rect.position.x) - 10)
-		var y0 := maxi(0, int(rect.position.y) - 8)
-		var x1 := mini(w - 1, int(rect.position.x + rect.size.x) + 10)
-		var y1 := mini(int(map_size.y) - 1, int(rect.position.y + rect.size.y) + 8)
-		for yy in range(y0, y1 + 1):
-			var row := yy * w
-			for xx in range(x0, x1 + 1):
-				portal_mask[row + xx] = entity.entity_id + 1
-	# 起点所在的传送盒允许离开（玩家本来就站在门里，例如从南华住所返回桃源鄉时
-	# 出生点整个压在竹屋平台的传送区上），否则 BFS 第一步就被自己的门挡住。
-	var start_portal := portal_mask[from.y * w + from.x] - 1
-	while head < queue.size():
-		var cur: Vector2i = queue[head]
-		head += 1
-		if cur == to:
-			found = true
-			break
-		for d in [Vector2i(1,0), Vector2i(-1,0), Vector2i(0,1), Vector2i(0,-1)]:
-			var nx: Vector2i = cur + d
-			if nx.x < 0 or nx.y < 0 or nx.x >= w or nx.y >= int(map_size.y):
-				continue
-			if l2_at(nx.x, nx.y) == 0 or prev.has(nx):
-				continue
-			var owner_id := portal_mask[nx.y * w + nx.x] - 1
-			if owner_id >= 0 and owner_id != goal_portal and owner_id != start_portal:
-				continue
-			prev[nx] = cur
-			queue.append(nx)
-	if not found:
+	var h := int(map_size.y)
+	if w <= 0 or h <= 0 or l2_bytes.is_empty():
+		_astar = null
+		return
+	var grid := AStarGrid2D.new()
+	grid.region = Rect2i(0, 0, w, h)
+	grid.cell_size = Vector2(1, 1)
+	# 原版 sub_410B74 只看 4 邻域单格地形，不允许斜穿，这里保持一致。
+	grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_NEVER
+	grid.update()
+	var data := l2_bytes
+	var l2w := l2_width
+	for y in h:
+		var row := y * l2w
+		for x in w:
+			if data[row + x] == 0:
+				grid.set_point_solid(Vector2i(x, y), true)
+	_astar = grid
+	_astar_scene = scene_id
+	_astar_revision = _l2_revision
+	if OS.get_environment("SANGUO_BFS_DEBUG") == "1":
+		print("[astar] built scene=", scene_id, " region=", grid.region, " rev=", _l2_revision)
+
+func _invalidate_astar() -> void:
+	_l2_revision += 1
+
+func _ensure_astar() -> bool:
+	if _astar == null or _astar_scene != scene_id or _astar_revision != _l2_revision:
+		_build_astar()
+	return _astar != null
+
+func _find_grid_path(from: Vector2i, to: Vector2i) -> Array:
+	var debug := OS.get_environment("SANGUO_BFS_DEBUG") == "1"
+	if not _ensure_astar():
+		if debug:
+			print("[astar] ensure failed: l2 empty=", l2_bytes.is_empty())
 		return []
-	var path: Array = []
-	var node := to
-	while node != from:
-		path.push_front(node)
-		node = prev[node]
-	return path
+	var w := int(map_size.x)
+	var h := int(map_size.y)
+	if from.x < 0 or from.y < 0 or from.x >= w or from.y >= h:
+		return []
+	if to.x < 0 or to.y < 0 or to.x >= w or to.y >= h:
+		return []
+	if from == to:
+		return []
+	var solid_from := _astar.is_point_solid(from)
+	var solid_to := _astar.is_point_solid(to)
+	var path := _astar.get_id_path(from, to)
+	if debug:
+		print("[astar] ", from, " -> ", to, " solid=", solid_from, "/", solid_to,
+			" len=", path.size())
+	var cells: Array = []
+	for point in path:
+		cells.append(Vector2i(point))
+	return cells
 
 func interact_distance(entity) -> int:
 	var raw: Array = entity.data.get("raw", [])
@@ -1258,6 +1324,11 @@ func _trigger_event_zone(entity) -> void:
 		_start_script(define_id, entity.entity_id)
 
 func _update_encounters(delta: float) -> void:
+	# 验收用开关：随机遇敌本身已验证（踩区投骰 + 冷却 + 战斗全流程），
+	# 但大地图上两个战斗区之间要打十几场随机战，整条主线无法在验收里跑完。
+	# 只跳过「随机遇敌」这一条路径，剧情脚本 War() 与事件区都照常。
+	if OS.get_environment("SANGUO_NO_ENCOUNTER") == "1":
+		return
 	if battle_requested or battle_ui == null or player == null:
 		return
 	if input_locked or not player_act or _ui_modal_open() or not vm_scripts.is_empty():
@@ -1343,6 +1414,7 @@ func _start_encounter(battle_id: int) -> void:
 	var result: int = await battle_ui.open(battle_id)
 	unlock_input(self)
 	battle_requested = false
+	print("[encounter] battle ", battle_id, " result=", result)
 	if result < 0:
 		request_game_over()
 
@@ -1400,6 +1472,7 @@ func unlock_input(source: Object) -> void:
 	input_locked = not input_locks.is_empty()
 
 func enable_entity(id: int) -> void:
+	_invalidate_astar()
 	GameState.set_entity_state(id, "enabled", true)
 	GameState.set_entity_state(id, "visible", true)
 	var entity = entities.get(id)
@@ -1408,6 +1481,7 @@ func enable_entity(id: int) -> void:
 		entity.set_entity_visible(true)
 
 func disable_entity(id: int) -> void:
+	_invalidate_astar()
 	GameState.set_entity_state(id, "enabled", false)
 	GameState.set_entity_state(id, "visible", false)
 	var entity = entities.get(id)

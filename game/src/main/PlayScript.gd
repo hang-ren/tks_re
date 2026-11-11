@@ -303,9 +303,18 @@ func _poll_portal(step: Dictionary, args: String, step_delta: float) -> bool:
 			" cond=", parsed.get("cond", -1), " from=", _player_pos())
 		if int(parsed["cell"].x) < 0:
 			# 这扇门不在当前场景（脚本写错场景或还没走到）时，等超时报出来。
+			# 必须把失败也记进 step，否则下一帧又会走一遍这条分支、每帧刷一行
+			# （实测把日志刷成 60 万字）。这里用哨兵格标记「已确认不可达」。
+			step["portal_cell"] = Vector2i(-1, -1)
+			step["warned_missing"] = true
+			print("[play] WARN portal ", args, " not reachable in scene ",
+				int(m.scene_id), " (waiting for timeout)")
 			return false
 		step["portal_cell"] = parsed["cell"]
 		step["portal_dir"] = parsed["dir"]
+	if bool(step.get("warned_missing", false)):
+		# 已经报过「这扇门不在本场景」，保持安静直到超时把这一步记成失败。
+		return false
 	step["since_plan"] = float(step.get("since_plan", 0.0)) + step_delta
 	var cell: Vector2i = step["portal_cell"]
 	var want_dir := int(step["portal_dir"])

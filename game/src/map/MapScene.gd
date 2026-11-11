@@ -1,5 +1,26 @@
 extends Node2D
 class_name MapScene
+## 一张地图的运行时根节点。**每张地图是一个独立场景**（`res://src/map/scenes/map_NNN.tscn`），
+## 全部继承本文件配的基场景 `res://src/map/MapScene.tscn`；换地图 = 换场景实例，
+## 不再有「同一个 MapScene 反复 load_scene 改内部状态」这条路径。
+##
+## 场景就是结构：
+##   MapScene (本脚本)
+##     FrameSequence   (FrameSequence.gd)  JVG 帧 → SpriteFrames，按块缓存
+##     BackgroundLayer/Background          HD 背景（水彩重绘优先，回落原版 GRP）
+##     BackgroundLayer/BackgroundFallback  无图时的纯色底（尺寸=地图尺寸）
+##     World/Entities[...]                 本图的实体（烘焙成子场景，编辑器里可见）
+##     Camera                              跟随/滑镜/限位
+##
+## 哪些东西留在代码里、哪些放进 .tscn：
+##   · 放进 .tscn：节点树、`scene_id`、`map_size`、每个实体的 `entity_id`
+##   · 留在代码：L1/L2 装载、碰撞与寻路、脚本 VM、传送/遇敌判定、相机跟随
+##   原因：L1/L2 是原版二进制图层，背景是 2x 水彩图，都不该塞进 206 个场景文件里
+##   重复一遍；而「这张图有哪些实体、多大、编号几」正是场景该表达的东西。
+##
+## 保真约束（AGENTS.md）：实体、坐标、尺寸全部来自 `assets/data/tkmat.json` 与
+## `assets/grp/sc/manifest.json`。.tscn 里的 `map_size` 只是编辑器预览值，
+## 运行时以 manifest 为准，不一致会 push_error 报出来（生成器漂移必须可见）。
 
 signal scene_change_requested(scene_id: int, x: int, y: int, direction: int)
 signal game_over_requested
@@ -8,37 +29,49 @@ const EntityScene := preload("res://src/map/entity/MapEntity.tscn")
 const EntityScript := preload("res://src/map/entity/EntityRoot.gd")
 const EntityRecordScript := preload("res://src/map/entity/EntityRecord.gd")
 const FrameSequenceScript := preload("res://src/map/FrameSequence.gd")
-## 原版主循环一拍 60ms（sub_412BE8 的 0x3C）。
-const ENTITY_TICK_SECONDS := 0.06
 const ScriptVMScript := preload("res://src/script/ScriptVM.gd")
 const WeatherOverlayScript := preload("res://src/map/WeatherOverlay.gd")
 
+## 原版主循环一拍 60ms（sub_412BE8 的 0x3C）。
+const ENTITY_TICK_SECONDS := 0.06
+## 原版 sub_412390 交给 sub_411BA4 的第二个参数：3 拍换一帧。
+const CURSOR_FRAME_TICKS := 3
+
+## === 场景参数（由每图的继承场景设置）===
+## 原版场景编号（manifest 的 scene_id）。
+@export var scene_id: int = -1
+## 地图逻辑尺寸。运行时以 manifest 为准，这里只供编辑器预览。
+@export var map_size: Vector2 = Vector2.ZERO
+
+## === 注入的 UI（由 Main 在挂载后填写；地图不自己创建 UI）===
 var dialogue
 var fader
 var shop_ui
 var battle_ui
 var minigame_ui
 var ending_ui
-var scene_id: int = -1
+var float_text
+## 原版指针由 Main 持有一份（Cur.JVG + sub_411BA4/sub_411D18），地图只决定块号。
+var game_cursor
+
+## === 节点树（% 唯一名，改名/挪层都不会断）===
+@onready var frame_sequence: Node = %FrameSequence
+@onready var background_layer: Node2D = %BackgroundLayer
+@onready var background: Sprite2D = %Background
+@onready var background_fallback: ColorRect = %BackgroundFallback
+@onready var world: Node2D = %World
+@onready var entity_layer: Node2D = %Entities
+@onready var camera: Camera2D = %Camera
+
+## === 本图状态 ===
 var scene_info: Dictionary = {}
-var map_size := Vector2(640, 480)
+var entities: Dictionary = {}
+var player: EntityScript
 var l1_texture: Texture2D
 var l2_image: Image
 var l2_bytes: PackedByteArray
 var l2_width: int = 0
 var l2_height: int = 0
-
-## 这些节点现在来自 MapScene.tscn（节点树即结构，编辑器里可见可调）。
-## 保留运行时兜底：若脚本被直接 new() 出来（老调用点/测试），自动补建节点。
-@onready var background: Sprite2D = _ensure_background()
-@onready var background_layer: Node2D = $BackgroundLayer if has_node("BackgroundLayer") else self
-@onready var world: Node2D = $World if has_node("World") else self
-@onready var entity_layer: Node2D = $World/Entities if has_node("World/Entities") else world
-var entities: Dictionary = {}
-var player: EntityScript
-## 帧序列构建器：实体场景的动画组件共用一份（内部有缓存）。
-var frame_sequence
-@onready var camera: Camera2D = $Camera if has_node("Camera") else _ensure_camera()
 
 var vm_scripts: Dictionary = {}
 var input_locks: Dictionary = {}
@@ -63,20 +96,20 @@ var state_timer := 0.0
 
 var weather_layer: CanvasLayer
 var weather_overlay
-## 原版指针由 Main 持有一份（Cur.JVG + sub_411BA4/sub_411D18），地图只负责
-## 每帧用 sub_412390 的悬停结果决定块号，再交给它。
-var game_cursor
 ## 脚本 SetCursor 的默认块与显隐（原版 0x8242C8 / dword_4E7CF0）。
 var _cursor_group := 1
 var _cursor_frame := 3
 var _cursor_visible := false
-## 原版 sub_412390 交给 sub_411BA4 的第二个参数：3 拍换一帧。
-const CURSOR_FRAME_TICKS := 3
 var ambient_layer: CanvasLayer
 var ambient_particles: CPUParticles2D
-var float_text: Node
 var encounter_cooldowns: Dictionary = {}
 var battle_requested := false
+
+## 寻路网格：L2 被脚本改写（SetBlock / 路径线）后按 revision 重建。
+var _astar: AStarGrid2D = null
+var _astar_scene := -1
+var _astar_revision := -1
+var _l2_revision := 0
 
 const INDOOR_KEYWORDS := [
 	"住所", "住處", "民房", "王殿", "大廳", "客房", "密道", "密室", "主帳", "帳棚",
@@ -87,7 +120,16 @@ const INDOOR_KEYWORDS := [
 	"宗祠", "祠堂", "亭內", "破廟內", "玄穴", "羅浮穴", "括蒼穴", "石陣",
 ]
 
-func setup(dialogue_box: Node, fade_node: Node, shop_node: Node = null, battle_node: Node = null, minigame_node: Node = null, ending_node: Node = null) -> void:
+## 场景文件路径：每图一个继承场景。
+static func scene_path_for(id: int) -> String:
+	return "res://src/map/scenes/map_%03d.tscn" % id
+
+static func has_scene(id: int) -> bool:
+	return ResourceLoader.exists(scene_path_for(id))
+
+## Main 挂载后注入 UI 依赖（构造期注入，地图不自己去 get_node 找兄弟节点）。
+func setup(dialogue_box: Node, fade_node: Node, shop_node: Node = null,
+		battle_node: Node = null, minigame_node: Node = null, ending_node: Node = null) -> void:
 	dialogue = dialogue_box
 	fader = fade_node
 	shop_ui = shop_node
@@ -97,10 +139,15 @@ func setup(dialogue_box: Node, fade_node: Node, shop_node: Node = null, battle_n
 	set_process(true)
 	set_process_unhandled_input(true)
 
-func load_scene(id: int, spawn_pos: Vector2i = Vector2i(-1, -1), spawn_dir: int = 0) -> void:
-	scene_id = id
-	GameState.current_scene = id
-	scene_info = GameData.scene(id)
+## 进入本图：应用出生点、运行时覆盖、玩家归属、触发布防、相机。
+## 这里**不重新装载**背景/实体结构——那些是场景自己带的。
+func enter(spawn_pos: Vector2i = Vector2i(-1, -1), spawn_dir: int = 0) -> void:
+	if scene_id < 0:
+		push_error("MapScene: scene_id not set on %s" % name)
+		return
+	GameState.current_scene = scene_id
+	scene_info = GameData.scene(scene_id)
+	_resolve_map_size()
 	input_locks.clear()
 	input_locked = false
 	completed_type5.clear()
@@ -112,50 +159,68 @@ func load_scene(id: int, spawn_pos: Vector2i = Vector2i(-1, -1), spawn_dir: int 
 	camera_target = null
 	camera_slide.clear()
 	player_act = GameState.player_act
-	if frame_sequence == null:
-		frame_sequence = get_node_or_null("FrameSequence")
-		if frame_sequence == null:
-			frame_sequence = FrameSequenceScript.new()
-			frame_sequence.name = "FrameSequence"
-			add_child(frame_sequence)
-	_clear_scene()
-	set_weather(0, false)
+
+	_setup_background()
+	_load_collision_layers()
 	_setup_ambient()
 
-	map_size = Vector2(int(scene_info.get("width", 640)), int(scene_info.get("height", 480)))
+	world.y_sort_enabled = true
+	entity_layer.y_sort_enabled = true
 
-	var bg_texture: Texture2D = null
-	var hd_background := false
-	if scene_info.has("image"):
-		bg_texture = _load_hd_background(id)
-		if bg_texture != null:
-			hd_background = true
-		else:
-			bg_texture = Assets.load_texture("grp/sc/" + String(scene_info.image))
+	_build_entities(spawn_pos, spawn_dir)
+	if player == null:
+		return
+
+	_debug_dump_pickups()
+	_arm_triggers()
+	_apply_gate_lines()
+	_setup_camera()
+	_log_entity_budget()
+
+## manifest 才是地图尺寸的唯一真源；.tscn 的值只用于编辑器预览。
+func _resolve_map_size() -> void:
+	var declared := Vector2.ZERO
+	declared = map_size
+	var from_manifest := Vector2(
+		int(scene_info.get("width", 640)), int(scene_info.get("height", 480)))
+	if declared != Vector2.ZERO and declared != from_manifest:
+		push_error("MapScene %d: .tscn map_size %s != manifest %s (regenerate scenes)"
+			% [scene_id, str(declared), str(from_manifest)])
+	map_size = from_manifest
+
+## 背景：优先 HD 水彩重绘（art/hd/NNN.png|webp），否则回落原版 GRP 底图。
+## HD 图按贴图实际尺寸回落到逻辑地图尺寸，而不是固定 0.5：2x 图结果与原来一致，
+## 非整 2 倍的水彩图也能铺满而不留黑边、不错位（L1 遮挡与实体坐标都以逻辑尺寸为准）。
+func _setup_background() -> void:
+	var hd_texture := _load_hd_background(scene_id)
+	var bg_texture: Texture2D = hd_texture
+	if bg_texture == null and scene_info.has("image"):
+		bg_texture = Assets.load_texture("grp/sc/" + String(scene_info.image))
 	if bg_texture != null:
 		background.visible = true
 		background.texture = bg_texture
-		background.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR if hd_background or id == 0 else CanvasItem.TEXTURE_FILTER_NEAREST
-		if hd_background:
-			# 高清背景按贴图实际尺寸回落到逻辑地图尺寸，而不是固定 0.5：
-			# 2x 图（1600×1200 / 800×600）结果与原来一致，水彩重绘等非整 2 倍
-			# 的贴图也能铺满而不留黑边、不错位（L1 遮挡与实体坐标都以逻辑尺寸为准）。
-			background.scale = map_size / Vector2(bg_texture.get_width(), bg_texture.get_height())
-		if fallback_rect() != null:
-			fallback_rect().visible = false
-	else:
-		background.visible = false
-		var fallback := fallback_rect()
-		if fallback != null:
-			fallback.visible = true
-			fallback.color = Color.BLACK
-			fallback.size = map_size
+		background.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR \
+			if hd_texture != null or scene_id == 0 else CanvasItem.TEXTURE_FILTER_NEAREST
+		background.scale = map_size / Vector2(bg_texture.get_width(), bg_texture.get_height())
+		background_fallback.visible = false
+		return
+	background.visible = false
+	background.texture = null
+	background.scale = Vector2.ONE
+	background_fallback.visible = true
+	background_fallback.color = Color.BLACK
+	background_fallback.size = map_size
 
+## L1 = 遮挡灰度图，L2 = 行走/深度图；两张都统一转 FORMAT_L8，
+## 与原版按 `byte ptr` 逐格读取等价。
+func _load_collision_layers() -> void:
 	l1_texture = null
 	l2_image = null
 	l2_bytes = PackedByteArray()
+	l2_width = 0
+	l2_height = 0
 	if scene_info.has("l1"):
-		var l1_image := Assets.load_image("grp/sc/" + String(scene_info.l1))
+		var l1_image: Image = Assets.load_image("grp/sc/" + String(scene_info.l1))
 		if l1_image != null:
 			if l1_image.get_format() != Image.FORMAT_L8:
 				l1_image = l1_image.duplicate()
@@ -171,14 +236,24 @@ func load_scene(id: int, spawn_pos: Vector2i = Vector2i(-1, -1), spawn_dir: int 
 			l2_height = l2_image.get_height()
 			l2_bytes = l2_image.get_data()
 
-	world.y_sort_enabled = true
-	entity_layer.y_sort_enabled = true
-
-	for record in GameData.scene_entities(scene_id):
+## 实体：场景里已经烘焙好本图的实体节点（每个是 MapEntity.tscn 的实例，带 entity_id），
+## 这里只补两件事：① 记录表里属于本图但场景没有的实体（脚本 SetScene 搬过来的）；
+## ② 按 GameState 的运行时覆盖重建每个实体的状态。
+func _build_entities(spawn_pos: Vector2i, spawn_dir: int) -> void:
+	entities.clear()
+	var baked := _baked_entity_nodes()
+	var records := GameData.scene_entities(scene_id)
+	var seen := {}
+	for record in records:
 		var entity_id := int(record.index)
-		# 原版 sub_40BB70 SetScene：脚本可把实体改挂到别的场景
 		var override: Dictionary = GameState.entity_overrides.get(entity_id, {})
+		# 原版 sub_40BB70 SetScene：脚本可把实体改挂到别的场景。
 		if override.has("scene") and int(override["scene"]) != scene_id:
+			var moved = baked.get(entity_id)
+			if moved != null:
+				entity_layer.remove_child(moved)
+				moved.queue_free()
+				baked.erase(entity_id)
 			continue
 		if entity_id == 0 and spawn_pos.x >= 0:
 			record.x = spawn_pos.x
@@ -186,24 +261,26 @@ func load_scene(id: int, spawn_pos: Vector2i = Vector2i(-1, -1), spawn_dir: int 
 			if record.raw is Array and record.raw.size() > 13 and spawn_dir >= 1 and spawn_dir <= 8:
 				record.raw[13] = spawn_dir
 			record.dir = spawn_dir
-		# 实体现在是**场景**（entity/MapEntity.tscn）：节点树即结构，可单独预览。
-		var entity = EntityScene.instantiate()
-		entity.name = "Entity%d" % entity_id
-		entity_layer.add_child(entity)
+		var entity = baked.get(entity_id)
+		if entity == null:
+			# 场景里没有这条记录（SetScene 搬进来 / 数据新增）→ 运行时补一个实例。
+			entity = _spawn_entity_node(entity_id)
+			if entity == null:
+				continue
 		entity.setup(EntityRecordScript.from_dict(record), self, frame_sequence)
 		if entity_id != 0:
 			_apply_entity_override(entity)
-		elif GameState.entity_overrides.has(0):
-			# 原版 #0 是全局实体，脚本用 SetVisible(0,*)/Disable(0)/Enable(0) 改它的
-			# 可见与启用状态；这些状态必须跨场景生效（开场召唤前就是隐藏的）。
-			var hero_override: Dictionary = GameState.entity_overrides[0]
-			if hero_override.has("cha_pic"):
-				entity.set_cha_pic(int(hero_override["cha_pic"]))
-			if hero_override.has("visible"):
-				entity.set_entity_visible(bool(hero_override["visible"]))
-			if hero_override.has("enabled"):
-				entity.set_entity_enabled(bool(hero_override["enabled"]))
+		else:
+			_apply_hero_override(entity)
 		entities[entity_id] = entity
+		seen[entity_id] = true
+	# 场景里烘焙了、但记录表里不属于本图的实体（数据侧已被移走）：清掉孤儿节点。
+	for entity_id in baked.keys():
+		if seen.has(entity_id):
+			continue
+		var orphan = baked[entity_id]
+		entity_layer.remove_child(orphan)
+		orphan.queue_free()
 
 	# 原版 dword_755B5C：受控实体由 SetPlayer 写入、由 41103C 读档定位，未必是 #0。
 	# 化妆后大地图会 SetPlayer(448)、三王回归 SetPlayer(1758)，之后脚本再 SetPlayer(0) 切回。
@@ -218,23 +295,67 @@ func load_scene(id: int, spawn_pos: Vector2i = Vector2i(-1, -1), spawn_dir: int 
 		return
 	GameState.controlled_entity = chosen
 
+## 场景里烘焙的实体节点（entity_id >= 0 的 MapEntity 实例）。
+func _baked_entity_nodes() -> Dictionary:
+	var baked := {}
+	for child in entity_layer.get_children():
+		var id := int(child.get("entity_id"))
+		if id < 0:
+			continue
+		if GameData.entity(id).is_empty():
+			# 数据里没有这条记录：烘焙节点是脏数据，直接丢掉。
+			push_warning("MapScene %d: baked entity %d has no TKMat record" % [scene_id, id])
+			entity_layer.remove_child(child)
+			child.queue_free()
+			continue
+		baked[id] = child
+	return baked
 
-	if OS.get_environment("SANGUO_MAP_DEBUG") == "1":
-		for entity in entities.values():
-			if entity.entity_type == 110:
-				print("[map] pickup ", entity.entity_id, " pos=", entity.position, " visible=", entity.visible, " taken=", entity.pickup_taken, " glint=", entity.glint != null,
-					" glint_vis=", entity.glint.visible if entity.glint != null else false,
-					" glint_pos=", entity.glint.global_position if entity.glint != null else Vector2.ZERO,
-					" tex=", entity.glint.texture.get_size() if entity.glint != null and entity.glint.texture != null else Vector2.ZERO)
+func _spawn_entity_node(entity_id: int):
+	var entity = EntityScene.instantiate()
+	entity.name = "Entity%d" % entity_id
+	entity.entity_id = entity_id
+	entity_layer.add_child(entity)
+	return entity
 
+## 原版 #0 是全局实体，脚本用 SetVisible(0,*)/Disable(0)/Enable(0) 改它的可见与启用
+## 状态；这些状态必须跨场景生效（开场召唤前就是隐藏的）。
+func _apply_hero_override(entity) -> void:
+	if not GameState.entity_overrides.has(0):
+		return
+	var hero_override: Dictionary = GameState.entity_overrides[0]
+	if hero_override.has("cha_pic"):
+		entity.set_cha_pic(int(hero_override["cha_pic"]))
+	if hero_override.has("visible"):
+		entity.set_entity_visible(bool(hero_override["visible"]))
+	if hero_override.has("enabled"):
+		entity.set_entity_enabled(bool(hero_override["enabled"]))
+
+func _debug_dump_pickups() -> void:
+	if OS.get_environment("SANGUO_MAP_DEBUG") != "1":
+		return
+	for entity in entities.values():
+		if entity.entity_type != 110:
+			continue
+		print("[map] pickup ", entity.entity_id, " pos=", entity.position,
+			" visible=", entity.visible, " taken=", entity.pickup_taken,
+			" glint=", entity.glint != null,
+			" glint_vis=", entity.glint.visible if entity.glint != null else false,
+			" glint_pos=", entity.glint.global_position if entity.glint != null else Vector2.ZERO,
+			" tex=", entity.glint.texture.get_size() if entity.glint != null and entity.glint.texture != null else Vector2.ZERO)
+
+## 出生点已经在盒子里时 armed=false：必须走出再走进才触发（原版行为）。
+func _arm_triggers() -> void:
+	var foot := _player_foot_rect()
 	for entity in entities.values():
 		if entity.entity_type == 10 or entity.entity_type == 15:
-			trigger_armed[entity.entity_id] = not _trigger_rect(entity).intersects(_player_foot_rect())
+			trigger_armed[entity.entity_id] = not _trigger_rect(entity).intersects(foot)
 		elif entity.entity_type == 16:
-			encounter_cooldowns[entity.entity_id] = float(int(entity.data.get("raw", [])[61] if entity.data.get("raw", []).size() > 61 else 0)) / 60.0
+			var raw: Array = entity.data.get("raw", [])
+			var frames := int(raw[61]) if raw.size() > 61 else 0
+			encounter_cooldowns[entity.entity_id] = float(frames) / 60.0
 
-	_apply_gate_lines()
-
+func _setup_camera() -> void:
 	camera.position = player.position
 	camera.limit_left = 0
 	camera.limit_top = 0
@@ -244,32 +365,22 @@ func load_scene(id: int, spawn_pos: Vector2i = Vector2i(-1, -1), spawn_dir: int 
 	camera.process_callback = Camera2D.CAMERA2D_PROCESS_IDLE
 	camera.make_current()
 
-## 运行时兜底：脚本被直接 new() 时补建节点（场景实例化时不会走到这里）。
-func _ensure_background() -> Sprite2D:
-	var node := get_node_or_null("BackgroundLayer/Background")
-	if node != null:
-		return node
-	var layer := Node2D.new()
-	layer.name = "BackgroundLayer"
-	layer.z_index = -100
-	add_child(layer)
-	var sprite := Sprite2D.new()
-	sprite.name = "Background"
-	sprite.centered = false
-	layer.add_child(sprite)
-	return sprite
+func _log_entity_budget() -> void:
+	if OS.get_environment("SANGUO_MAP_DEBUG") != "1":
+		return
+	print("[map] scene=", scene_id, " entities=", entities.size(),
+		" baked=", entity_layer.get_child_count(), " size=", map_size)
 
-func fallback_rect() -> ColorRect:
-	return get_node_or_null("BackgroundLayer/BackgroundFallback") as ColorRect
-
-func _ensure_camera() -> Camera2D:
-	var node := get_node_or_null("Camera")
-	if node != null:
-		return node
-	var cam := Camera2D.new()
-	cam.name = "Camera"
-	add_child(cam)
-	return cam
+func _load_hd_background(id: int) -> Texture2D:
+	for ext in ["png", "webp"]:
+		var path := ProjectSettings.globalize_path("res://art/hd/%03d.%s" % [id, ext])
+		if not FileAccess.file_exists(path):
+			continue
+		var image := Image.load_from_file(path)
+		if image == null:
+			continue
+		return ImageTexture.create_from_image(image)
+	return null
 
 func _is_outdoor() -> bool:
 	var scene_name := String(scene_info.get("name", ""))
@@ -315,39 +426,6 @@ func _ambient_dot() -> Texture2D:
 			var alpha := clampf(1.0 - sqrt(dx * dx + dy * dy) / 4.0, 0.0, 1.0)
 			image.set_pixel(x, y, Color(1, 1, 1, alpha * alpha))
 	return ImageTexture.create_from_image(image)
-
-func _load_hd_background(id: int) -> Texture2D:
-	for ext in ["png", "webp"]:
-		var path := ProjectSettings.globalize_path("res://art/hd/%03d.%s" % [id, ext])
-		if not FileAccess.file_exists(path):
-			continue
-		var image := Image.load_from_file(path)
-		if image == null:
-			continue
-		return ImageTexture.create_from_image(image)
-	return null
-
-func _clear_scene() -> void:
-	input_locks.clear()
-	input_locked = false
-	for vm in vm_scripts.values():
-		if is_instance_valid(vm):
-			vm.queue_free()
-	vm_scripts.clear()
-	# 节点树由 MapScene.tscn 持有，切场景只清实体与贴图，不销毁结构节点
-	# （否则第二次 load_scene 会引用已释放的节点）。
-	if is_instance_valid(entity_layer):
-		for child in entity_layer.get_children():
-			entity_layer.remove_child(child)
-			child.queue_free()
-	if is_instance_valid(background):
-		background.texture = null
-		background.visible = false
-		background.scale = Vector2.ONE
-	entities.clear()
-	player = null
-	encounter_cooldowns.clear()
-	battle_requested = false
 
 ## 原版 sub_411BA4 的脚本入口：SetCursor(组, 帧, 显隐)。
 ## 逐条对照 0x40F422：`sub_411BA4(脚本参数2, 脚本参数3)` 写块号与换帧间隔，
@@ -739,7 +817,8 @@ func _l2_write(x: int, y: int, value: int) -> void:
 	# L2 被改写（SetBlock / 路径线）后，寻路网格必须重建。
 	_l2_revision += 1
 
-func _ui_modal_open() -> bool:
+## 对外契约：是否有模态 UI 抢占输入（结局页 / 小游戏）。
+func ui_modal_open() -> bool:
 	if ending_ui != null and is_instance_valid(ending_ui) and ending_ui.visible:
 		return true
 	if minigame_ui != null and is_instance_valid(minigame_ui) and minigame_ui.visible:
@@ -747,7 +826,7 @@ func _ui_modal_open() -> bool:
 	return false
 
 func _handle_player_movement(delta: float) -> void:
-	if input_locked or not player_act or _ui_modal_open() or (dialogue != null and dialogue.visible):
+	if input_locked or not player_act or ui_modal_open() or (dialogue != null and dialogue.visible):
 		player.set_manual_motion(Vector2.ZERO)
 		_move_tick_accum = 0.0
 		return
@@ -855,7 +934,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if dialogue != null and dialogue.visible:
 		return
-	if input_locked or not player_act or _ui_modal_open():
+	if input_locked or not player_act or ui_modal_open():
 		return
 	if event is InputEventMouseButton:
 		var mouse := event as InputEventMouseButton
@@ -962,7 +1041,7 @@ func walk_in_progress() -> bool:
 func _advance_debug_walk(delta: float) -> void:
 	if _walk_path.is_empty() or _walk_path_index >= _walk_path.size():
 		return
-	if player == null or input_locked or not player_act or _ui_modal_open() \
+	if player == null or input_locked or not player_act or ui_modal_open() \
 			or (dialogue != null and dialogue.visible):
 		return
 	var cell: Vector2i = _walk_path[_walk_path_index]
@@ -1004,12 +1083,6 @@ func _advance_debug_walk(delta: float) -> void:
 ## 例：夏侯惇军营门 #2429 初始封锁，要大草原第四次遇张飞置 flag122=1、
 ## 再在邺城王殿与司马懿对话才 SetBlock(2429,0) 打开——这是设计好的剧情门，
 ## 不是走不通的地形 bug。
-var _astar: AStarGrid2D = null
-var _astar_scene := -1
-var _astar_revision := -1
-## L2 被脚本改写过（SetBlock / 路径线）时递增，触发寻路网格重建。
-var _l2_revision := 0
-
 func _build_astar() -> void:
 	var w := int(map_size.x)
 	var h := int(map_size.y)
@@ -1199,7 +1272,7 @@ func _run_auto_scripts(delta: float) -> void:
 	if script_timer < 0.35:
 		return
 	script_timer = 0.0
-	if input_locked or _ui_modal_open():
+	if input_locked or ui_modal_open():
 		return
 	for entity in entities.values():
 		if entity == null or not is_instance_valid(entity):
@@ -1280,7 +1353,7 @@ func _advance_script_stage(entity, entity_id: int, mode: int) -> void:
 		completed_type5[entity_id] = true
 
 func _update_triggers() -> void:
-	if player == null or input_locked or _ui_modal_open():
+	if player == null or input_locked or ui_modal_open():
 		return
 	var foot := _player_foot_rect()
 	for entity in entities.values():
@@ -1297,7 +1370,7 @@ func _update_triggers() -> void:
 			print("[trig] id=", entity.entity_id, " inside=", inside,
 				" armed=", trigger_armed.get(entity.entity_id, false),
 				" cond_ok=", _portal_condition_ok(entity),
-				" depth=", _player_priority(), " dir=", player.direction,
+				" depth=", player_priority(), " dir=", player.direction,
 				" pos=", player.position, " box=", _trigger_rect(entity))
 		if not inside:
 			trigger_armed[entity.entity_id] = true
@@ -1346,7 +1419,7 @@ func _portal_condition_ok(entity) -> bool:
 	if raw.size() <= 51:
 		return true
 	var cond := int(raw[50])
-	if cond > 0 and cond != _player_priority():
+	if cond > 0 and cond != player_priority():
 		return false
 	var dir_mask := int(raw[51])
 	if dir_mask != 0 and player != null:
@@ -1358,7 +1431,8 @@ func _portal_condition_ok(entity) -> bool:
 	return true
 
 ## 玩家实时 d22（sub_406E50）：脚下 L2 网格里 >1 的最小值。无值时为 1。
-func _player_priority() -> int:
+## 对外契约：玩家实时 d22（sub_406E50），传送点的 d50 条件与它比较。
+func player_priority() -> int:
 	if player == null:
 		return 1
 	return compute_entity_depth(player)
@@ -1367,7 +1441,7 @@ func _request_portal_change(entity) -> void:
 	var target_scene := int(entity.data.get("raw", [])[52]) if entity.data.get("raw", []).size() > 56 else -1
 	var target_x := int(entity.data.get("raw", [])[53]) if entity.data.get("raw", []).size() > 56 else -1
 	var target_y := int(entity.data.get("raw", [])[54]) if entity.data.get("raw", []).size() > 56 else -1
-	var target_dir := int(entity.data.get("raw", [])[56]) if entity.data.get("raw", []).size() > 56 else 0
+	var target_dir := int(entity.data.get("raw", [])[56]) if entity.data.get("raw", []).size() > 56 else -1
 	if target_scene < 0 or target_x < 0 or target_y < 0:
 		return
 	request_scene_change(target_scene, target_x, target_y, target_dir)
@@ -1385,7 +1459,7 @@ func _update_encounters(delta: float) -> void:
 		return
 	if battle_requested or battle_ui == null or player == null:
 		return
-	if input_locked or not player_act or _ui_modal_open() or not vm_scripts.is_empty():
+	if input_locked or not player_act or ui_modal_open() or not vm_scripts.is_empty():
 		return
 	var evasion := _encounter_evasion_flags()
 	if evasion & 4:
@@ -1415,7 +1489,7 @@ func _update_encounters(delta: float) -> void:
 		if not _trigger_rect(entity).intersects(foot):
 			continue
 		var cond := int(raw[50])
-		if cond > 0 and cond != _player_priority():
+		if cond > 0 and cond != player_priority():
 			continue
 		var dir_mask := int(raw[51])
 		if dir_mask != 0 and (dir_mask & (1 << (player.direction - 1))) == 0:

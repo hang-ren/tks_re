@@ -1,6 +1,6 @@
 extends Node
 
-const MapSceneScene := preload("res://src/map/MapScene.tscn")
+const MapSceneScript := preload("res://src/map/MapScene.gd")
 const DialogueScript := preload("res://src/ui/DialogueBox.gd")
 const FaderScript := preload("res://src/ui/Fader.gd")
 const GameMenuScript := preload("res://src/ui/GameMenu.gd")
@@ -747,8 +747,10 @@ func _run_dress_check() -> void:
 	GameState.set_entity_state(0, "cha_pic", 1)
 	print("[dress] after SetChaPic(0,1): cha_block=", hero.cha_block,
 		" override=", GameState.entity_overrides.get(0, {}))
+	# 换装自检要验证「重新进入同一张地图后造型仍在」：地图是独立场景，
+	# 重进 = 重新挂载场景实例（与玩家从门外再走回来等价）。
 	var scene_now := int(current_map.scene_id)
-	current_map.load_scene(scene_now)
+	_mount_scene(scene_now, Vector2i(-1, -1), 0)
 	var hero2 = current_map.player
 	print("[dress] after scene reload: cha_block=", hero2.cha_block if hero2 != null else -1,
 		" expected=1")
@@ -1001,13 +1003,19 @@ func _on_menu_member_dismissed(member_id: int) -> void:
 	if linked > 0:
 		current_map.restore_entity_at_origin(linked)
 
+## 地图 = 独立场景（`res://src/map/scenes/map_NNN.tscn`，全部继承 MapScene.tscn）。
+## 换地图就是换场景实例：不再对同一个 MapScene 反复 load_scene 改内部状态。
 func _mount_scene(scene_id: int, spawn: Vector2i, direction: int) -> void:
 	if current_map != null and is_instance_valid(current_map):
 		map_host.remove_child(current_map)
 		current_map.queue_free()
 		current_map = null
-	# 地图现在是**场景**（MapScene.tscn）：背景/实体层/相机都在节点树里。
-	var map = MapSceneScene.instantiate()
+	var scene_path := MapScene.scene_path_for(scene_id)
+	if not ResourceLoader.exists(scene_path):
+		push_error("Main: no map scene for scene %d (%s)" % [scene_id, scene_path])
+		return
+	var map_scene: PackedScene = load(scene_path)
+	var map = map_scene.instantiate()
 	map.name = "Map"
 	map.setup(dialogue, fader, shop_ui, battle_ui, minigame_ui, ending_ui)
 	map.float_text = float_text
@@ -1020,7 +1028,7 @@ func _mount_scene(scene_id: int, spawn: Vector2i, direction: int) -> void:
 	map.scene_change_requested.connect(_on_scene_change_requested)
 	map.game_over_requested.connect(_on_game_over)
 	current_map = map
-	map.load_scene(scene_id, spawn, direction)
+	map.enter(spawn, direction)
 	_log_hero_cha("after-mount")
 	var music := GameState.music_for_scene(scene_id)
 	if music < 0:
@@ -1329,10 +1337,10 @@ func _print_trace() -> void:
 		str(current_map.player.position) if current_map.player != null else "null",
 		current_map.player.direction if current_map.player != null else -1,
 		str(current_map.input_locked), str(current_map.player_act),
-		str(current_map._ui_modal_open()),
+		str(current_map.ui_modal_open()),
 		str(dialogue != null and dialogue.visible),
 		str(vm_ids), str(current_map.player.moving if current_map.player != null else false),
-		str(vec), current_map._player_priority() if current_map.player != null else -1,
+		str(vec), current_map.player_priority() if current_map.player != null else -1,
 	])
 	if OS.get_environment("SANGUO_FLAG_TRACE") == "1":
 		print("[flags] 0=%d 1=%d 2=%d 146=%d 349=%d 353=%d 360=%d" % [
@@ -1357,7 +1365,7 @@ func _debug_controllable() -> bool:
 	if current_map == null:
 		return false
 	return not current_map.input_locked and current_map.player_act \
-		and not current_map._ui_modal_open() \
+		and not current_map.ui_modal_open() \
 		and not (dialogue != null and dialogue.visible)
 
 func _update_press_plan() -> void:

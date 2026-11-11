@@ -1,0 +1,88 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://src/map/MapScene.tscn" id="1_base"]
+[ext_resource type="PackedScene" path="res://src/map/entity/MapEntity.tscn" id="2_entity"]
+
+[node name="Map081" instance=ExtResource("1_base")]
+scene_id = 81
+map_size = Vector2(800.0, 600.0)
+
+[node name="Entity0" parent="World/Entities" instance=ExtResource("2_entity")]
+position = Vector2(283.0, 343.0)
+entity_id = 0
+
+[node name="Entity1256" parent="World/Entities" instance=ExtResource("2_entity")]
+position = Vector2(285.0, 478.0)
+entity_id = 1256
+
+[node name="Entity1257" parent="World/Entities" instance=ExtResource("2_entity")]
+position = Vector2(269.0, 352.0)
+entity_id = 1257
+
+[node name="Entity1306" parent="World/Entities" instance=ExtResource("2_entity")]
+position = Vector2(557.0, 557.0)
+entity_id = 1306
+
+[node name="Entity1307" parent="World/Entities" instance=ExtResource("2_entity")]
+position = Vector2(609.0, 532.0)
+entity_id = 1307
+
+[node name="Entity1921" parent="World/Entities" instance=ExtResource("2_entity")]
+position = Vector2(356.0, 268.0)
+entity_id = 1921
+
+[node name="Entity1949" parent="World/Entities" instance=ExtResource("2_entity")]
+position = Vector2(405.0, 269.0)
+entity_id = 1949
+
+[node name="Entity2250" parent="World/Entities" instance=ExtResource("2_entity")]
+position = Vector2(173.0, 434.0)
+entity_id = 2250
+
+[node name="Entity2251" parent="World/Entities" instance=ExtResource("2_entity")]
+position = Vector2(271.0, 272.0)
+entity_id = 2251
+
+[node name="Entity2252" parent="World/Entities" instance=ExtResource("2_entity")]
+position = Vector2(615.0, 295.0)
+entity_id = 2252
+
+[node name="Entity2264" parent="World/Entities" instance=ExtResource("2_entity")]
+position = Vector2(360.0, 586.0)
+entity_id = 2264
+
+[node name="Entity2351" parent="World/Entities" instance=ExtResource("2_entity")]
+position = Vector2(513.0, 309.0)
+entity_id = 2351
+
+[node name="Entity2352" parent="World/Entities" instance=ExtResource("2_entity")]
+position = Vector2(565.0, 523.0)
+entity_id = 2352
+
+[node name="Entity2353" parent="World/Entities" instance=ExtResource("2_entity")]
+position = Vector2(336.0, 434.0)
+entity_id = 2353
+
+[node name="Entity2354" parent="World/Entities" instance=ExtResource("2_entity")]
+position = Vector2(384.0, 408.0)
+entity_id = 2354
+
+[node name="Entity2356" parent="World/Entities" instance=ExtResource("2_entity")]
+position = Vector2(608.0, 498.0)
+entity_id = 2356
+
+[node name="Entity2360" parent="World/Entities" instance=ExtResource("2_entity")]
+position = Vector2(60.0, 398.0)
+entity_id = 2360
+
+[node name="Entity2361" parent="World/Entities" instance=ExtResource("2_entity")]
+position = Vector2(76.0, 468.0)
+entity_id = 2361
+
+[node name="Entity2362" parent="World/Entities" instance=ExtResource("2_entity")]
+position = Vector2(79.0, 539.0)
+entity_id = 2362
+
+[node name="Entity2363" parent="World/Entities" instance=ExtResource("2_entity")]
+position = Vector2(87.0, 479.0)
+entity_id = 2363

@@ -1,0 +1,60 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://src/map/MapScene.tscn" id="1_base"]
+[ext_resource type="PackedScene" path="res://src/map/entity/MapEntity.tscn" id="2_entity"]
+
+[node name="Map084" instance=ExtResource("1_base")]
+scene_id = 84
+map_size = Vector2(800.0, 600.0)
+
+[node name="Entity0" parent="World/Entities" instance=ExtResource("2_entity")]
+position = Vector2(283.0, 343.0)
+entity_id = 0
+
+[node name="Entity1170" parent="World/Entities" instance=ExtResource("2_entity")]
+position = Vector2(224.0, 511.0)
+entity_id = 1170
+
+[node name="Entity1921" parent="World/Entities" instance=ExtResource("2_entity")]
+position = Vector2(356.0, 268.0)
+entity_id = 1921
+
+[node name="Entity1949" parent="World/Entities" instance=ExtResource("2_entity")]
+position = Vector2(405.0, 269.0)
+entity_id = 1949
+
+[node name="Entity2249" parent="World/Entities" instance=ExtResource("2_entity")]
+position = Vector2(389.0, 587.0)
+entity_id = 2249
+
+[node name="Entity2257" parent="World/Entities" instance=ExtResource("2_entity")]
+position = Vector2(344.0, 193.0)
+entity_id = 2257
+
+[node name="Entity2258" parent="World/Entities" instance=ExtResource("2_entity")]
+position = Vector2(672.0, 485.0)
+entity_id = 2258
+
+[node name="Entity2364" parent="World/Entities" instance=ExtResource("2_entity")]
+position = Vector2(386.0, 258.0)
+entity_id = 2364
+
+[node name="Entity2365" parent="World/Entities" instance=ExtResource("2_entity")]
+position = Vector2(346.0, 232.0)
+entity_id = 2365
+
+[node name="Entity2381" parent="World/Entities" instance=ExtResource("2_entity")]
+position = Vector2(259.0, 353.0)
+entity_id = 2381
+
+[node name="Entity2382" parent="World/Entities" instance=ExtResource("2_entity")]
+position = Vector2(412.0, 362.0)
+entity_id = 2382
+
+[node name="Entity2383" parent="World/Entities" instance=ExtResource("2_entity")]
+position = Vector2(405.0, 426.0)
+entity_id = 2383
+
+[node name="Entity2384" parent="World/Entities" instance=ExtResource("2_entity")]
+position = Vector2(416.0, 365.0)
+entity_id = 2384

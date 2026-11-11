@@ -423,7 +423,24 @@ func _eval_expr(expr: String, m):
 		"speed": return -1.0 if m == null or m.player == null else float(m.player.speed)
 		"frames": return [] if m == null or m.player == null else m.player.sequence_block_frames()
 		"entity_count": return -1 if m == null else m.entities.size()
+		"e305": return _probe_entity(m, 305)
+		"e34": return _probe_entity(m, 34)
+		"e0": return _probe_entity(m, 0)
 	return null
+
+func _probe_entity(m, id: int):
+	if m == null:
+		return "no map"
+	var e = m.entities.get(id)
+	if e == null:
+		return "entity %d not in scene" % id
+	return {
+		"pos": e.position, "moving": e.moving, "target": e.move_target,
+		"has_anim": e.animator != null, "visible": e.visible,
+		"enabled": e.enabled_state, "dir": e.direction,
+		"anim_name": "" if e.animator == null else str(e.animator._anim_name),
+		"frames": e.sequence_block_frames().size(),
+	}
 
 func _dump() -> void:
 	var m = _map()

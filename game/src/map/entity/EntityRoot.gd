@@ -272,27 +272,36 @@ func _update_occlusion() -> void:
 	_occlusion_material.set_shader_parameter("sprite_size", _sprite_size)
 
 ## 脚本 SetWalk 驱动的 NPC 走位（原版 sub_409618 每 tick 推进一步）。
+## 必须有累加器：60fps 下 delta≈16.7ms，直接 int(delta/60ms) 恒为 0，
+## 结果就是「脚本 SetWalk 了但人不动、WaitWalk 永远等不到 walk_finished」。
 func _advance_walk(delta: float) -> void:
-	if animator == null:
-		return
+	# 位移/到达/信号**不能**依赖 animator：没有帧数据（或造型块缺失）的实体
+	# 一样要能走完 SetWalk，否则脚本的 WaitWalk 会永久阻塞
+	# （实测「南华在房中走路」#308 就卡在这里）。
 	var to := move_target - position
-	if to.length() <= 2.0:
+	if OS.get_environment("SANGUO_WALK_DEBUG") == "1" and record != null and record.index == 305:
+		print("[walk305] pos=", position, " target=", move_target, " to=", to.length())
+	if to.length() <= 1.5:
 		position = move_target
 		moving = false
-		animator.rest(direction)
+		if animator != null:
+			animator.rest(direction)
+		depth_dirty = true
 		walk_finished.emit()
 		return
-	var ticks := int(delta / TICK_SECONDS)
-	if ticks <= 0:
-		return
-	var ticks_f := float(ticks) * TICK_SECONDS
 	var dir_vec := to.normalized()
-	var step := dir_vec * speed * ticks_f
-	if step.length() > to.length():
-		step = to
-	position += step
-	_ani_local += ticks
-	animator.advance_walk(direction, ticks)
+	direction = dir_from_vector(dir_vec)
+	_anim_timer += delta
+	if _anim_timer >= TICK_SECONDS:
+		var ticks := int(_anim_timer / TICK_SECONDS)
+		_anim_timer -= TICK_SECONDS * float(ticks)
+		var step := dir_vec * speed * TICK_SECONDS * float(ticks)
+		if step.length() > to.length():
+			step = to
+		position += step
+		_ani_local += ticks
+		if animator != null:
+			animator.advance_walk(direction, ticks)
 	depth_dirty = true
 
 ## 玩家手动/点击行走：位移由 MapScene 量化到一拍，这里只推进帧。

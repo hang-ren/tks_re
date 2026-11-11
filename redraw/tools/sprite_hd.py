@@ -238,6 +238,43 @@ def fit_direction(slug, direction, frames_png, out_dir=None):
 
 
 # ─────────────────────────── 主流程 ───────────────────────────
+# ── 视角 + 步态 pose（必须显式写视角：内置 walk 假定 facing the viewer，
+#    与三仙背身持杖的方向直接冲突，实测会导致叠人和比例压瘦）──
+VIEW = {
+ 0: ("seen from directly BEHIND: the back of the head and the back of the body face the viewer, the face "
+     "is completely hidden, the cloak hangs down the back, the staff is held in the right hand with its tip "
+     "resting on the ground beside him"),
+ 1: ("seen from the FRONT with the face fully visible and both eyes shown, the body turned very slightly to "
+     "the character's left, the staff is held in the right hand with its tip resting on the ground beside him"),
+ 2: ("in profile facing to the viewer's left, one ear and the side of the nose visible, the staff held in "
+     "the near hand"),
+ 3: ("turned three-quarters towards the viewer, facing front-left, most of the face visible"),
+ 4: ("facing the viewer straight on, full front view, the face fully visible and symmetrical"),
+ 5: ("turned three-quarters towards the viewer, facing front-right, most of the face visible"),
+ 6: ("in profile facing to the viewer's right, one ear and the side of the nose visible"),
+ 7: ("seen from the back three-quarters, angled away to the viewer's right, only a sliver of the cheek visible"),
+}
+
+WALK_STEPS = [
+ "standing still, both feet together, legs straight",
+ "left heel just lifting, weight shifting onto the right leg",
+ "left leg passing forward, knee slightly bent, foot off the ground",
+ "left foot planted ahead, right foot still behind",
+ "standing with both feet apart, weight centred",
+ "right heel just lifting, weight shifting onto the left leg",
+ "right leg passing forward, knee slightly bent, foot off the ground",
+ "right foot planted ahead, left foot still behind",
+]
+
+
+def build_poses(slug, direction, steps=None):
+    """生成明确视角的 poses 列表。必须用它替代内置 action，见 SPEC §5.3。"""
+    view = VIEW.get(direction, VIEW[4])
+    steps = steps or WALK_STEPS
+    return [{'name': '%s_d%d_%d' % (slug, direction, i + 1), 'pose': view + ', ' + st}
+            for i, st in enumerate(steps)]
+
+
 def run_direction(slug, direction, action='walk', sizes=(128, 256), extra_prompt=''):
     """完整一轮：参考立绘 → 抠图 → 序列帧 → 漂移校验 → 落位还原。"""
     cfg = CHARS[slug]
@@ -248,19 +285,29 @@ def run_direction(slug, direction, action='walk', sizes=(128, 256), extra_prompt
     ref_png, seed = repaint(slug, direction, ref_png, extra_prompt=extra_prompt)
     ref_cut = cutout(ref_png, os.path.join(base, 'repaint_cutout.png'))
 
-    job = SA.animate(ref_cut and os.path.join(base, 'repaint_cutout.png'),
-                     os.path.join(base, action), action=action, sizes=sizes,
-                     seed=20261111, steps=16, consistency=True)
+    # 用 poses 而非内置 action：内置 walk 假定正面朝观众，
+    # 与背身/侧身方向冲突，会叠人并压瘦人物（SPEC §5.3）
+    job = SA.animate(os.path.join(base, 'repaint_cutout.png'),
+                     os.path.join(base, action), poses=build_poses(slug, direction),
+                     sizes=sizes, seed=20261111, steps=16, consistency=True)
 
     rows = SA.drift_report(os.path.join(base, action), str(max(sizes)))
     summary = SA.drift_summary(rows)
     stats = (job.get('result') or {}).get('stats') or {}
 
+    # 服务端结构指标 + 我方叠影检测，两道都要过
+    ok_struct, struct_rows, struct_bad = SA.structure_report(os.path.join(base, action), str(max(sizes)))
     report = dict(slug=slug, direction=direction, action=action, seed=seed,
                   job_id=job.get('_job_id'), drift=summary, stats=stats,
+                  structure_ok=ok_struct, structure_bad=struct_bad,
+                  single_figure_ok=stats.get('single_figure_ok'),
+                  aspect_ok=stats.get('aspect_ok'),
                   palette=palette_for(slug))
     if summary['bad']:
         report['status'] = 'drift_rejected'
+        return report
+    if not ok_struct or stats.get('single_figure_ok') is False or stats.get('aspect_ok') is False:
+        report['status'] = 'structure_rejected'
         return report
 
     size = str(max(sizes))

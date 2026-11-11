@@ -195,15 +195,43 @@ FLUX 重绘系统性偏亮偏灰。首版实测：
 | 项 | 现状 |
 |---|---|
 | walk 帧数 | 6 → **8**（补齐两侧 contact / passing / push-off） |
-| 一致性指标 | 新增 `area` / `hip_w`，锚点改为组内最接近中位轮廓的帧 |
-| `stats` 新增 | `hip_width`、`leg_spread`、`leg_spread_max`、`leg_spread_ok` |
+| 画布 | 按参考图人物比例自动收缩（`fit_canvas`），只缩不扩 |
+| 一致性指标 | `v_repeat`（帧内纵向重复）、`figure_aspect`、`height`、`area`、`hip_w` |
+| `stats` 新增 | `v_repeat`、`single_figure_ok`、`figure_aspect`、`aspect_ok`、`aspect_over`、`canvas`、`leg_spread`、`hip_width` |
 
-`leg_spread` 实测 0.207–0.262，原版 0.095–0.252，已在正确量级
-（修复前是 0.112–0.283 且只有 6 帧，动作在循环点被截断）。
+验收时直接看这几个字段：
 
-> **遗留**：`stats.hip_width` 当前等于 `width`（都是整画布宽度），
-> 与 `leg_spread` 一起报出时无法判断髋宽是否稳定。已提交 feedback 待修；
-> 我方用 `sprite_anim.drift_report()` 自算髋宽，不依赖该字段。
+```
+single_figure_ok: true        # 帧内只有一个人（不是上下叠成两个）
+v_repeat: 全部 < 0.15         # 帧内纵向重复度
+aspect_ok: true               # 人物比例没有被压瘦
+aspect_dev < 0.10
+height_ok: true
+```
+
+### 5.3 关键教训：必须用 `poses`，不要用内置 `action`
+
+内置 `walk` 的提示词假定 **facing the viewer**（正面朝观众）。
+三仙的 dir0 是**背身持杖**、dir1 是侧前 3/4，与内置文案直接冲突。
+实测后果（nanhua dir0，同参考图同 seed）：
+
+| 用法 | figure_aspect | single_figure_ok | v_repeat | 结果 |
+|---|---|---|---|---|
+| 内置 `action='walk'` | 压到 0.40（参考 0.73） | **false** | +0.21…+0.71 | 上下叠两个人 |
+| 自定义 `poses`（写明背身持杖） | **0.732–0.739** | **true** | 全部负值 | 8 帧干净 |
+
+所以**每个方向都要用 `poses`，把视角、朝向、道具、站姿逐条写清**。
+`poses` 是 1–24 条 `{name, pose}`，形状未变。
+
+### 5.4 `leg_spread` 的语义
+
+实测 0.598–0.602（背身组）与 0.207–0.262（正面组），
+差别来自"剪影横向展开"本身随视角变化，**不能跨方向比较**，
+只用于同一组内的稳定性判断。原版对应方向是 0.095–0.252。
+
+> **遗留**：`stats.hip_width` 曾恒等于 `width`（把整画布宽度当髋宽）。
+> 已由 feedback 修为"穿过身体中线的连通行程"（排除分离的手臂），
+> 我方仍用 `sprite_anim.drift_report()` 自算，不依赖该字段。
 
 ---
 

@@ -1,6 +1,6 @@
 extends Node
 
-const MapSceneScript := preload("res://src/map/MapScene.gd")
+const MapSceneScene := preload("res://src/map/MapScene.tscn")
 const DialogueScript := preload("res://src/ui/DialogueBox.gd")
 const FaderScript := preload("res://src/ui/Fader.gd")
 const GameMenuScript := preload("res://src/ui/GameMenu.gd")
@@ -12,6 +12,9 @@ const EndingScreenScript := preload("res://src/ui/EndingScreen.gd")
 const OpeningCutsceneScript := preload("res://src/ui/OpeningCutscene.gd")
 const FloatTextScript := preload("res://src/ui/FloatText.gd")
 const PlayScriptScript := preload("res://src/main/PlayScript.gd")
+const FrameSequenceScript := preload("res://src/map/FrameSequence.gd")
+## 原版主循环一拍 60ms（sub_412BE8 的 0x3C）。
+const ENTITY_TICK_SECONDS := 0.06
 ## 原版鼠标指针（Cur.JVG + sub_411BA4/sub_411D18）：全局一份，层级最高，
 ## 且 process_mode=ALWAYS，菜单暂停时照样跟随鼠标（原版各页面都会调 sub_411D18）。
 const GameCursorScript := preload("res://src/ui/GameCursor.gd")
@@ -263,7 +266,7 @@ func _debug_boot_requested() -> bool:
 		"SANGUO_LOAD_TEST", "SANGUO_SAVE_AT", "SANGUO_ENCOUNTER", "SANGUO_MENU_CLICK", "SANGUO_GATE",
 		"SANGUO_LV", "SANGUO_ROUNDS", "SANGUO_ALL_ITEMS", "SANGUO_MENU_DETAIL", "SANGUO_NEWGAME",
 		"SANGUO_DIALOG", "SANGUO_DRESSCHECK", "SANGUO_DRESSSCRIPT", "SANGUO_CHACHECK",
-		"SANGUO_CURSOR_AT", "SANGUO_CURSOR_DEBUG", "SANGUO_PLAY",
+		"SANGUO_CURSOR_AT", "SANGUO_CURSOR_DEBUG", "SANGUO_PLAY", "SANGUO_SEQCHECK",
 	]:
 		if not OS.get_environment(key).is_empty():
 			return true
@@ -595,6 +598,63 @@ func _run_text_check() -> void:
 	print("[textcheck] money last_acq=", GameState.last_acquired, " tmpl9=",
 		GameData.segments_plain_text(GameData.display_segments(9)))
 
+## SANGUO_SEQCHECK=1：自检「JVG 帧 -> SpriteFrames」的组装结果。
+## 核对帧数与逐帧 offset 是否与原版 manifest 完全一致，并真机播放一段。
+func _run_seq_check() -> void:
+	var seq = FrameSequenceScript.new()
+	add_child(seq)
+	var cases := [
+		["Cha", 147, 8, 1], ["Cha", 147, 8, 5], ["Cha", 147, 8, 7],
+		["Aa", 91, 8, 2], ["Ani", 60, 0, 1],
+	]
+	for c in cases:
+		var lib: String = c[0]
+		var block: int = c[1]
+		var dir_mode: int = c[2]
+		var direction: int = c[3]
+		var built: Dictionary = seq.build_direction(lib, block, direction, dir_mode, "walk", true)
+		if built.is_empty():
+			print("[seqcheck] ", lib, " block", block, " FAILED to build")
+			continue
+		var sf: SpriteFrames = built["sprite_frames"]
+		var offsets: Array = built["offsets"]
+		var raw: Array = seq.block_frames(lib, block)
+		# 用 built 自己记录的区间做权威比对（不同 dir_mode 的组号换算各不相同，
+		# 自检里再算一遍容易和实现一起错；这里直接拿实现给出的 from 回查 manifest）。
+		var from: int = int(built["from"])
+		var mismatch := 0
+		for i in offsets.size():
+			var expect: Vector2 = seq.frame_offset(raw[from + i])
+			if not (offsets[i] as Vector2).is_equal_approx(expect):
+				mismatch += 1
+		print("[seqcheck] %s block%d dir%d frames=%d offsets=%d fps=%.2f mismatch=%d range=%d..%d" % [
+			lib, block, direction, sf.get_frame_count("walk"), offsets.size(),
+			sf.get_animation_speed("walk"), mismatch, from, from + offsets.size() - 1])
+		if mismatch > 0 and offsets.size() > 0:
+			print("[seqcheck]   first: got=", offsets[0], " expect=", seq.frame_offset(raw[from]))
+	if current_map == null:
+		return
+	var probe: Dictionary = seq.build_direction("Cha", 147, 1, 8, "walk", true)
+	if probe.is_empty():
+		return
+	var anim := AnimatedSprite2D.new()
+	anim.sprite_frames = probe["sprite_frames"]
+	anim.centered = false
+	anim.position = Vector2(300, 300)
+	anim.z_index = 500
+	current_map.add_child(anim)
+	var offs: Array = probe["offsets"]
+	anim.frame_changed.connect(func(): seq.apply_offset(anim, offs))
+	anim.play("walk")
+	var elapsed_local := 0.0
+	while elapsed_local < 0.65:
+		elapsed_local += get_process_delta_time()
+		await get_tree().process_frame
+	print("[seqcheck] playback frame=", anim.frame, " offset=", anim.offset,
+		" playing=", anim.is_playing(), " expect_offset=",
+		offs[clampi(anim.frame, 0, offs.size() - 1)])
+	anim.queue_free()
+
 ## SANGUO_WALKCHECK=1：打印主角行走参数，并用 1 秒实测核对
 ## 「位移」与「换帧」是否同拍（原版一拍 60ms 走一格、换一帧）。
 func _run_walk_check() -> void:
@@ -605,10 +665,10 @@ func _run_walk_check() -> void:
 		print("[walkcheck] hero has no frames (ani mode=", hero.use_ani, ")")
 		return
 	var per_dir: int = int(hero.frames.size() / 8) if hero.frames.size() >= 8 else int(hero.frames.size())
-	print("[walkcheck] TICK=", MapEntity.TICK_SECONDS, " speed=", hero.speed,
+	print("[walkcheck] TICK=", ENTITY_TICK_SECONDS, " speed=", hero.speed,
 		" frames=", hero.frames.size(), " per_dir=", per_dir,
-		" cycle_seconds=", roundf(per_dir * MapEntity.TICK_SECONDS * 10.0) / 10.0,
-		" px_per_tick=", roundf(hero.speed * MapEntity.TICK_SECONDS))
+		" cycle_seconds=", roundf(per_dir * ENTITY_TICK_SECONDS * 10.0) / 10.0,
+		" px_per_tick=", roundf(hero.speed * ENTITY_TICK_SECONDS))
 	# 采样不能 await：本函数由 _process 调用，await 会让后续永远排不到。
 	_walk_check_hero = hero
 	_walk_check_start = hero.position
@@ -631,10 +691,10 @@ func _tick_walk_check(delta: float) -> void:
 		return
 	_walk_check_time += delta
 	# 直接按 tick 驱动，绕开输入层：本检查只关心「位移与换帧是否同拍」。
-	if _walk_check_time >= MapEntity.TICK_SECONDS * float(_walk_check_last_tick + 1):
+	if _walk_check_time >= ENTITY_TICK_SECONDS * float(_walk_check_last_tick + 1):
 		_walk_check_last_tick += 1
-		hero.position += Vector2(hero.speed * MapEntity.TICK_SECONDS, 0)
-		hero.set_manual_motion(Vector2.RIGHT, MapEntity.TICK_SECONDS)
+		hero.position += Vector2(hero.speed * ENTITY_TICK_SECONDS, 0)
+		hero.set_manual_motion(Vector2.RIGHT, ENTITY_TICK_SECONDS)
 	_walk_check_max_step = maxf(_walk_check_max_step, _walk_check_last_pos.distance_to(hero.position))
 	_walk_check_last_pos = hero.position
 	if int(hero.frame_index) != _walk_check_last_frame:
@@ -946,7 +1006,8 @@ func _mount_scene(scene_id: int, spawn: Vector2i, direction: int) -> void:
 		map_host.remove_child(current_map)
 		current_map.queue_free()
 		current_map = null
-	var map = MapSceneScript.new()
+	# 地图现在是**场景**（MapScene.tscn）：背景/实体层/相机都在节点树里。
+	var map = MapSceneScene.instantiate()
 	map.name = "Map"
 	map.setup(dialogue, fader, shop_ui, battle_ui, minigame_ui, ending_ui)
 	map.float_text = float_text
@@ -1069,6 +1130,9 @@ func _process(delta: float) -> void:
 		if OS.get_environment("SANGUO_DRESSCHECK") == "1" and not _dress_check_done and elapsed >= 1.0:
 			_dress_check_done = true
 			_dress_check_pending = true
+		if OS.get_environment("SANGUO_SEQCHECK") == "1" and not _walk_check_started and elapsed >= 1.0:
+			_walk_check_started = true
+			_run_seq_check()
 		if OS.get_environment("SANGUO_WALKCHECK") == "1" and not _walk_check_started and elapsed >= 1.0:
 			_walk_check_started = true
 			# 必须独立于 selfcheck 触发：_run_selfcheck 末尾会 quit()。

@@ -4,7 +4,12 @@ class_name MapScene
 signal scene_change_requested(scene_id: int, x: int, y: int, direction: int)
 signal game_over_requested
 
-const MapEntityScript := preload("res://src/map/MapEntity.gd")
+const EntityScene := preload("res://src/map/entity/MapEntity.tscn")
+const EntityScript := preload("res://src/map/entity/EntityRoot.gd")
+const EntityRecordScript := preload("res://src/map/entity/EntityRecord.gd")
+const FrameSequenceScript := preload("res://src/map/FrameSequence.gd")
+## 原版主循环一拍 60ms（sub_412BE8 的 0x3C）。
+const ENTITY_TICK_SECONDS := 0.06
 const ScriptVMScript := preload("res://src/script/ScriptVM.gd")
 const WeatherOverlayScript := preload("res://src/map/WeatherOverlay.gd")
 
@@ -23,11 +28,17 @@ var l2_bytes: PackedByteArray
 var l2_width: int = 0
 var l2_height: int = 0
 
-var background: Sprite2D
-var world: Node2D
+## 这些节点现在来自 MapScene.tscn（节点树即结构，编辑器里可见可调）。
+## 保留运行时兜底：若脚本被直接 new() 出来（老调用点/测试），自动补建节点。
+@onready var background: Sprite2D = _ensure_background()
+@onready var background_layer: Node2D = $BackgroundLayer if has_node("BackgroundLayer") else self
+@onready var world: Node2D = $World if has_node("World") else self
+@onready var entity_layer: Node2D = $World/Entities if has_node("World/Entities") else world
 var entities: Dictionary = {}
-var player: MapEntity
-var camera: Camera2D
+var player: EntityScript
+## 帧序列构建器：实体场景的动画组件共用一份（内部有缓存）。
+var frame_sequence
+@onready var camera: Camera2D = $Camera if has_node("Camera") else _ensure_camera()
 
 var vm_scripts: Dictionary = {}
 var input_locks: Dictionary = {}
@@ -101,6 +112,12 @@ func load_scene(id: int, spawn_pos: Vector2i = Vector2i(-1, -1), spawn_dir: int 
 	camera_target = null
 	camera_slide.clear()
 	player_act = GameState.player_act
+	if frame_sequence == null:
+		frame_sequence = get_node_or_null("FrameSequence")
+		if frame_sequence == null:
+			frame_sequence = FrameSequenceScript.new()
+			frame_sequence.name = "FrameSequence"
+			add_child(frame_sequence)
 	_clear_scene()
 	set_weather(0, false)
 	_setup_ambient()
@@ -116,23 +133,23 @@ func load_scene(id: int, spawn_pos: Vector2i = Vector2i(-1, -1), spawn_dir: int 
 		else:
 			bg_texture = Assets.load_texture("grp/sc/" + String(scene_info.image))
 	if bg_texture != null:
-		background = Sprite2D.new()
-		background.centered = false
-		background.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR if hd_background or id == 0 else CanvasItem.TEXTURE_FILTER_NEAREST
+		background.visible = true
 		background.texture = bg_texture
+		background.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR if hd_background or id == 0 else CanvasItem.TEXTURE_FILTER_NEAREST
 		if hd_background:
 			# 高清背景按贴图实际尺寸回落到逻辑地图尺寸，而不是固定 0.5：
 			# 2x 图（1600×1200 / 800×600）结果与原来一致，水彩重绘等非整 2 倍
 			# 的贴图也能铺满而不留黑边、不错位（L1 遮挡与实体坐标都以逻辑尺寸为准）。
 			background.scale = map_size / Vector2(bg_texture.get_width(), bg_texture.get_height())
-		background.z_index = -100
-		add_child(background)
+		if fallback_rect() != null:
+			fallback_rect().visible = false
 	else:
-		var fallback := ColorRect.new()
-		fallback.color = Color.BLACK
-		fallback.size = map_size
-		fallback.z_index = -100
-		add_child(fallback)
+		background.visible = false
+		var fallback := fallback_rect()
+		if fallback != null:
+			fallback.visible = true
+			fallback.color = Color.BLACK
+			fallback.size = map_size
 
 	l1_texture = null
 	l2_image = null
@@ -154,10 +171,8 @@ func load_scene(id: int, spawn_pos: Vector2i = Vector2i(-1, -1), spawn_dir: int 
 			l2_height = l2_image.get_height()
 			l2_bytes = l2_image.get_data()
 
-	world = Node2D.new()
-	world.name = "World"
 	world.y_sort_enabled = true
-	add_child(world)
+	entity_layer.y_sort_enabled = true
 
 	for record in GameData.scene_entities(scene_id):
 		var entity_id := int(record.index)
@@ -171,10 +186,11 @@ func load_scene(id: int, spawn_pos: Vector2i = Vector2i(-1, -1), spawn_dir: int 
 			if record.raw is Array and record.raw.size() > 13 and spawn_dir >= 1 and spawn_dir <= 8:
 				record.raw[13] = spawn_dir
 			record.dir = spawn_dir
-		var entity: MapEntity = MapEntityScript.new()
+		# 实体现在是**场景**（entity/MapEntity.tscn）：节点树即结构，可单独预览。
+		var entity = EntityScene.instantiate()
 		entity.name = "Entity%d" % entity_id
-		world.add_child(entity)
-		entity.setup(record, self)
+		entity_layer.add_child(entity)
+		entity.setup(EntityRecordScript.from_dict(record), self, frame_sequence)
 		if entity_id != 0:
 			_apply_entity_override(entity)
 		elif GameState.entity_overrides.has(0):
@@ -219,8 +235,6 @@ func load_scene(id: int, spawn_pos: Vector2i = Vector2i(-1, -1), spawn_dir: int 
 
 	_apply_gate_lines()
 
-	camera = Camera2D.new()
-	camera.name = "Camera"
 	camera.position = player.position
 	camera.limit_left = 0
 	camera.limit_top = 0
@@ -228,8 +242,34 @@ func load_scene(id: int, spawn_pos: Vector2i = Vector2i(-1, -1), spawn_dir: int 
 	camera.limit_bottom = int(map_size.y)
 	camera.position_smoothing_enabled = false
 	camera.process_callback = Camera2D.CAMERA2D_PROCESS_IDLE
-	add_child(camera)
 	camera.make_current()
+
+## 运行时兜底：脚本被直接 new() 时补建节点（场景实例化时不会走到这里）。
+func _ensure_background() -> Sprite2D:
+	var node := get_node_or_null("BackgroundLayer/Background")
+	if node != null:
+		return node
+	var layer := Node2D.new()
+	layer.name = "BackgroundLayer"
+	layer.z_index = -100
+	add_child(layer)
+	var sprite := Sprite2D.new()
+	sprite.name = "Background"
+	sprite.centered = false
+	layer.add_child(sprite)
+	return sprite
+
+func fallback_rect() -> ColorRect:
+	return get_node_or_null("BackgroundLayer/BackgroundFallback") as ColorRect
+
+func _ensure_camera() -> Camera2D:
+	var node := get_node_or_null("Camera")
+	if node != null:
+		return node
+	var cam := Camera2D.new()
+	cam.name = "Camera"
+	add_child(cam)
+	return cam
 
 func _is_outdoor() -> bool:
 	var scene_name := String(scene_info.get("name", ""))
@@ -294,14 +334,16 @@ func _clear_scene() -> void:
 		if is_instance_valid(vm):
 			vm.queue_free()
 	vm_scripts.clear()
-	if is_instance_valid(world):
-		remove_child(world)
-		world.queue_free()
-	world = null
+	# 节点树由 MapScene.tscn 持有，切场景只清实体与贴图，不销毁结构节点
+	# （否则第二次 load_scene 会引用已释放的节点）。
+	if is_instance_valid(entity_layer):
+		for child in entity_layer.get_children():
+			entity_layer.remove_child(child)
+			child.queue_free()
 	if is_instance_valid(background):
-		remove_child(background)
-		background.queue_free()
-	background = null
+		background.texture = null
+		background.visible = false
+		background.scale = Vector2.ONE
 	entities.clear()
 	player = null
 	encounter_cooldowns.clear()
@@ -494,12 +536,24 @@ func _cursor_hits(entity, mouse: Vector2) -> bool:
 			return false
 	return true
 
-## 精灵不透明像素判定：把鼠标世界坐标换算到精灵贴图的像素坐标再取 alpha。
+## 精灵不透明像素判定：把鼠标世界坐标换算到当前帧贴图的像素坐标再取 alpha。
+## AnimatedSprite2D 没有 texture 属性，要经 sprite_frames 取当前帧的纹理。
+func _current_frame_texture(entity) -> Texture2D:
+	var spr = entity.sprite
+	if spr == null or spr.sprite_frames == null:
+		return null
+	if not spr.sprite_frames.has_animation(spr.animation):
+		return null
+	var count: int = spr.sprite_frames.get_frame_count(spr.animation)
+	if count <= 0:
+		return null
+	return spr.sprite_frames.get_frame_texture(spr.animation, clampi(spr.frame, 0, count - 1))
+
 func _sprite_pixel_hit(entity, mouse: Vector2) -> bool:
-	if entity.sprite == null or entity.sprite.texture == null:
+	var tex: Texture2D = _current_frame_texture(entity)
+	if tex == null:
 		# 精灵还没建好时退回 bbox，避免完全点不到。
 		return _cursor_rect(entity).has_point(mouse)
-	var tex: Texture2D = entity.sprite.texture
 	var img: Image = tex.get_image()
 	if img == null:
 		return _cursor_rect(entity).has_point(mouse)
@@ -507,8 +561,8 @@ func _sprite_pixel_hit(entity, mouse: Vector2) -> bool:
 		img.decompress()
 	var origin: Vector2 = entity.sprite.global_position
 	var local := mouse - origin
-	var px := int(floor(local.x * float(img.get_width()) / maxf(1.0, float(entity.sprite.texture.get_width()))))
-	var py := int(floor(local.y * float(img.get_height()) / maxf(1.0, float(entity.sprite.texture.get_height()))))
+	var px := int(floor(local.x * float(img.get_width()) / maxf(1.0, float(tex.get_width()))))
+	var py := int(floor(local.y * float(img.get_height()) / maxf(1.0, float(tex.get_height()))))
 	if px < 0 or py < 0 or px >= img.get_width() or py >= img.get_height():
 		return false
 	return img.get_pixel(px, py).a > 0.0
@@ -701,7 +755,7 @@ func _handle_player_movement(delta: float) -> void:
 	# 若按渲染帧连续插值位移、却只每 60ms 换一次精灵帧，画面上就是「人滑行、腿抽搐」；
 	# 这里把位移同样量化到 tick，恢复原版逐格移动的手感。
 	_move_tick_accum += delta
-	var tick := MapEntity.TICK_SECONDS
+	var tick := ENTITY_TICK_SECONDS
 	if _move_tick_accum < tick:
 		return
 	_move_tick_accum = fmod(_move_tick_accum, tick)
@@ -746,7 +800,7 @@ func _finish_click_walk() -> void:
 		return
 	if not within_interact_range(target):
 		return
-	player.set_direction_value(MapEntity.dir_from_vector(target.position - player.position))
+	player.set_direction_value(dir_from_vector(target.position - player.position))
 	_interact_with(target)
 
 ## 诊断用：若主角脚底中心在 cell，d22 深度会是多少（与 compute_entity_depth 同算法）。
@@ -794,7 +848,7 @@ func _move_player(step: Vector2) -> void:
 	# 上/右上/左上），玩家靠「贴着门按方向键转身」触发；只在移动成功时改朝向
 	# 会让这类门永远打不开。
 	if step.length_squared() > 0.0001:
-		player.set_direction_value(MapEntity.dir_from_vector(step))
+		player.set_direction_value(dir_from_vector(Vector2(step)))
 
 func _unhandled_input(event: InputEvent) -> void:
 	if player == null:
@@ -812,10 +866,10 @@ func _unhandled_input(event: InputEvent) -> void:
 func handle_world_click(click_world: Vector2) -> void:
 	if player == null:
 		return
-	var target_entity := entity_at(click_world)
+	var target_entity = entity_at(click_world)
 	if target_entity != null and target_entity != player:
 		if within_interact_range(target_entity):
-			player.set_direction_value(MapEntity.dir_from_vector(target_entity.position - player.position))
+			player.set_direction_value(dir_from_vector(Vector2(target_entity.position) - Vector2(player.position)))
 			_interact_with(target_entity)
 			return
 		pending_click_entity = target_entity.entity_id
@@ -1027,8 +1081,8 @@ func within_interact_range(entity) -> bool:
 	var delta: Vector2 = entity.position - player.position
 	return absf(delta.x) + absf(delta.y) <= float(limit)
 
-func entity_at(world_pos: Vector2) -> MapEntity:
-	var best: MapEntity = null
+func entity_at(world_pos: Vector2):
+	var best = null
 	var best_y := -INF
 	for entity in entities.values():
 		if entity == null or not is_instance_valid(entity):
@@ -1049,7 +1103,7 @@ func debug_interact(entity_id: int) -> void:
 	if entity != null:
 		_interact_with(entity)
 
-func _interact_with(entity: MapEntity) -> void:
+func _interact_with(entity) -> void:
 	if entity.entity_type == 110:
 		await _pickup_entity(entity)
 		return
@@ -1064,7 +1118,7 @@ func _interact_with(entity: MapEntity) -> void:
 			await dialogue.advanced
 			unlock_input(self)
 
-func _pickup_entity(entity: MapEntity) -> void:
+func _pickup_entity(entity) -> void:
 	if entity.pickup_taken:
 		return
 	var raw: Array = entity.data.get("raw", [])
@@ -1544,7 +1598,22 @@ func l2_at(x: int, y: int) -> int:
 		return 1
 	return l2_bytes[y * l2_width + x]
 
-func can_walk(pos: Vector2, exclude: MapEntity) -> bool:
+## 原版 sub_4075C0：1=上 2=右上 3=右 4=右下 5=下 6=左下 7=左 8=左上。
+func dir_from_vector(v: Vector2) -> int:
+	if v.length_squared() < 0.0001:
+		return 5
+	var angle := atan2(-v.y, v.x)
+	var sector := int(round(angle / (PI / 4.0)))
+	match sector:
+		0: return 3
+		1, 2: return 2
+		3: return 1
+		4, -4: return 8
+		-3: return 7
+		-2, -1: return 6
+	return 5
+
+func can_walk(pos: Vector2, exclude) -> bool:
 	if l2_bytes.is_empty():
 		return true
 	# 原版只按 L2 地形网格判定（sub_410B74），网格边缘本身就是 0。
@@ -1566,7 +1635,7 @@ func can_walk(pos: Vector2, exclude: MapEntity) -> bool:
 	# NPC 不阻挡玩家：原版判定只看地形网格。
 	return true
 
-func compute_entity_depth(entity: MapEntity) -> int:
+func compute_entity_depth(entity) -> int:
 	if l2_bytes.is_empty():
 		return 1
 	var size: Vector2 = entity.get_box_size()

@@ -139,6 +139,10 @@ func _begin(step: Dictionary) -> void:
 			var parts := args.split(",", false)
 			if parts.size() >= 2 and main.game_menu != null and main.game_menu.visible:
 				main.game_menu._on_click(Vector2(float(parts[0]), float(parts[1])))
+		"eval":
+			# 验收用：在真实工程上下文里求一个表达式（能访问 map/player/GameState）。
+			var m2 = _map()
+			print("[play] eval <", args, "> = ", main.get_script().get_global_name() if false else _eval_expr(args, m2))
 		"dump":
 			_dump()
 		"save":
@@ -413,6 +417,13 @@ func _resolve_portal_cell(m, args: String) -> Dictionary:
 	if best.x < 0:
 		return {"cell": Vector2i(-1, -1), "dir": 0}
 	return {"cell": best, "dir": want_dir if want_dir > 0 else int(acceptable[0]), "cond": cond}
+
+func _eval_expr(expr: String, m):
+	match expr:
+		"speed": return -1.0 if m == null or m.player == null else float(m.player.speed)
+		"frames": return [] if m == null or m.player == null else m.player.sequence_block_frames()
+		"entity_count": return -1 if m == null else m.entities.size()
+	return null
 
 func _dump() -> void:
 	var m = _map()

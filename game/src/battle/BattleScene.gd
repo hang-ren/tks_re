@@ -1,6 +1,9 @@
 extends Control
 class_name BattleScene
 
+## 战场单位场景（精灵 + HUD 容器）。
+const BattleUnitScene := preload("res://src/battle/BattleUnit.tscn")
+
 signal finished(result: int)
 signal _unit_turn_done
 
@@ -902,16 +905,14 @@ func _scaled_enemy_stats(record: Dictionary, level: int) -> Dictionary:
 		"mov": clampi(int(record.get("mov_base", 3)), 1, 10),
 	}
 
+## 战场上的一名单位现在是**场景**（BattleUnit.tscn）：精灵与头顶 HUD 归它自己管，
+## 不再由 BattleScene 现搓 Node2D + Sprite2D 再用字典键名互指。
 func _make_unit_node(unit: Dictionary) -> Node2D:
-	var node := Node2D.new()
+	var node := BattleUnitScene.instantiate()
 	node.name = "Unit%d_%d" % [unit["slot"], randi() % 10000]
-	var sprite := Sprite2D.new()
-	sprite.centered = false
-	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	node.add_child(sprite)
 	unit_layer.add_child(node)
 	unit["node"] = node
-	unit["sprite"] = sprite
+	unit["sprite"] = node.sprite if node.sprite != null else node.get_node("Sprite")
 	return node
 
 func _place_unit(unit: Dictionary, cell: Vector2i, facing: int) -> void:

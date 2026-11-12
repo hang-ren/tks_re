@@ -91,6 +91,8 @@ func _run() -> void:
 		entity.set_process(false)
 	map.input_locked = false
 	map.player_act = true
+	for i in directions.size():
+		_expect(map.dir_from_vector(directions[i]), i + 1, "map direction%d" % (i + 1))
 	var live_hero: EntityRoot = map.player
 	live_hero.stop_walk(3)
 	# _move_player内部会写朝向，必须连续调用真实地图链验证帧不被重置。
@@ -131,6 +133,7 @@ func _entity(type: int, wait: int = 0, hold: bool = false) -> EntityRoot:
 	raw.resize(96)
 	raw.fill(0)
 	raw[4] = 1
+	raw[9] = 4 if type == 20 else 1
 	raw[13] = 1
 	raw[51] = 147
 	raw[53] = 8

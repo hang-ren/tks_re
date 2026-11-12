@@ -63,6 +63,7 @@ func _run() -> void:
 		map.free()
 		map = _mount(12)
 		_expect(map.entities[903].enabled_state, false, "pickup remains disabled after reload%d" % attempt)
+		_expect(map._cursor_hits(map.entities[903], box.get_center()), false, "reloaded pickup cannot intercept%d" % attempt)
 		map.free()
 	var output := OS.get_environment("SANGUO_INTERACTION_OUTPUT")
 	if not output.is_empty():

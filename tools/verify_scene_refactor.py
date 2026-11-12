@@ -31,8 +31,9 @@ CHECKS = (
     Check("map_behavior", "map_behavior_probe", ("MAP_PROBE PASS",), (
         ("SANGUO_MAP_EXPECT", "res://tests/baseline/arch_map_20261112_before.txt"),
     )),
+    Check("map_entity_render", "map_entity_render_probe", ("MAP_ENTITY_RENDER PASS maps=206 entities=3089",)),
     Check("map_interaction", "map_interaction_probe", ("MAP_INTERACTION PASS pickups=50 samples=1250",)),
-    Check("entity_animation", "entity_animation_probe", ("ENTITY_ANIMATION PASS checks=55",)),
+    Check("entity_animation", "entity_animation_probe", ("ENTITY_ANIMATION PASS checks=63",)),
     Check("battle_navigation", "battle_navigation_probe", ("BATTLE_NAV PASS maps=100 cases=404",), (
         ("SANGUO_NAV_EXPECT", "res://tests/baseline/battle_navigation_20261112.txt"),
     )),
@@ -119,6 +120,7 @@ def main() -> int:
     def run_check(check: Check) -> tuple:
         env = environment | dict(check.environment)
         env["SANGUO_SAVE_ROOT"] = str(output / (check.name + "_saves"))
+        env["SANGUO_ENTITY_RENDER_OUTPUT"] = str(output / "map_entity_render.json")
         env["SANGUO_INTERACTION_OUTPUT"] = str(output / "map_interaction.json")
         env["SANGUO_NAV_OUTPUT"] = str(output / "battle_navigation.txt")
         env["SANGUO_MAP_OUTPUT"] = str(output / "map_signature.txt")

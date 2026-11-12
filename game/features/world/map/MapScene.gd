@@ -1509,7 +1509,7 @@ func _apply_entity_override(entity: EntityRoot) -> void:
 	if override.is_empty():
 		return
 	if override.has("enabled"):
-		entity.enabled_state = bool(override.enabled)
+		entity.set_entity_enabled(bool(override.enabled))
 	if override.has("visible"):
 		entity.set_entity_visible(bool(override.visible))
 	if override.has("x") and override.has("y"):
@@ -1618,18 +1618,7 @@ func l2_at(x: int, y: int) -> int:
 
 ## 原版 sub_4075C0：1=上 2=右上 3=右 4=右下 5=下 6=左下 7=左 8=左上。
 func dir_from_vector(v: Vector2) -> int:
-	if v.length_squared() < 0.0001:
-		return 5
-	var angle := atan2(-v.y, v.x)
-	var sector := int(round(angle / (PI / 4.0)))
-	match sector:
-		0: return 3
-		1, 2: return 2
-		3: return 1
-		4, -4: return 8
-		-3: return 7
-		-2, -1: return 6
-	return 5
+	return EntityRoot.dir_from_vector(v)
 
 func can_walk(pos: Vector2, exclude) -> bool:
 	if l2_bytes.is_empty():

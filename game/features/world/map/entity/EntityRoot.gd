@@ -72,6 +72,15 @@ func setup(rec: EntityRecord, owner_map: MapScene, sequence: FrameSequence) -> v
 	if rec.is_pickup():
 		_setup_glint()
 		return
+	# 原版406864先按d9选择JVG；d9=0的门/脚本/事件/遇敌区没有精灵。
+	# 这些类型的d51是方向掩码，绝不能交给Cha块号解释。
+	if rec.anim_set == 0:
+		animator = null
+		sprite.sprite_frames = null
+		sprite.hide()
+		shadow.hide()
+		visible = visible_state
+		return
 	# 拾取物保持 animator == null；角色动画组件的结构由场景声明。
 	animator = _animator
 	animator.setup(sprite, sequence, rec)
@@ -79,6 +88,7 @@ func setup(rec: EntityRecord, owner_map: MapScene, sequence: FrameSequence) -> v
 	if not ok:
 		visible = false
 		return
+	sprite.show()
 	_apply_blend_mode()
 	_apply_occlusion()
 	visible = visible_state

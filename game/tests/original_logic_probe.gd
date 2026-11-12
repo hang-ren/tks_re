@@ -46,6 +46,7 @@ func _run() -> void:
 		_check("reward_battle_101_original_factions", battle.enemies.map(func(unit: Dictionary) -> int: return int(unit.battle_faction)), [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
 		await _test_mulberry(battle)
 		await _test_odd_even(battle)
+		await _test_eighteen(battle)
 		_test_battle_reward_gate(battle)
 		battle._cleanup()
 		if battle._setup_battle(2):
@@ -632,6 +633,57 @@ func _seed_for_die_value(value: int) -> int:
 		if rng.randi_range(1, 6) == value:
 			return seed_value
 	return -1
+
+
+func _seed_for_eighteen_roll(value: int) -> int:
+	var rng := RandomNumberGenerator.new()
+	for seed_value in 4096:
+		rng.seed = seed_value
+		if rng.randi_range(0, 8) == value:
+			return seed_value
+	return -1
+
+
+func _test_eighteen(battle: BattleScene) -> void:
+	# 4400DC: skill243抽0..8并生成0或40..110；不调用42A690四骰规则。
+	for roll in range(0, 9):
+		var rng := RandomNumberGenerator.new()
+		rng.seed = _seed_for_eighteen_roll(roll)
+		var transaction := BattleRules.eighteen_transaction(rng, 0)
+		var expected_damage := 0 if roll == 0 else (roll + 3) * 10
+		_check("eighteen_roll_%d_base_damage" % roll, [transaction.roll, transaction.temporary_hp_damage], [roll, expected_damage])
+
+	_reset_mulberry_units(battle)
+	var caster: Dictionary = battle.allies[0]
+	var target: Dictionary = battle.enemies[0]
+	target["magic_def"] = 0
+	# 用原版鲁肃映射验证 hp_damage=0 的恢复后反噬条件。
+	var caster_id_before := int(caster["id"])
+	caster["id"] = 24
+	for roll in [0, 1, 8]:
+		_reset_mulberry_units(battle)
+		caster.hp = 100
+		target.hp = 500
+		var seed_value := _seed_for_eighteen_roll(roll)
+		battle._rng.seed = seed_value
+		var target_hp_before := int(target.hp)
+		await battle._special_skill(caster, target, 243)
+		var expected_target_hp: int = target_hp_before - (0 if roll == 0 else (roll + 3) * 10)
+		_check("eighteen_skill_%d_target_damage" % roll, target.hp, expected_target_hp)
+		_check("eighteen_skill_%d_recoil" % roll, caster.hp, 40)
+	caster["id"] = caster_id_before
+	# 战斗结束后不再追加反噬：最后一个敌人被击破时，4458B0直接返回。
+	_reset_mulberry_units(battle)
+	caster.hp = 100
+	target.hp = 40
+	for enemy: Dictionary in battle.enemies:
+		if enemy != target:
+			enemy.alive = false
+			enemy.hp = 0
+	var kill_seed := _seed_for_eighteen_roll(8)
+	battle._rng.seed = kill_seed
+	await battle._special_skill(caster, target, 243)
+	_check("eighteen_last_enemy_skips_recoil", [target.alive, caster.hp], [false, 100])
 
 
 func _test_odd_even(battle: BattleScene) -> void:

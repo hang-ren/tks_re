@@ -1620,6 +1620,24 @@ func _apply_damage(target: Dictionary, damage: int, attacker: Dictionary = {}) -
 	elif not attacker.is_empty():
 		_rewards.hit_exp(attacker, target, damage)
 
+func _battle_finished() -> bool:
+	return _team_dead(enemies) or _team_dead(allies)
+
+## 十八啦反噬（4458B0: skill243）：独立于公共伤害函数，不触发睡眠解除、时序回馈或命中奖励。
+func _apply_eighteen_recoil(caster: Dictionary) -> void:
+	if not bool(caster.get("alive", false)):
+		return
+	var hp := int(caster.get("hp", 0))
+	if hp > 60:
+		caster["hp"] = hp - 60
+		_popup(caster, "-60", RED)
+		_log_battle("  十八啦反噬 %s -60" % String(caster["name"]))
+		return
+	caster["hp"] = 0
+	_popup(caster, "-%d" % hp, RED)
+	_log_battle("  十八啦反噬击破 %s" % String(caster["name"]))
+	_kill_unit(caster)
+
 func _log_battle(text: String) -> void:
 	_battle_log.append(text)
 	if _battle_log.size() > 40:
@@ -1831,17 +1849,27 @@ func _special_skill(caster: Dictionary, target: Dictionary, skill_id: int) -> bo
 					_apply_damage(unit, 50)
 			return true
 		243:
-			# 旧复刻近似，尚未对齐4400DC的0..8抽取与4458B0的反噬；见A11证据记录。
-			var dice: Array = []
-			for i in 4:
-				dice.append(_rng.randi_range(1, 6))
-			var pip := BattleRules.eighteen_score(dice)
-			var multiplier := float(pip) / 14.0
-			var damage_roll := BattleRules.roll_damage(caster, target, multiplier, _rng)
-			_popup(caster, "%d %d %d %d" % dice, GOLD)
-			if damage_roll > 0:
-				_apply_damage(target, damage_roll)
-			_log_battle("  十八啦 %d 点，伤害 %d" % [pip, maxi(0, damage_roll)])
+			# 原版 4400DC:case 0xf3：抽取0..8，生成0或40..110临时基础伤害；
+			# 事务结束时恢复原始 hp_damage，再由4458B0独立处理反噬。
+			var shape := GameData.skill_kon_shape(int(caster["id"]), skill_id)
+			var restored_hp_damage := int(shape.get("hp_damage", 0))
+			var exec_flags := int(shape.get("exec_flags", 0))
+			var transaction := BattleRules.eighteen_transaction(_rng, restored_hp_damage)
+			var base_damage := int(transaction["temporary_hp_damage"])
+			var roll := int(transaction["roll"])
+			_popup(caster, "十八啦 %d" % roll, GOLD)
+			var damage_roll := BattleRules.resolve_fixed_effect_damage(caster, target, base_damage, _rng, exec_flags)
+			if damage_roll < 0:
+				_popup(target, "MISS", DIM_TEXT)
+			elif damage_roll > 0:
+				if (exec_flags & 4) == 0:
+					damage_roll = BattleRules.reduce_magic_damage(target, damage_roll)
+				_apply_damage(target, damage_roll, caster)
+			_log_battle("  十八啦 %d 点，基础伤害 %d，实际伤害 %d" % [roll, base_damage, maxi(0, damage_roll)])
+			# 4458B0 在4400DC恢复原始字段后比较 hp_damage；原鲁肃TKKon#629为0，
+			# 施术者生命>60扣60，否则归零。该自伤不走普通伤害事务。
+			if not _battle_finished() and restored_hp_damage == 0:
+				_apply_eighteen_recoil(caster)
 			return true
 		172, 173, 174, 175:
 			# 辩才：说服/劝诱/和解/囔嚷，按勇气 + 医术计算成功率

@@ -182,33 +182,38 @@ static func has_passive(unit: Dictionary, kind: String) -> bool:
 		return false
 	return GameData.character_has_passive(character, kind)
 
-## 旧复刻的四骰近似；42A690属于赌博小游戏，不能证明战斗243的规则。
-## 当前发行样本4400DC直接抽取0..8；待按docs/evidence/original_tks_a11_dice.md重写事务。
-static func eighteen_score(dice: Array) -> int:
-	var counts := {}
-	for value in dice:
-		var key := int(value)
-		counts[key] = int(counts.get(key, 0)) + 1
-	var pairs: Array = []
-	for key in counts.keys():
-		if int(counts[key]) >= 2:
-			pairs.append(int(key))
-	pairs.sort()
-	if pairs.size() == 2:
-		return pairs[0] * 2 + pairs[1] * 2
-	if pairs.size() == 1:
-		var rest := 0
-		var used := 0
-		for value in dice:
-			if int(value) == pairs[0] and used < 2:
-				used += 1
-				continue
-			rest += int(value)
-		return rest
-	var total := 0
-	for value in dice:
-		total += int(value)
-	return total
+## 原版 4400DC:case 0xf3（战斗技能243“十八啦”）：
+## 452AC0(9) 返回0..8；加3后小于4写入0，否则写入40..110。
+## 这里返回的是事务中的临时基础值，不是最终掉血，也不调用赌博小游戏42A690。
+static func eighteen_transaction(rng: RandomNumberGenerator, restored_hp_damage: int) -> Dictionary:
+	var roll := rng.randi_range(0, 8)
+	var rolled_value := roll + 3
+	var temporary_hp_damage := 0 if rolled_value < 4 else rolled_value * 10
+	return {
+		"roll": roll,
+		"temporary_hp_damage": temporary_hp_damage,
+		"restored_hp_damage": restored_hp_damage,
+	}
+
+## 固定基础值经过公共效果事务时，exec_flags bit2=0 表示法术路径：
+## 命中率为必中，数值再交给目标的法术减免；bit2=1 才进入物理命中判定。
+static func resolve_fixed_effect_damage(
+		attacker: Dictionary,
+		target: Dictionary,
+		base_damage: int,
+		rng: RandomNumberGenerator,
+		exec_flags: int = 0
+	) -> int:
+	if base_damage <= 0:
+		return 0
+	if (exec_flags & 4) != 0:
+		var hit_chance := clampi(50 + stat(attacker, "hit") - stat(target, "eva"), 10, 95)
+		if rng.randi_range(1, 100) > hit_chance:
+			return -1
+	var damage := maxi(1, base_damage)
+	if has_status(target, 22):
+		damage *= 2
+	return damage
 
 static func roll_damage(attacker: Dictionary, target: Dictionary, multiplier: float, rng: RandomNumberGenerator) -> int:
 	var hit_chance := clampi(50 + stat(attacker, "hit") - stat(target, "eva"), 10, 95)

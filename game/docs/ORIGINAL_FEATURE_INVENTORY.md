@@ -162,7 +162,7 @@
 | M10 | H2. 二轮全面审查新发现（2026-11-08，对照 TKS.exe + 原始数据） | 估价/审视/评量（234–236） | implemented_pending_verification | legacy_audit_only | `4458B0:655` `byte_95294E` 位掩码 |
 | M11 | H2. 二轮全面审查新发现（2026-11-08，对照 TKS.exe + 原始数据） | 逆势而行（125） | implemented_pending_verification | legacy_audit_only | `4458B0:449` 行动时序取反 |
 | M12 | H2. 二轮全面审查新发现（2026-11-08，对照 TKS.exe + 原始数据） | 设置障碍（197） | implemented_pending_verification | legacy_audit_only | `4458B0:460` 放置障碍物 |
-| M13 | H2. 二轮全面审查新发现（2026-11-08，对照 TKS.exe + 原始数据） | 十八啦（243） | bug | runtime_or_source_mismatch | 当前发行样本4400DC随机入口、4458B0恢复后反噬 |
+| M13 | H2. 二轮全面审查新发现（2026-11-08，对照 TKS.exe + 原始数据） | 十八啦（243） | implemented | runtime_verified_2026-11-13 | 当前发行样本4400DC随机入口、4458B0恢复后反噬；`original_logic_probe`覆盖9档随机映射、反噬与战斗结束边界 |
 | M14 | H2. 二轮全面审查新发现（2026-11-08，对照 TKS.exe + 原始数据） | 辩才类 172–175 | implemented_pending_verification | legacy_audit_only | `4458B0:537` 专属成功率公式 |
 | M15 | H2. 二轮全面审查新发现（2026-11-08，对照 TKS.exe + 原始数据） | 修罗刀（136）额外代价 | implemented_pending_verification | legacy_audit_only | `4458B0:70` 施法者扣 50 HP |
 | M16 | H2. 二轮全面审查新发现（2026-11-08，对照 TKS.exe + 原始数据） | 破咒（94）豁免诅咒 | implemented_pending_verification | legacy_audit_only | `4458B0:78` |

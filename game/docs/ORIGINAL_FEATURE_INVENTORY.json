@@ -1317,9 +1317,9 @@
       "name": "十八啦（243）",
       "original_basis": "当前发行样本4400DC随机入口、4458B0恢复后反噬",
       "acceptance": "按战斗事务产生随机基础值，并核对施术者反噬/死亡时序",
-      "legacy_status": "**FAIL（撤回旧PASS）**：42A690属于赌博小游戏；现有四骰倍率实现无当前战斗代码依据。原版抽0..8生成0或40..110，反噬读取事务恢复后的字段；完整记录见[骰子核验](evidence/original_tks_a11_dice.md)，尚未改玩法。",
-      "status": "bug",
-      "verification": "runtime_or_source_mismatch"
+      "legacy_status": "**PASS（2026-11-13）**：已移除42A690四骰近似；按0..8生成0或40..110临时基础伤害，接入公共固定效果/法术减免路径，按角色TKKon恢复后的`hp_damage`处理反噬，并在战斗结束时跳过反噬。`original_logic_probe`覆盖9档随机映射、鲁肃TKKon#629反噬、最后敌人死亡边界；证据见[evidence/original_tks_a11_dice.md](evidence/original_tks_a11_dice.md)。",
+      "status": "implemented",
+      "verification": "runtime_verified_2026-11-13"
     },
     {
       "id": "M14",

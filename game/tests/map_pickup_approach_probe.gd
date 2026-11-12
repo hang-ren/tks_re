@@ -15,6 +15,7 @@ func _ready() -> void:
 
 func _run() -> void:
 	GameState.reset_new_game()
+	_check_walk_kernel()
 	var pickups_by_scene: Dictionary = {}
 	var entries_by_scene: Dictionary = {}
 	for record in GameData.entities.values():
@@ -127,6 +128,9 @@ func _check_pickup(map: MapScene, entry: Dictionary, record: Variant) -> void:
 	var expected_item: int = entity.record.pickup_groups()[0].item_min \
 		if not entity.record.pickup_groups().is_empty() else 0
 	var before_count := GameState.item_count(expected_item)
+	var center_selected := selected
+	var exposed_point_mode := OS.get_environment("SANGUO_PICKUP_APPROACH_EXPOSED_POINT") == "1"
+	var cancel_repeat_mode := OS.get_environment("SANGUO_PICKUP_APPROACH_CANCEL_REPEAT") == "1"
 	for yi in 5:
 		for xi in 5:
 			var point: Vector2 = entity.record.box.position + entity.record.box.size \
@@ -136,14 +140,32 @@ func _check_pickup(map: MapScene, entry: Dictionary, record: Variant) -> void:
 				cursor_target_samples += 1
 			if map.entity_at(point) == entity:
 				selected_target_samples += 1
+	if exposed_point_mode:
+		var found_exposed_point := false
+		for yi in 5:
+			for xi in 5:
+				var point: Vector2 = entity.record.box.position + entity.record.box.size \
+					* Vector2(xi / 4.0, yi / 4.0)
+				if map.entity_at(point) == entity:
+					click_point = point
+					found_exposed_point = true
+					break
+			if found_exposed_point:
+				break
+		if not found_exposed_point:
+			_failures.append("scene%d pickup%d has no exposed sampled click point" \
+				% [map.scene_id, entity_id])
+		selected = map.entity_at(click_point)
 	var start_distance: float = _manhattan(entry_position, entity.position)
 	var initial_range: bool = map.within_interact_range(entity)
 	var result: String
 	var ticks: int = 0
 	var first_interaction_range_tick: int = -1
 	var final_position: Vector2 = entry_position
-	var requested_target: Vector2 = entity.position + Vector2(0.0, 16.0)
+	var requested_target: Vector2 = entity.position
 	var movement_started := false
+	var trace := HashingContext.new()
+	trace.start(HashingContext.HASH_SHA256)
 
 	if not entity.enabled_state or not entity.visible_state:
 		result = "inactive_in_current_state"
@@ -168,11 +190,41 @@ func _check_pickup(map: MapScene, entry: Dictionary, record: Variant) -> void:
 				map._handle_player_movement(MapScene.ENTITY_TICK_SECONDS)
 				ticks += 1
 				final_position = map.player.position
+				var bytes := PackedByteArray()
+				bytes.resize(8)
+				bytes.encode_s32(0, int(final_position.x))
+				bytes.encode_s32(4, int(final_position.y))
+				trace.update(bytes)
 				if first_interaction_range_tick < 0 and map.within_interact_range(entity):
 					first_interaction_range_tick = ticks
+				if cancel_repeat_mode and ticks >= int(_approach_fixture()[
+					"%d:%d:%d" % [map.scene_id, entity_id, int(entry.source_portal)]
+				].first_repeat_tick):
+					break
 			if map.move_target_active:
-				result = "walk_active_in_range" if first_interaction_range_tick > 0 \
-					else "tick_limit_outside_range"
+				if cancel_repeat_mode:
+					var repeat_fixture: Dictionary = _approach_fixture()[
+						"%d:%d:%d" % [map.scene_id, entity_id, int(entry.source_portal)]
+					]
+					if ticks != int(repeat_fixture.first_repeat_tick) \
+							or final_position != Vector2(repeat_fixture.final[0], repeat_fixture.final[1]):
+						_failures.append("pickup repeat boundary changed before keyboard cancel")
+					var cancel_action := _available_cancel_action(map)
+					if cancel_action.is_empty():
+						_failures.append("no walkable keyboard direction at repeated pickup boundary")
+					else:
+						var before_cancel := map.player.position
+						Input.action_press(cancel_action)
+						map._handle_player_movement(MapScene.ENTITY_TICK_SECONDS)
+						Input.action_release(cancel_action)
+						if map.move_target_active or map.pending_click_entity != -1 \
+								or map.player.position == before_cancel:
+							_failures.append("keyboard input did not cancel repeated pickup approach")
+						else:
+							result = "repeat_cancelled_by_" + String(cancel_action)
+				else:
+					result = "walk_active_in_range" if first_interaction_range_tick > 0 \
+						else "tick_limit_outside_range"
 			elif map.within_interact_range(entity):
 				result = "walk_stopped_in_range"
 			elif final_position.distance_to(requested_target) <= 4.0:
@@ -203,6 +255,7 @@ func _check_pickup(map: MapScene, entry: Dictionary, record: Variant) -> void:
 		"interact_distance": entity.record.interact_distance,
 		"distance_at_click": start_distance,
 		"click_point": [click_point.x, click_point.y],
+		"center_selected_entity": center_selected.entity_id if center_selected != null else -1,
 		"selected_entity": selected.entity_id if selected != null else -1,
 		"box_samples": box_samples,
 		"cursor_target_samples": cursor_target_samples,
@@ -217,6 +270,7 @@ func _check_pickup(map: MapScene, entry: Dictionary, record: Variant) -> void:
 		"pickup_granted": granted,
 		"item_count_delta": item_delta,
 		"move_active_after": map.move_target_active,
+		"timeline_sha256": trace.finish().hex_encode(),
 		"result": result,
 	}
 	row.merge(astar_diagnostic, true)
@@ -225,23 +279,96 @@ func _check_pickup(map: MapScene, entry: Dictionary, record: Variant) -> void:
 	var key := "%d:%d:%d" % [map.scene_id, entity_id, int(entry.source_portal)]
 	if not fixture.has(key):
 		_failures.append("unexpected pickup approach case " + key)
-	elif granted != bool(fixture[key]):
-		_failures.append("pickup approach %s grant=%s expected=%s" \
-			% [key, granted, fixture[key]])
+	else:
+		var expected: Dictionary = fixture[key]
+		var expected_grant: bool = bool(expected.in_range) \
+			and not String(expected.initial_click_classification).begins_with("intercepted") \
+			and String(expected.initial_click_classification) != "inactive_in_current_state"
+		if exposed_point_mode:
+			expected_grant = bool(expected.in_range) and selected == entity
+		if granted != expected_grant:
+			_failures.append("pickup approach %s grant=%s expected=%s" \
+				% [key, granted, expected_grant])
+		if movement_started and not cancel_repeat_mode:
+			if ticks != int(expected.ticks) or row.timeline_sha256 != expected.timeline_sha256 \
+					or final_position != Vector2(expected.final[0], expected.final[1]):
+				_failures.append("pickup approach %s original integer movement trace differs" % key)
 	if granted:
 		# _pickup_entity releases its input lock after the same 0.9s shown in game.
 		# Keep the map alive until its coroutine completes; no orphaned timer awaits.
 		await get_tree().create_timer(0.92).timeout
+		var count_after_grant := GameState.item_count(expected_item)
+		map.handle_world_click(click_point)
+		await get_tree().process_frame
+		if GameState.item_count(expected_item) != count_after_grant:
+			_failures.append("scene%d pickup%d repeated click granted another item" \
+				% [map.scene_id, entity_id])
 
 
 var _fixture: Dictionary = {}
 
 
+func _check_walk_kernel() -> void:
+	var original: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(
+		"res://tests/baseline/original_pickup_motion_20261113.json"))
+	var kernel: Dictionary = original.kernel
+	var map := (load("res://features/world/map/MapScene.tscn") as PackedScene).instantiate() as MapScene
+	add_child(map)
+	var walk := map.click_walk
+	for row in kernel.directions:
+		walk.begin(Vector2i(row.start[0], row.start[1]), Vector2i(row.target[0], row.target[1]), int(row.mode))
+		if walk.direction != int(row.direction):
+			_failures.append("original click direction mismatch: " + str(row))
+	for row in kernel.lines:
+		var points := MapClickWalk.line_points(Vector2i(row.start[0], row.start[1]),
+			Vector2i(row.target[0], row.target[1]), int(row.budget))
+		var expected: Array[Vector2i] = []
+		for point in row.points:
+			expected.append(Vector2i(point[0], point[1]))
+		if points != expected:
+			_failures.append("original click line mismatch: " + str(row))
+	map.map_size = Vector2(kernel.size[0], kernel.size[1])
+	map.l2_width = int(kernel.size[0])
+	map.l2_height = int(kernel.size[1])
+	map.l2_bytes.resize(map.l2_width * map.l2_height)
+	map.l2_bytes.fill(1)
+	for point in kernel.walls:
+		map.l2_bytes[int(point[1]) * map.l2_width + int(point[0])] = 0
+	var foot := Vector2(kernel.foot[0], kernel.foot[1])
+	var edge_query := func(point: Vector2i) -> int: return map._walk_edge_flags_at(Vector2(point), foot)
+	for row in kernel.ticks:
+		var start := Vector2i(row.start[0], row.start[1])
+		walk.begin(start, Vector2i(row.target[0], row.target[1]), int(row.mode))
+		var result := walk.advance(start, int(row.budget), Rect2i(Vector2i.ZERO, Vector2i(map.map_size)), edge_query)
+		if result.position != Vector2i(row.position[0], row.position[1]) or result.moving != row.moving:
+			_failures.append("original click tick mismatch: " + str(row))
+	map.free()
+	print("MAP_CLICK_WALK_KERNEL ", "PASS" if _failures.is_empty() else "FAIL",
+		" directions=", kernel.directions.size(), " lines=", kernel.lines.size(), " ticks=", kernel.ticks.size())
+
+
 func _approach_fixture() -> Dictionary:
 	if _fixture.is_empty():
-		_fixture = JSON.parse_string(FileAccess.get_file_as_string(
-			"res://tests/baseline/map_pickup_approach_20261113.json"))
+		var original: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(
+			"res://tests/baseline/original_pickup_motion_20261113.json"))
+		for row in original.rows:
+			_fixture["%d:%d:%d" % [row.scene, row.entity, row.portal]] = row
 	return _fixture
+
+
+func _available_cancel_action(map: MapScene) -> StringName:
+	var directions: Array[Dictionary] = [
+		{"action": &"move_up", "step": Vector2.UP},
+		{"action": &"move_right", "step": Vector2.RIGHT},
+		{"action": &"move_down", "step": Vector2.DOWN},
+		{"action": &"move_left", "step": Vector2.LEFT},
+	]
+	for direction in directions:
+		var destination: Vector2 = map.player.position + direction.step \
+			* map.player.speed * MapScene.ENTITY_TICK_SECONDS
+		if map.can_walk(destination, map.player):
+			return direction.action
+	return &""
 
 
 func _diagnose_astar_reachability(map: MapScene, start_position: Vector2,

@@ -1,0 +1,7 @@
+Scene regression: 22/22 passed
+Logs: /private/tmp/sanguo_click_walk_full_20261113
+Exit warnings:
+battle_player: WARNING: 49 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+battle_ai: WARNING: 49 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+sequence: WARNING: 2 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+data_save: WARNING: 2 ObjectDB instances were leaked at exit (run with `--verbose` for details).

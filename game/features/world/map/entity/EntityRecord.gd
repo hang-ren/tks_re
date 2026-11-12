@@ -107,6 +107,9 @@ var sort_layer: int:
 	get: return _at(raw, 29, 0)
 var depth_condition: int:
 	get: return _at(raw, 50, 0)
+## type200行走时d50复用为每拍像素预算（407AA8）；不是每秒速度。
+var walk_step_pixels: int:
+	get: return _at(raw, 50, 0)
 var direction_mask: int:
 	get: return _at(raw, 51, 0)
 var has_trigger_conditions: bool:

@@ -1,0 +1,33 @@
+R04 / P0 hero pavilion progression
+Date: 2026-11-13
+
+Scope
+- Original-release TKMat records: scene 6 hidden item #921 (item 8080, range 60)
+  and south exit portal #2008 (target scene 0, spawn 1691,1562).
+- Runtime started through the real Main project with SANGUO_SCENE=6,
+  SANGUO_X=119, SANGUO_Y=757, SANGUO_AUTO=1 and random encounters disabled.
+- No 2013 code or new decompilation was used. The opening ran to completion;
+  the player returned at (290,576), with no active VM and input unlocked.
+
+Finding and diagnostic correction
+- The PlayScript interaction driver selected (150,500) because its L2 center was
+  nonzero, although that cell failed the player's four-edge foot collision test.
+  AStar rejected the target and the driver replanned/logged it every frame.
+- Approach candidates now use MapScene.can_walk with the player's actual foot box.
+  At the post-opening spawn, the selected approach cell is (140,510), reachable
+  by a 217-cell path. If a path is absent, the driver records one failure instead
+  of repeating the same request every frame.
+- The focused reachability scene also confirms exit #2008 has a reachable portal
+  entry at (253,785) from (290,576), using the portal's original trigger box.
+
+Real Main play run
+- wait:95 completed the opening; player position (290,576), VM list empty.
+- interact:921@6 walked to (143.2145,512.5215) and granted item 8080 x1.
+- portal:2008 walked 389 cells and triggered ChangeScene -> 0 at (1691,1562).
+- Final state: special-item counter 1, no VM, input unlocked, failures=0.
+- No gameplay code or original collision/portal data changed for this diagnostic fix.
+
+Evidence limitations
+- This was a headless behavior run, not a visual screenshot review.
+- It started directly in scene 6 to replay the opening and P0 section; it does not
+  replace the already recorded new-game chain from Black through the three seals.

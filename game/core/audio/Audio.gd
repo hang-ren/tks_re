@@ -15,6 +15,9 @@ const SFX_BANKS := ["SSF", "SWS", "SMG"]
 const MENU_SFX := 0
 ## 原版同一音效可叠加；Polyphonic 的最大同时发声数，够覆盖一屏特效。
 const MAX_VOICES := 32
+## AudioServer 异步删除停止的播放实例，退出前留出一次短暂的混音清理窗口。
+## 本工程 4.7.2 的 data_save 路径已复现并回归；证据见 audio_lifecycle_20261113.txt。
+const SHUTDOWN_DRAIN_SECONDS := 0.1
 
 @onready var _sfx: AudioStreamPlayer = %SFX
 var _sfx_playback: AudioStreamPlaybackPolyphonic
@@ -24,14 +27,26 @@ var _voice_sounds: Dictionary = {}
 var _sfx_muted := false
 var _sfx_volume := 4
 var _bgm_volume := 5
+var _shutdown_requested := false
 
 func _exit_tree() -> void:
+	_release_audio()
+
+func _release_audio() -> void:
 	# The polyphonic playback is held both by the player and this service.
-	# Stop voices and release our reference before AudioServer shuts down.
+	# Stop voices and release our references before AudioServer shuts down.
 	_sfx.stop()
+	_sfx.stream = null
 	_bgm.stop()
+	_bgm.stream = null
 	_voice_sounds.clear()
 	_sfx_playback = null
+
+func shutdown() -> void:
+	## 调用者 await 后再退出；autoload 由 SceneTree 正常销毁。
+	_shutdown_requested = true
+	_release_audio()
+	await get_tree().create_timer(SHUTDOWN_DRAIN_SECONDS, true, false, true).timeout
 
 
 ## 菜单点击音：原版所有菜单交互都用 SSF 轨 0。
@@ -39,7 +54,7 @@ func play_menu_sfx() -> void:
 	play_sfx(MENU_SFX)
 
 func play_sfx(sound_id: int) -> void:
-	if _sfx_muted:
+	if _shutdown_requested or _sfx_muted:
 		return
 	var stream := _find_sfx(sound_id)
 	if stream == null:
@@ -73,18 +88,28 @@ func _find_sfx(sound_id: int) -> AudioStream:
 	return null
 
 func play_bgm(index: int, loop: bool = true) -> void:
+	if _shutdown_requested:
+		return
 	var path := Assets.file_path("audio/bgm/%04d.mp3" % index)
 	if not FileAccess.file_exists(path):
 		return
 	var stream := AudioStreamMP3.load_from_file(path)
 	if stream == null:
 		return
+	# Release the previous decoded stream before replacing it.  Godot keeps the
+	# old playback object alive until the player loses its stream reference.
+	_bgm.stop()
+	_bgm.stream = null
 	stream.loop = loop
 	_bgm.stream = stream
 	_bgm.play()
 
 func stop_bgm() -> void:
 	_bgm.stop()
+	# Clearing the stream here matters when a caller quits immediately after a
+	# script command or a diagnostic check; waiting for autoload teardown leaks
+	# AudioStreamMP3/AudioStreamPlaybackMP3 in that path.
+	_bgm.stream = null
 
 func set_sfx_muted(muted: bool) -> void:
 	_sfx_muted = muted

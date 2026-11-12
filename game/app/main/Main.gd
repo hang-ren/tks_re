@@ -108,6 +108,7 @@ func _on_title_load(slot: int) -> void:
 	_mount_scene(GameState.current_scene, GameState.player_pos, GameState.player_dir)
 
 func _on_title_quit() -> void:
+	await Audio.shutdown()
 	get_tree().quit()
 
 func _on_menu_load_requested() -> void:
@@ -167,17 +168,22 @@ func _on_game_over() -> void:
 	await _return_to_title()
 	changing = false
 
-func _on_scene_change_requested(scene_id: int, x: int, y: int, direction: int) -> void:
+func _on_scene_change_requested(scene_id: int, x: int, y: int, direction: int,
+	final_x: int = -1, final_y: int = -1) -> void:
 	if changing:
 		return
 	changing = true
-	call_deferred("_apply_scene_change", scene_id, x, y, direction)
+	call_deferred("_apply_scene_change", scene_id, x, y, direction, final_x, final_y)
 
-func _apply_scene_change(scene_id: int, x: int, y: int, direction: int) -> void:
-	print("ChangeScene -> ", scene_id, " spawn=(", x, ",", y, ") dir=", direction)
+func _apply_scene_change(scene_id: int, x: int, y: int, direction: int,
+	final_x: int = -1, final_y: int = -1) -> void:
+	var spawn_x := final_x if final_x >= 0 else x
+	var spawn_y := final_y if final_y >= 0 else y
+	print("ChangeScene -> ", scene_id, " primary=(", x, ",", y, ") spawn=(",
+		spawn_x, ",", spawn_y, ") dir=", direction)
 	if fader != null and fader.has_method("fade_out"):
 		await fader.fade_out(Color.BLACK, 0.16)
-	_mount_scene(scene_id, Vector2i(x, y), direction)
+	_mount_scene(scene_id, Vector2i(spawn_x, spawn_y), direction)
 	if fader != null and fader.has_method("fade_in"):
 		await fader.fade_in(Color.BLACK, 0.2)
 	changing = false

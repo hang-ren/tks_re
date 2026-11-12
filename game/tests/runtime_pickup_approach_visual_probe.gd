@@ -2,7 +2,8 @@ extends Node
 ## Capture real Main clicks approaching original hidden items from portal spawns.
 
 const MAIN: PackedScene = preload("res://app/main/Main.tscn")
-const CASES: Array[Vector3i] = [Vector3i(6, 921, 2007), Vector3i(12, 903, 4314)]
+const CASES: Array[Vector3i] = [Vector3i(6, 921, 2007), Vector3i(59, 1279, 349),
+	Vector3i(119, 908, 4338)]
 
 var _output := ""
 var _rows: Array[Dictionary] = []

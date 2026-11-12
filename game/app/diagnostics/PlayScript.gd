@@ -261,11 +261,18 @@ func _poll_interact(step: Dictionary, args: String) -> bool:
 	if not m.walk_in_progress():
 		# 交互判定用曼哈顿距离（MapScene.within_interact_range），而且实体本身常
 		# 站在不可走的地形上（许家村的卦签就在石墙里）。所以不是「走到实体身上」，
-		# 而是在它的交互半径内找一格离玩家最近的**可走格**走过去。
+		# 而是在它的交互半径内找一格脚底框可走的格子走过去。
 		var cell := _approach_cell(m, target)
 		if cell.x < 0:
-			return false
+			print("[play] no walkable approach cell for entity ", entity_id)
+			failures += 1
+			return true
 		m.debug_walk_towards(Vector2(cell))
+		if not m.walk_in_progress():
+			print("[play] no path to entity ", entity_id, " approach=", cell,
+				" from=", m.player.position)
+			failures += 1
+			return true
 	return false
 
 ## 在实体交互半径内找离玩家最近的可走格（找不到返回 (-1,-1)）。
@@ -282,7 +289,7 @@ func _approach_cell(m, target) -> Vector2i:
 			if absi(dx) + absi(dy) > limit - 6:
 				continue
 			var cell := origin + Vector2i(dx, dy)
-			if m.l2_at(cell.x, cell.y) == 0:
+			if not m.can_walk(Vector2(cell), m.player):
 				continue
 			var cost := Vector2(cell - player_cell).length()
 			if cost < best_cost:

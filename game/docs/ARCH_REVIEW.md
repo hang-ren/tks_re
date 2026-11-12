@@ -275,8 +275,9 @@ HUD 场景化曾暴露一个迁移细节：动态 Label 在应用字体前受默
 `AudioStreamPlaybackPolyphonic`。音效混音器改为首次有效音效播放时启动，退出时停止
 SFX/BGM、清voice记录并释放服务引用。地图/架构/原版逻辑等7项复查通过，原来的
 地图与原版逻辑单实例告警消失；实际音轨的首次播放、StopSound与再次播放检查通过。
-记录见`evidence/runtime_review/audio_lifecycle_20261113.txt`。序列用例仍有另外2实例，
-战斗等其他退出告警不在这里宣称全部修复。
+记录见`evidence/runtime_review/audio_lifecycle_20261113.txt`。完整22项回归仍有
+`battle_player=49`、`battle_ai=48`、`data_save=2`、`play=2`个退出对象告警，
+序列专项仍有另外2实例；这些都不是本次音频修复可以外推的“全工程零警告”。
 
 ### 可复跑入口
 

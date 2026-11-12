@@ -62,6 +62,7 @@ var debug_weather := -1
 var debug_weather_done := false
 var debug_exit_at := -1.0
 var debug_exit_timer := 0.0
+var _quit_after_audio_pending := false
 var key_plan: Array = []
 var key_plan_index := 0
 var debug_click: Dictionary = {}
@@ -108,6 +109,12 @@ var _walk_check_changes := 0
 var _walk_check_max_step := 0.0
 var _walk_check_time := 0.0
 var _walk_check_last_tick := 0
+
+func _ready() -> void:
+	_data_checks.finished.connect(_on_data_checks_finished)
+
+func _on_data_checks_finished() -> void:
+	_quit_after_audio()
 
 func configure(dialogue_box: DialogueBox, fade_node: ScreenFader, menu_node: GameMenu,
 		shop_node: ShopUI, battle_node: BattleScene, minigame_node: MinigameUI,
@@ -591,6 +598,8 @@ func _debug_show_dialog() -> void:
 		print("[dialog] pushed toast item=", item_env, " last_acq=", GameState.last_acquired)
 
 func tick(delta: float) -> void:
+	if _quit_after_audio_pending:
+		return
 	# 菜单打开时 get_tree().paused = true，process 的 delta 会归零；
 	# 暂停时改用真实帧间隔计时，否则调试点击永远等不到触发时刻。
 	var ui_delta := get_process_delta_time() if get_tree().paused else delta
@@ -631,8 +640,9 @@ func tick(delta: float) -> void:
 		# 用墙钟计时：Engine.time_scale（战斗倍速）会放大 delta，
 		# 否则 SANGUO_EXIT_AT 会在加速战斗里被提前耗尽。
 		debug_exit_timer += _wall_delta(delta)
-		if debug_exit_timer >= debug_exit_at:
-			get_tree().quit()
+		if debug_exit_timer >= debug_exit_at and not _quit_after_audio_pending:
+			_quit_after_audio()
+			return
 	if not get_tree().paused:
 		elapsed += delta
 		unpaused_frame.emit(delta)
@@ -659,6 +669,8 @@ func tick(delta: float) -> void:
 		if debug_selfcheck and not debug_selfcheck_done and elapsed >= 1.0:
 			debug_selfcheck_done = true
 			_data_checks.run()
+			if _quit_after_audio_pending:
+				return
 		if OS.get_environment("SANGUO_DRESSSCRIPT").is_valid_int() and not _dress_check_done and elapsed >= 1.0:
 			_dress_check_done = true
 			_debug_run_define()
@@ -857,6 +869,13 @@ func _capture_screenshot() -> void:
 	var image := get_viewport().get_texture().get_image()
 	var error := image.save_png(shot_path)
 	print("SANGUO_SHOT saved=", shot_path, " error=", error)
+	_quit_after_audio()
+
+func _quit_after_audio() -> void:
+	if _quit_after_audio_pending:
+		return
+	_quit_after_audio_pending = true
+	await Audio.shutdown()
 	get_tree().quit()
 
 ## 调试宿主用：玩家此刻能否被真实操作（剧情锁/模态 UI/对话都排除）。

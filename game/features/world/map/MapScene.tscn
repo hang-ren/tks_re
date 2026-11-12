@@ -1,8 +1,9 @@
-[gd_scene load_steps=4 format=3 uid="uid://c0mapscene0002"]
+[gd_scene load_steps=5 format=3 uid="uid://c0mapscene0002"]
 
 [ext_resource type="Script" path="res://features/world/map/MapScene.gd" id="1_scene"]
 [ext_resource type="Script" path="res://features/world/map/FrameSequence.gd" id="2_frames"]
 [ext_resource type="PackedScene" path="res://features/world/map/MapAmbient.tscn" id="3_ambient"]
+[ext_resource type="Script" path="res://features/world/map/MapClickWalk.gd" id="4_click_walk"]
 
 [node name="MapScene" type="Node2D"]
 script = ExtResource("1_scene")
@@ -10,6 +11,10 @@ script = ExtResource("1_scene")
 [node name="FrameSequence" type="Node" parent="."]
 unique_name_in_owner = true
 script = ExtResource("2_frames")
+
+[node name="ClickWalk" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("4_click_walk")
 
 [node name="BackgroundLayer" type="Node2D" parent="."]
 unique_name_in_owner = true

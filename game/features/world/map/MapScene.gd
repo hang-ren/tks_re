@@ -7,6 +7,7 @@ extends Node2D
 ## 场景就是结构：
 ##   MapScene (本脚本)
 ##     FrameSequence   (FrameSequence.gd)  JVG 帧 → SpriteFrames，按块缓存
+##     ClickWalk       (MapClickWalk.gd)   原版逐tick点击移动，固定方向/整数路径
 ##     BackgroundLayer/Background          HD 背景（水彩重绘优先，回落原版 GRP）
 ##     BackgroundLayer/BackgroundFallback  无图时的纯色底（尺寸=地图尺寸）
 ##     World/Entities[...]                 本图的实体（烘焙成子场景，编辑器里可见）
@@ -22,7 +23,8 @@ extends Node2D
 ## `assets/grp/sc/manifest.json`。.tscn 里的 `map_size` 只是编辑器预览值，
 ## 运行时以 manifest 为准，不一致会 push_error 报出来（生成器漂移必须可见）。
 
-signal scene_change_requested(scene_id: int, x: int, y: int, direction: int)
+signal scene_change_requested(scene_id: int, x: int, y: int, direction: int,
+	final_x: int, final_y: int)
 signal game_over_requested
 
 const EntityScene := preload("res://features/world/map/entity/MapEntity.tscn")
@@ -53,6 +55,7 @@ var game_cursor
 
 ## === 节点树（% 唯一名，改名/挪层都不会断）===
 @onready var frame_sequence: FrameSequence = %FrameSequence
+@onready var click_walk: MapClickWalk = %ClickWalk
 @onready var background_layer: Node2D = %BackgroundLayer
 @onready var background: Sprite2D = %Background
 @onready var background_fallback: ColorRect = %BackgroundFallback
@@ -71,6 +74,10 @@ var l2_width: int = 0
 var l2_height: int = 0
 
 var vm_scripts: Dictionary = {}
+## 当前运行中的脚本上下文：同一实体只能有一个 VM，但触发来源可能是
+## A 链自动、B 链交互或 B 链传送/事件。结束时必须按启动时的链处理，
+## 不能用结束瞬间的当前 A DEFINE 反推来源。
+var vm_contexts: Dictionary = {}
 var input_locks: Dictionary = {}
 var input_locked := false
 var completed_type5: Dictionary = {}
@@ -822,22 +829,25 @@ func _handle_player_movement(delta: float) -> void:
 		if _pending_click_in_range():
 			_stop_click_walk()
 			return
-		var to := click_target - player.position
-		if to.length() <= 4.0:
-			_stop_click_walk()
-			return
-		var step := to.normalized() * player.speed * tick
-		if step.length() > to.length():
-			step = to
-		var before := player.position
-		_move_player(step)
-		if _pending_click_in_range() or player.position.distance_to(before) < 0.2:
+		var result := click_walk.advance(Vector2i(player.position), player.record.walk_step_pixels,
+			Rect2i(Vector2i.ZERO, Vector2i(map_size)), _click_walk_edges)
+		player.set_map_position(Vector2(result.position))
+		if _pending_click_in_range() or not bool(result.moving):
 			_stop_click_walk()
 		else:
-			player.set_manual_motion(to, tick)
+			player.set_manual_motion(click_walk.facing_vector(), tick)
 		return
 
 	player.set_manual_motion(Vector2.ZERO)
+
+func _click_walk_edges(point: Vector2i) -> int:
+	return _walk_edge_flags_at(Vector2(point), player.get_box_size())
+
+func _begin_click_walk(destination: Vector2) -> void:
+	click_target = Vector2(Vector2i(destination))
+	click_walk.begin(Vector2i(player.position), Vector2i(click_target), player.record.dir_mode)
+	player.set_direction_value(click_walk.direction)
+	move_target_active = true
 
 func _pending_click_in_range() -> bool:
 	var target: EntityRoot = entities.get(pending_click_entity)
@@ -925,75 +935,8 @@ func _walk_center_in_bounds(pos: Vector2) -> bool:
 ## means the original branch aborts; otherwise the returned offset is checked by
 ## 40723C before the point is accepted.
 func _original_walk_slide_offset(direction: int, edges: int) -> Variant:
-	var offset := Vector2.ZERO
-	match direction:
-		1:
-			if (edges & 1) != 0:
-				offset.y += 1.0
-			if (edges & 0x10) == 0:
-				if (edges & 0x1000) == 0:
-					return null
-				offset.x -= 1.0
-			else:
-				offset.x += 1.0
-		2:
-			if (edges & 1) == 0:
-				if (edges & 0x1000) == 0:
-					return null
-				offset = Vector2(-1.0, -1.0)
-			else:
-				offset = Vector2(1.0, 1.0)
-		3:
-			if (edges & 0x1000) != 0:
-				offset.x -= 1.0
-			if (edges & 1) == 0:
-				if (edges & 0x100) == 0:
-					return null
-				offset.y -= 1.0
-			else:
-				offset.y += 1.0
-		4:
-			if (edges & 0x100) == 0:
-				if (edges & 0x1000) == 0:
-					return null
-				offset = Vector2(-1.0, 1.0)
-			else:
-				offset = Vector2(1.0, -1.0)
-		5:
-			if (edges & 0x100) != 0:
-				offset.y -= 1.0
-			if (edges & 0x10) == 0:
-				if (edges & 0x1000) == 0:
-					return null
-				offset.x -= 1.0
-			else:
-				offset.x += 1.0
-		6:
-			if (edges & 0x100) == 0:
-				if (edges & 0xfffff) == 0:
-					return null
-				offset = Vector2(1.0, 1.0)
-			else:
-				offset = Vector2(-1.0, -1.0)
-		7:
-			if (edges & 0x10) != 0:
-				offset.x += 1.0
-			if (edges & 1) == 0:
-				if (edges & 0x100) == 0:
-					return null
-				offset.y -= 1.0
-			else:
-				offset.y += 1.0
-		8:
-			if (edges & 1) == 0:
-				if (edges & 0xfffff) == 0:
-					return null
-				offset = Vector2(1.0, -1.0)
-			else:
-				offset = Vector2(-1.0, 1.0)
-		_:
-			return null
-	return offset
+	var offset: Variant = MapClickWalk.slide_offset(direction, edges)
+	return Vector2(offset) if offset != null else null
 
 func _unhandled_input(event: InputEvent) -> void:
 	if player == null:
@@ -1021,12 +964,11 @@ func handle_world_click(click_world: Vector2) -> void:
 			_interact_with(target_entity)
 			return
 		pending_click_entity = target_entity.entity_id
-		click_target = target_entity.position + Vector2(0, 16)
-		move_target_active = true
+		# 原版4099B0→40701C直接传目标d10/d11，没有额外脚底偏移。
+		_begin_click_walk(target_entity.position)
 		return
 	pending_click_entity = -1
-	move_target_active = true
-	click_target = click_world
+	_begin_click_walk(click_world)
 
 ## 调试用：按玩家方向键的方式逐帧走向目标（Godot AStarGrid2D 求格路径，再逐格 _move_player）。
 ## 不瞬移、不绕过 can_walk，所以卡住的位置照样会卡住，能真实反映可玩性。
@@ -1301,10 +1243,11 @@ func _interact_with(entity: EntityRoot) -> void:
 	if entity.entity_type == 110:
 		await _pickup_entity(entity)
 		return
-	var define_id := interaction_define_for(entity.entity_id)
-	print("[interact] entity=", entity.entity_id, " define=", define_id, " stage=", _current_stage(entity.entity_id, 0))
-	if define_id > 0:
-		_start_script(define_id, entity.entity_id)
+	var script_ref := interaction_script_for(entity.entity_id)
+	print("[interact] entity=", entity.entity_id, " define=", script_ref.define_id,
+		" chain=", script_ref.chain, " stage=", _current_stage(entity.entity_id, 0))
+	if int(script_ref.define_id) > 0:
+		_start_script(int(script_ref.define_id), entity.entity_id, int(script_ref.chain))
 	elif entity.entity_type == 200:
 		if dialogue != null:
 			lock_input(self)
@@ -1343,9 +1286,9 @@ func _pickup_entity(entity: EntityRoot) -> void:
 		if float_text != null and float_text.has_method("push"):
 			float_text.push(9 if item_id == 10000 else 10)
 	if total_qty > 0:
-		var define_id := interaction_define_for(entity.entity_id)
-		if define_id > 0:
-			_start_script(define_id, entity.entity_id)
+		var script_ref := interaction_script_for(entity.entity_id)
+		if int(script_ref.define_id) > 0:
+			_start_script(int(script_ref.define_id), entity.entity_id, int(script_ref.chain))
 		else:
 			GameState.add_counter(GameState.COUNTER_SPECIAL, total_qty)
 	var mode: int = entity.record.pickup_mode
@@ -1365,14 +1308,17 @@ func _pickup_entity(entity: EntityRoot) -> void:
 	unlock_input(self)
 
 
-func interaction_define_for(entity_id: int) -> int:
+func interaction_script_for(entity_id: int) -> Dictionary:
 	for chain in [1, 0, 2]:
 		if GameData.entity_max_stage(entity_id, chain) <= 0:
 			continue
 		var define_id := _current_define_for_chain(entity_id, chain)
 		if define_id > 0:
-			return define_id
-	return -1
+			return {"define_id": define_id, "chain": chain}
+	return {"define_id": -1, "chain": -1}
+
+func interaction_define_for(entity_id: int) -> int:
+	return int(interaction_script_for(entity_id).define_id)
 
 func _current_stage(entity_id: int, chain: int) -> int:
 	var fallback := GameData.entity_raw_value(entity_id, 33 + chain)
@@ -1407,30 +1353,48 @@ func _run_auto_scripts(delta: float) -> void:
 				" enabled=", entity.enabled_state, " curA=", _current_stage(entity.entity_id, 0),
 				" define=", define_id,
 				" done=", completed_auto.has("%d:%d" % [entity.entity_id, define_id]))
-		if define_id <= 0 or completed_auto.has("%d:%d" % [entity.entity_id, define_id]):
+		# 原版 End(0) 不推进 cur_A，A 链会在后续 tick 重新执行；只有
+		# End(1)/End(4) 等脚本自身改变阶段时才会切换 DEFINE。不能用一个
+		# completed_auto 表把 End(0) 当作一次性剧情，否则巡逻、循环待机
+		# 和背景自动动作都会只执行一轮。
+		if define_id <= 0:
 			continue
-		_start_script(define_id, entity.entity_id)
+		_start_script(define_id, entity.entity_id, 0)
 
-func _start_script(define_id: int, entity_id: int) -> void:
+func _start_script(define_id: int, entity_id: int, chain: int = 0) -> void:
 	var vm: ScriptVM = SCRIPT_VM_SCENE.instantiate()
 	vm.name = "Script%d" % entity_id
 	add_child(vm)
 	vm.setup(self, dialogue, fader, shop_ui, battle_ui, minigame_ui, ending_ui)
 	vm.float_text = float_text
 	vm_scripts[entity_id] = vm
+	vm_contexts[entity_id] = {"define_id": define_id, "chain": chain}
+	if OS.get_environment("SANGUO_SCRIPT_CONTEXT_DEBUG") == "1":
+		print("[script-context] start entity=", entity_id, " chain=", chain,
+			" define=", define_id, " stage=", _current_stage(entity_id, chain),
+			" auto_done=", completed_auto.has("%d:%d" % [entity_id, define_id]))
 	vm.finished.connect(_on_script_finished.bind(entity_id))
 	vm.run(define_id, entity_id)
 
 func _on_script_finished(mode: int, entity_id: int) -> void:
 	var vm = vm_scripts.get(entity_id)
 	vm_scripts.erase(entity_id)
+	var context: Dictionary = vm_contexts.get(entity_id, {})
+	vm_contexts.erase(entity_id)
 	if is_instance_valid(vm):
 		vm.queue_free()
 	var entity: EntityRoot = entities.get(entity_id)
-	if entity != null and entity.entity_type != 5:
-		var played := _current_define_for_chain(entity_id, 0)
-		if played > 0:
+	# 只把启动时确实来自 A 链的上下文用于诊断；A 链 End(0) 不消费阶段，
+	# 因而不写“一次性完成”标记。B/C 链也绝不能污染 A 链记账。
+	if int(context.get("chain", -1)) == 0 and mode != 0:
+		var played := int(context.get("define_id", -1))
+		if played > 0 and entity != null and entity.entity_type != 5:
 			completed_auto["%d:%d" % [entity_id, played]] = true
+	if OS.get_environment("SANGUO_SCRIPT_CONTEXT_DEBUG") == "1":
+		print("[script-context] finish entity=", entity_id, " chain=", context.get("chain", -1),
+			" define=", context.get("define_id", -1), " mode=", mode,
+			" stageA=", _current_stage(entity_id, 0), " stageB=", _current_stage(entity_id, 1),
+			" completed=", completed_auto.has("%d:%d" % [entity_id, int(context.get("define_id", -1))]))
 	_advance_script_stage(entity, entity_id, mode)
 	if pending_portals.erase(entity_id) and entity != null:
 		_request_portal_change(entity)
@@ -1528,7 +1492,7 @@ func _trigger_portal(entity: EntityRoot) -> void:
 	var define_id := _current_define_for_chain(entity.entity_id, 1)
 	if define_id > 0 and not GameData.define_body(define_id).contains("ChangeScene"):
 		pending_portals[entity.entity_id] = true
-		_start_script(define_id, entity.entity_id)
+		_start_script(define_id, entity.entity_id, 1)
 		return
 	_request_portal_change(entity)
 
@@ -1567,12 +1531,19 @@ func _request_portal_change(entity: EntityRoot) -> void:
 	var target_dir: int = record.portal_direction
 	if target_scene < 0 or target_x < 0 or target_y < 0:
 		return
-	request_scene_change(target_scene, target_x, target_y, target_dir)
+	# 原版 4081F8 先以 d52-d54 切图，再在 d60/d61 任一非零时
+	# 用 40701C 把玩家落点改到备用坐标；这不是寻路修正，而是门记录的最终落点。
+	var final_x := -1
+	var final_y := -1
+	if record.raw.size() > 61 and (int(record.raw[60]) != 0 or int(record.raw[61]) != 0):
+		final_x = int(record.raw[60])
+		final_y = int(record.raw[61])
+	request_scene_change(target_scene, target_x, target_y, target_dir, final_x, final_y)
 
 func _trigger_event_zone(entity: EntityRoot) -> void:
 	var define_id := _current_define_for_chain(entity.entity_id, 1)
 	if define_id > 0:
-		_start_script(define_id, entity.entity_id)
+		_start_script(define_id, entity.entity_id, 1)
 
 func _update_encounters(delta: float) -> void:
 	# 验收用开关：随机遇敌本身已验证（踩区投骰 + 冷却 + 战斗全流程），
@@ -1960,12 +1931,15 @@ func _depth_in_box(box: Rect2, previous: int) -> int:
 				minimum = value
 	return 1 if minimum == 255 else minimum
 
-func request_scene_change(target_scene: int, x: int, y: int, direction: int) -> void:
+func request_scene_change(target_scene: int, x: int, y: int, direction: int,
+	final_x: int = -1, final_y: int = -1) -> void:
 	pending_scene_change = {
 		"scene": target_scene,
 		"x": x,
 		"y": y,
 		"dir": direction,
+		"final_x": final_x,
+		"final_y": final_y,
 	}
 	if vm_scripts.is_empty():
 		_emit_scene_change()
@@ -1978,4 +1952,5 @@ func _emit_scene_change() -> void:
 		return
 	var change := pending_scene_change.duplicate()
 	pending_scene_change.clear()
-	scene_change_requested.emit(int(change.scene), int(change.x), int(change.y), int(change.dir))
+	scene_change_requested.emit(int(change.scene), int(change.x), int(change.y), int(change.dir),
+		int(change.final_x), int(change.final_y))

@@ -2,6 +2,8 @@ class_name MainDataChecks
 extends Node
 ## 原始数据、物品公式与存档字节验收；不参与游戏流程或持有 Main。
 
+signal finished
+
 @onready var _reward_vm: ScriptVM = $RewardVM
 
 ## 物品加成自检：把每件物品的「隐藏属性」文案与 TKItem/TKSkill 原始字段逐项比对，
@@ -193,7 +195,7 @@ func run() -> void:
 			" base_atk=", member.base_atk, " atk=", member.atk, " eva=", member.eva, " slots=", member.skill_slots)
 	_check_mail_reward()
 	_run_save_codec_check()
-	get_tree().quit()
+	finished.emit()
 
 ## 送信结算段（DEFINE 94109954）补丁的运行时验证：解析打完补丁的正文并真正执行奖励指令。
 func _check_mail_reward() -> void:

@@ -15,26 +15,27 @@
 
 新增`tests/map_pickup_approach_probe.tscn`，从TKMat的type10读取目标场景/落点/方向，覆盖50件物品、101组入口。全部入口均通过实际玩家脚底碰撞检查。每组重置存档与目标状态，调用真实`handle_world_click`与逐tick移动；修复后实际发放物品、检查背包增加及停步，并等待拾取提示协程结束再释放地图。
 
-| 分类 | 修复前 | 修复后 |
-| --- | ---: | ---: |
-| 初始就在交互范围 | 4 | 4次发放且停止旧行走 |
-| 移动结束在交互范围 | 31 | 66次发放且回待机 |
-| 曾进入范围但3600tick仍移动 | 35 | 0 |
-| 距离外受阻后停止 | 16 | 16（保留） |
-| 3600tick仍在距离外 | 7 | 7（继续排查侧移执行） |
-| 中心点击被其他实体覆盖 | 6 | 6（保留原版绘制优先级） |
-| 原版初始未启用 | 2 | 2（#918/#1282） |
+原版静态复算的分类为：4组初始就在范围、63组逐拍进入范围、33组在范围外停止、1组重复位置达到3600 tick。当前真实入口探针还保留了6组被更高绘制层覆盖、2组初始禁用的点击结果；这些入口不应被强行改成可选。
 
-实际成功70组，覆盖48件初始启用物品中的42件。尚无入口成功的6件为`893/901/917/1268/1300/1655`；其中917/1268的框中心分别被2094/4216覆盖，框内其他点能选中，不通过强抢点击来修。每框5×5的命中结果仍记录在逐组JSON中。
+| 当前真实结果 | 组数 | 说明 |
+| --- | ---: | --- |
+| `ready_immediate` | 4 | 初始就在d15范围，立即发放并停止旧行走 |
+| `walk_stopped_in_range` | 56 | 按原版整数逐拍路径进入d15范围，发放并回待机 |
+| `blocked_outside_range` | 32 | 原版侧移后仍在距离外停止，保留直线点击边界 |
+| `tick_limit_outside_range` | 1 | 场景125/#1286/入口501，原版第17拍重复位置；实测方向键可取消接近并恢复手动移动，保留原版点击边界 |
+| `intercepted_by_2094` / `intercepted_by_4216` | 6 | #917/#1268中心被更高绘制层覆盖，保留原版优先级 |
+| `inactive_in_current_state` | 2 | #918/#1282初始flags不可交互 |
 
-23组距离外受阻/持续移动均用Godot AStarGrid2D查询到进入d15范围的路径；19组原点击终点本身为solid，4组终点可达但直线路径受阻。每组第1个候选就找到正路径，不涉及用有限搜索宣称不可达。诊断函数的8候选上限若未得正结果会显式记录`astar_range_search_complete=false`，不能当作不可达证明。AStar路径是拓扑可达证据，本轮没有把玩家点击改成自动绕路。
+当前实际发放60组，覆盖48件初始启用物品中的38件实体记录；10件启用记录仍没有由中心点击成功的入口：`893/901/917/1265/1267/1268/1289/1295/1300/1655`。其中917/1268的框中心分别被2094/4216覆盖；本批在框内露出采样点对4组917入口和2组1268入口逐一实测，全部选择目标、发放1件并在d15范围停步。每框5×5的命中结果及逐拍轨迹记录在`runtime_review/r04_pickup_approach_exact_after_20261113.json`，边界专项记录在`runtime_review/r04_pickup_boundaries_20261113.json`。
+
+33组距离外结果均用Godot AStarGrid2D查询到进入d15范围的拓扑路径；其中32组原点击终点为solid，1组终点可走但直线路径受阻。AStar路径只作为边界诊断，本轮没有把点击移动改成自动绕路。`astar_range_search_complete`为真才表示候选搜索完整，不把有限候选未命中宣称为不可达。
 
 ## 证据与防回归
 
-- 修复前诊断：`runtime_review/r04_pickup_approach_before_20261113.json`；修复后：`r04_pickup_approach_after_20261113.json`。
-- `tests/baseline/map_pickup_approach_20261113.json`的101组成功预期由修复前“初始在范围/最终在范围/曾进入范围”独立分类生成，预期70组发放；不是从修复后的输出回填。
+- 历史浮点移动结果：`runtime_review/r04_pickup_approach_after_20261113.json`；当前原版整数逐拍结果：`runtime_review/r04_pickup_approach_exact_after_20261113.json`。
+- `tests/baseline/original_pickup_motion_20261113.json`由`tools/research/audit_original_pickup_motion.py`根据已归档的407430/4075C0/40723C/407AA8/40818C/4099B0证据静态生成，冻结方向、Bresenham采样、d50预算、侧移和101组入口轨迹；不是从修复后的Godot输出回填。
 - 用旧提交的MapScene运行同一新探针，`SANGUO_PICKUP_APPROACH_CASE=6:921:2007`明确失败：进入范围不发放、旧移动不结束；日志`runtime_review/r04_pickup_approach_negative.txt`。运行后恢复工作区实现。
-- 原有点击发放、地图签名、13,412条碰撞检查及新接近专项联合6/6通过；已有地图/战斗基线没有更新。
-- 真实Main开窗：`runtime_pickup_approach_visual_probe.tscn`从原版入口2007与4314点击#921/#903，62/13tick分别获得晶矿/文王卦签，背包均0→1，目标禁用/隐藏，`move_active=false`、`manual_moving=false`。已看四张截图，合成图`runtime_review/r04_pickup_approach_contact.png`，字段记录`r04_pickup_approach_visual.json`。夹具冻结剧情并明确显示主角，不将空画面算通过；这也不证明这些入口的所有剧情阶段已验收。
+- 原有点击发放、地图签名、13,412条碰撞检查及新接近专项联合6/6通过；新增6组露出点和1组重复位置取消，完整101组回归仍为`failures=[]`；已有地图/战斗基线没有更新。
+- 真实Main开窗：`runtime_pickup_approach_visual_probe.tscn`覆盖地图6/#921/入口2007（55 tick，晶矿8080）、地图59/#1279/入口349（40 tick，机关图8079）和地图119/#908/入口4338（29 tick，文王卦签8099）；三组均背包0→1、目标禁用/隐藏、`move_active=false`、`manual_moving=false`。截图与字段记录分别归档为`runtime_review/r04_pickup_map{6,59,119}_{before,after}.png`和`r04_pickup_approach_exact_visual.json`。夹具冻结剧情并明确显示主角，不将空画面算通过；这也不证明这些入口的所有剧情阶段已验收。
 
-后续：7组距离外侧移循环、23组绕障后的实际步行、两件中心被覆盖物品的可点击点接近、全图传送可达性和动态门剧情时序继续开放。退出ObjectDB告警通过verbose已定位为`AudioStreamPlaybackPolyphonic`，将单独处理生命周期，不混入拾取修复。
+后续：33组距离外AStar可达但原版直线点击不绕路、全图传送可达性和动态门剧情时序继续开放。退出ObjectDB告警中音频实例已在`42f317cab`处理，序列用例剩余2实例及战斗/存档/游玩用例的其他实例仍单独追踪，不混入拾取修复。

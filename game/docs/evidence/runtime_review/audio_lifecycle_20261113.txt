@@ -9,3 +9,11 @@ Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
 
 Assets: /Users/tianzuoxin/Desktop/sanguo/game/assets
 AUDIO_LAZY_SMOKE PASS first_voice stop replay
+
+Full scene regression after the audio lifecycle change:
+Scene regression: 22/22 passed
+Logs: /private/tmp/sanguo_full_20261113_current
+The remaining exit warnings are outside the audio-only claim: battle_player=49,
+battle_ai=48, data_save=2, play=2 ObjectDB instances. The sequence case still
+reports 2 instances in the focused 7-case run. No claim of project-wide zero
+exit warnings is made here.

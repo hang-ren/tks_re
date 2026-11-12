@@ -36,7 +36,11 @@ CHECKS = (
     )),
     Check("map_entity_render", "map_entity_render_probe", ("MAP_ENTITY_RENDER PASS maps=206 entities=3089",)),
     Check("map_interaction", "map_interaction_probe", ("MAP_INTERACTION PASS pickups=50 samples=1250",)),
-    Check("map_pickup_approach", "map_pickup_approach_probe", ("MAP_PICKUP_APPROACH PASS rows=",)),
+    Check("map_pickup_approach", "map_pickup_approach_probe", (
+        "MAP_PICKUP_APPROACH PASS rows=", "MAP_CLICK_WALK_KERNEL PASS directions=140 lines=24 ticks=312",
+    )),
+    Check("map6_p0_reachability", "map6_p0_reachability_probe", ("MAP6_P0_REACHABILITY PASS",)),
+    Check("map_portal_landing", "map_portal_landing_probe", ("MAP_PORTAL_LANDING AUDIT complete routes=395",)),
     Check("map_collision", "map_collision_probe", ("MAP_COLLISION PASS checks=13412",)),
     Check("map_gate", "map_gate_probe", ("MAP_GATE PASS checks=",)),
     Check("entity_animation", "entity_animation_probe", ("ENTITY_ANIMATION PASS checks=65",)),
@@ -132,6 +136,7 @@ def main() -> int:
         env["SANGUO_NAV_OUTPUT"] = str(output / "battle_navigation.txt")
         env["SANGUO_MAP_OUTPUT"] = str(output / "map_signature.txt")
         env["SANGUO_OCCLUSION_OUTPUT"] = str(output / "map_occlusion.json")
+        env["SANGUO_PORTAL_LANDING_OUTPUT"] = str(output / "map_portal_landing.json")
         env["SANGUO_PROBE_OUTPUT"] = str(output / (check.name + ".txt"))
         env["SANGUO_UI_OUTPUT"] = str(output / "ui_digest.json")
         env["SANGUO_MENU_PROBE_OUTPUT"] = str(output / "menu_snapshots.json")

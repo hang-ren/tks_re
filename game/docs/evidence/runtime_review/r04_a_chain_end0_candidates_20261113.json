@@ -1,0 +1,2382 @@
+{
+  "generated_at": "2026-11-13",
+  "purpose": "C0/R04 A链时序候选清单；不是Bug计数",
+  "selection": {
+    "exclude_types": [
+      0,
+      5
+    ],
+    "require_flags_bit0": true,
+    "require_cur_A_gt": 0,
+    "require_current_A_body_End0": true
+  },
+  "counts": {
+    "candidates": 47,
+    "type200": 43,
+    "with_active_B": 39
+  },
+  "sources": {
+    "tkmat": "game/assets/data/tkmat.json",
+    "tkmat_sha256": "b03113696c1ada5a8082d9ff529dfe9a993ea862547079642a980ec86349514a",
+    "tkdefunit": "game/assets/data/tkdefunit.json",
+    "tkdefunit_sha256": "20173fd77206806b83f915ea6c2fcfd5c7065416cefe9b60a34daeea2a011df8",
+    "defines": "game/assets/text/tkd_defines_sc.json",
+    "defines_sha256": "0b9ae02bd6663b9b23676c39e0d667830424bc80f00fffccae58531e1d102f67",
+    "dispatcher_decompile": "game/docs/evidence/original_tks_rea/headless/game-00409618.json",
+    "dispatcher_sha256": "1b00f42c578af8cef6140275e9e0c64a70d3f6a804dfe314ab0d892b3209817e",
+    "replica_source": "game/features/world/map/MapScene.gd"
+  },
+  "notes": [
+    "候选只表示数据与当前复刻调用链值得对照；End(0) 本身不等于可见Bug。",
+    "原版 sub_409618 还受 wait、tick、移动标志、script_PC 等门控，不能把候选数解释为每帧重播次数。",
+    "type 5 负控样本另见 original_tks_r04_script_timing.md；本表排除了 type 5。"
+  ],
+  "entities": [
+    {
+      "entity_id": 357,
+      "type": 200,
+      "scene": 56,
+      "flags": 7,
+      "max_abc": [
+        1,
+        1,
+        0
+      ],
+      "cur_abc": [
+        1,
+        1,
+        0
+      ],
+      "head_abc": [
+        452,
+        453,
+        0
+      ],
+      "a_chain": [
+        {
+          "unit_index": 452,
+          "define_id": 23396352,
+          "comment": "1 #Define",
+          "body": ";1 #Define\r\nSetWalk(357,613,493)\r\nSetWait(-2,15,20)\r\nSetWalk(357,363,357)\r\nSetWait(-2,15,20)\r\nEnd(0)\r\n",
+          "next": 0
+        }
+      ],
+      "b_chain": [
+        {
+          "unit_index": 453,
+          "define_id": 23396608,
+          "comment": "1 #Define",
+          "body": ";1 #Define\r\nTalkB(357,25096,1,-1)\r\nTalkB(357,25102,1,-1)\r\nTalkB(0,25103,0,-1)\r\nEnd(0)\r\n",
+          "next": 0
+        }
+      ],
+      "classification": "non_type5_active_A_current_End0",
+      "runtime_status": "static_candidate_unverified"
+    },
+    {
+      "entity_id": 360,
+      "type": 200,
+      "scene": 55,
+      "flags": 65543,
+      "max_abc": [
+        1,
+        0,
+        0
+      ],
+      "cur_abc": [
+        1,
+        0,
+        0
+      ],
+      "head_abc": [
+        445,
+        0,
+        0
+      ],
+      "a_chain": [
+        {
+          "unit_index": 445,
+          "define_id": 23592960,
+          "comment": "马匹",
+          "body": ";马匹\r\nTalkA(360,25086,0,-1,17)\r\nSetWait(-2,10,25)\r\nEnd(0)\r\n",
+          "next": 0
+        }
+      ],
+      "b_chain": [],
+      "classification": "non_type5_active_A_current_End0",
+      "runtime_status": "static_candidate_unverified"
+    },
+    {
+      "entity_id": 361,
+      "type": 200,
+      "scene": 55,
+      "flags": 65543,
+      "max_abc": [
+        1,
+        0,
+        0
+      ],
+      "cur_abc": [
+        1,
+        0,
+        0
+      ],
+      "head_abc": [
+        446,
+        0,
+        0
+      ],
+      "a_chain": [
+        {
+          "unit_index": 446,
+          "define_id": 23658496,
+          "comment": "马匹",
+          "body": ";马匹\r\nTalkA(361,25086,0,-1,17)\r\nSetWait(-2,60,125)\r\nEnd(0)\r\n",
+          "next": 0
+        }
+      ],
+      "b_chain": [],
+      "classification": "non_type5_active_A_current_End0",
+      "runtime_status": "static_candidate_unverified"
+    },
+    {
+      "entity_id": 367,
+      "type": 200,
+      "scene": 58,
+      "flags": 7,
+      "max_abc": [
+        3,
+        3,
+        0
+      ],
+      "cur_abc": [
+        1,
+        1,
+        0
+      ],
+      "head_abc": [
+        464,
+        467,
+        0
+      ],
+      "a_chain": [
+        {
+          "unit_index": 464,
+          "define_id": 24051712,
+          "comment": "1 #Define",
+          "body": ";1 #Define\r\nEnd(0)\r\n",
+          "next": 465
+        },
+        {
+          "unit_index": 465,
+          "define_id": 24051713,
+          "comment": "2 #Define",
+          "body": ";2 #Define\r\nSetWalk(367,405,399)\r\nTalkA(367,25123,-1,0,30)\r\nWaitWalk(367,0)\r\nSetWait(-2,15,30)\r\nSetWalk(367,231,441)\r\nTalkA(367,25123,-1,0,30)\r\nWaitWalk(367,0)\r\nSetWait(-2,15,30)\r\nEnd(0)\r\n",
+          "next": 466
+        },
+        {
+          "unit_index": 466,
+          "define_id": 24051714,
+          "comment": "3 #Define",
+          "body": ";3 #Define\r\nEnd(1)\r\n",
+          "next": 0
+        }
+      ],
+      "b_chain": [
+        {
+          "unit_index": 467,
+          "define_id": 24051968,
+          "comment": "第一次与鲁肃对话",
+          "body": ";第一次与鲁肃对话\r\nEnable(375)\r\nEnd(2)\r\n",
+          "next": 468
+        },
+        {
+          "unit_index": 468,
+          "define_id": 24051969,
+          "comment": "2 #Define",
+          "body": ";2 #Define\r\nTalkB(367,25654,1,-1)\r\n\r\nEnd(0)\r\n",
+          "next": 469
+        },
+        {
+          "unit_index": 469,
+          "define_id": 24051970,
+          "comment": "3 #Define",
+          "body": ";3 #Define\r\nTalkB(0,25149,1,-1)\r\nTalkB(367,25150,1,-1)\r\nTalkB(0,25151,1,-1)\r\nTalkB(367,25152,1,-1)\r\nTalkB(0,25153,1,-1)\r\nEnable(1650)\r\nEnd(2)\r\n\r\n",
+          "next": 0
+        }
+      ],
+      "classification": "non_type5_active_A_current_End0",
+      "runtime_status": "static_candidate_unverified"
+    },
+    {
+      "entity_id": 372,
+      "type": 200,
+      "scene": 59,
+      "flags": 7,
+      "max_abc": [
+        1,
+        1,
+        0
+      ],
+      "cur_abc": [
+        1,
+        1,
+        0
+      ],
+      "head_abc": [
+        472,
+        473,
+        0
+      ],
+      "a_chain": [
+        {
+          "unit_index": 472,
+          "define_id": 24379392,
+          "comment": "1 #Define",
+          "body": ";1 #Define\r\nSetWalk(-2,374,318)\r\nWaitWalk(-2,0)\r\nSetWait(-2,40,40)\r\nSetWalk(-2,542,322)\r\nWaitWalk(-2,0)\r\nSetWait(-2,40,40)\r\nEnd(0)\r\n",
+          "next": 0
+        }
+      ],
+      "b_chain": [
+        {
+          "unit_index": 473,
+          "define_id": 24379648,
+          "comment": "书店选单",
+          "body": ";书店选单\r\nTalkB(-2,25098,1,-1)\r\nMenuTalk(25099,3)\r\nCheckResult(3,0)\r\n{\r\n BuyMenu(4,1,22)\r\n TalkB(-2,25100,1,-1)\r\n// SetPos(-2,486,321,5)\r\n End(0)\r\n}\r\nCheckResult(3,1)\r\n{\r\n TalkB(-2,25101,1,-1)\r\n// SetPos(-2,486,321,5)\r\n End(0)\r\n}\r\n",
+          "next": 0
+        }
+      ],
+      "classification": "non_type5_active_A_current_End0",
+      "runtime_status": "static_candidate_unverified"
+    },
+    {
+      "entity_id": 507,
+      "type": 200,
+      "scene": 125,
+      "flags": 7,
+      "max_abc": [
+        1,
+        5,
+        0
+      ],
+      "cur_abc": [
+        1,
+        1,
+        0
+      ],
+      "head_abc": [
+        873,
+        874,
+        0
+      ],
+      "a_chain": [
+        {
+          "unit_index": 873,
+          "define_id": 33226752,
+          "comment": "1 #Define",
+          "body": ";1 #Define\r\nSetWalk(-2,760,510)\r\nWaitWalk(-2,0)\r\nSetWait(-2,10,10)\r\nSetWalk(-2,822,565)\r\nWaitWalk(-2,0)\r\nSetWait(-2,10,10)\r\nEnd(0)\r\n",
+          "next": 0
+        }
+      ],
+      "b_chain": [
+        {
+          "unit_index": 874,
+          "define_id": 33227008,
+          "comment": "1 #Define",
+          "body": ";1 #Define\r\nTalkB(507,25329,1,-1)\r\nEnd(0)\r\n",
+          "next": 875
+        },
+        {
+          "unit_index": 875,
+          "define_id": 33227009,
+          "comment": "2 #Define",
+          "body": ";2 #Define\r\nTalkB(507,27488,1,-1)\r\nMenuTalk(25453,0)\r\nCheckResult(0,0)\r\n{\r\nTalkB(0,25330,1,-1)\r\nTalkB(507,25331,1,-1)\r\nTalkB(0,25332,0,-1)\r\nSetNowDef(507,2,3)\r\nAttribute(-1,1,2)//智慧+2\r\n}\r\nCheckResult(0,1)\r\n{\r\nTalkB(0,25333,1,-1)\r\nTalkB(507,25334,1,-1)\r\nTalkB(0,25335,1,-1)\r\nSetNowDef(507,2,4)\r\nAttribute(-1,3,1)//勇气+1\r\nAttribute(-1,1,-1)//智慧-1\r\n}\r\nEnd(0)\r\n",
+          "next": 876
+        },
+        {
+          "unit_index": 876,
+          "define_id": 33227010,
+          "comment": "3 #Define",
+          "body": ";3 #Define\r\nTalkB(507,25331,1,-1) \r\nEnd(0)\r\n",
+          "next": 877
+        },
+        {
+          "unit_index": 877,
+          "define_id": 33227011,
+          "comment": "4 #Define",
+          "body": ";4 #Define\r\nTalkB(507,25334,1,-1)\r\nEnd(0)\r\n",
+          "next": 878
+        },
+        {
+          "unit_index": 878,
+          "define_id": 33227012,
+          "comment": "黄盖出发前",
+          "body": ";黄盖出发前\r\nTalkB(507,25373,1,-1)\r\nSetPos(507,822,565,1)\r\nEnd(0)\r\n",
+          "next": 0
+        }
+      ],
+      "classification": "non_type5_active_A_current_End0",
+      "runtime_status": "static_candidate_unverified"
+    },
+    {
+      "entity_id": 554,
+      "type": 200,
+      "scene": 50,
+      "flags": 7,
+      "max_abc": [
+        2,
+        6,
+        0
+      ],
+      "cur_abc": [
+        1,
+        1,
+        0
+      ],
+      "head_abc": [
+        409,
+        411,
+        0
+      ],
+      "a_chain": [
+        {
+          "unit_index": 409,
+          "define_id": 36306944,
+          "comment": "1 #Define",
+          "body": ";1 #Define\r\nEnd(0)\r\n",
+          "next": 410
+        },
+        {
+          "unit_index": 410,
+          "define_id": 36306945,
+          "comment": "2 #Define",
+          "body": ";2 #Define\r\nSetTick(554,3)\r\nSetWalk(554,459,450)\r\nWaitWalk(554,0)\r\nSetWalk(554,289,349)\r\nWaitWalk(554,0)\r\nEnd(0)\r\n",
+          "next": 0
+        }
+      ],
+      "b_chain": [
+        {
+          "unit_index": 411,
+          "define_id": 36307200,
+          "comment": "1 #Define",
+          "body": ";1 #Define\r\nTalkB(554,25707,1,-1)\r\nEnd(2)\r\n",
+          "next": 412
+        },
+        {
+          "unit_index": 412,
+          "define_id": 36307201,
+          "comment": "2 #Define",
+          "body": ";2 #Define\r\nTalkB(554,25707,1,-1)\r\nEnd(2)\r\n",
+          "next": 413
+        },
+        {
+          "unit_index": 413,
+          "define_id": 36307202,
+          "comment": "3 #Define",
+          "body": ";3 #Define\r\nTalkB(554,25707,1,-1)\r\nEnd(2)\r\n",
+          "next": 414
+        },
+        {
+          "unit_index": 414,
+          "define_id": 36307203,
+          "comment": "4 #Define",
+          "body": ";4 #Define\r\nTalkB(554,25707,1,-1)\r\nEnd(2)\r\n",
+          "next": 415
+        },
+        {
+          "unit_index": 415,
+          "define_id": 36307204,
+          "comment": "5 #Define",
+          "body": ";5 #Define\r\nTalkB(554,25707,1,-1)\r\nEnd(2)\r\n",
+          "next": 416
+        },
+        {
+          "unit_index": 416,
+          "define_id": 36307205,
+          "comment": "6 #Define",
+          "body": ";6 #Define\r\nTalkB(554,25708,1,-1)\r\nGetItem(10000,500)\r\nSetNowDef(554,2,1)\r\nEnd(0)\r\n",
+          "next": 0
+        }
+      ],
+      "classification": "non_type5_active_A_current_End0",
+      "runtime_status": "static_candidate_unverified"
+    },
+    {
+      "entity_id": 783,
+      "type": 200,
+      "scene": 172,
+      "flags": 7,
+      "max_abc": [
+        1,
+        1,
+        0
+      ],
+      "cur_abc": [
+        1,
+        1,
+        0
+      ],
+      "head_abc": [
+        1163,
+        1532,
+        0
+      ],
+      "a_chain": [
+        {
+          "unit_index": 1163,
+          "define_id": 51314688,
+          "comment": "1 #Define",
+          "body": ";1 #Define\r\nSetWalk(783,73,447)\r\nWaitWalk(783,0)\r\nSetWalk(783,480,318)\r\nWaitWalk(783,0)\r\nEnd(0)\r\n",
+          "next": 0
+        }
+      ],
+      "b_chain": [
+        {
+          "unit_index": 1532,
+          "define_id": 51314944,
+          "comment": "1 #Define",
+          "body": ";1 #Define\r\nTalkB(-2,28816,1,-1)\r\nEnd(0)\r\n",
+          "next": 0
+        }
+      ],
+      "classification": "non_type5_active_A_current_End0",
+      "runtime_status": "static_candidate_unverified"
+    },
+    {
+      "entity_id": 810,
+      "type": 20,
+      "scene": 190,
+      "flags": 65539,
+      "max_abc": [
+        1,
+        0,
+        0
+      ],
+      "cur_abc": [
+        1,
+        0,
+        0
+      ],
+      "head_abc": [
+        1288,
+        0,
+        0
+      ],
+      "a_chain": [
+        {
+          "unit_index": 1288,
+          "define_id": 53084160,
+          "comment": "1 #Define",
+          "body": ";1 #Define\r\nTalkA(810,25610,1,-1,20)\r\nSetWait(-2,27,32)\r\nEnd(0)\r\n",
+          "next": 0
+        }
+      ],
+      "b_chain": [],
+      "classification": "non_type5_active_A_current_End0",
+      "runtime_status": "static_candidate_unverified"
+    },
+    {
+      "entity_id": 811,
+      "type": 20,
+      "scene": 190,
+      "flags": 65539,
+      "max_abc": [
+        1,
+        0,
+        0
+      ],
+      "cur_abc": [
+        1,
+        0,
+        0
+      ],
+      "head_abc": [
+        1289,
+        0,
+        0
+      ],
+      "a_chain": [
+        {
+          "unit_index": 1289,
+          "define_id": 53149696,
+          "comment": "1 #Define",
+          "body": ";1 #Define\r\nTalkA(811,25611,1,-1,15)\r\nSetWait(-2,25,30)\r\nEnd(0)\r\n",
+          "next": 0
+        }
+      ],
+      "b_chain": [],
+      "classification": "non_type5_active_A_current_End0",
+      "runtime_status": "static_candidate_unverified"
+    },
+    {
+      "entity_id": 812,
+      "type": 20,
+      "scene": 190,
+      "flags": 65539,
+      "max_abc": [
+        1,
+        0,
+        0
+      ],
+      "cur_abc": [
+        1,
+        0,
+        0
+      ],
+      "head_abc": [
+        1290,
+        0,
+        0
+      ],
+      "a_chain": [
+        {
+          "unit_index": 1290,
+          "define_id": 53215232,
+          "comment": "1 #Define",
+          "body": ";1 #Define\r\nTalkA(812,25612,1,-1,17)\r\nSetWait(-2,33,49)\r\nEnd(0)\r\n",
+          "next": 1291
+        },
+        {
+          "unit_index": 1291,
+          "define_id": 272367872,
+          "comment": "1 #Define",
+          "body": ";1 #Define\r\nSwitch(-2,0)\r\nTalkB(4156,27279,1,-1)\r\nGetItem(8033,1)\r\nSwitch(-2,1)\r\nEnd(2)\r\n",
+          "next": 1292
+        },
+        {
+          "unit_index": 1292,
+          "define_id": 272367873,
+          "comment": "2 #Define",
+          "body": ";2 #Define\r\nSwitch(-2,0)\r\nTalkB(4156,27280,1,-1)\r\nSwitch(-2,1)\r\nEnd(0)\r\n",
+          "next": 0
+        }
+      ],
+      "b_chain": [],
+      "classification": "non_type5_active_A_current_End0",
+      "runtime_status": "static_candidate_unverified"
+    },
+    {
+      "entity_id": 878,
+      "type": 200,
+      "scene": 166,
+      "flags": 7,
+      "max_abc": [
+        1,
+        3,
+        0
+      ],
+      "cur_abc": [
+        1,
+        1,
+        0
+      ],
+      "head_abc": [
+        1130,
+        1131,
+        0
+      ],
+      "a_chain": [
+        {
+          "unit_index": 1130,
+          "define_id": 57540608,
+          "comment": "1 #Define",
+          "body": ";1 #Define\r\nSetWalk(878,509,362)\r\nWaitWalk(878,0)\r\nSetWait(-2,10,15)\r\nSetWalk(878,307,356)\r\nWaitWalk(878,0)\r\nSetWait(-2,12,20)\r\nEnd(0)\r\n\r\n\r\n\r\n",
+          "next": 0
+        }
+      ],
+      "b_chain": [
+        {
+          "unit_index": 1131,
+          "define_id": 57540864,
+          "comment": "第一次",
+          "body": ";第一次\r\nTalkB(878,3705,1,-1)\r\nTalkB(0,3706,1,-1)\r\nTalkB(878,3707,1,-1)\r\nTalkB(0,3708,1,-1)\r\nTalkB(0,3709,1,-1)\r\nTalkB(878,3710,1,-1)\r\nTalkB(878,3711,1,-1)\r\nTalkB(0,3712,0,-1)\r\nTalkB(0,3713,1,-1)\r\nTalkB(878,3714,1,-1)\r\nTalkB(878,3715,1,-1)\r\nTalkB(878,3716,1,-1)\r\nTalkB(0,3717,1,-1)\r\nTalkB(878,3718,1,-1)\r\nTalkB(0,3719,0,-1)\r\nTalkB(0,3720,1,-1)\r\nTalkB(878,3721,1,-1)\r\nTalkB(878,3722,1,-1)\r\nTalkB(878,3723,1,-1)\r\nTalkB(0,3724,1,-1)\r\nTalkB(878,3725,1,-1)\r\nNote(20,1)\r\nEnd(2)\r\n",
+          "next": 1132
+        },
+        {
+          "unit_index": 1132,
+          "define_id": 57540865,
+          "comment": "2 #Define",
+          "body": ";2 #Define\r\nCheckItem(8001,1,1)\r\n{\r\n CheckFlag(317,0,0)\r\n {\r\n   CheckFlag(508,4,0)\r\n   {\r\n     TalkB(878,3726,1,-1)\r\n     GetItem(8001,-1)\r\n     SetFlag(317,1)\r\n     TalkB(878,3731,1,-1)\r\n     TalkB(878,3732,1,-1)\r\n     TalkB(0,3733,1,-1)\r\n     GetItem(10000,1000)\r\n     GetItem(8006,1)\r\n     GetItem(8007,1)\r\n     TalkB(878,3734,1,-1)\r\n     TalkB(0,3735,1,-1)\r\n     Note(20,0)\r\n     SetNowDef(4356,2,1)//改变出长安城的portal  \r\n     End(2)\r\n   }\r\n   TalkB(878,3726,1,-1)\r\n   GetItem(8001,-1)\r\n   SetFlag(317,1)\r\n   AddFlag(508,1)\r\n   End(0)\r\n }\r\n}\r\n\r\nCheckItem(8002,1,1)\r\n{\r\n CheckFlag(318,0,0)\r\n {\r\n   CheckFlag(508,4,0)\r\n   {\r\n     TalkB(878,3727,1,-1)\r\n     GetItem(8002,-1)\r\n     SetFlag(318,1)\r\n     TalkB(878,3731,1,-1)\r\n     TalkB(878,3732,1,-1)\r\n     TalkB(0,3733,1,-1)\r\n     GetItem(10000,1000)\r\n     GetItem(8006,1)\r\n     GetItem(8007,1)\r\n     TalkB(878,3734,1,-1)\r\n     TalkB(0,3735,1,-1)\r\n     Note(20,0)\r\n     SetNowDef(4356,2,1)//改变出长安城的portal\r\n     End(2)\r\n   }\r\n   TalkB(878,3727,1,-1)\r\n   GetItem(8002,-1)\r\n   SetFlag(318,1)\r\n   AddFlag(508,1)\r\n   End(0)\r\n }\r\n}\r\n\r\nCheckItem(8003,1,1)\r\n{\r\n CheckFlag(319,0,0)\r\n {\r\n   CheckFlag(508,4,0)\r\n   {\r\n     TalkB(878,3728,1,-1)\r\n     GetItem(8003,-1)\r\n     SetFlag(319,1)\r\n     TalkB(878,3731,1,-1)\r\n     TalkB(878,3732,1,-1)\r\n     TalkB(0,3733,1,-1)\r\n     GetItem(10000,1000)\r\n     GetItem(8006,1)\r\n     GetItem(8007,1)\r\n     TalkB(878,3734,1,-1)\r\n     TalkB(0,3735,1,-1)\r\n     Note(20,0)\r\n     SetNowDef(4356,2,1)//改变出长安城的portal\r\n     End(2)\r\n   }\r\n  TalkB(878,3728,1,-1)\r\n  GetItem(8003,-1)\r\n  SetFlag(319,1)\r\n  AddFlag(508,1)\r\n  End(0)\r\n }\r\n}\r\n\r\nCheckItem(8004,1,1)\r\n{\r\n CheckFlag(320,0,0)\r\n {\r\n   CheckFlag(508,4,0)\r\n   {\r\n     TalkB(878,3729,1,-1)\r\n     GetItem(8004,-1)\r\n     SetFlag(320,1)\r\n     TalkB(878,3731,1,-1)\r\n     TalkB(878,3732,1,-1)\r\n     TalkB(0,3733,1,-1)\r\n     GetItem(10000,1000)\r\n     GetItem(8006,1)\r\n     GetItem(8007,1)\r\n     TalkB(878,3734,1,-1)\r\n     TalkB(0,3735,1,-1)\r\n     Note(20,0)\r\n     SetNowDef(4356,2,1)//改变出长安城的portal\r\n     End(2)\r\n   }\r\n  TalkB(878,3729,1,-1)\r\n  GetItem(8004,-1)\r\n  SetFlag(320,1)\r\n  AddFlag(508,1)\r\n  End(0)\r\n }\r\n}\r\n\r\nCheckItem(8005,1,1)\r\n{\r\n CheckFlag(321,0,0)\r\n {\r\n   CheckFlag(508,4,0)\r\n   {\r\n     TalkB(878,3730,1,-1)\r\n     GetItem(8005,-1)\r\n     SetFlag(321,1)\r\n     TalkB(878,3731,1,-1)\r\n     TalkB(878,3732,1,-1)\r\n     TalkB(0,3733,1,-1)\r\n     GetItem(10000,1000)\r\n     GetItem(8006,1)\r\n     GetItem(8007,1)\r\n     TalkB(878,3734,1,-1)\r\n     TalkB(0,3735,1,-1)\r\n     Note(20,0)\r\n     SetNowDef(4356,2,1)//改变出长安城的portal\r\n     End(2)\r\n   }\r\n  TalkB(878,3730,1,-1)\r\n  GetItem(8005,-1)\r\n  SetFlag(321,1)\r\n  AddFlag(508,1)\r\n  End(0)\r\n }\r\n}\r\nTalkB(878,3725,1,-1)\r\nEnd(0)\r\n",
+          "next": 1133
+        },
+        {
+          "unit_index": 1133,
+          "define_id": 57540866,
+          "comment": "3 #Define",
+          "body": ";3 #Define\r\nTalkB(878,3734,1,-1)\r\nTalkB(0,3735,1,-1)\r\nEnd(0)\r\n\r\n",
+          "next": 0
+        }
+      ],
+      "classification": "non_type5_active_A_current_End0",
+      "runtime_status": "static_candidate_unverified"
+    },
+    {
+      "entity_id": 1007,
+      "type": 20,
+      "scene": 16,
+      "flags": 65543,
+      "max_abc": [
+        1,
+        1,
+        0
+      ],
+      "cur_abc": [
+        1,
+        1,
+        0
+      ],
+      "head_abc": [
+        170,
+        171,
+        0
+      ],
+      "a_chain": [
+        {
+          "unit_index": 170,
+          "define_id": 65994752,
+          "comment": "1 #Define",
+          "body": ";1 #Define\r\nTalkA(1007,4085,-1,-1,20)\r\nSetWait(1007,35,35)\r\nEnd(0)\r\n",
+          "next": 0
+        }
+      ],
+      "b_chain": [
+        {
+          "unit_index": 171,
+          "define_id": 65995008,
+          "comment": "1 #Define",
+          "body": ";1 #Define\r\nTalkB(1007,4085,1,-1) \r\nEnd(0)\r\n",
+          "next": 0
+        }
+      ],
+      "classification": "non_type5_active_A_current_End0",
+      "runtime_status": "static_candidate_unverified"
+    },
+    {
+      "entity_id": 1032,
+      "type": 200,
+      "scene": 163,
+      "flags": 7,
+      "max_abc": [
+        1,
+        3,
+        0
+      ],
+      "cur_abc": [
+        1,
+        1,
+        0
+      ],
+      "head_abc": [
+        844,
+        845,
+        0
+      ],
+      "a_chain": [
+        {
+          "unit_index": 844,
+          "define_id": 67633152,
+          "comment": "1 #Define",
+          "body": ";1 #Define\r\nSetWalk(-2,543,480)\r\nWaitWalk(-2,0)\r\nSetWalk(-2,461,400)\r\nWaitWalk(-2,0)\r\nEnd(0)\r\n",
+          "next": 0
+        }
+      ],
+      "b_chain": [
+        {
+          "unit_index": 845,
+          "define_id": 67633408,
+          "comment": "1 #Define",
+          "body": ";1 #Define\r\nTalkB(-2,28577,1,-1)\r\nTalkB(0,28578,1,-1)\r\nTalkB(-2,28579,1,-1)\r\nMenuTalk(28580,22)\r\nCheckResult(22,0)\r\n{\r\n TalkB(-2,25230,1,-1)//第一题\r\n MenuTalk(25242,1)\r\n CheckResult(1,0)\r\n {\r\n  TalkB(-2,25244,1,-1)\r\n  End(2)\r\n }\r\n CheckResult(1,1)\r\n {\r\n  TalkB(-2,25243,1,-1)\r\n }\r\n CheckResult(1,2)\r\n {\r\n  TalkB(-2,25244,1,-1)\r\n  End(2)\r\n }\r\n CheckResult(1,3)\r\n {\r\n  TalkB(-2,25244,1,-1)\r\n  End(2)\r\n }\r\n\r\nTalkB(-2,25245,1,-1)//第二题\r\nMenuTalk(25246,2)\r\nCheckResult(2,0)\r\n{\r\n TalkB(-2,25244,1,-1)\r\n End(2)\r\n}\r\nCheckResult(2,1)\r\n{\r\nTalkB(-2,25244,1,-1)\r\nEnd(2)\r\n}\r\nCheckResult(2,2)\r\n{\r\nTalkB(-2,25243,1,-1)\r\n}\r\nCheckResult(2,3)\r\n{\r\nTalkB(-2,25244,1,-1)\r\nEnd(2)\r\n}\r\n\r\nTalkB(-2,25285,1,-1)//第三题\r\nMenuTalk(25247,3)\r\nCheckResult(3,0)\r\n{\r\n TalkB(-2,25248,1,-1)\r\n TalkB(-2,28581,1,-1)\r\n TalkB(-2,28585,1,-1)\r\n TalkB(0,28586,1,-1)\r\n Attribute(-1,1,5)//智慧+5\r\n GetItem(8027,1)\r\n AddFlag(6,1)\r\n SetNowDef(-2,2,3)\r\n End(0)\r\n}\r\nCheckResult(3,1)\r\n{\r\n TalkB(-2,25244,1,-1)\r\n End(2)\r\n}\r\nCheckResult(3,2)\r\n{\r\n TalkB(-2,25244,1,-1)\r\n End(2)\r\n}\r\nCheckResult(3,3)\r\n{\r\n TalkB(-2,25244,1,-1)\r\n End(2)\r\n}\r\n}\r\nCheckResult(22,1)\r\n{\r\nTalkB(-2,28583,1,-1)\r\nTalkB(0,28584,0,-1)\r\nEnd(2)\r\n}\r\n",
+          "next": 1348
+        },
+        {
+          "unit_index": 1348,
+          "define_id": 67633409,
+          "comment": "2 #Define",
+          "body": ";2 #Define\r\nTalkB(-2,28582,1,-1)\r\nMenuTalk(28580,22)\r\nCheckResult(22,0)\r\n{\r\n TalkB(-2,25230,1,-1)//第一题\r\n MenuTalk(25242,1)\r\n CheckResult(1,0)\r\n {\r\n  TalkB(-2,25244,1,-1)\r\n  End(0)\r\n }\r\n CheckResult(1,1)\r\n {\r\n  TalkB(-2,25243,1,-1)\r\n }\r\n CheckResult(1,2)\r\n {\r\n  TalkB(-2,25244,1,-1)\r\n  End(0)\r\n }\r\n CheckResult(1,3)\r\n {\r\n  TalkB(-2,25244,1,-1)\r\n  End(0)\r\n }\r\n\r\nTalkB(-2,25245,1,-1)//第二题\r\nMenuTalk(25246,2)\r\nCheckResult(2,0)\r\n{\r\n TalkB(-2,25244,1,-1)\r\n End(0)\r\n}\r\nCheckResult(2,1)\r\n{\r\nTalkB(-2,25244,1,-1)\r\nEnd(0)\r\n}\r\nCheckResult(2,2)\r\n{\r\nTalkB(-2,25243,1,-1)\r\n}\r\nCheckResult(2,3)\r\n{\r\nTalkB(-2,25244,1,-1)\r\nEnd(0)\r\n}\r\n\r\nTalkB(-2,25285,1,-1)//第三题\r\nMenuTalk(25247,3)\r\nCheckResult(3,0)\r\n{\r\n TalkB(-2,25248,1,-1)\r\n TalkB(-2,28581,1,-1)\r\n TalkB(-2,28585,1,-1)\r\n TalkB(0,28586,1,-1)\r\n Attribute(-1,1,5)//智慧+5\r\n GetItem(8027,1)\r\n AddFlag(6,1)\r\n SetNowDef(-2,2,3)\r\n End(0)\r\n}\r\nCheckResult(3,1)\r\n{\r\n TalkB(-2,25244,1,-1)\r\n End(0)\r\n}\r\nCheckResult(3,2)\r\n{\r\n TalkB(-2,25244,1,-1)\r\n End(0)\r\n}\r\nCheckResult(3,3)\r\n{\r\n TalkB(-2,25244,1,-1)\r\n End(0)\r\n}\r\n}\r\nCheckResult(22,1)\r\n{\r\nTalkB(-2,28583,1,-1)\r\nTalkB(0,28584,0,-1)\r\nEnd(0)\r\n}\r\n",
+          "next": 1349
+        },
+        {
+          "unit_index": 1349,
+          "define_id": 67633410,
+          "comment": "3 #Define",
+          "body": ";3 #Define\r\nTalkB(-2,28581,1,-1)\r\nEnd(0)\r\n",
+          "next": 0
+        }
+      ],
+      "classification": "non_type5_active_A_current_End0",
+      "runtime_status": "static_candidate_unverified"
+    },
+    {
+      "entity_id": 1053,
+      "type": 200,
+      "scene": 146,
+      "flags": 7,
+      "max_abc": [
+        2,
+        3,
+        0
+      ],
+      "cur_abc": [
+        1,
+        1,
+        0
+      ],
+      "head_abc": [
+        1053,
+        1055,
+        0
+      ],
+      "a_chain": [
+        {
+          "unit_index": 1053,
+          "define_id": 69009408,
+          "comment": "1 #Define",
+          "body": ";1 #Define\r\nSetWalk(1053,292,530)\r\nWaitWalk(1053,0)\r\nSetWait(-2,17,17)\r\nSetWalk(1053,470,466)\r\nWaitWalk(1053,0)\r\nSetWait(-2,17,17)\r\nEnd(0)\r\n",
+          "next": 1054
+        },
+        {
+          "unit_index": 1054,
+          "define_id": 69009409,
+          "comment": "2 #Define",
+          "body": ";2 #Define\r\n\r\n",
+          "next": 0
+        }
+      ],
+      "b_chain": [
+        {
+          "unit_index": 1055,
+          "define_id": 69009664,
+          "comment": "1 #Define",
+          "body": ";1 #Define\r\nTalkB(1053,4274,1,-1)\r\nEnd(0)\r\n",
+          "next": 1056
+        },
+        {
+          "unit_index": 1056,
+          "define_id": 69009665,
+          "comment": "2 #Define",
+          "body": ";2 #Define\r\nTalkB(1053,4278,1,-1)\r\nTalkB(0,4279,1,-1)\r\nTalkB(1053,4280,1,-1)\r\nTalkB(0,4281,1,-1)\r\nTalkB(1053,4282,1,-1)\r\nTalkB(0,4283,1,-1)\r\nGetItem(421,1)//黄沙披风\r\nEnd(2)\r\n",
+          "next": 1057
+        },
+        {
+          "unit_index": 1057,
+          "define_id": 69009666,
+          "comment": "3 #Define",
+          "body": ";3 #Define\r\nTalkB(1053,4277,1,-1)\r\nEnd(0)\r\n",
+          "next": 0
+        }
+      ],
+      "classification": "non_type5_active_A_current_End0",
+      "runtime_status": "static_candidate_unverified"
+    },
+    {
+      "entity_id": 1086,
+      "type": 200,
+      "scene": 164,
+      "flags": 7,
+      "max_abc": [
+        1,
+        2,
+        0
+      ],
+      "cur_abc": [
+        1,
+        1,
+        0
+      ],
+      "head_abc": [
+        1120,
+        1121,
+        0
+      ],
+      "a_chain": [
+        {
+          "unit_index": 1120,
+          "define_id": 71172096,
+          "comment": "1 #Define",
+          "body": ";1 #Define\r\nSetWalk(1086,448,473)\r\nWaitWalk(1086,0)\r\nSetWait(1086,20,30)\r\nSetWalk(1086,294,371)\r\nWaitWalk(1086,0)\r\nSetWait(1086,30,50)\r\nEnd(0)\r\n",
+          "next": 0
+        }
+      ],
+      "b_chain": [
+        {
+          "unit_index": 1121,
+          "define_id": 71172352,
+          "comment": "华佗事件",
+          "body": ";华佗事件\r\nCheckFlag(302,0,0)//第一次遇华佗\r\n{\r\nTalkB(1086,2369,1,-1)\r\nTalkB(-1,2370,1,-1)\r\nTalkB(1086,2371,1,-1)\r\nTalkB(-1,2372,1,-1)\r\nTalkB(1086,2373,1,-1)\r\nTalkB(-1,2374,1,-1)\r\nTalkB(-1,28690,1,-1)\r\nTalkB(1086,2375,1,-1)\r\nTalkB(-1,2376,1,-1)\r\nTalkB(-1,28691,0,-1)\r\nTalkB(1086,2377,1,-1)\r\nTalkB(-1,2378,1,-1)\r\nTalkB(1086,2379,1,-1)\r\nTalkB(1086,27536,1,-1)\r\nTalkB(0,27537,1,-1)\r\nSetFlag(302,1)\r\nEnable(1098)\r\nEnable(1094)//华陀随机事件\r\n//SetFlag(1021,1)\r\n//SetFlag(1018,4)\r\n//SetFlag(1013,1)\r\nEnd(0)\r\n}\r\n\r\nCheckFlag(1021,1,0)//太史慈\r\n{\r\n CheckFlag(1013,1,0)//马良\r\n {\r\n  CheckFlag(1018,4,0)//孟获\r\n  {\r\n   //三事件都触发过\r\n   TalkB(1086,2380,1,-1)\r\n   TalkB(0,27531,1,-1)\r\n   TalkB(1086,1646,1,-1)\r\n   MenuTalk(27532,1)//告知三人之事\r\n   CheckResult(1,0)//太\r\n   {\r\n    Enable(1095)\r\n    End(0)\r\n   }\r\n   CheckResult(1,1)马\r\n   {\r\n    Enable(1096)\r\n    End(0)\r\n   }\r\n   CheckResult(1,2)孟\r\n   {\r\n    Enable(1097)\r\n    End(0)\r\n   }\r\n  }\r\n  Else\r\n  {\r\n   //只触发太和马\r\n   TalkB(1086,2380,1,-1)\r\n   TalkB(0,27531,1,-1)\r\n   TalkB(1086,1646,1,-1)\r\n   MenuTalk(27533,2)//告知二人之事\r\n   CheckResult(2,0)//太\r\n   {\r\n    Enable(1095)\r\n    End(0)\r\n   }\r\n   CheckResult(2,1)马\r\n   {\r\n    Enable(1096)\r\n    End(0)\r\n   }\r\n  }\r\n }\r\n Else\r\n {\r\n  CheckFlag(1018,4,0)//孟获\r\n  {\r\n   //只触发太和孟\r\n   TalkB(1086,2380,1,-1)\r\n   TalkB(0,27531,1,-1)\r\n   TalkB(1086,1646,1,-1)\r\n   MenuTalk(27534,3)//告知二人之事\r\n   CheckResult(3,0)//太\r\n   {\r\n    Enable(1095)\r\n    End(0)\r\n   }\r\n   CheckResult(3,1)孟\r\n   {\r\n    Enable(1097)\r\n    End(0)\r\n   }\r\n  }\r\n }\r\nElse\r\n{\r\n //只触发太\r\n TalkB(1086,2380,1,-1)\r\n TalkB(0,27531,1,-1)\r\n TalkB(1086,1646,1,-1)\r\n TalkB(0,1647,1,-1)\r\n TalkB(1086,1648,1,-1)\r\n TalkB(0,1649,1,-1)\r\n TalkB(0,1650,1,-1)\r\n TalkB(1086,1651,1,-1)\r\n TalkB(1086,1652,1,-1)\r\n Enable(1084)\r\n Disable(1087)\r\n Disable(1088)\r\n Disable(1089)\r\n Disable(2104)\r\n Disable(1094)\r\n Enable(1098)\r\n End(0)\r\n}  \r\n} \r\n\r\nCheckFlag(1013,1,0)//马良\r\n{\r\n CheckFlag(1018,4,0)//孟获\r\n {\r\n  //触发马和孟\r\n  TalkB(1086,2380,1,-1)\r\n  TalkB(0,27531,1,-1)\r\n  TalkB(1086,1646,1,-1)\r\n  MenuTalk(27535,4)//告知二人之事\r\n  CheckResult(4,0)//马\r\n  {\r\n   Enable(1096)\r\n   End(0)\r\n  }\r\n  CheckResult(4,1)孟\r\n  {\r\n   Enable(1097)\r\n   End(0)\r\n  }\r\n }\r\nElse\r\n{\r\n//只触发马\r\n TalkB(1086,2380,1,-1)\r\n TalkB(0,27531,1,-1)\r\n TalkB(1086,1646,1,-1)\r\n TalkB(0,2659,1,-1)\r\n FadeOut(0,0,0,100)\r\n BlackTalk(27667,100,150,31)\r\n FadeIn(0,0,0,100)\r\n TalkB(0,2660,1,-1)\r\n TalkB(1086,2661,1,-1)\r\n TalkB(0,2662,1,-1)\r\n TalkB(1086,2663,1,-1)\r\n TalkB(0,2664,1,-1)\r\n TalkB(1086,2665,1,-1)\r\n TalkB(0,2666,1,-1)\r\n TalkB(1086,2667,1,-1)\r\n GetItem(8166,1)\r\n TalkB(0,2668,1,-1)\r\n TalkB(1086,27536,1,-1)\r\n TalkB(0,27537,1,-1)\r\n SetFlag(1013,2)\r\n Enable(1098)\r\n Enable(1094)//华陀随机事件\r\n End(0)\r\n}  \r\n}\r\n\r\nCheckFlag(1018,4,0)//孟获\r\n{\r\n // 只触发孟\r\n TalkB(1086,2380,1,-1)\r\n TalkB(0,27531,1,-1)\r\n TalkB(1086,1646,1,-1)\r\n TalkB(0,2210,1,-1)\r\n TalkB(1086,2211,1,-1)\r\n TalkB(0,2212,1,-1)\r\n TalkB(1086,2213,1,-1)\r\n TalkB(0,2214,1,-1)\r\n Enable(1122)//往南蛮的stepon\r\n Disable(1087)\r\n Disable(1088)\r\n Disable(1089)\r\n Disable(2104)\r\n Disable(1094)\r\n Enable(1098)\r\n End(0)\r\n}\r\n\r\nCheckFlag(301,4,0)//完成三人及麻沸散事件\r\n{\r\n CheckTeam(3,70,1)\r\n {\r\n  TalkB(1086,2474,1,-1)\r\n  Note(227,2)\r\n  Attribute(-1,10,2)\r\n  MenuTalk(27538,10)\r\n  CheckResult(10,0)\r\n  {\r\n   CheckTeam(5,6,-2)\r\n   {\r\n    TalkB(1086,2475,1,-1)\r\n    FadeOut(0,0,0,100)//华佗加入\r\n    TeamMember(28,1)\r\n    Disable(1086)\r\n    Disable(1087)\r\n    Disable(1088)\r\n    Disable(1089)\r\n    Disable(2104)\r\n    Disable(1094)//华佗随机事件\r\n    FadeIn(0,0,0,100)\r\n    End(2)\r\n   }\r\n   Else\r\n   {\r\n    TalkB(1086,27672,1,-1)\r\n    Enable(1094)//华陀随机事件\r\n    End(2) \r\n   } \r\n  }\r\n  CheckResult(10,1)\r\n  {\r\n   Enable(1094)//华陀随机事件\r\n   End(2)\r\n  }   \r\n }\r\n Else\r\n {\r\n  TalkB(1086,2472,1,-1)\r\n  TalkB(0,2473,1,-1)\r\n  TalkB(1086,27536,1,-1)\r\n  TalkB(0,27537,1,-1)\r\n  Enable(1098)\r\n  Enable(1094)//华陀随机事件\r\n  End(0)\r\n }\r\n}\r\n\r\nCheckFlag(302,3,0)\r\n{\r\nCheckItem(8014,1,0)//找到四种药材\r\n{\r\nCheckItem(8015,1,0)\r\n{\r\nCheckItem(8016,1,0)\r\n{\r\nCheckItem(8017,1,0)\r\n{\r\nNote(27,0)\r\nTalkB(1086,2455,1,-1)\r\nTalkB(0,2456,1,-1)\r\nTalkB(1086,2457,1,-1)\r\nTalkB(0,2458,1,-1)\r\nFadeOut(0,0,0,100)//华佗煮药\r\nGetItem(8014,-1)\r\nGetItem(8015,-1)\r\nGetItem(8016,-1)\r\nGetItem(8017,-1)\r\nFadeIn(0,0,0,100)\r\nTalkB(1086,2459,1,-1)\r\nTalkB(0,2460,0,-1)\r\nTalkB(1086,2461,1,-1)\r\nTalkB(0,2462,1,-1)\r\nTalkB(1086,2463,1,-1)\r\nTalkB(1086,2464,1,-1)\r\nTalkB(1086,2465,1,-1)\r\nGetItem(8162,1)\r\nTalkB(0,2466,1,-1)\r\nTalkB(1086,2467,1,-1)\r\nTalkB(0,2468,1,-1)\r\nTalkB(1086,2469,1,-1)\r\nTalkB(0,2470,0,-1)\r\nTalkB(0,28759,1,-1)\r\nTalkB(1086,2471,1,-1)\r\nTalkB(1086,27536,1,-1)\r\nTalkB(0,27537,1,-1)\r\nAddFlag(301,1)//完成麻沸散\r\nSetFlag(500,5)\r\nEnable(1098)\r\nEnable(1094)//华陀随机事件\r\nEnd(0)\r\n}\r\n}\r\n}\r\n}\r\n}\r\n\r\nCheckFlag(302,3,0)\r\n{\r\nTalkB(1086,2472,1,-1)\r\nTalkB(0,2473,1,-1)\r\nTalkB(1086,27536,1,-1)\r\nTalkB(0,27537,1,-1)\r\nEnable(1098)\r\nEnable(1094)//华陀随机事件\r\nEnd(0)\r\n}\r\n\r\nCheckFlag(302,2,0)//第三次遇华佗(找药材)\r\n{\r\nTalkB(1086,2396,1,-1)\r\nTalkB(0,2397,1,-1)\r\nTalkB(1086,2398,1,-1)\r\nTalkB(0,2399,1,-1)\r\nTalkB(1086,2400,1,-1)\r\nTalkB(0,2401,1,-1)\r\nTalkB(1086,2402,1,-1)\r\nTalkB(1086,2403,1,-1)\r\nTalkB(0,2404,1,-1)\r\nTalkB(0,2405,0,-1)\r\nTalkB(1086,2406,1,-1)\r\nTalkB(1086,2407,1,-1)\r\nTalkB(0,2408,1,-1)\r\nTalkB(1086,2409,1,-1)\r\nTalkB(1086,2410,1,-1)\r\nTalkB(1086,2411,1,-1)\r\nTalkB(0,2417,1,-1)\r\nTalkB(1086,2418,1,-1)\r\nTalkB(1086,27536,1,-1)\r\nTalkB(0,27537,1,-1)\r\nNote(27,1)\r\nSetFlag(302,3)\r\nEnable(1098)\r\nEnable(1094)//华陀随机事件\r\nEnd(0)\r\n}\r\n\r\nCheckFlag(302,1,0)//第二次遇华佗\r\n{\r\nTalkB(1086,2380,1,-1)\r\nTalkB(0,2381,1,-1)\r\nTalkB(1086,2382,1,-1)\r\nTalkB(0,2383,1,-1)\r\nTalkB(1086,2384,1,-1)\r\nTalkB(1086,2385,1,-1)\r\nGetItem(8013,1)\r\nTalkB(0,2391,0,-1)\r\nTalkB(0,2392,1,-1)\r\nTalkB(1086,2393,1,-1)\r\nTalkB(0,2394,1,-1)\r\nTalkB(1086,27536,1,-1)\r\nTalkB(0,27537,1,-1)\r\nSetFlag(302,2)\r\nEnable(1098)\r\nEnable(1094)//华陀随机事件\r\nEnd(0)\r\n}\r\n",
+          "next": 294
+        },
+        {
+          "unit_index": 294,
+          "define_id": 71172353,
+          "comment": "2 #Define",
+          "body": ";2 #Define\r\nCheckFlag(301,4,0)//完成三人及麻沸散事件\r\n{\r\n CheckTeam(3,70,1)\r\n {\r\n  TalkB(1086,2474,1,-1)\r\n  MenuTalk(27538,10)\r\n  CheckResult(10,0)\r\n  {\r\n   CheckTeam(5,6,-2)\r\n   {\r\n    TalkB(1086,2475,1,-1)\r\n    FadeOut(0,0,0,100)//华佗加入\r\n    TeamMember(28,1)\r\n    Disable(1086)\r\n    Disable(1087)\r\n    Disable(1088)\r\n    Disable(1089)\r\n    Disable(2104)\r\n    Disable(1094)//华佗随机事件\r\n    FadeIn(0,0,0,100)\r\n    End(0)\r\n   }\r\n   Else\r\n   {\r\n    TalkB(1086,27672,1,-1)\r\n    Enable(1094)//华陀随机事件\r\n    End(0) \r\n   } \r\n  }\r\n  CheckResult(10,1)\r\n  {\r\n   Enable(1094)//华陀随机事件\r\n   End(0)\r\n  }   \r\n }\r\n Else\r\n {\r\n  TalkB(1086,2472,1,-1)\r\n  TalkB(0,2473,1,-1)\r\n  TalkB(1086,27536,1,-1)\r\n  TalkB(0,27537,1,-1)\r\n  Enable(1098)\r\n  Enable(1094)//华陀随机事件\r\n  End(0)\r\n }\r\n}\r\n",
+          "next": 0
+        }
+      ],
+      "classification": "non_type5_active_A_current_End0",
+      "runtime_status": "static_candidate_unverified"
+    },
+    {
+      "entity_id": 1089,
+      "type": 200,
+      "scene": 12,
+      "flags": 7,
+      "max_abc": [
+        1,
+        2,
+        0
+      ],
+      "cur_abc": [
+        1,
+        1,
+        0
+      ],
+      "head_abc": [
+        150,
+        151,
+        0
+      ],
+      "a_chain": [
+        {
+          "unit_index": 150,
+          "define_id": 71368704,
+          "comment": "1 #Define",
+          "body": ";1 #Define\r\nSetWalk(1089,288,470)\r\nWaitWalk(1089,0)\r\nSetWait(1089,30,30)\r\nSetWalk(1089,443,420)\r\nWaitWalk(1089,0)\r\nSetWait(1089,30,50)\r\nEnd(0)\r\n",
+          "next": 0
+        }
+      ],
+      "b_chain": [
+        {
+          "unit_index": 151,
+          "define_id": 71368960,
+          "comment": "华佗事件",
+          "body": ";华佗事件\r\nCheckFlag(302,0,0)//第一次遇华佗\r\n{\r\nTalkB(1089,2369,1,-1)\r\nTalkB(-1,2370,1,-1)\r\nTalkB(1089,2371,1,-1)\r\nTalkB(-1,2372,1,-1)\r\nTalkB(1089,2373,1,-1)\r\nTalkB(-1,2374,1,-1)\r\nTalkB(-1,28690,1,-1)\r\nTalkB(1089,2375,1,-1)\r\nTalkB(-1,2376,1,-1)\r\nTalkB(-1,28691,0,-1)\r\nTalkB(1089,2377,1,-1)\r\nTalkB(-1,2378,1,-1)\r\nTalkB(1089,2379,1,-1)\r\nTalkB(1089,27536,1,-1)\r\nTalkB(0,27537,1,-1)\r\nSetFlag(302,1)\r\nEnable(1110)\r\nEnable(1094)//华陀随机事件\r\n//SetFlag(1021,1)\r\n//SetFlag(1018,4)\r\n//SetFlag(1013,1)\r\nEnd(0)\r\n}\r\n\r\nCheckFlag(1021,1,0)//太史慈\r\n{\r\n CheckFlag(1013,1,0)//马良\r\n {\r\n  CheckFlag(1018,4,0)//孟获\r\n  {\r\n   //三事件都触发过\r\n   TalkB(1089,2380,1,-1)\r\n   TalkB(0,27531,1,-1)\r\n   TalkB(1089,1646,1,-1)\r\n   MenuTalk(27532,1)//告知三人之事\r\n   CheckResult(1,0)//太\r\n   {\r\n    Enable(1107)\r\n    End(0)\r\n   }\r\n   CheckResult(1,1)马\r\n   {\r\n    Enable(1108)\r\n    End(0)\r\n   }\r\n   CheckResult(1,2)孟\r\n   {\r\n    Enable(1109)\r\n    End(0)\r\n   }\r\n  }\r\n  Else\r\n  {\r\n   //只触发太和马\r\n   TalkB(1089,2380,1,-1)\r\n   TalkB(0,27531,1,-1)\r\n   TalkB(1089,1646,1,-1)\r\n   MenuTalk(27533,2)//告知二人之事\r\n   CheckResult(2,0)//太\r\n   {\r\n    Enable(1107)\r\n    End(0)\r\n   }\r\n   CheckResult(2,1)马\r\n   {\r\n    Enable(1108)\r\n    End(0)\r\n   }\r\n  }\r\n }\r\n Else\r\n {\r\n  CheckFlag(1018,4,0)//孟获\r\n  {\r\n   //只触发太和孟\r\n   TalkB(1089,2380,1,-1)\r\n   TalkB(0,27531,1,-1)\r\n   TalkB(1089,1646,1,-1)\r\n   MenuTalk(27534,3)//告知二人之事\r\n   CheckResult(3,0)//太\r\n   {\r\n    Enable(1107)\r\n    End(0)\r\n   }\r\n   CheckResult(3,1)孟\r\n   {\r\n    Enable(1109)\r\n    End(0)\r\n   }\r\n  }\r\n }\r\nElse\r\n{\r\n //只触发太\r\n TalkB(1089,2380,1,-1)\r\n TalkB(0,27531,1,-1)\r\n TalkB(1089,1646,1,-1)\r\n TalkB(0,1647,1,-1)\r\n TalkB(1089,1648,1,-1)\r\n TalkB(0,1649,1,-1)\r\n TalkB(0,1650,1,-1)\r\n TalkB(1089,1651,1,-1)\r\n TalkB(1089,1652,1,-1) \r\n Enable(1084)\r\n Disable(1086)\r\n Disable(1087)\r\n Disable(1088)\r\n Disable(2104)\r\n Disable(1094)\r\n Enable(1110)\r\n End(0)\r\n}  \r\n} \r\n\r\nCheckFlag(1013,1,0)//马良\r\n{\r\n CheckFlag(1018,4,0)//孟获\r\n {\r\n  //触发马和孟\r\n  TalkB(1089,2380,1,-1)\r\n  TalkB(0,27531,1,-1)\r\n  TalkB(1089,1646,1,-1)\r\n  MenuTalk(27535,4)//告知二人之事\r\n  CheckResult(4,0)//马\r\n  {\r\n   Enable(1108)\r\n   End(0)\r\n  }\r\n  CheckResult(4,1)孟\r\n  {\r\n   Enable(1109)\r\n   End(0)\r\n  }\r\n }\r\nElse\r\n{\r\n//只触发马\r\n TalkB(1089,2380,1,-1)\r\n TalkB(0,27531,1,-1)\r\n TalkB(1089,1646,1,-1)\r\n TalkB(0,2659,1,-1)\r\n FadeOut(0,0,0,100)\r\n BlackTalk(27667,100,150,31)\r\n FadeIn(0,0,0,100)\r\n TalkB(0,2660,1,-1)\r\n TalkB(1089,2661,1,-1)\r\n TalkB(0,2662,1,-1)\r\n TalkB(1089,2663,1,-1)\r\n TalkB(0,2664,1,-1)\r\n TalkB(1089,2665,1,-1)\r\n TalkB(0,2666,1,-1)\r\n TalkB(1089,2667,1,-1)\r\n TalkB(0,2668,1,-1)\r\n SetFlag(1013,2)\r\n Enable(1110)\r\n Enable(1094)//华陀随机事件\r\n End(0)\r\n}  \r\n}\r\n\r\nCheckFlag(1018,4,0)//孟获\r\n{\r\n // 只触发孟\r\n TalkB(1089,2380,1,-1)\r\n TalkB(0,27531,1,-1)\r\n TalkB(1089,1646,1,-1)\r\n TalkB(0,2210,1,-1)\r\n TalkB(1089,2211,1,-1)\r\n TalkB(0,2212,1,-1)\r\n TalkB(1089,2213,1,-1)\r\n TalkB(0,2214,1,-1) \r\n Enable(1122)//往南蛮的stepon\r\n Disable(1086)\r\n Disable(1087)\r\n Disable(1088) \r\n Disable(2104)\r\n Disable(1094)\r\n Enable(1110)\r\n End(0)\r\n}\r\n\r\nCheckFlag(301,4,0)//完成三人及麻沸散事件\r\n{\r\n CheckTeam(3,70,1)\r\n {\r\n  TalkB(1089,2474,1,-1)\r\n  Note(227,2)\r\n  Attribute(-1,10,2)\r\n  MenuTalk(27538,0)\r\n  CheckResult(0,0)\r\n  {\r\n   CheckTeam(5,6,-2)\r\n   {\r\n    TalkB(1089,2475,1,-1)\r\n     FadeOut(0,0,0,100)//华佗加入\r\n     TeamMember(28,1)\r\n     Disable(1086)\r\n     Disable(1087)\r\n     Disable(1088)\r\n     Disable(1089)\r\n     Disable(2104)\r\n     Disable(1094)//华佗随机事件\r\n     FadeIn(0,0,0,100)\r\n     End(2)\r\n   }\r\n   Else\r\n   {\r\n    TalkB(1089,28835,1,-1)\r\n    Enable(1094)//华陀随机事件\r\n    End(2)     \r\n   }\r\n  }\r\n  CheckResult(0,1)\r\n  {\r\n   Enable(1094)//华陀随机事件\r\n   End(2)\r\n  }   \r\n }\r\n Else\r\n {\r\n  TalkB(1089,2472,1,-1)\r\n  TalkB(0,2473,1,-1)\r\n  TalkB(1089,27536,1,-1)\r\n  TalkB(0,27537,1,-1)\r\n  Enable(1110)\r\n  Enable(1094)//华陀随机事件\r\n  End(0)\r\n }\r\n}\r\n\r\nCheckFlag(302,3,0)\r\n{\r\nCheckItem(8014,1,0)//找到四种药材\r\n{\r\nCheckItem(8015,1,0)\r\n{\r\nCheckItem(8016,1,0)\r\n{\r\nCheckItem(8017,1,0)\r\n{\r\nNote(27,0)\r\nTalkB(1089,2455,1,-1)\r\nTalkB(0,2456,1,-1)\r\nTalkB(1089,2457,1,-1)\r\nTalkB(0,2458,1,-1)\r\nFadeOut(0,0,0,100)//华佗煮药\r\nGetItem(8014,-1)\r\nGetItem(8015,-1)\r\nGetItem(8016,-1)\r\nGetItem(8017,-1)\r\nFadeIn(0,0,0,100)\r\nTalkB(1089,2459,1,-1)\r\nTalkB(0,2460,0,-1)\r\nTalkB(1089,2461,1,-1)\r\nTalkB(0,2462,1,-1)\r\nTalkB(1089,2463,1,-1)\r\nTalkB(1089,2464,1,-1)\r\nTalkB(1089,2465,1,-1)\r\nGetItem(8162,1)\r\nTalkB(0,2466,1,-1)\r\nTalkB(1089,2467,1,-1)\r\nTalkB(0,2468,1,-1)\r\nTalkB(1089,2469,1,-1)\r\nTalkB(0,2470,0,-1)\r\nTalkB(0,28759,1,-1)\r\nTalkB(1089,2471,1,-1)\r\nTalkB(1089,27536,1,-1)\r\nTalkB(0,27537,1,-1)\r\nAddFlag(301,1)//完成麻沸散\r\nSetFlag(500,5)\r\nEnable(1110)\r\nEnable(1094)//华陀随机事件\r\nEnd(0)\r\n}\r\n}\r\n}\r\n}\r\n}\r\n\r\nCheckFlag(302,3,0)\r\n{\r\nTalkB(1089,2472,1,-1)\r\nTalkB(0,2473,1,-1)\r\nTalkB(1089,27536,1,-1)\r\nTalkB(0,27537,1,-1)\r\nEnable(1110)\r\nEnable(1094)//华陀随机事件\r\nEnd(0)\r\n}\r\n\r\nCheckFlag(302,2,0)//第三次遇华佗(找药材)\r\n{\r\nTalkB(1089,2396,1,-1)\r\nTalkB(0,2397,1,-1)\r\nTalkB(1089,2398,1,-1)\r\nTalkB(0,2399,1,-1)\r\nTalkB(1089,2400,1,-1)\r\nTalkB(0,2401,1,-1)\r\nTalkB(1089,2402,1,-1)\r\nTalkB(1089,2403,1,-1)\r\nTalkB(0,2404,1,-1)\r\nTalkB(0,2405,0,-1)\r\nTalkB(1089,2406,1,-1)\r\nTalkB(1089,2407,1,-1)\r\nTalkB(0,2408,1,-1)\r\nTalkB(1089,2409,1,-1)\r\nTalkB(1089,2410,1,-1)\r\nTalkB(1089,2411,1,-1)\r\nTalkB(0,2417,1,-1)\r\nTalkB(1089,2418,1,-1)\r\nTalkB(1089,27536,1,-1)\r\nTalkB(0,27537,1,-1)\r\nNote(27,1)\r\nSetFlag(302,3)\r\nEnable(1110)\r\nEnable(1094)//华陀随机事件\r\nEnd(0)\r\n}\r\n\r\nCheckFlag(302,1,0)//第二次遇华佗\r\n{\r\nTalkB(1089,2380,1,-1)\r\nTalkB(0,2381,1,-1)\r\nTalkB(1089,2382,1,-1)\r\nTalkB(0,2383,1,-1)\r\nTalkB(1089,2384,1,-1)\r\nTalkB(1089,2385,1,-1)\r\nGetItem(8013,1)\r\nTalkB(0,2391,0,-1)\r\nTalkB(0,2392,1,-1)\r\nTalkB(1089,2393,1,-1)\r\nTalkB(0,2394,1,-1)\r\nTalkB(1089,27536,1,-1)\r\nTalkB(0,27537,1,-1)\r\nSetFlag(302,2)\r\nEnable(1110)\r\nEnable(1094)//华陀随机事件\r\nEnd(0)\r\n}\r\n",
+          "next": 1410
+        },
+        {
+          "unit_index": 1410,
+          "define_id": 71368961,
+          "comment": "2 #Define",
+          "body": ";2 #Define\r\nCheckFlag(301,4,0)//完成三人及麻沸散事件\r\n{\r\n CheckTeam(3,70,1)\r\n {\r\n  TalkB(1089,2474,1,-1)\r\n  Note(227,2)\r\n  Attribute(-1,10,2)\r\n  MenuTalk(27538,0)\r\n  CheckResult(0,0)\r\n  {\r\n   CheckTeam(5,6,-2)\r\n   {\r\n    TalkB(1089,2475,1,-1)\r\n     FadeOut(0,0,0,100)//华佗加入\r\n     TeamMember(28,1)\r\n     Disable(1086)\r\n     Disable(1087)\r\n     Disable(1088)\r\n     Disable(1089)\r\n     Disable(2104)\r\n     Disable(1094)//华佗随机事件\r\n     FadeIn(0,0,0,100)\r\n     End(0)\r\n   }\r\n   Else\r\n   {\r\n    TalkB(1089,28835,1,-1)\r\n    Enable(1094)//华陀随机事件\r\n    End(0)     \r\n   }\r\n  }\r\n  CheckResult(0,1)\r\n  {\r\n   Enable(1094)//华陀随机事件\r\n   End(0)\r\n  }   \r\n }\r\n Else\r\n {\r\n  TalkB(1089,2472,1,-1)\r\n  TalkB(0,2473,1,-1)\r\n  TalkB(1089,27536,1,-1)\r\n  TalkB(0,27537,1,-1)\r\n  Enable(1110)\r\n  Enable(1094)//华陀随机事件\r\n  End(0)\r\n }\r\n}\r\n",
+          "next": 0
+        }
+      ],
+      "classification": "non_type5_active_A_current_End0",
+      "runtime_status": "static_candidate_unverified"
+    },
+    {
+      "entity_id": 1133,
+      "type": 200,
+      "scene": 79,
+      "flags": 7,
+      "max_abc": [
+        1,
+        1,
+        0
+      ],
+      "cur_abc": [
+        1,
+        1,
+        0
+      ],
+      "head_abc": [
+        561,
+        562,
+        0
+      ],
+      "a_chain": [
+        {
+          "unit_index": 561,
+          "define_id": 74252288,
+          "comment": "1 #Define",
+          "body": ";1 #Define\r\nSetWalk(-2,181,419)\r\nWaitWalk(-2,0)\r\nSetPos(-2,181,419,3)\r\nSetWait(-2,30,30)\r\nSetWalk(-2,365,321)\r\nWaitWalk(-2,0)\r\nSetPos(-2,365,321,3)\r\nSetWait(-2,30,30)\r\nEnd(0)\r\n",
+          "next": 0
+        }
+      ],
+      "b_chain": [
+        {
+          "unit_index": 562,
+          "define_id": 74252544,
+          "comment": "1 #Define",
+          "body": ";1 #Define\r\nTalkB(-2,26070,1,-1)\r\nEnd(0)\r\n",
+          "next": 0
+        }
+      ],
+      "classification": "non_type5_active_A_current_End0",
+      "runtime_status": "static_candidate_unverified"
+    },
+    {
+      "entity_id": 1135,
+      "type": 200,
+      "scene": 79,
+      "flags": 7,
+      "max_abc": [
+        1,
+        1,
+        0
+      ],
+      "cur_abc": [
+        1,
+        1,
+        0
+      ],
+      "head_abc": [
+        566,
+        567,
+        0
+      ],
+      "a_chain": [
+        {
+          "unit_index": 566,
+          "define_id": 74383360,
+          "comment": "1 #Define",
+          "body": ";1 #Define\r\nSetWalk(-2,365,321)\r\nWaitWalk(-2,0)\r\nSetPos(-2,365,321,3)\r\nSetWait(-2,30,30)\r\nSetWalk(-2,181,419)\r\nWaitWalk(-2,0)\r\nSetPos(-2,181,419,3)\r\nSetWait(-2,30,30)\r\nEnd(0)\r\n",
+          "next": 0
+        }
+      ],
+      "b_chain": [
+        {
+          "unit_index": 567,
+          "define_id": 74383616,
+          "comment": "1 #Define",
+          "body": ";1 #Define\r\nTalkB(-2,26070,1,-1)\r\nEnd(0)\r\n\r\n",
+          "next": 0
+        }
+      ],
+      "classification": "non_type5_active_A_current_End0",
+      "runtime_status": "static_candidate_unverified"
+    },
+    {
+      "entity_id": 1166,
+      "type": 200,
+      "scene": 89,
+      "flags": 65543,
+      "max_abc": [
+        1,
+        1,
+        0
+      ],
+      "cur_abc": [
+        1,
+        1,
+        0
+      ],
+      "head_abc": [
+        623,
+        624,
+        0
+      ],
+      "a_chain": [
+        {
+          "unit_index": 623,
+          "define_id": 76414976,
+          "comment": "1 #Define",
+          "body": ";1 #Define\r\nTalkA(1166,25238,0,-1,17)\r\nSetWait(-2,34,34)\r\nEnd(0)\r\n\r\n",
+          "next": 0
+        }
+      ],
+      "b_chain": [
+        {
+          "unit_index": 624,
+          "define_id": 76415232,
+          "comment": "1 #Define",
+          "body": ";1 #Define\r\nSwitch(-2,0)\r\nTalkB(1166,25238,0,-1)\r\nSwitch(-2,1)\r\nEnd(0)\r\n",
+          "next": 0
+        }
+      ],
+      "classification": "non_type5_active_A_current_End0",
+      "runtime_status": "static_candidate_unverified"
+    },
+    {
+      "entity_id": 1170,
+      "type": 200,
+      "scene": 84,
+      "flags": 7,
+      "max_abc": [
+        1,
+        2,
+        0
+      ],
+      "cur_abc": [
+        1,
+        1,
+        0
+      ],
+      "head_abc": [
+        590,
+        591,
+        0
+      ],
+      "a_chain": [
+        {
+          "unit_index": 590,
+          "define_id": 76677120,
+          "comment": "1 #Define",
+          "body": ";1 #Define\r\nSetWalk(-2,310,422)\r\nWaitWalk(-2,0)\r\nSetWalk(-2,224,511)\r\nWaitWalk(-2,0)\r\nEnd(0)\r\n",
+          "next": 0
+        }
+      ],
+      "b_chain": [
+        {
+          "unit_index": 591,
+          "define_id": 76677376,
+          "comment": "1 #Define",
+          "body": ";1 #Define\r\nTalkB(-2,2626,1,-1)\r\nTalkB(-1,2627,1,-1)\r\nTalkB(-2,2628,1,-1)\r\nTalkB(-2,2629,1,-1)\r\nTalkB(-2,2630,1,-1)\r\nTalkB(-1,2631,1,-1)\r\nTalkB(-1,27660,0,-1)\r\nTalkB(-1,2632,1,-1)\r\nTalkB(-2,2633,1,-1)\r\nTalkB(-1,2634,1,-1)\r\nEnd(2)\r\n",
+          "next": 592
+        },
+        {
+          "unit_index": 592,
+          "define_id": 76677377,
+          "comment": "2 #Define",
+          "body": ";2 #Define\r\nTalkB(-2,27659,1,-1) \r\nEnd(0)\r\n",
+          "next": 0
+        }
+      ],
+      "classification": "non_type5_active_A_current_End0",
+      "runtime_status": "static_candidate_unverified"
+    },
+    {
+      "entity_id": 1171,
+      "type": 200,
+      "scene": 168,
+      "flags": 7,
+      "max_abc": [
+        1,
+        2,
+        0
+      ],
+      "cur_abc": [
+        1,
+        1,
+        0
+      ],
+      "head_abc": [
+        1134,
+        1135,
+        0
+      ],
+      "a_chain": [
+        {
+          "unit_index": 1134,
+          "define_id": 76742656,
+          "comment": "1 #Define",
+          "body": ";1 #Define\r\nSetWalk(-2,283,455)\r\nWaitWalk(-2,0)\r\nSetPos(-2,283,455,7)\r\nSetWait(-2,10,10)\r\nSetPos(-2,283,455,1)\r\nSetWait(-2,10,10)\r\nSetPos(-2,283,455,3)\r\nSetWait(-2,10,10)\r\nSetWalk(-2,143,525)\r\nWaitWalk(-2,0)\r\nSetPos(-2,143,525,3)\r\nSetWait(-2,10,10)\r\nSetPos(-2,143,525,5)\r\nSetWait(-2,10,10)\r\nSetPos(-2,143,525,3)\r\nSetWait(-2,10,10)\r\nEnd(0)\r\n",
+          "next": 0
+        }
+      ],
+      "b_chain": [
+        {
+          "unit_index": 1135,
+          "define_id": 76742912,
+          "comment": "1 #Define",
+          "body": ";1 #Define\r\nTalkB(-2,2635,1,-1)\r\nTalkB(-2,2636,1,-1)\r\nTalkB(-2,2637,1,-1) \r\nMenuTalk(2638,22)\r\nCheckResult(22,0)\r\n{\r\n TalkB(-2,27668,1,-1) \r\n MenuTalk(27669,21)\r\n CheckResult(21,0)//买一颗\r\n {\r\n  CheckItem(10000,80,1)\r\n  {\r\n   SetNowDef(-2,1,0)\r\n   GetItem(8031,1)\r\n   GetItem(10000,-80)\r\n   TalkB(-2,27671,1,-1)\r\n   Enable(1172)  \r\n   End(2) \r\n  }\r\n  Else\r\n  {\r\n   TalkB(-2,27670,1,-1)  \r\n  }\r\n }\r\n CheckResult(21,1)//买二颗\r\n { \r\n  CheckItem(10000,160,1) \r\n  {\r\n   SetNowDef(-2,1,0)\r\n   GetItem(8031,2)\r\n   GetItem(10000,-160)\r\n   TalkB(-2,27671,1,-1)\r\n   Enable(1172)  \r\n   End(2)\r\n  }\r\n  Else\r\n  {\r\n   TalkB(-2,27670,1,-1)  \r\n  }   \r\n }\r\n CheckResult(21,2)//买三颗\r\n {    \r\n  CheckItem(10000,240,1)    \r\n  {\r\n   SetNowDef(-2,1,0)\r\n   GetItem(8031,3)\r\n   GetItem(10000,-240)   \r\n   TalkB(-2,27671,1,-1)\r\n   Enable(1172)  \r\n   End(2)\r\n  }\r\n  Else\r\n  {\r\n   TalkB(-2,27670,1,-1)  \r\n  }\r\n }\r\n}\r\nCheckResult(22,1)\r\n{\r\n} \r\nEnd(0)\r\n",
+          "next": 934
+        },
+        {
+          "unit_index": 934,
+          "define_id": 76742913,
+          "comment": "2 #Define",
+          "body": ";2 #Define\r\nTalkB(-2,28648,1,-1)\r\nMenuTalk(25099,0)\r\nCheckResult(0,0)\r\n{\r\n BuyMenu(23,3,0)\r\n TalkB(-2,28649,1,-1)\r\n SetPos(1171,342,412,3)\r\n End(0) \r\n}\r\nCheckResult(0,1)\r\n{\r\n SetPos(1171,342,412,3)\r\n End(0)\r\n}\r\n",
+          "next": 0
+        }
+      ],
+      "classification": "non_type5_active_A_current_End0",
+      "runtime_status": "static_candidate_unverified"
+    },
+    {
+      "entity_id": 1208,
+      "type": 200,
+      "scene": 200,
+      "flags": 3,
+      "max_abc": [
+        1,
+        0,
+        0
+      ],
+      "cur_abc": [
+        1,
+        0,
+        0
+      ],
+      "head_abc": [
+        1314,
+        0,
+        0
+      ],
+      "a_chain": [
+        {
+          "unit_index": 1314,
+          "define_id": 79167488,
+          "comment": "1 #Define",
+          "body": ";1 #Define\r\nSetWalk(-2,327,271)\r\nWaitWalk(-2,0)\r\nSetWait(-2,30,30)\r\nSetWalk(-2,462,271)\r\nWaitWalk(-2,0)\r\nSetWait(-2,40,40)\r\nEnd(0)\r\n",
+          "next": 0
+        }
+      ],
+      "b_chain": [],
+      "classification": "non_type5_active_A_current_End0",
+      "runtime_status": "static_candidate_unverified"
+    },
+    {
+      "entity_id": 1333,
+      "type": 200,
+      "scene": 177,
+      "flags": 7,
+      "max_abc": [
+        1,
+        1,
+        0
+      ],
+      "cur_abc": [
+        1,
+        1,
+        0
+      ],
+      "head_abc": [
+        1221,
+        1222,
+        0
+      ],
+      "a_chain": [
+        {
+          "unit_index": 1221,
+          "define_id": 87359488,
+          "comment": "1 #Define",
+          "body": ";1 #Define\r\nSetWalk(1333,352,283)\r\nWaitWalk(1333,0)\r\nSetPos(1333,352,283,3)\r\nSetWait(1333,30,30)\r\nSetWalk(1333,257,300)\r\nWaitWalk(1333,0)\r\nSetPos(1333,257,300,3)\r\nSetWait(1333,30,30)\r\nEnd(0)\r\n",
+          "next": 0
+        }
+      ],
+      "b_chain": [
+        {
+          "unit_index": 1222,
+          "define_id": 87359744,
+          "comment": "1 #Define",
+          "body": ";1 #Define\r\nPlayerAct(0)\r\nSetCursor(1,3,0)\r\nTalkB(1333,27887,1,-1)\r\nTalkB(0,27888,1,-1)\r\nNote(14,0)\r\nEnable(1335)\r\nEnd(2)\r\n",
+          "next": 0
+        }
+      ],
+      "classification": "non_type5_active_A_current_End0",
+      "runtime_status": "static_candidate_unverified"
+    },
+    {
+      "entity_id": 1415,
+      "type": 200,
+      "scene": 144,
+      "flags": 7,
+      "max_abc": [
+        1,
+        1,
+        0
+      ],
+      "cur_abc": [
+        1,
+        1,
+        0
+      ],
+      "head_abc": [
+        1023,
+        1024,
+        0
+      ],
+      "a_chain": [
+        {
+          "unit_index": 1023,
+          "define_id": 92733440,
+          "comment": "1 #Define",
+          "body": ";1 #Define\r\nSetWalk(1415,501,455)\r\nWaitWalk(1415,0)\r\nSetWait(1415,34,34)\r\nSetWalk(1415,300,457)\r\nWaitWalk(1415,0)\r\nSetWait(1415,34,34)\r\nEnd(0)\r\n",
+          "next": 0
+        }
+      ],
+      "b_chain": [
+        {
+          "unit_index": 1024,
+          "define_id": 92733696,
+          "comment": "1 #Define",
+          "body": ";1 #Define\r\nTalkB(-2,28157,1,-1)\r\nEnd(0)\r\n",
+          "next": 0
+        }
+      ],
+      "classification": "non_type5_active_A_current_End0",
+      "runtime_status": "static_candidate_unverified"
+    },
+    {
+      "entity_id": 2069,
+      "type": 200,
+      "scene": 76,
+      "flags": 65543,
+      "max_abc": [
+        1,
+        2,
+        0
+      ],
+      "cur_abc": [
+        1,
+        1,
+        0
+      ],
+      "head_abc": [
+        537,
+        538,
+        0
+      ],
+      "a_chain": [
+        {
+          "unit_index": 537,
+          "define_id": 135593984,
+          "comment": "1 #Define",
+          "body": ";1 #Define\r\nSetWalk(-2,327,372)\r\nWaitWalk(-2,0)\r\nSetWait(-2,50,100)\r\nSetWalk(-2,477,369)\r\nWaitWalk(-2,0)\r\nSetWait(-2,50,100)\r\nEnd(0)\r\n",
+          "next": 0
+        }
+      ],
+      "b_chain": [
+        {
+          "unit_index": 538,
+          "define_id": 135594240,
+          "comment": "1 #Define",
+          "body": ";1 #Define\r\nCheckFlag(1022,0,0)\r\n{\r\nPlayerAct(0)\r\n//Switch(-2,1)\r\nTalkB(-2,1419,1,-1)\r\nTalkB(-1,1420,1,-1)\r\nTalkB(-2,1421,1,-1)\r\nTalkB(-2,1422,1,-1)\r\nTalkB(-1,1423,1,-1)\r\nTalkB(-2,1424,1,-1)\r\nTalkB(-2,1425,1,-1)\r\nTalkB(-1,1426,1,-1)\r\nTalkB(-2,1427,1,-1)\r\nTalkB(-1,1428,1,-1)\r\nTalkB(-2,1429,1,-1)\r\nTalkB(-2,1430,1,-1)\r\nTalkB(-1,1431,1,-1)\r\n//Switch(-2,0)\r\nPlayerAct(1)\r\n}\r\nCheckFlag(1022,0,3)\r\n{\r\n//Switch(-2,1)\r\nTalkB(-2,1432,1,-1)\r\n//Switch(-2,0)\r\n}\r\nEnd(2)\r\n",
+          "next": 539
+        },
+        {
+          "unit_index": 539,
+          "define_id": 135594241,
+          "comment": "2 #Define",
+          "body": ";2 #Define\r\n//Switch(-2,1)\r\nTalkB(-2,1432,1,-1)\r\n//Switch(-2,0)\r\nEnd(0)\r\n",
+          "next": 0
+        }
+      ],
+      "classification": "non_type5_active_A_current_End0",
+      "runtime_status": "static_candidate_unverified"
+    },
+    {
+      "entity_id": 2094,
+      "type": 200,
+      "scene": 69,
+      "flags": 65543,
+      "max_abc": [
+        1,
+        1,
+        0
+      ],
+      "cur_abc": [
+        1,
+        1,
+        0
+      ],
+      "head_abc": [
+        498,
+        499,
+        0
+      ],
+      "a_chain": [
+        {
+          "unit_index": 498,
+          "define_id": 137232384,
+          "comment": "1 #Define",
+          "body": ";1 #Define\r\nSetWalk(-2,422,303)\r\nWaitWalk(-2,0)\r\nSetPos(-2,422,303,3)\r\nSetWait(-2,50,100)\r\nSetWalk(-2,480,220)\r\nWaitWalk(-2,0)\r\nSetPos(-2,480,220,3)\r\nSetWait(-2,50,100)\r\nSetWalk(-2,282,434)\r\nWaitWalk(-2,0)\r\nSetPos(-2,282,434,7)\r\nSetWait(-2,50,100)\r\nEnd(0)\r\n",
+          "next": 0
+        }
+      ],
+      "b_chain": [
+        {
+          "unit_index": 499,
+          "define_id": 137232640,
+          "comment": "1 #Define",
+          "body": ";1 #Define\r\nCheckFlag(1021,10,0)\r\n{\r\n TalkB(-2,28845,1,-1)\r\n End(0)\r\n}\r\nTalkB(-2,1621,1,-1)\r\nTalkB(-2,1622,1,-1)\r\nEnd(0)\r\n",
+          "next": 0
+        }
+      ],
+      "classification": "non_type5_active_A_current_End0",
+      "runtime_status": "static_candidate_unverified"
+    },
+    {
+      "entity_id": 2104,
+      "type": 200,
+      "scene": 77,
+      "flags": 7,
+      "max_abc": [
+        1,
+        2,
+        0
+      ],
+      "cur_abc": [
+        1,
+        1,
+        0
+      ],
+      "head_abc": [
+        549,
+        550,
+        0
+      ],
+      "a_chain": [
+        {
+          "unit_index": 549,
+          "define_id": 137887744,
+          "comment": "1 #Define",
+          "body": ";1 #Define\r\nSetWalk(2104,414,393)\r\nWaitWalk(2104,0)\r\nSetWait(2104,30,30)\r\nSetWalk(2104,551,437)\r\nWaitWalk(2104,0)\r\nSetWait(2104,30,30)\r\nEnd(0)\r\n",
+          "next": 0
+        }
+      ],
+      "b_chain": [
+        {
+          "unit_index": 550,
+          "define_id": 137888000,
+          "comment": "华佗事件",
+          "body": ";华佗事件\r\nCheckFlag(302,0,0)//第一次遇华佗\r\n{\r\nTalkB(2104,2369,1,-1)\r\nTalkB(-1,2370,1,-1)\r\nTalkB(2104,2371,1,-1)\r\nTalkB(-1,2372,1,-1)\r\nTalkB(2104,2373,1,-1)\r\nTalkB(-1,2374,1,-1)\r\nTalkB(-1,28690,1,-1)\r\nTalkB(2104,2375,1,-1)\r\nTalkB(-1,2376,1,-1)\r\nTalkB(-1,28691,0,-1)\r\nTalkB(2104,2377,1,-1)\r\nTalkB(-1,2378,1,-1)\r\nTalkB(2104,2379,1,-1)\r\nTalkB(2104,27536,1,-1)\r\nTalkB(0,27537,1,-1)\r\nSetFlag(302,1)\r\nEnable(1093)\r\nEnable(1094)//华陀随机事件\r\n//SetFlag(1021,1)\r\n//SetFlag(1018,4)\r\n//SetFlag(1013,1)\r\nEnd(0)\r\n}\r\n\r\nCheckFlag(1021,1,0)//太史慈\r\n{\r\n CheckFlag(1013,1,0)//马良\r\n {\r\n  CheckFlag(1018,4,0)//孟获\r\n  {\r\n   //三事件都触发过\r\n   TalkB(2104,2380,1,-1)\r\n   TalkB(0,27531,1,-1)\r\n   TalkB(2104,1646,1,-1)\r\n   MenuTalk(27532,1)//告知三人之事\r\n   CheckResult(1,0)//太\r\n   {\r\n    Enable(1090)\r\n    End(0)\r\n   }\r\n   CheckResult(1,1)马\r\n   {\r\n    Enable(1091)\r\n    End(0)\r\n   }\r\n   CheckResult(1,2)孟\r\n   {\r\n    Enable(1092)\r\n    End(0)\r\n   }\r\n  }\r\n  Else\r\n  {\r\n   //只触发太和马\r\n   TalkB(2104,2380,1,-1)\r\n   TalkB(0,27531,1,-1)\r\n   TalkB(2104,1646,1,-1)\r\n   MenuTalk(27533,2)//告知二人之事\r\n   CheckResult(2,0)//太\r\n   {\r\n    Enable(1090)\r\n    End(0)\r\n   }\r\n   CheckResult(2,1)马\r\n   {\r\n    Enable(1091)\r\n    End(0)\r\n   }\r\n  }\r\n }\r\n Else\r\n {\r\n  CheckFlag(1018,4,0)//孟获\r\n  {\r\n   //只触发太和孟\r\n   TalkB(2104,2380,1,-1)\r\n   TalkB(0,27531,1,-1)\r\n   TalkB(2104,1646,1,-1)\r\n   MenuTalk(27534,3)//告知二人之事\r\n   CheckResult(3,0)//太\r\n   {\r\n    Enable(1090)\r\n    End(0)\r\n   }\r\n   CheckResult(3,1)孟\r\n   {\r\n    Enable(1092)\r\n    End(0)\r\n   }\r\n  }\r\n }\r\nElse\r\n{\r\n //只触发太\r\n TalkB(2104,2380,1,-1)\r\n TalkB(0,27531,1,-1)\r\n TalkB(2104,1646,1,-1)\r\n TalkB(0,1647,1,-1)\r\n TalkB(2104,1648,1,-1)\r\n TalkB(0,1649,1,-1)\r\n TalkB(0,1650,1,-1)\r\n TalkB(2104,1651,1,-1)\r\n TalkB(2104,1652,1,-1)\r\n Enable(1084)\r\n Disable(1086)\r\n Disable(1087)\r\n Disable(1088)\r\n Disable(1089)\r\n Disable(1094)\r\n Enable(1093)\r\n End(0)\r\n}  \r\n} \r\n\r\nCheckFlag(1013,1,0)//马良\r\n{\r\n CheckFlag(1018,4,0)//孟获\r\n {\r\n  //触发马和孟\r\n  TalkB(2104,2380,1,-1)\r\n  TalkB(0,27531,1,-1)\r\n  TalkB(2104,1646,1,-1)\r\n  MenuTalk(27535,4)//告知二人之事\r\n  CheckResult(4,0)//太\r\n  {\r\n   Enable(1091)\r\n   End(0)\r\n  }\r\n  CheckResult(4,1)孟\r\n  {\r\n   Enable(1092)\r\n   End(0)\r\n  }\r\n }\r\nElse\r\n{\r\n//只触发马\r\n TalkB(2104,2380,1,-1)\r\n TalkB(0,27531,1,-1)\r\n TalkB(2104,1646,1,-1)\r\n TalkB(0,2659,1,-1)\r\n FadeOut(0,0,0,100)\r\n BlackTalk(27667,100,150,31)\r\n FadeIn(0,0,0,100)\r\n TalkB(0,2660,1,-1)\r\n TalkB(2104,2661,1,-1)\r\n TalkB(0,2662,1,-1)\r\n TalkB(2104,2663,1,-1)\r\n TalkB(0,2664,1,-1)\r\n TalkB(2104,2665,1,-1)\r\n TalkB(0,2666,1,-1)\r\n TalkB(2104,2667,1,-1)\r\n GetItem(8166,1)\r\n TalkB(0,2668,1,-1)\r\n TalkB(2104,27536,1,-1)\r\n TalkB(0,27537,1,-1)\r\n SetFlag(1013,2)\r\n Enable(1093)\r\nEnable(1094)//华陀随机事件\r\n End(0)\r\n}  \r\n}\r\n\r\nCheckFlag(1018,4,0)//孟获\r\n{\r\n // 只触发孟\r\n TalkB(2104,2380,1,-1)\r\n TalkB(0,27531,1,-1)\r\n TalkB(2104,1646,1,-1)\r\n TalkB(0,2210,1,-1)\r\n TalkB(2104,2211,1,-1)\r\n TalkB(0,2212,1,-1)\r\n TalkB(2104,2213,1,-1)\r\n TalkB(0,2214,1,-1)\r\n Enable(1122)//往南蛮的stepon\r\n Disable(1086)\r\n Disable(1087)\r\n Disable(1088)\r\n Disable(1089)\r\n Disable(1094)\r\n Enable(1093)\r\n End(0)\r\n}\r\n\r\nCheckFlag(301,4,0)//完成三人及麻沸散事件\r\n{\r\n CheckTeam(3,70,1)\r\n {\r\n  TalkB(2104,2474,1,-1)\r\n  Note(227,2)\r\n  Attribute(-1,10,2)\r\n  MenuTalk(27538,10)\r\n  CheckResult(10,0)\r\n  {\r\n   CheckTeam(5,6,-2)\r\n   {\r\n    TalkB(2104,2475,1,-1)\r\n    FadeOut(0,0,0,100)//华佗加入\r\n    TeamMember(28,1)\r\n    Disable(1086)\r\n    Disable(1087)\r\n    Disable(1088)\r\n    Disable(1089)\r\n    Disable(2104)\r\n    Disable(1094)//华佗随机事件\r\n    FadeIn(0,0,0,100)\r\n    End(2)\r\n   }\r\n   Else\r\n   {\r\n    TalkB(2104,27672,1,-1)\r\n    Enable(1094)//华陀随机事件\r\n    End(2) \r\n   } \r\n  }\r\n  CheckResult(10,1)\r\n  {\r\n   Enable(1094)//华陀随机事件\r\n   End(2)\r\n  }   \r\n }\r\n Else\r\n {\r\n  TalkB(2104,2472,1,-1)\r\n  TalkB(0,2473,1,-1)\r\n  TalkB(2104,27536,1,-1)\r\n  TalkB(0,27537,1,-1)\r\n  Enable(1093)\r\n  Enable(1094)//华陀随机事件\r\n  End(0)\r\n }\r\n}\r\n\r\nCheckFlag(302,3,0)\r\n{\r\nCheckItem(8014,1,0)//找到四种药材\r\n{\r\nCheckItem(8015,1,0)\r\n{\r\nCheckItem(8016,1,0)\r\n{\r\nCheckItem(8017,1,0)\r\n{\r\nNote(27,0)\r\nTalkB(2104,2455,1,-1)\r\nTalkB(0,2456,1,-1)\r\nTalkB(2104,2457,1,-1)\r\nTalkB(0,2458,1,-1)\r\nFadeOut(0,0,0,100)//华佗煮药\r\nGetItem(8014,-1)\r\nGetItem(8015,-1)\r\nGetItem(8016,-1)\r\nGetItem(8017,-1)\r\nFadeIn(0,0,0,100)\r\nTalkB(2104,2459,1,-1)\r\nTalkB(0,2460,0,-1)\r\nTalkB(2104,2461,1,-1)\r\nTalkB(0,2462,1,-1)\r\nTalkB(2104,2463,1,-1)\r\nTalkB(2104,2464,1,-1)\r\nTalkB(2104,2465,1,-1)\r\nGetItem(8162,1)\r\nTalkB(0,2466,1,-1)\r\nTalkB(2104,2467,1,-1)\r\nTalkB(0,2468,1,-1)\r\nTalkB(2104,2469,1,-1)\r\nTalkB(0,2470,0,-1)\r\nTalkB(0,28759,1,-1)\r\nTalkB(2104,2471,1,-1)\r\nTalkB(2104,27536,1,-1)\r\nTalkB(0,27537,1,-1)\r\nAddFlag(301,1)//完成麻沸散\r\nSetFlag(500,5)\r\nEnable(1093)\r\nEnable(1094)//华陀随机事件\r\nEnd(0)\r\n}\r\n}\r\n}\r\n}\r\n}\r\n\r\nCheckFlag(302,3,0)\r\n{\r\nTalkB(2104,2472,1,-1)\r\nTalkB(0,2473,1,-1)\r\nTalkB(2104,27536,1,-1)\r\nTalkB(0,27537,1,-1)\r\nEnable(1093)\r\nEnable(1094)//华陀随机事件\r\nEnd(0)\r\n}\r\n\r\nCheckFlag(302,2,0)//第三次遇华佗(找药材)\r\n{\r\nTalkB(2104,2396,1,-1)\r\nTalkB(0,2397,1,-1)\r\nTalkB(2104,2398,1,-1)\r\nTalkB(0,2399,1,-1)\r\nTalkB(2104,2400,1,-1)\r\nTalkB(0,2401,1,-1)\r\nTalkB(2104,2402,1,-1)\r\nTalkB(2104,2403,1,-1)\r\nTalkB(0,2404,1,-1)\r\nTalkB(0,2405,0,-1)\r\nTalkB(2104,2406,1,-1)\r\nTalkB(2104,2407,1,-1)\r\nTalkB(0,2408,1,-1)\r\nTalkB(2104,2409,1,-1)\r\nTalkB(2104,2410,1,-1)\r\nTalkB(2104,2411,1,-1)\r\nTalkB(0,2417,1,-1)\r\nTalkB(2104,2418,1,-1)\r\nTalkB(2104,27536,1,-1)\r\nTalkB(0,27537,1,-1)\r\nNote(27,1)\r\nSetFlag(302,3)\r\nEnable(1093)\r\nEnable(1094)//华陀随机事件\r\nEnd(0)\r\n}\r\n\r\nCheckFlag(302,1,0)//第二次遇华佗\r\n{\r\nTalkB(2104,2380,1,-1)\r\nTalkB(0,2381,1,-1)\r\nTalkB(2104,2382,1,-1)\r\nTalkB(0,2383,1,-1)\r\nTalkB(2104,2384,1,-1)\r\nTalkB(2104,2385,1,-1)\r\nGetItem(8013,1)\r\nTalkB(0,2391,0,-1)\r\nTalkB(0,2392,1,-1)\r\nTalkB(2104,2393,1,-1)\r\nTalkB(0,2394,1,-1)\r\nTalkB(2104,27536,1,-1)\r\nTalkB(0,27537,1,-1)\r\nSetFlag(302,2)\r\nEnable(1093)\r\nEnable(1094)//华陀随机事件\r\nEnd(0)\r\n}\r\n",
+          "next": 1408
+        },
+        {
+          "unit_index": 1408,
+          "define_id": 137888001,
+          "comment": "2 #Define",
+          "body": ";2 #Define\r\nCheckFlag(301,4,0)//完成三人及麻沸散事件\r\n{\r\n CheckTeam(3,70,1)\r\n {\r\n  TalkB(2104,2474,1,-1)\r\n  MenuTalk(27538,10)\r\n  CheckResult(10,0)\r\n  {\r\n   CheckTeam(5,6,-2)\r\n   {\r\n    TalkB(2104,2475,1,-1)\r\n    FadeOut(0,0,0,100)//华佗加入\r\n    TeamMember(28,1)\r\n    Disable(1086)\r\n    Disable(1087)\r\n    Disable(1088)\r\n    Disable(1089)\r\n    Disable(2104)\r\n    Disable(1094)//华佗随机事件\r\n    FadeIn(0,0,0,100)\r\n    End(0)\r\n   }\r\n   Else\r\n   {\r\n    TalkB(2104,27672,1,-1)\r\n    Enable(1094)//华陀随机事件\r\n    End(0) \r\n   } \r\n  }\r\n  CheckResult(10,1)\r\n  {\r\n   Enable(1094)//华陀随机事件\r\n   End(0)\r\n  }   \r\n }\r\n Else\r\n {\r\n  TalkB(2104,2472,1,-1)\r\n  TalkB(0,2473,1,-1)\r\n  TalkB(2104,27536,1,-1)\r\n  TalkB(0,27537,1,-1)\r\n  Enable(1093)\r\n  Enable(1094)//华陀随机事件\r\n  End(0)\r\n }\r\n}\r\n",
+          "next": 0
+        }
+      ],
+      "classification": "non_type5_active_A_current_End0",
+      "runtime_status": "static_candidate_unverified"
+    },
+    {
+      "entity_id": 2186,
+      "type": 200,
+      "scene": 141,
+      "flags": 65543,
+      "max_abc": [
+        1,
+        3,
+        0
+      ],
+      "cur_abc": [
+        1,
+        1,
+        0
+      ],
+      "head_abc": [
+        1004,
+        1005,
+        0
+      ],
+      "a_chain": [
+        {
+          "unit_index": 1004,
+          "define_id": 143261696,
+          "comment": "1 #Define",
+          "body": ";1 #Define\r\nTalkA(2186,4085,-1,-1,20)\r\nSetWait(-2,50,50)\r\nEnd(0)\r\n",
+          "next": 0
+        }
+      ],
+      "b_chain": [
+        {
+          "unit_index": 1005,
+          "define_id": 143261952,
+          "comment": "1 #Define",
+          "body": ";1 #Define\r\nCheckFlag(1018,10,1)\r\n{\r\nSwitch(2186,0)\r\nTalkB(2186,2305,1,-1)\r\nTalkB(2185,2306,1,-1)\r\nTalkB(2186,2307,1,-1)\r\nTalkB(-1,2308,1,-1)\r\nSwitch(2186,1)\r\nEnd(0)\r\n}\r\nSwitch(2186,0) \r\nTalkB(2186,27551,1,-1)\r\nTalkB(0,27552,0,-1)\r\nTalkB(2186,27553,1,-1)\r\nSwitch(2186,1)\r\nEnd(2)\r\n",
+          "next": 1006
+        },
+        {
+          "unit_index": 1006,
+          "define_id": 143261953,
+          "comment": "2 #Define",
+          "body": ";2 #Define\r\nCheckFlag(1018,10,1)\r\n{\r\nSwitch(2186,0)\r\nTalkB(2186,2305,1,-1)\r\nTalkB(2185,2306,1,-1)\r\nTalkB(2186,2307,1,-1)\r\nTalkB(-1,2308,1,-1)\r\nSwitch(2186,1)\r\nEnd(0)\r\n}\r\nSwitch(2186,0) \r\nTalkB(2186,27554,1,-1)\r\nSwitch(2186,1)\r\nEnd(0)\r\n\r\n",
+          "next": 1007
+        },
+        {
+          "unit_index": 1007,
+          "define_id": 143261954,
+          "comment": "3 #Define",
+          "body": ";3 #Define\r\nTalkB(2186,2305,1,-1)\r\nSetPos(2186,496,379,5)\r\nEnd(0)\r\n",
+          "next": 0
+        }
+      ],
+      "classification": "non_type5_active_A_current_End0",
+      "runtime_status": "static_candidate_unverified"
+    },
+    {
+      "entity_id": 2187,
+      "type": 200,
+      "scene": 141,
+      "flags": 7,
+      "max_abc": [
+        1,
+        2,
+        0
+      ],
+      "cur_abc": [
+        1,
+        1,
+        0
+      ],
+      "head_abc": [
+        1008,
+        1009,
+        0
+      ],
+      "a_chain": [
+        {
+          "unit_index": 1008,
+          "define_id": 143327232,
+          "comment": "1 #Define",
+          "body": ";1 #Define\r\nSetWalk(2187,340,373)\r\nWaitWalk(2187,0)\r\nSetWait(-2,30,30)\r\nSetWalk(2187,446,300)\r\nWaitWalk(2187,0)\r\nSetWait(-2,30,30)\r\nEnd(0)\r\n\r\n",
+          "next": 0
+        }
+      ],
+      "b_chain": [
+        {
+          "unit_index": 1009,
+          "define_id": 143327488,
+          "comment": "1 #Define",
+          "body": ";1 #Define\r\nCheckFlag(1018,10,1)\r\n{\r\nTalkB(2187,27555,1,-1)\r\nEnd(0)\r\n}\r\nTalkB(2187,2163,1,-1)\r\nTalkB(-1,2164,0,-1)\r\nEnd(0)\r\n",
+          "next": 1517
+        },
+        {
+          "unit_index": 1517,
+          "define_id": 143327489,
+          "comment": "2 #Define",
+          "body": ";2 #Define\r\nTalkB(2187,27555,1,-1)\r\nEnd(0)\r\n",
+          "next": 0
+        }
+      ],
+      "classification": "non_type5_active_A_current_End0",
+      "runtime_status": "static_candidate_unverified"
+    },
+    {
+      "entity_id": 2189,
+      "type": 200,
+      "scene": 89,
+      "flags": 65543,
+      "max_abc": [
+        1,
+        1,
+        0
+      ],
+      "cur_abc": [
+        1,
+        1,
+        0
+      ],
+      "head_abc": [
+        626,
+        627,
+        0
+      ],
+      "a_chain": [
+        {
+          "unit_index": 626,
+          "define_id": 143458304,
+          "comment": "1 #Define",
+          "body": ";1 #Define\r\nTalkA(-2,27633,0,-1,25)\r\nSetWait(-2,70,70)\r\nEnd(0)\r\n",
+          "next": 0
+        }
+      ],
+      "b_chain": [
+        {
+          "unit_index": 627,
+          "define_id": 143458560,
+          "comment": "1 #Define",
+          "body": ";1 #Define\r\nTalkB(2189,27632,1,-1)\r\nEnd(0)\r\n",
+          "next": 0
+        }
+      ],
+      "classification": "non_type5_active_A_current_End0",
+      "runtime_status": "static_candidate_unverified"
+    },
+    {
+      "entity_id": 2272,
+      "type": 200,
+      "scene": 133,
+      "flags": 7,
+      "max_abc": [
+        1,
+        2,
+        0
+      ],
+      "cur_abc": [
+        1,
+        1,
+        0
+      ],
+      "head_abc": [
+        923,
+        924,
+        0
+      ],
+      "a_chain": [
+        {
+          "unit_index": 923,
+          "define_id": 148897792,
+          "comment": "1 #Define",
+          "body": ";1 #Define\r\nSetWalk(-2,109,523)\r\nWaitWalk(-2,0)\r\nSetWait(-2,50,50)\r\nSetWalk(-2,325,526)\r\nWaitWalk(-2,0)\r\nSetWait(-2,50,50)\r\nEnd(0)\r\n",
+          "next": 0
+        }
+      ],
+      "b_chain": [
+        {
+          "unit_index": 924,
+          "define_id": 148898048,
+          "comment": "1 #Define",
+          "body": ";1 #Define\r\nTalkB(-1,3493,1,-1)\r\nTalkB(-2,3067,1,-1)\r\nTalkB(-1,3068,1,-1)\r\nTalkB(-1,28600,0,-1)\r\nEnd(2)\r\n",
+          "next": 705
+        },
+        {
+          "unit_index": 705,
+          "define_id": 148898049,
+          "comment": "2 #Define",
+          "body": ";2 #Define\r\nTalkB(-2,28601,1,-1)\r\nEnd(0)\r\n",
+          "next": 0
+        }
+      ],
+      "classification": "non_type5_active_A_current_End0",
+      "runtime_status": "static_candidate_unverified"
+    },
+    {
+      "entity_id": 2276,
+      "type": 200,
+      "scene": 134,
+      "flags": 7,
+      "max_abc": [
+        1,
+        5,
+        0
+      ],
+      "cur_abc": [
+        1,
+        1,
+        0
+      ],
+      "head_abc": [
+        930,
+        931,
+        0
+      ],
+      "a_chain": [
+        {
+          "unit_index": 930,
+          "define_id": 149159936,
+          "comment": "1 #Define",
+          "body": ";1 #Define\r\nSetWalk(-2,402,372)\r\nWaitWalk(-2,0)\r\nSetPos(-2,402,372,7)\r\nSetWait(-2,50,50)\r\nSetWalk(-2,624,276)\r\nWaitWalk(-2,0)\r\nSetPos(-2,624,276,7)\r\nSetWait(-2,50,50)\r\nEnd(0)\r\n",
+          "next": 0
+        }
+      ],
+      "b_chain": [
+        {
+          "unit_index": 931,
+          "define_id": 149160192,
+          "comment": "1 #Define",
+          "body": ";1 #Define\r\nTalkB(-2,3078,1,-1)\r\nTalkB(-2,3079,1,-1)\r\nTalkB(-1,3080,1,-1)\r\nTalkB(-1,28602,0,-1)\r\nTalkB(-2,3081,1,-1)\r\nTalkB(-2,3082,1,-1)\r\nTalkB(-1,3083,1,-1)\r\n//开启张飞事件\r\nDisable(940)\r\nDisable(941)\r\nDisable(942)\r\nDisable(943)\r\nDisable(1658)\r\nRandom(0,0,4)\r\nSetFlagVar(344,0)\r\nCheckFlag(344,0,0)\r\n{\r\nEnable(940)\r\n}\r\nCheckFlag(344,1,0)\r\n{\r\nEnable(941)\r\n}\r\nCheckFlag(344,2,0)\r\n{\r\nEnable(942)\r\n}\r\nCheckFlag(344,3,0)\r\n{\r\nEnable(943)\r\n}\r\nCheckFlag(344,4,0)\r\n{\r\nEnable(1658)\r\n}\r\nEnd(2)\r\n",
+          "next": 932
+        },
+        {
+          "unit_index": 932,
+          "define_id": 149160193,
+          "comment": "2 #Define",
+          "body": ";2 #Define\r\nTalkB(-1,28603,1,-1)\r\nTalkB(-2,28604,1,-1)\r\nEnd(0)\r\n",
+          "next": 706
+        },
+        {
+          "unit_index": 706,
+          "define_id": 149160194,
+          "comment": "3 #Define",
+          "body": ";3 #Define\r\nTalkB(-2,3122,1,-1)\r\nTalkB(-1,3123,1,-1)\r\nTalkB(-2,3124,1,-1)\r\nTalkB(-1,3125,1,-1)\r\nEnd(0)\r\n",
+          "next": 1380
+        },
+        {
+          "unit_index": 1380,
+          "define_id": 149160195,
+          "comment": "4 #Define",
+          "body": ";4 #Define\r\nTalkB(-2,28643,1,-1)\r\nSetPos(-2,536,378,5)\r\nEnd(0)\r\n",
+          "next": 1520
+        },
+        {
+          "unit_index": 1520,
+          "define_id": 149160196,
+          "comment": "5 #Define",
+          "body": ";5 #Define\r\nTalkB(-2,28769,1,-1)\r\nEnd(0)\r\n",
+          "next": 0
+        }
+      ],
+      "classification": "non_type5_active_A_current_End0",
+      "runtime_status": "static_candidate_unverified"
+    },
+    {
+      "entity_id": 2278,
+      "type": 200,
+      "scene": 154,
+      "flags": 65543,
+      "max_abc": [
+        1,
+        1,
+        0
+      ],
+      "cur_abc": [
+        1,
+        1,
+        0
+      ],
+      "head_abc": [
+        1098,
+        1099,
+        0
+      ],
+      "a_chain": [
+        {
+          "unit_index": 1098,
+          "define_id": 149291008,
+          "comment": "1 #Define",
+          "body": ";1 #Define\r\nSetWalk(-2,617,522)\r\nWaitWalk(-2,0)\r\nSetWait(-2,50,50)\r\nSetWalk(-2,281,510)\r\nWaitWalk(-2,0)\r\nSetWait(-2,50,50)\r\nEnd(0)\r\n",
+          "next": 0
+        }
+      ],
+      "b_chain": [
+        {
+          "unit_index": 1099,
+          "define_id": 149291264,
+          "comment": "1 #Define",
+          "body": ";1 #Define\r\nSwitch(-2,0)\r\nTalkB(-2,3611,1,-1)\r\nSwitch(-2,1)\r\nEnd(0)\r\n",
+          "next": 0
+        }
+      ],
+      "classification": "non_type5_active_A_current_End0",
+      "runtime_status": "static_candidate_unverified"
+    },
+    {
+      "entity_id": 2285,
+      "type": 200,
+      "scene": 138,
+      "flags": 3,
+      "max_abc": [
+        2,
+        0,
+        0
+      ],
+      "cur_abc": [
+        1,
+        0,
+        0
+      ],
+      "head_abc": [
+        959,
+        0,
+        0
+      ],
+      "a_chain": [
+        {
+          "unit_index": 959,
+          "define_id": 149749760,
+          "comment": "1 #Define",
+          "body": ";1 #Define\r\nSetWait(-2,10,10)\r\nTalkA(-2,26099,1,-1,20)\r\nSetWait(-2,30,30)\r\nTalkA(2286,26100,1,-1,15)\r\nTalkA(2287,26100,1,-1,15)\r\nTalkA(2288,26100,1,-1,15)\r\nTalkA(2296,26100,1,-1,15)\r\nTalkA(2297,26100,1,-1,15)\r\nTalkA(2298,26100,1,-1,15)\r\nSetWait(-2,15,20)\r\nTalkA(-2,26101,1,-1,18)\r\nSetWait(-2,20,25)\r\nTalkA(-2,26102,1,-1,20)\r\nSetWait(-2,20,25)\r\nTalkA(2286,26101,1,-1,15)\r\nTalkA(2287,26101,1,-1,15)\r\nTalkA(2288,26101,1,-1,15)\r\nTalkA(2296,26101,1,-1,15)\r\nTalkA(2297,26101,1,-1,15)\r\nTalkA(2298,26101,1,-1,15)\r\nSetWait(-2,20,25)\r\nTalkA(2289,26103,0,-1,20)\r\nSetWait(-2,20,25)\r\nTalkA(2289,26104,1,-1,20)\r\nSetWait(-2,25,30)\r\nTalkA(2289,26105,0,-1,20)\r\nSetWait(-2,35,35)\r\nTalkA(2289,26106,1,-1,20)\r\nSetWait(-2,35,35)\r\nTalkA(2289,26107,1,-1,20)\r\nSetWait(-2,35,35)\r\nTalkA(2289,26108,1,-1,20)\r\nSetWait(-2,20,20)\r\nEnable(2299)\r\nEnable(2300)\r\nEnable(2301)\r\nEnable(2302)\r\nEnable(2303)\r\nEnable(2304)\r\nSetWait(-2,15,20)\r\nDisable(2299)\r\nDisable(2300)\r\nDisable(2301)\r\nDisable(2302)\r\nDisable(2303)\r\nDisable(2304)\r\nSetAni(2299,-1,-1,-1,0,-1,-1)\r\nSetAni(2300,-1,-1,-1,0,-1,-1)\r\nSetAni(2301,-1,-1,-1,0,-1,-1)\r\nSetAni(2302,-1,-1,-1,0,-1,-1)\r\nSetAni(2303,-1,-1,-1,0,-1,-1)\r\nSetAni(2304,-1,-1,-1,0,-1,-1)\r\nEnd(0)\r\n",
+          "next": 960
+        },
+        {
+          "unit_index": 960,
+          "define_id": 149749761,
+          "comment": "2 #Define",
+          "body": ";2 #Define\r\nEnd(1)\r\n",
+          "next": 0
+        }
+      ],
+      "b_chain": [],
+      "classification": "non_type5_active_A_current_End0",
+      "runtime_status": "static_candidate_unverified"
+    },
+    {
+      "entity_id": 2356,
+      "type": 200,
+      "scene": 81,
+      "flags": 7,
+      "max_abc": [
+        1,
+        0,
+        0
+      ],
+      "cur_abc": [
+        1,
+        0,
+        0
+      ],
+      "head_abc": [
+        579,
+        0,
+        0
+      ],
+      "a_chain": [
+        {
+          "unit_index": 579,
+          "define_id": 154402816,
+          "comment": "1 #Define",
+          "body": ";1 #Define\r\nSetPos(2356,608,498,7)\r\nSetWait(2356,30,30)\r\nSetPos(2356,608,498,5)\r\nSetWait(2356,30,30)\r\nEnd(0)\r\n",
+          "next": 0
+        }
+      ],
+      "b_chain": [],
+      "classification": "non_type5_active_A_current_End0",
+      "runtime_status": "static_candidate_unverified"
+    },
+    {
+      "entity_id": 4028,
+      "type": 200,
+      "scene": 121,
+      "flags": 7,
+      "max_abc": [
+        1,
+        1,
+        0
+      ],
+      "cur_abc": [
+        1,
+        1,
+        0
+      ],
+      "head_abc": [
+        837,
+        838,
+        0
+      ],
+      "a_chain": [
+        {
+          "unit_index": 837,
+          "define_id": 263979008,
+          "comment": "1 #Define",
+          "body": ";1 #Define\r\nSetWalk(4028,371,555)\r\nWaitWalk(4028,0)\r\nSetWalk(4028,530,440)\r\nWaitWalk(4028,0)\r\nEnd(0)\r\n",
+          "next": 0
+        }
+      ],
+      "b_chain": [
+        {
+          "unit_index": 838,
+          "define_id": 263979264,
+          "comment": "1 #Define",
+          "body": ";1 #Define\r\nTalkB(4028,27452,1,-1)\r\nEnd(0)\r\n",
+          "next": 0
+        }
+      ],
+      "classification": "non_type5_active_A_current_End0",
+      "runtime_status": "static_candidate_unverified"
+    },
+    {
+      "entity_id": 4127,
+      "type": 200,
+      "scene": 101,
+      "flags": 7,
+      "max_abc": [
+        1,
+        1,
+        0
+      ],
+      "cur_abc": [
+        1,
+        1,
+        0
+      ],
+      "head_abc": [
+        731,
+        732,
+        0
+      ],
+      "a_chain": [
+        {
+          "unit_index": 731,
+          "define_id": 270467072,
+          "comment": "1 #Define",
+          "body": ";1 #Define\r\nSetWalk(4127,448,426)\r\nWaitWalk(4127,0)\r\nSetWalk(4127,338,421)\r\nWaitWalk(4127,0)\r\nEnd(0)\r\n",
+          "next": 0
+        }
+      ],
+      "b_chain": [
+        {
+          "unit_index": 732,
+          "define_id": 270467328,
+          "comment": "1 #Define",
+          "body": ";1 #Define\r\nTalkB(4127,27281,1,-1)\r\nEnd(0)\r\n",
+          "next": 0
+        }
+      ],
+      "classification": "non_type5_active_A_current_End0",
+      "runtime_status": "static_candidate_unverified"
+    },
+    {
+      "entity_id": 4154,
+      "type": 200,
+      "scene": 100,
+      "flags": 7,
+      "max_abc": [
+        1,
+        1,
+        0
+      ],
+      "cur_abc": [
+        1,
+        1,
+        0
+      ],
+      "head_abc": [
+        726,
+        727,
+        0
+      ],
+      "a_chain": [
+        {
+          "unit_index": 726,
+          "define_id": 272236544,
+          "comment": "1 #Define",
+          "body": ";1 #Define\r\nSetWalk(4154,375,270)\r\nWaitWalk(4154,0)\r\nSetWalk(4154,320,312)\r\nWaitWalk(4154,0)\r\nEnd(0)\r\n",
+          "next": 0
+        }
+      ],
+      "b_chain": [
+        {
+          "unit_index": 727,
+          "define_id": 272236800,
+          "comment": "1 #Define",
+          "body": ";1 #Define\r\nTalkB(4154,27285,1,-1)\r\nEnd(0)\r\n",
+          "next": 0
+        }
+      ],
+      "classification": "non_type5_active_A_current_End0",
+      "runtime_status": "static_candidate_unverified"
+    },
+    {
+      "entity_id": 4158,
+      "type": 200,
+      "scene": 191,
+      "flags": 7,
+      "max_abc": [
+        1,
+        1,
+        0
+      ],
+      "cur_abc": [
+        1,
+        1,
+        0
+      ],
+      "head_abc": [
+        1294,
+        1295,
+        0
+      ],
+      "a_chain": [
+        {
+          "unit_index": 1294,
+          "define_id": 272498688,
+          "comment": "1 #Define",
+          "body": ";1 #Define\r\nTalkA(4158,27431,-1,-1,50)\r\nSetWalk(4158,448,426)\r\nWaitWalk(4158,0)\r\nTalkA(4158,27431,-1,-1,50)\r\nSetWalk(4158,338,421)\r\nWaitWalk(4158,0)\r\nEnd(0)\r\n",
+          "next": 1295
+        },
+        {
+          "unit_index": 1295,
+          "define_id": 272498944,
+          "comment": "1 #Define",
+          "body": ";1 #Define\r\nTalkB(4158,27282,1,-1)\r\nEnd(0)\r\n",
+          "next": 1296
+        },
+        {
+          "unit_index": 1296,
+          "define_id": 272695552,
+          "comment": "1 #Define",
+          "body": ";1 #Define\r\nSetWeather(1,0)\r\nStopSound(34)\r\nEnd(2)\r\n",
+          "next": 1297
+        },
+        {
+          "unit_index": 1297,
+          "define_id": 272761088,
+          "comment": "1 #Define",
+          "body": ";1 #Define\r\nSetWeather(1,0)\r\nStopSound(34)\r\nEnd(2)\r\n",
+          "next": 1298
+        },
+        {
+          "unit_index": 1298,
+          "define_id": 289210368,
+          "comment": "1 #Define",
+          "body": ";1 #Define\r\nPlaySound(34,1)\r\nPlayerAct(0)\r\nSetPos(0,493,545,7)\r\nSetWait(-2,10,10)\r\nSetPos(0,493,545,8)\r\nSetWait(-2,10,10)\r\nSetPos(0,493,545,2)\r\nSetWait(-2,34,34)\r\nTalkA(0,27428,-1,-1,34)\r\nSetWait(-2,10,10)\r\nSetPos(0,493,545,3)\r\nSetWait(-2,17,17)\r\nSetPos(0,493,545,2)\r\nSetWait(-2,17,17)\r\nSetPos(0,493,545,1)\r\nSetWait(-2,17,17)\r\nSetPos(0,493,545,3)\r\nSetWait(-2,17,17)\r\nSetPos(0,493,545,5)\r\nSetWait(-2,17,17)\r\nTalkA(0,28527,0,-1,40)\r\nSetWait(-2,30,30)\r\nTalkA(4155,27315,0,-1,20)\r\nSetWait(-2,25,25)\r\nSetWalk(4155,533,510)\r\nWaitWalk(4155,1)\r\nSetPos(4155,533,510,5)\r\nTalkB(4155,27429,1,-1)\r\nSetPos(0,493,545,2)\r\nTalkB(0,27316,1,-1)\r\nTalkB(4155,27317,0,-1)\r\nTalkB(4155,27318,1,-1)\r\nTalkB(0,27319,1,-1)\r\nTalkB(4155,27430,1,-1)\r\n\r\nSetWalk(4155,426,334) \r\nWaitWalk(4155,1)\r\nSetPos(4155,426,334,1)\r\nDisable(4155)\r\nEnable(4165)\r\nEnable(4166)\r\nEnable(4167)\r\nDisable(4125) \r\n//SetWalk(0,426,334)\r\n//WaitWalk(0,1) \r\n//FadeOut(0,0,0,100)\r\n//SetWeather(1,0)\r\nPlayerAct(1)\r\nSetNowDef(4162,2,1)\r\nSetNowDef(4161,2,1)\r\n//ChangeScene(102,344,455,2)\r\n//FadeIn(0,0,0,100)\r\nEnd(1)\r\n",
+          "next": 1299
+        },
+        {
+          "unit_index": 1299,
+          "define_id": 274595840,
+          "comment": "1 #Define",
+          "body": ";1 #Define\r\nSetWalk(4190,375,270)\r\nWaitWalk(4190,0)\r\nSetWalk(4190,320,312)\r\nWaitWalk(4190,0)\r\nEnd(0)\r\n",
+          "next": 1300
+        },
+        {
+          "unit_index": 1300,
+          "define_id": 274596096,
+          "comment": "1 #Define",
+          "body": ";1 #Define\r\nTalkB(4190,27810,1,-1)\r\nEnd(0)\r\n\r\n",
+          "next": 1301
+        },
+        {
+          "unit_index": 1301,
+          "define_id": 274596097,
+          "comment": "2 #Define",
+          "body": ";2 #Define\r\nTalkB(4190,27286,1,-1)\r\nTalkB(0,27287,1,-1)\r\nTalkB(4190,27288,1,-1)\r\nTalkB(0,27289,0,-1)\r\nTalkB(0,27290,1,-1)\r\nTalkB(4190,27291,1,-1)\r\nTalkB(0,27292,0,-1)\r\nEnd(2)\r\n",
+          "next": 1302
+        },
+        {
+          "unit_index": 1302,
+          "define_id": 274596098,
+          "comment": "3 #Define",
+          "body": ";3 #Define\r\nTalkB(4190,27293,1,-1)\r\nEnd(0)\r\n\r\n",
+          "next": 1303
+        },
+        {
+          "unit_index": 1303,
+          "define_id": 284688384,
+          "comment": "1 #Define",
+          "body": ";1 #Define\r\nEnable(4343)\r\nDisable(4342)\r\nEnd(1)\r\n",
+          "next": 0
+        }
+      ],
+      "b_chain": [
+        {
+          "unit_index": 1295,
+          "define_id": 272498944,
+          "comment": "1 #Define",
+          "body": ";1 #Define\r\nTalkB(4158,27282,1,-1)\r\nEnd(0)\r\n",
+          "next": 1296
+        },
+        {
+          "unit_index": 1296,
+          "define_id": 272695552,
+          "comment": "1 #Define",
+          "body": ";1 #Define\r\nSetWeather(1,0)\r\nStopSound(34)\r\nEnd(2)\r\n",
+          "next": 1297
+        },
+        {
+          "unit_index": 1297,
+          "define_id": 272761088,
+          "comment": "1 #Define",
+          "body": ";1 #Define\r\nSetWeather(1,0)\r\nStopSound(34)\r\nEnd(2)\r\n",
+          "next": 1298
+        },
+        {
+          "unit_index": 1298,
+          "define_id": 289210368,
+          "comment": "1 #Define",
+          "body": ";1 #Define\r\nPlaySound(34,1)\r\nPlayerAct(0)\r\nSetPos(0,493,545,7)\r\nSetWait(-2,10,10)\r\nSetPos(0,493,545,8)\r\nSetWait(-2,10,10)\r\nSetPos(0,493,545,2)\r\nSetWait(-2,34,34)\r\nTalkA(0,27428,-1,-1,34)\r\nSetWait(-2,10,10)\r\nSetPos(0,493,545,3)\r\nSetWait(-2,17,17)\r\nSetPos(0,493,545,2)\r\nSetWait(-2,17,17)\r\nSetPos(0,493,545,1)\r\nSetWait(-2,17,17)\r\nSetPos(0,493,545,3)\r\nSetWait(-2,17,17)\r\nSetPos(0,493,545,5)\r\nSetWait(-2,17,17)\r\nTalkA(0,28527,0,-1,40)\r\nSetWait(-2,30,30)\r\nTalkA(4155,27315,0,-1,20)\r\nSetWait(-2,25,25)\r\nSetWalk(4155,533,510)\r\nWaitWalk(4155,1)\r\nSetPos(4155,533,510,5)\r\nTalkB(4155,27429,1,-1)\r\nSetPos(0,493,545,2)\r\nTalkB(0,27316,1,-1)\r\nTalkB(4155,27317,0,-1)\r\nTalkB(4155,27318,1,-1)\r\nTalkB(0,27319,1,-1)\r\nTalkB(4155,27430,1,-1)\r\n\r\nSetWalk(4155,426,334) \r\nWaitWalk(4155,1)\r\nSetPos(4155,426,334,1)\r\nDisable(4155)\r\nEnable(4165)\r\nEnable(4166)\r\nEnable(4167)\r\nDisable(4125) \r\n//SetWalk(0,426,334)\r\n//WaitWalk(0,1) \r\n//FadeOut(0,0,0,100)\r\n//SetWeather(1,0)\r\nPlayerAct(1)\r\nSetNowDef(4162,2,1)\r\nSetNowDef(4161,2,1)\r\n//ChangeScene(102,344,455,2)\r\n//FadeIn(0,0,0,100)\r\nEnd(1)\r\n",
+          "next": 1299
+        },
+        {
+          "unit_index": 1299,
+          "define_id": 274595840,
+          "comment": "1 #Define",
+          "body": ";1 #Define\r\nSetWalk(4190,375,270)\r\nWaitWalk(4190,0)\r\nSetWalk(4190,320,312)\r\nWaitWalk(4190,0)\r\nEnd(0)\r\n",
+          "next": 1300
+        },
+        {
+          "unit_index": 1300,
+          "define_id": 274596096,
+          "comment": "1 #Define",
+          "body": ";1 #Define\r\nTalkB(4190,27810,1,-1)\r\nEnd(0)\r\n\r\n",
+          "next": 1301
+        },
+        {
+          "unit_index": 1301,
+          "define_id": 274596097,
+          "comment": "2 #Define",
+          "body": ";2 #Define\r\nTalkB(4190,27286,1,-1)\r\nTalkB(0,27287,1,-1)\r\nTalkB(4190,27288,1,-1)\r\nTalkB(0,27289,0,-1)\r\nTalkB(0,27290,1,-1)\r\nTalkB(4190,27291,1,-1)\r\nTalkB(0,27292,0,-1)\r\nEnd(2)\r\n",
+          "next": 1302
+        },
+        {
+          "unit_index": 1302,
+          "define_id": 274596098,
+          "comment": "3 #Define",
+          "body": ";3 #Define\r\nTalkB(4190,27293,1,-1)\r\nEnd(0)\r\n\r\n",
+          "next": 1303
+        },
+        {
+          "unit_index": 1303,
+          "define_id": 284688384,
+          "comment": "1 #Define",
+          "body": ";1 #Define\r\nEnable(4343)\r\nDisable(4342)\r\nEnd(1)\r\n",
+          "next": 0
+        }
+      ],
+      "classification": "non_type5_active_A_current_End0",
+      "runtime_status": "static_candidate_unverified"
+    },
+    {
+      "entity_id": 4187,
+      "type": 200,
+      "scene": 45,
+      "flags": 7,
+      "max_abc": [
+        1,
+        2,
+        0
+      ],
+      "cur_abc": [
+        1,
+        1,
+        0
+      ],
+      "head_abc": [
+        390,
+        391,
+        0
+      ],
+      "a_chain": [
+        {
+          "unit_index": 390,
+          "define_id": 274399232,
+          "comment": "1 #Define",
+          "body": ";1 #Define\r\nSetWalk(4187,462,405)\r\nWaitWalk(4187,0)\r\nSetWalk(4187,376,280)\r\nWaitWalk(4187,0)\r\nEnd(0)\r\n",
+          "next": 0
+        }
+      ],
+      "b_chain": [
+        {
+          "unit_index": 391,
+          "define_id": 274399488,
+          "comment": "进攻前",
+          "body": ";进攻前\r\nTalkB(4187,25684,1,-1)\r\nEnd(0)\r\n",
+          "next": 392
+        },
+        {
+          "unit_index": 392,
+          "define_id": 274399489,
+          "comment": "进攻后",
+          "body": ";进攻后\r\nTalkB(4187,2505,1,-1)\r\nEnd(0)\r\n",
+          "next": 0
+        }
+      ],
+      "classification": "non_type5_active_A_current_End0",
+      "runtime_status": "static_candidate_unverified"
+    },
+    {
+      "entity_id": 4190,
+      "type": 200,
+      "scene": 192,
+      "flags": 7,
+      "max_abc": [
+        1,
+        3,
+        0
+      ],
+      "cur_abc": [
+        1,
+        1,
+        0
+      ],
+      "head_abc": [
+        1299,
+        1300,
+        0
+      ],
+      "a_chain": [
+        {
+          "unit_index": 1299,
+          "define_id": 274595840,
+          "comment": "1 #Define",
+          "body": ";1 #Define\r\nSetWalk(4190,375,270)\r\nWaitWalk(4190,0)\r\nSetWalk(4190,320,312)\r\nWaitWalk(4190,0)\r\nEnd(0)\r\n",
+          "next": 1300
+        },
+        {
+          "unit_index": 1300,
+          "define_id": 274596096,
+          "comment": "1 #Define",
+          "body": ";1 #Define\r\nTalkB(4190,27810,1,-1)\r\nEnd(0)\r\n\r\n",
+          "next": 1301
+        },
+        {
+          "unit_index": 1301,
+          "define_id": 274596097,
+          "comment": "2 #Define",
+          "body": ";2 #Define\r\nTalkB(4190,27286,1,-1)\r\nTalkB(0,27287,1,-1)\r\nTalkB(4190,27288,1,-1)\r\nTalkB(0,27289,0,-1)\r\nTalkB(0,27290,1,-1)\r\nTalkB(4190,27291,1,-1)\r\nTalkB(0,27292,0,-1)\r\nEnd(2)\r\n",
+          "next": 1302
+        },
+        {
+          "unit_index": 1302,
+          "define_id": 274596098,
+          "comment": "3 #Define",
+          "body": ";3 #Define\r\nTalkB(4190,27293,1,-1)\r\nEnd(0)\r\n\r\n",
+          "next": 1303
+        },
+        {
+          "unit_index": 1303,
+          "define_id": 284688384,
+          "comment": "1 #Define",
+          "body": ";1 #Define\r\nEnable(4343)\r\nDisable(4342)\r\nEnd(1)\r\n",
+          "next": 0
+        }
+      ],
+      "b_chain": [
+        {
+          "unit_index": 1300,
+          "define_id": 274596096,
+          "comment": "1 #Define",
+          "body": ";1 #Define\r\nTalkB(4190,27810,1,-1)\r\nEnd(0)\r\n\r\n",
+          "next": 1301
+        },
+        {
+          "unit_index": 1301,
+          "define_id": 274596097,
+          "comment": "2 #Define",
+          "body": ";2 #Define\r\nTalkB(4190,27286,1,-1)\r\nTalkB(0,27287,1,-1)\r\nTalkB(4190,27288,1,-1)\r\nTalkB(0,27289,0,-1)\r\nTalkB(0,27290,1,-1)\r\nTalkB(4190,27291,1,-1)\r\nTalkB(0,27292,0,-1)\r\nEnd(2)\r\n",
+          "next": 1302
+        },
+        {
+          "unit_index": 1302,
+          "define_id": 274596098,
+          "comment": "3 #Define",
+          "body": ";3 #Define\r\nTalkB(4190,27293,1,-1)\r\nEnd(0)\r\n\r\n",
+          "next": 1303
+        },
+        {
+          "unit_index": 1303,
+          "define_id": 284688384,
+          "comment": "1 #Define",
+          "body": ";1 #Define\r\nEnable(4343)\r\nDisable(4342)\r\nEnd(1)\r\n",
+          "next": 0
+        }
+      ],
+      "classification": "non_type5_active_A_current_End0",
+      "runtime_status": "static_candidate_unverified"
+    },
+    {
+      "entity_id": 4252,
+      "type": 200,
+      "scene": 182,
+      "flags": 7,
+      "max_abc": [
+        1,
+        1,
+        0
+      ],
+      "cur_abc": [
+        1,
+        1,
+        0
+      ],
+      "head_abc": [
+        1259,
+        1260,
+        0
+      ],
+      "a_chain": [
+        {
+          "unit_index": 1259,
+          "define_id": 278659072,
+          "comment": "1 #Define",
+          "body": ";1 #Define\r\nSetWalk(4252,570,160)\r\nWaitWalk(4252,0)\r\nSetWait(-2,40,50)\r\nSetWalk(4252,385,210)\r\nWaitWalk(4252,0)\r\nSetWait(-2,17,20)\r\nEnd(0)\r\n",
+          "next": 0
+        }
+      ],
+      "b_chain": [
+        {
+          "unit_index": 1260,
+          "define_id": 278659328,
+          "comment": "1 #Define",
+          "body": ";1 #Define\r\nTalkB(4252,3242,1,-1)\r\nTalkB(0,3240,0,-1)\r\nTalkB(0,3243,1,-1)\r\nTalkB(4252,3244,1,-1)\r\nTalkB(0,3245,1,-1)\r\nTalkB(4252,3246,1,-1)\r\nTalkB(0,3247,1,-1)\r\nTalkB(4252,3248,1,-1)\r\nTalkB(0,3249,1,-1)\r\nTalkB(4252,3241,1,-1)\r\nCheckFlag(1009,2,0)\r\n{\r\n Enable(1566)\r\n End(2) \r\n}\r\nEnable(1078)\r\nEnd(2)\r\n",
+          "next": 1261
+        },
+        {
+          "unit_index": 1261,
+          "define_id": 278724864,
+          "comment": "1 #Define",
+          "body": ";1 #Define\r\nTalkB(4253,3224,1,-1)\r\nTalkB(4254,3225,1,-1)\r\nSetPos(4253,297,317,5)\r\nTalkB(4253,3226,1,-1)\r\nTalkB(4254,3227,1,-1)\r\nTalkB(4253,3228,1,-1)\r\nTalkB(0,3229,1,-1)\r\nSetPos(4253,297,317,3)\r\nEnd(2)\r\n",
+          "next": 1262
+        },
+        {
+          "unit_index": 1262,
+          "define_id": 278724865,
+          "comment": "2 #Define",
+          "body": ";2 #Define\r\nTalkB(4253,27505,1,-1)\r\nSetPos(4253,297,317,3)\r\nEnd(0)\r\n",
+          "next": 1263
+        },
+        {
+          "unit_index": 1263,
+          "define_id": 278724866,
+          "comment": "3 #Define",
+          "body": ";3 #Define\r\nTalkB(4253,27505,1,-1)\r\nSetPos(4253,384,207,3)\r\nEnd(0)\r\n",
+          "next": 0
+        }
+      ],
+      "classification": "non_type5_active_A_current_End0",
+      "runtime_status": "static_candidate_unverified"
+    },
+    {
+      "entity_id": 4258,
+      "type": 200,
+      "scene": 182,
+      "flags": 7,
+      "max_abc": [
+        1,
+        1,
+        0
+      ],
+      "cur_abc": [
+        1,
+        1,
+        0
+      ],
+      "head_abc": [
+        1271,
+        1272,
+        0
+      ],
+      "a_chain": [
+        {
+          "unit_index": 1271,
+          "define_id": 279052288,
+          "comment": "1 #Define",
+          "body": ";1 #Define\r\n//SetWalk(4258,456,175)\r\n//WaitWalk(4258,0)\r\n//SetWalk(4258,386,291)\r\n//WaitWalk(4258,0)\r\nEnd(0)\r\n",
+          "next": 1272
+        },
+        {
+          "unit_index": 1272,
+          "define_id": 279052544,
+          "comment": "1 #Define",
+          "body": ";1 #Define\r\nTalkB(4258,3213,1,-1)\r\nTalkB(4258,3214,1,-1)\r\nEnd(0)\r\n",
+          "next": 0
+        }
+      ],
+      "b_chain": [
+        {
+          "unit_index": 1272,
+          "define_id": 279052544,
+          "comment": "1 #Define",
+          "body": ";1 #Define\r\nTalkB(4258,3213,1,-1)\r\nTalkB(4258,3214,1,-1)\r\nEnd(0)\r\n",
+          "next": 0
+        }
+      ],
+      "classification": "non_type5_active_A_current_End0",
+      "runtime_status": "static_candidate_unverified"
+    },
+    {
+      "entity_id": 4373,
+      "type": 200,
+      "scene": 168,
+      "flags": 7,
+      "max_abc": [
+        1,
+        1,
+        0
+      ],
+      "cur_abc": [
+        1,
+        1,
+        0
+      ],
+      "head_abc": [
+        1140,
+        1141,
+        0
+      ],
+      "a_chain": [
+        {
+          "unit_index": 1140,
+          "define_id": 286588928,
+          "comment": "1 #Define",
+          "body": ";1 #Define\r\nSetWalk(4373,277,446)\r\nWaitWalk(4373,0)\r\nSetWalk(4373,544,402)\r\nWaitWalk(4373,0)\r\nEnd(0)\r\n",
+          "next": 0
+        }
+      ],
+      "b_chain": [
+        {
+          "unit_index": 1141,
+          "define_id": 286589184,
+          "comment": "1 #Define",
+          "body": ";1 #Define\r\nTalkB(4373,4074,1,-1)\r\nTalkB(4373,4075,1,-1)\r\nTalkB(0,4078,1,-1)\r\nTalkB(4373,4079,1,-1)\r\nTalkB(4373,4076,1,-1)\r\nCheckItem(10000,50,1)\r\n{\r\n MenuTalk(4077,21)//是否帮助书生\r\n CheckResult(21,0)//不帮\r\n {\r\n Attribute(-1,2,-1)//道德-1\r\n TalkB(4373,2396,1,-1)\r\n  End(0)\r\n }\r\n CheckResult(21,1)//帮\r\n { \r\n TalkB(4373,4080,1,-1)\r\n TalkB(0,4081,1,-1)\r\n TalkB(4373,4082,1,-1)\r\n TalkB(0,4083,1,-1)\r\n TalkB(4373,4084,1,-1)\r\n Attribute(-1,10,1)\r\n Attribute(-1,2,1)//道德+1\r\n GetItem(8005,1)\r\n GetItem(10000,-50)\r\n Enable(1446)\r\n End(2)\r\n }\r\n}\r\nElse\r\n{\r\nTalkB(0,27656,1,-1)\r\n End(0)\r\n}\r\n",
+          "next": 0
+        }
+      ],
+      "classification": "non_type5_active_A_current_End0",
+      "runtime_status": "static_candidate_unverified"
+    },
+    {
+      "entity_id": 4387,
+      "type": 200,
+      "scene": 125,
+      "flags": 7,
+      "max_abc": [
+        1,
+        2,
+        0
+      ],
+      "cur_abc": [
+        1,
+        1,
+        0
+      ],
+      "head_abc": [
+        886,
+        887,
+        0
+      ],
+      "a_chain": [
+        {
+          "unit_index": 886,
+          "define_id": 287506432,
+          "comment": "1 #Define",
+          "body": ";1 #Define\r\nSetWalk(-2,420,560)\r\nWaitWalk(-2,0)\r\nSetWait(-2,10,10)\r\nSetWalk(-2,644,460)\r\nWaitWalk(-2,0)\r\nSetWait(-2,10,10)\r\nEnd(0)\r\n",
+          "next": 0
+        }
+      ],
+      "b_chain": [
+        {
+          "unit_index": 887,
+          "define_id": 287506688,
+          "comment": "1 #Define",
+          "body": ";1 #Define\r\nTalkB(4387,3812,1,-1)\r\nTalkB(0,3813,1,-1)\r\nTalkB(4387,3814,1,-1)\r\nTalkB(4387,3815,1,-1)\r\nTalkB(0,3816,1,-1)\r\nTalkB(4387,3817,1,-1)\r\nTalkB(0,3818,1,-1)\r\nTalkB(4387,3819,1,-1)\r\nTalkB(4387,3820,1,-1)\r\nTalkB(0,3821,0,-1)\r\nTalkB(0,3822,1,-1) \r\nSetFlag(315,1)\r\nNote(45,1)\r\nEnd(2)\r\n",
+          "next": 888
+        },
+        {
+          "unit_index": 888,
+          "define_id": 287506689,
+          "comment": "2 #Define",
+          "body": ";2 #Define\r\nCheckFlag(313,1,1)//买古董\r\n{\r\n CheckFlag(314,2,0)//卖房子\r\n {\r\n TalkB(0,3884,1,-1)\r\n TalkB(0,3885,1,-1)\r\n TalkB(4387,3886,1,-1) \r\n Enable(1256)//古董商在襄阳\r\n Enable(1255)\r\n SetFlag(315,2)\r\n End(2)\r\n }\r\n}\r\nCheckFlag(313,1,1)//买古董\r\n{\r\nTalkB(0,3880,1,-1)\r\nTalkB(0,3881,1,-1)\r\nTalkB(4387,3882,1,-1)\r\nTalkB(4387,3883,1,-1)\r\nEnd(0)\r\n}\r\nCheckFlag(314,2,0)//卖房子\r\n{\r\nTalkB(4387,3877,1,-1)\r\nTalkB(4387,3878,1,-1)\r\nTalkB(0,3879,1,-1)\r\nEnd(0)\r\n}\r\nTalkB(4387,3823,1,-1) \r\nEnd(0)\r\n",
+          "next": 0
+        }
+      ],
+      "classification": "non_type5_active_A_current_End0",
+      "runtime_status": "static_candidate_unverified"
+    },
+    {
+      "entity_id": 4388,
+      "type": 200,
+      "scene": 45,
+      "flags": 7,
+      "max_abc": [
+        1,
+        2,
+        0
+      ],
+      "cur_abc": [
+        1,
+        1,
+        0
+      ],
+      "head_abc": [
+        395,
+        396,
+        0
+      ],
+      "a_chain": [
+        {
+          "unit_index": 395,
+          "define_id": 287571968,
+          "comment": "1 #Define",
+          "body": ";1 #Define\r\nSetWalk(4388,540,328)\r\nWaitWalk(4388,0)\r\nSetWalk(4388,704,480)\r\nWaitWalk(4388,0)\r\nEnd(0)\r\n",
+          "next": 0
+        }
+      ],
+      "b_chain": [
+        {
+          "unit_index": 396,
+          "define_id": 287572224,
+          "comment": "1 #Define",
+          "body": ";1 #Define\r\nTalkB(4388,3824,1,-1)\r\nTalkB(0,3825,1,-1)\r\nTalkB(0,3826,1,-1)\r\nTalkB(4388,3827,1,-1)\r\nTalkB(4388,3828,1,-1)\r\nTalkB(0,3829,1,-1)\r\nTalkB(4388,3830,1,-1)\r\nTalkB(4388,3831,1,-1)\r\nSetFlag(314,1)\r\nNote(46,1)\r\nEnd(2)\r\n",
+          "next": 397
+        },
+        {
+          "unit_index": 397,
+          "define_id": 287572225,
+          "comment": "2 #Define",
+          "body": ";2 #Define\r\nCheckFlag(315,1,0)\r\n{\r\n  CheckFlag(312,2,0)\r\n {\r\n  TalkB(0,3859,1,-1)  \r\n  TalkB(4388,3860,1,-1)  \r\n  TalkB(0,3861,1,-1)  \r\n  TalkB(0,3862,1,-1)  \r\n  TalkB(4388,3863,1,-1)  \r\n  TalkB(4388,3864,1,-1)  \r\n  TalkB(0,3865,1,-1)  \r\n  TalkB(4388,3866,1,-1)\r\n  TalkB(4388,3867,1,-1)\r\n  SetNowDef(4388,1,0)\r\n  Enable(580)//老头在武陵\r\n  Enable(1254)\r\n  SetFlag(314,2)\r\n  End(0)\r\n }\r\n}\r\n\r\nCheckFlag(315,1,0)\r\n{\r\n  TalkB(0,3855,1,-1)\r\n  TalkB(4388,3856,1,-1)\r\n  TalkB(4388,3857,1,-1)\r\n  TalkB(0,3858,1,-1)\r\n  End(0)\r\n}\r\n\r\nCheckFlag(312,2,0)\r\n{\r\n  TalkB(0,3851,1,-1)\r\n  TalkB(4388,3852,1,-1)\r\n  TalkB(4388,3853,1,-1)\r\n  TalkB(0,3854,1,-1)\r\n  End(0)\r\n}\r\nTalkB(4388,3832,1,-1)\r\nEnd(0)\r\n",
+          "next": 0
+        }
+      ],
+      "classification": "non_type5_active_A_current_End0",
+      "runtime_status": "static_candidate_unverified"
+    }
+  ]
+}

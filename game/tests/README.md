@@ -10,7 +10,9 @@
 | `world_battle_scene_probe.tscn` | 战斗呈现与天气/环境逐属性摘要 | 见场景回归说明 |
 | `map_scenes_check.tscn` | 206 张地图场景 ↔ 原版数据一致性（实体、坐标、尺寸、脚本/传送目标） | `godot --headless --path game tests/map_scenes_check.tscn` |
 | `map_behavior_probe.tscn` | 对 12 个场景采样碰撞/深度/传送/寻路签名，用于**改动前后 diff** | 同上，看 `tests/baseline/` |
-| `map_pickup_approach_probe.tscn` | 原版50件隐藏物品、101组传送落点，逐tick真实点击发放与停步；23组远处受阻另查Godot AStar可达性 | `python3 tools/verify_scene_refactor.py --only map_pickup_approach` |
+| `map_pickup_approach_probe.tscn` | 原版50件隐藏物品、101组传送落点，逐tick真实点击发放与停步；内核固定140组方向、24组Bresenham路径、312组碰撞侧移断言；33组距离外另查Godot AStar可达性 | `python3 tools/verify_scene_refactor.py --only map_pickup_approach` |
+| `map6_p0_reachability_probe.tscn` | 场景6开场落点到隐藏物品交互范围及南门入口的脚底碰撞/AStar可达性 | `python3 tools/verify_scene_refactor.py --only map6_p0_reachability` |
+| `map_portal_landing_probe.tscn` | 遍历原版全部传送落点，在目标地图检查玩家脚底碰撞并输出具体异常门记录 | `python3 tools/verify_scene_refactor.py --only map_portal_landing` |
 | `runtime_pickup_approach_visual_probe.tscn` | 真实Main从原版入口远处点击#921/#903，保存四张截图和背包/停步字段 | `SANGUO_SAVE_ROOT=/tmp/map_saves SANGUO_PICKUP_APPROACH_SHOTS=/tmp/pickup_shots godot --path game tests/runtime_pickup_approach_visual_probe.tscn` |
 | `battle_behavior_probe.tscn` | 固定双随机种子，采样真实战斗逐回合单位/RNG、奖励、状态和战报 | 见下文，支持 `player` / `ai` |
 | `play_harness.tscn` | 像玩家一样跑 `SANGUO_PLAY` 步骤（寻路 + 传送 + 拾取 + 存档） | 改 `play_spec.txt` / `start_scene.txt` 后跑 |
@@ -110,7 +112,7 @@ python3 tools/verify_scene_refactor.py
 
 入口先做引擎导入与地图生成器幂等检查，再运行12个场景/主流程用例，共14项。每项使用独立临时存档、保存日志并检查明确的PASS/字段标记，同时把Godot日志中的脚本/运行错误判为失败。原版逻辑专项另输出逐项断言JSON，不覆盖重构前基线。退出期ObjectDB警告单独列出，不会被隐藏。支持 `--godot /path/to/Godot`、`--output-dir /tmp/scene_logs`、`--jobs 4`；`--only architecture ui menu` 可选择复查范围。
 
-当前累计20个场景/主流程用例，加导入/地图生成器共22项。新增接近专项固定101组预期，输出`map_pickup_approach.json`；直接运行场景时可用`SANGUO_PICKUP_APPROACH_CASE=6:921:2007`检查单组。专项PASS表示分类、发放和停步符合已核实预期，不表示50件物品从所有入口都能单击获得。
+当前累计22个场景/主流程用例，加导入/地图生成器共24项。新增接近专项固定101组原版入口和整数移动内核预期，输出`map_pickup_approach.json`；直接运行场景时可用`SANGUO_PICKUP_APPROACH_CASE=6:921:2007`检查单组。专项PASS表示分类、发放和停步符合已核实预期，不表示50件物品从所有入口都能单击获得。场景6 P0探针固定开场落点、隐藏物品交互范围和南门候选入口的脚底碰撞及AStar可达性；新增全地图门落点探针覆盖原版395条有效传送记录，结果需结合剧情门状态逐项审阅。
 
 ## 2026-11-12 A03 奖励基线更新
 

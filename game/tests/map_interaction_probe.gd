@@ -12,6 +12,7 @@ func _ready() -> void:
 
 func _run() -> void:
 	GameState.reset_new_game()
+	_state_bit_semantics()
 	var pickups: Array = []
 	for record in GameData.entities.values():
 		if int(record.get("type", 0)) == 110:
@@ -74,6 +75,43 @@ func _run() -> void:
 	for failure in _failures:
 		push_error(failure)
 	get_tree().quit(0 if _failures.is_empty() else 1)
+
+## 原版脚本命令的四种状态位语义：
+## SetEnabled 只改 bit0，SetVisible 只改 bit1，Enable/Disable 同时改两位。
+## 这条回归覆盖 record.flags（光标命中实际读取的字段）和运行时布尔状态必须同步。
+func _state_bit_semantics() -> void:
+	var map := _mount(12)
+	var entity: EntityRoot = map.entities[903]
+	var original_flags := int(entity.record.flags)
+	var base := original_flags & ~3
+
+	entity.record.flags = base
+	entity.enabled_state = false
+	entity.visible_state = false
+	map.set_entity_enabled_state(903, true)
+	_expect(int(entity.record.flags), base | 1, "SetEnabled sets only bit0")
+	_expect(entity.enabled_state, true, "SetEnabled runtime enabled")
+	_expect(entity.visible_state, false, "SetEnabled preserves visible")
+
+	map.set_entity_visible_state(903, true)
+	_expect(int(entity.record.flags), base | 3, "SetVisible sets only bit1")
+	_expect(entity.enabled_state, true, "SetVisible preserves enabled")
+	_expect(entity.visible_state, true, "SetVisible runtime visible")
+
+	map.disable_entity(903)
+	_expect(int(entity.record.flags), base, "Disable clears bit0 and bit1")
+	_expect(entity.enabled_state, false, "Disable runtime enabled")
+	_expect(entity.visible_state, false, "Disable runtime visible")
+
+	map.enable_entity(903)
+	_expect(int(entity.record.flags), base | 3, "Enable sets bit0 and bit1")
+	_expect(entity.enabled_state, true, "Enable runtime enabled")
+	_expect(entity.visible_state, true, "Enable runtime visible")
+
+	entity.record.flags = original_flags
+	entity.enabled_state = (original_flags & 1) != 0
+	entity.visible_state = (original_flags & 2) != 0
+	map.free()
 
 func _mount(id: int) -> MapScene:
 	var map := (load(MapScene.scene_path_for(id)) as PackedScene).instantiate() as MapScene

@@ -18,7 +18,7 @@
 ## 确认并修复的缺陷
 
 1. 地图角色手动每拍改帧，同时AnimatedSprite2D自动播放，造成双时钟。现在显示组件始终暂停，原版60ms逻辑时钟独占帧推进；offset仍由frame_changed同步原版manifest。
-2. 地图`_move_player→set_direction_value`每步rest，导致连续行走永远0→1。移动中设置朝向保留行走相位；八方向三拍实机均到帧3，九拍回帧0。
+2. 地图`_move_player→set_direction_value`每步rest，导致连续行走永远0→1。移动中设置朝向保留行走相位；八方向三拍实机均到帧3。按407AA8核实，连续行走帧在1..末帧循环，0只用于停止/转向，不再把站立帧插入循环。
 3. 八方向映射被合并为少数方向。按4075C0的3倍阈值恢复，并验证精确边界。
 4. 手动停止的默认负参数提前返回，保留上一次行走帧；现在停止立即rest。暂停恢复不会重新启用自动时钟，SetPos会更新站立朝向。
 5. Ani按渲染帧推进，忽略delta/d4/d3/d66。现在30/60/144Hz输入推进结果相同，循环/停末帧/负等待与原函数一致。
@@ -27,7 +27,7 @@
 
 ## 验证及证据
 
-- `tests/entity_animation_probe.tscn`实际实例化MapEntity、地图012和BattleScene，55条断言覆盖上述规则、8方向manifest偏移、真实地图连续移动及战斗hold泄漏。
+- `tests/entity_animation_probe.tscn`实际实例化MapEntity、地图012和BattleScene，65条断言覆盖上述规则、8方向manifest偏移、真实地图连续移动及战斗hold泄漏，并验证连续行走1..8循环与零tick保持相位。
 - 初批全回归16/16通过；新增真实地图链断言后专项及关联行走/地图/两种整场战斗再跑，报告另存。既有地图/战斗基线未更新。
 - `tests/runtime_animation_visual_probe.tscn`开窗加载真实Main，沿实际地图输入入口回放8方向行走/站立及战斗待机/移动/攻击/恢复，共20张截图。汇总图`runtime_review/r01_animation_contact.png`；帧日志`r01_window_frames.txt`，8方向均`frame=3 auto=false`。
 - 开窗抓到“组件测试通过但地图重置帧”的漏检后，新增3条真实地图链断言再验证。保留此说明，避免后续只用组件测试宣称状态正常。

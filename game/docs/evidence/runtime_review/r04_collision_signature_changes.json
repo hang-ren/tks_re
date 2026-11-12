@@ -1,0 +1,155 @@
+{
+  "basis": "Original-release 40723C and 407AA8 direction-aware foot-edge sampling; map behavior baseline intentionally updated from point-collision signatures",
+  "changes": [
+    {
+      "label": "SIG scene=2",
+      "changes": [
+        {
+          "field": "paths",
+          "before": "8:657c9fb17cc514a1",
+          "after": "8:d71fdf17fec14f93"
+        },
+        {
+          "field": "walk",
+          "before": "4015:8f842779d6e65ed3",
+          "after": "4015:76692d022cd0e458"
+        }
+      ]
+    },
+    {
+      "label": "SIG scene=3",
+      "changes": [
+        {
+          "field": "walk",
+          "before": "4015:ac03a50afb0d5909",
+          "after": "4015:07851b2ffda51aa1"
+        }
+      ]
+    },
+    {
+      "label": "SIG scene=6",
+      "changes": [
+        {
+          "field": "walk",
+          "before": "4307:d37e22702b5d33e4",
+          "after": "4307:8d78e8b23b8332b5"
+        }
+      ]
+    },
+    {
+      "label": "SIG scene=7",
+      "changes": [
+        {
+          "field": "walk",
+          "before": "4015:bf9c92827dac68c6",
+          "after": "4015:b0c28cf71c6f3582"
+        }
+      ]
+    },
+    {
+      "label": "SIG scene=18",
+      "changes": [
+        {
+          "field": "paths",
+          "before": "8:70b856c61586baeb",
+          "after": "8:49e85c2927172d60"
+        },
+        {
+          "field": "walk",
+          "before": "4015:497b645a79884024",
+          "after": "4015:8e67cf41a4735034"
+        }
+      ]
+    },
+    {
+      "label": "SIG scene=25",
+      "changes": [
+        {
+          "field": "paths",
+          "before": "8:d8a92eab210228be",
+          "after": "8:a15584ea2f274027"
+        },
+        {
+          "field": "walk",
+          "before": "4015:ebae4bb230bffd55",
+          "after": "4015:da8a7e45134750ef"
+        }
+      ]
+    },
+    {
+      "label": "SIG scene=31",
+      "changes": [
+        {
+          "field": "paths",
+          "before": "8:ab6500da86471c0d",
+          "after": "8:359644912ba2fdbe"
+        },
+        {
+          "field": "walk",
+          "before": "4015:e7d3a4bc45ec9f9d",
+          "after": "4015:f2fbdea3e2319b95"
+        }
+      ]
+    },
+    {
+      "label": "SIG scene=106",
+      "changes": [
+        {
+          "field": "paths",
+          "before": "8:a28e1e4f750baec0",
+          "after": "8:0f4c427d45dac65a"
+        },
+        {
+          "field": "walk",
+          "before": "4015:35a71f269b8b1015",
+          "after": "4015:3368804fbf06fc04"
+        }
+      ]
+    },
+    {
+      "label": "SIG scene=107",
+      "changes": [
+        {
+          "field": "paths",
+          "before": "8:0675a2674e3dc8f8",
+          "after": "8:5286ecb5f26ab099"
+        },
+        {
+          "field": "walk",
+          "before": "4015:52798d930af12333",
+          "after": "4015:e3c5faab3fa1b0ac"
+        }
+      ]
+    },
+    {
+      "label": "SIG scene=145",
+      "changes": [
+        {
+          "field": "walk",
+          "before": "4015:bbffa699d405e581",
+          "after": "4015:282d57c6e7b429e8"
+        }
+      ]
+    },
+    {
+      "label": "SIG scene=209",
+      "changes": [
+        {
+          "field": "walk",
+          "before": "4307:d37e22702b5d33e4",
+          "after": "4307:8d78e8b23b8332b5"
+        }
+      ]
+    },
+    {
+      "label": "SIG(reload) scene=6",
+      "changes": [
+        {
+          "field": "walk",
+          "before": "4307:d37e22702b5d33e4",
+          "after": "4307:8d78e8b23b8332b5"
+        }
+      ]
+    }
+  ]
+}

@@ -29,14 +29,15 @@ CHECKS = (
     Check("architecture", "scene_architecture_check", ("SCENE_ARCH PASS",)),
     Check("maps", "map_scenes_check", ("[maps] OK: all map scenes consistent",)),
     Check("map_behavior", "map_behavior_probe", ("MAP_PROBE PASS",), (
-        ("SANGUO_MAP_EXPECT", "res://tests/baseline/map_depth_fixed_20261112.txt"),
+        ("SANGUO_MAP_EXPECT", "res://tests/baseline/map_collision_fixed_20261112.txt"),
     )),
     Check("map_occlusion", "map_occlusion_probe", (
         "MAP_DEPTH original maps=206 entities=3089 points=86838", "MAP_OCCLUSION PASS checks=89938",
     )),
     Check("map_entity_render", "map_entity_render_probe", ("MAP_ENTITY_RENDER PASS maps=206 entities=3089",)),
     Check("map_interaction", "map_interaction_probe", ("MAP_INTERACTION PASS pickups=50 samples=1250",)),
-    Check("entity_animation", "entity_animation_probe", ("ENTITY_ANIMATION PASS checks=63",)),
+    Check("map_collision", "map_collision_probe", ("MAP_COLLISION PASS checks=13412",)),
+    Check("entity_animation", "entity_animation_probe", ("ENTITY_ANIMATION PASS checks=65",)),
     Check("battle_navigation", "battle_navigation_probe", ("BATTLE_NAV PASS maps=100 cases=404",), (
         ("SANGUO_NAV_EXPECT", "res://tests/baseline/battle_navigation_20261112.txt"),
     )),

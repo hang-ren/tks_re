@@ -144,7 +144,11 @@ func advance_walk(direction: int, ticks: int = 1) -> void:
 		_play(name)
 		animated.frame = 0
 	var total: int = maxi(1, animated.sprite_frames.get_frame_count(_anim_name))
-	animated.frame = posmod(animated.frame + maxi(0, ticks), total)
+	var advance := maxi(0, ticks)
+	# 407AA8：d17到d16时回1；0仅用于4078FC停止/转向。
+	# 不能每圈插入一帧站立，否则连续行走会周期性顿脚。
+	if advance > 0 and total > 1:
+		animated.frame = 1 + posmod(animated.frame + advance - 1, total - 1)
 
 ## 静止：停在当前方向组首帧。
 func rest(direction: int) -> void:

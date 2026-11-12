@@ -111,6 +111,10 @@ var _astar: AStarGrid2D = null
 var _astar_scene := -1
 var _astar_revision := -1
 var _l2_revision := 0
+var _walk_edge_h := PackedByteArray()
+var _walk_edge_v := PackedByteArray()
+var _walk_edge_size := Vector2i.ZERO
+var _walk_edge_revision := -1
 
 const INDOOR_KEYWORDS := [
 	"住所", "住處", "民房", "王殿", "大廳", "客房", "密道", "密室", "主帳", "帳棚",
@@ -856,23 +860,129 @@ func debug_depth_at(cell: Vector2i) -> int:
 	return _depth_in_box(Rect2(corner, size), 1)
 
 func _move_player(step: Vector2) -> void:
-	var moved := false
-	var next_x := player.position + Vector2(step.x, 0.0)
-	if can_walk(next_x, player):
-		player.set_map_position(next_x)
-		moved = true
-	var next_y := player.position + Vector2(0.0, step.y)
-	if can_walk(next_y, player):
-		player.set_map_position(next_y)
-		moved = true
-	if moved:
-		player.depth_dirty = true
+	var facing := dir_from_vector(step)
+	var moved := _move_player_axis(Vector2(step.x, 0.0), facing)
+	moved = _move_player_axis(Vector2(0.0, step.y), facing) or moved
 	# 原版 sub_4075C0：按住方向键就先转向，位移被地形挡住也一样。
 	# 传送点的方向掩码 d51 只认特定朝向（例如桃源鄉去南华住所的门只接受
 	# 上/右上/左上），玩家靠「贴着门按方向键转身」触发；只在移动成功时改朝向
 	# 会让这类门永远打不开。
 	if step.length_squared() > 0.0001:
 		player.set_direction_value(dir_from_vector(Vector2(step)))
+
+func _move_player_axis(axis_step: Vector2, facing: int) -> bool:
+	var distance := maxf(absf(axis_step.x), absf(axis_step.y))
+	if distance <= 0.0001:
+		return false
+	var destination := _sweep_walk_axis(player.position, axis_step, facing, player.get_box_size())
+	if destination.distance_squared_to(player.position) <= 0.000001:
+		return false
+	player.set_map_position(destination)
+	return true
+
+## Walk a subpixel player step in at most one-pixel samples. On contact, use the
+## same direction-specific edge response as original 407AA8, then recheck all
+## four edges before committing the corrected sample.
+func _sweep_walk_axis(start: Vector2, axis_step: Vector2, facing: int, foot_size: Vector2) -> Vector2:
+	if l2_bytes.is_empty():
+		return start + axis_step
+	var distance := maxf(absf(axis_step.x), absf(axis_step.y))
+	if distance <= 0.0001:
+		return start
+	var direction := axis_step / distance
+	var position := start
+	for i in ceili(distance):
+		var delta := direction * minf(1.0, distance - float(i))
+		var candidate := position + delta
+		if not _walk_center_in_bounds(candidate):
+			break
+		var edges := _walk_edge_flags_at(candidate, foot_size)
+		if edges != 0:
+			var correction: Variant = _original_walk_slide_offset(facing, edges)
+			if correction == null:
+				break
+			candidate += correction
+			if not _walk_center_in_bounds(candidate) or _walk_edge_flags_at(candidate, foot_size) != 0:
+				break
+		position = candidate
+	return position
+
+func _walk_center_in_bounds(pos: Vector2) -> bool:
+	return pos.x >= 0.0 and pos.y >= 0.0 and pos.x < map_size.x and pos.y < map_size.y
+
+## Exact 407AA8 switch on entity direction (1=up ... 8=up-left). A null result
+## means the original branch aborts; otherwise the returned offset is checked by
+## 40723C before the point is accepted.
+func _original_walk_slide_offset(direction: int, edges: int) -> Variant:
+	var offset := Vector2.ZERO
+	match direction:
+		1:
+			if (edges & 1) != 0:
+				offset.y += 1.0
+			if (edges & 0x10) == 0:
+				if (edges & 0x1000) == 0:
+					return null
+				offset.x -= 1.0
+			else:
+				offset.x += 1.0
+		2:
+			if (edges & 1) == 0:
+				if (edges & 0x1000) == 0:
+					return null
+				offset = Vector2(-1.0, -1.0)
+			else:
+				offset = Vector2(1.0, 1.0)
+		3:
+			if (edges & 0x1000) != 0:
+				offset.x -= 1.0
+			if (edges & 1) == 0:
+				if (edges & 0x100) == 0:
+					return null
+				offset.y -= 1.0
+			else:
+				offset.y += 1.0
+		4:
+			if (edges & 0x100) == 0:
+				if (edges & 0x1000) == 0:
+					return null
+				offset = Vector2(-1.0, 1.0)
+			else:
+				offset = Vector2(1.0, -1.0)
+		5:
+			if (edges & 0x100) != 0:
+				offset.y -= 1.0
+			if (edges & 0x10) == 0:
+				if (edges & 0x1000) == 0:
+					return null
+				offset.x -= 1.0
+			else:
+				offset.x += 1.0
+		6:
+			if (edges & 0x100) == 0:
+				if (edges & 0xfffff) == 0:
+					return null
+				offset = Vector2(1.0, 1.0)
+			else:
+				offset = Vector2(-1.0, -1.0)
+		7:
+			if (edges & 0x10) != 0:
+				offset.x += 1.0
+			if (edges & 1) == 0:
+				if (edges & 0x100) == 0:
+					return null
+				offset.y -= 1.0
+			else:
+				offset.y += 1.0
+		8:
+			if (edges & 1) == 0:
+				if (edges & 0xfffff) == 0:
+					return null
+				offset = Vector2(1.0, -1.0)
+			else:
+				offset = Vector2(-1.0, 1.0)
+		_:
+			return null
+	return offset
 
 func _unhandled_input(event: InputEvent) -> void:
 	if player == null:
@@ -916,24 +1026,46 @@ func debug_walk_towards(target: Vector2) -> void:
 	if player == null or l2_bytes.is_empty():
 		return
 	var start := Vector2i(int(player.position.x), int(player.position.y))
-	var goal := Vector2i(int(target.x), int(target.y))
-	if l2_at(goal.x, goal.y) == 0:
+	var requested_goal := Vector2i(int(target.x), int(target.y))
+	var goal_candidates: Array = [requested_goal]
+	var requested_portal := _portal_at(requested_goal)
+	if requested_portal >= 0:
+		# 传送盒中心可能落在墙内。原版移动判定扫描脚底四边，
+		# 因此必须在同一传送盒内找实际可站立的入口，再交给 AStar。
+		var portal_entries := portal_entry_candidates(requested_portal, Vector2(requested_goal))
+		if not portal_entries.is_empty():
+			goal_candidates.clear()
+			for row in portal_entries:
+				goal_candidates.append(row[1])
+	else:
+		# 普通点击目标落在不可走格时，就近取最近的可走格。
+		var goal := requested_goal
+		if l2_at(goal.x, goal.y) == 0:
 		# 目标落在不可走格（如传送区中心的墙）时，就近取最近的可走格。
-		var best := goal
-		var best_d := INF
-		for dy in range(-24, 25, 2):
-			for dx in range(-24, 25, 2):
-				var c := goal + Vector2i(dx, dy)
-				if l2_at(c.x, c.y) == 0:
-					continue
-				var d := Vector2(c - goal).length()
-				if d < best_d:
-					best_d = d
-					best = c
-		goal = best
+			var best := goal
+			var best_d := INF
+			for dy in range(-24, 25, 2):
+				for dx in range(-24, 25, 2):
+					var c := goal + Vector2i(dx, dy)
+					if l2_at(c.x, c.y) == 0:
+						continue
+					var d := Vector2(c - goal).length()
+					if d < best_d:
+						best_d = d
+						best = c
+			goal_candidates = [best]
+	var goal := requested_goal
+	var path: Array = []
+	for candidate in goal_candidates:
+		var candidate_cell: Vector2i = candidate
+		var candidate_path: Array = _find_grid_path(start, candidate_cell)
+		if not candidate_path.is_empty() or candidate_cell == start:
+			goal = candidate_cell
+			path = candidate_path
+			break
 	_walk_allowed_portal = _portal_at(goal)
 	_walk_start_portal = _portal_at(start)
-	_walk_path = _find_grid_path(start, goal)
+	_walk_path = path
 	_walk_path_index = 0
 	_walk_stall = 0.0
 	if _walk_path.is_empty():
@@ -948,6 +1080,42 @@ func debug_walk_towards(target: Vector2) -> void:
 			if pid >= 0 and pid != _walk_allowed_portal and pid != _walk_start_portal:
 				bad += 1
 		print("[walkto] cells inside forbidden portals: ", bad, "/", _walk_path.size())
+
+## 返回传送盒内满足原版脚底碰撞与深度条件的候选入口。
+## 每项为 [距 preferred 的距离, Vector2i]，按距离升序排列；不使用 BFS。
+func portal_entry_candidates(portal_id: int, preferred: Vector2) -> Array:
+	var portal: EntityRoot = entities.get(portal_id)
+	if portal == null or not is_instance_valid(portal) or portal.entity_type != 10:
+		return []
+	if not portal.enabled_state or not _portal_has_destination(portal):
+		return []
+	var rect := _trigger_rect(portal)
+	var center := preferred
+	if not is_finite(center.x) or not is_finite(center.y):
+		center = rect.position + rect.size * 0.5
+	var foot_size := Vector2(16, 10)
+	if player != null:
+		foot_size = player.get_box_size()
+	var condition := int(portal.record.depth_condition)
+	var result: Array = []
+	var min_x := maxi(0, int(rect.position.x) + 1)
+	var max_x := mini(int(map_size.x) - 1, int(rect.end.x) - 1)
+	var min_y := maxi(0, int(rect.position.y) + 1)
+	var max_y := mini(int(map_size.y) - 1, int(rect.end.y) - 1)
+	for y in range(min_y, max_y + 1):
+		for x in range(min_x, max_x + 1):
+			var cell := Vector2i(x, y)
+			if _portal_at(cell) != portal_id:
+				continue
+			if _walk_edge_flags_at(Vector2(cell), foot_size) != 0:
+				continue
+			if condition > 0 and debug_depth_at(cell) != condition:
+				continue
+			result.append([Vector2(cell).distance_to(center), cell])
+	result.sort_custom(func(a: Array, b: Array) -> bool:
+		return float(a[0]) < float(b[0])
+	)
+	return result
 
 ## 诊断用：某格作为脚底中心时，会踩进哪个传送盒（-1 表示不会踩到）。
 ## 判定用脚底矩形（20×16），必须与 _update_triggers 里的 intersects 一致：
@@ -1040,18 +1208,27 @@ func _build_astar() -> void:
 	# 原版 sub_410B74 只看 4 邻域单格地形，不允许斜穿，这里保持一致。
 	grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_NEVER
 	grid.update()
+	var foot_size := Vector2i(16, 10)
+	if player != null:
+		var box_size := player.get_box_size()
+		foot_size = Vector2i(int(box_size.x), int(box_size.y))
+	var masks := _walk_masks_for(foot_size)
+	var horizontal: PackedByteArray = masks.horizontal
+	var vertical: PackedByteArray = masks.vertical
 	var data := l2_bytes
 	var l2w := l2_width
 	for y in h:
 		var row := y * l2w
 		for x in w:
-			if data[row + x] == 0:
+			var edges := _walk_edge_flags_from_masks(Vector2i(x, y), foot_size, horizontal, vertical)
+			if edges != 0:
 				grid.set_point_solid(Vector2i(x, y), true)
 	_astar = grid
 	_astar_scene = scene_id
 	_astar_revision = _l2_revision
 	if (OS.get_environment("SANGUO_NAV_DEBUG") == "1" or OS.get_environment("SANGUO_BFS_DEBUG") == "1"):
-		print("[astar] built scene=", scene_id, " region=", grid.region, " rev=", _l2_revision)
+		print("[astar] built scene=", scene_id, " region=", grid.region, " rev=", _l2_revision,
+			" footprint=", foot_size)
 
 func _invalidate_astar() -> void:
 	_l2_revision += 1
@@ -1604,21 +1781,142 @@ func dir_from_vector(v: Vector2) -> int:
 func can_walk(pos: Vector2, exclude) -> bool:
 	if l2_bytes.is_empty():
 		return true
-	# 当前入口仍按L2单点检查；原版40723C实际扫描脚底四边，后续须与滑动/寻路一起接入。
 	# 不能用固定边距卡住：脚本 ChangeScene(0,1692,2995) 的出生点距地图底边仅 5px，
 	# 旧实现用 map_size-6 判定，导致开局后任何一步都不可走（单击主角不移动的根因）。
 	if pos.x < 0.0 or pos.y < 0.0 or pos.x >= map_size.x or pos.y >= map_size.y:
 		if OS.get_environment("SANGUO_WALK_DEBUG") == "1":
 			print("[can_walk] OUT OF BOUNDS pos=", pos, " map=", map_size)
 		return false
-	# 410B74是鼠标命中入口，不能用来证明这里的移动碰撞语义。
-	var v := l2_at(int(pos.x), int(pos.y))
-	if v == 0:
+	var size := Vector2(16, 10)
+	if exclude is EntityRoot:
+		size = exclude.get_box_size()
+	var edges := _walk_edge_flags_at(pos, size)
+	if edges != 0:
 		if OS.get_environment("SANGUO_WALK_DEBUG") == "1":
-			print("[can_walk] BLOCKED pos=", pos, " cell=(", int(pos.x), ",", int(pos.y), ")")
+			print("[can_walk] BLOCKED pos=", pos, " edges=0x", String.num_int64(edges, 16))
 		return false
 	# NPC 不阻挡玩家：原版判定只看地形网格。
 	return true
+
+## 原版40723C：逐像素扫描碰撞盒四条边，含右/下边界；bit位用于407AA8避障。
+func _walk_edge_flags_at(pos: Vector2, size: Vector2) -> int:
+	if l2_bytes.is_empty():
+		return 0
+	var bounds := _footprint_bounds(pos, size)
+	var left: int = bounds.left
+	var top: int = bounds.top
+	var right: int = bounds.right
+	var bottom: int = bounds.bottom
+	var flags := 0
+	for x in range(left, right + 1):
+		if l2_at(x, top) == 0:
+			flags |= 1
+		if l2_at(x, bottom) == 0:
+			flags |= 0x100
+	for y in range(top, bottom + 1):
+		if l2_at(left, y) == 0:
+			flags |= 0x10
+		if l2_at(right, y) == 0:
+			flags |= 0x1000
+	return flags
+
+func _footprint_bounds(pos: Vector2, size: Vector2) -> Dictionary:
+	var left := int(pos.x) - (int(size.x) >> 1)
+	var top := int(pos.y) - (int(size.y) >> 1)
+	var right := left + int(size.x)
+	var bottom := top + int(size.y)
+	if left < 1:
+		right = int(size.x) + left
+		left = 0
+	else:
+		right = mini(right, l2_width - 1)
+	if top < 1:
+		bottom = int(size.y) + top
+		top = 0
+	else:
+		bottom = mini(bottom, l2_height - 1)
+	return {"left": left, "top": top, "right": right, "bottom": bottom}
+
+func _build_walk_edge_masks(size: Vector2i) -> Dictionary:
+	var count := l2_width * l2_height
+	var horizontal := PackedByteArray()
+	var vertical := PackedByteArray()
+	horizontal.resize(count)
+	vertical.resize(count)
+	var prefix := PackedInt32Array()
+	var half_x := size.x >> 1
+	prefix.resize(l2_width + 1)
+	for y in l2_height:
+		var row := y * l2_width
+		prefix[0] = 0
+		for x in l2_width:
+			prefix[x + 1] = prefix[x] + (1 if l2_bytes[row + x] == 0 else 0)
+		for x in l2_width:
+			var left := x - half_x
+			var right := left + size.x
+			if left < 1:
+				right = size.x + left
+				left = 0
+			else:
+				right = mini(right, l2_width - 1)
+			if right >= left and prefix[right + 1] > prefix[left]:
+				horizontal[row + x] = 1
+	var half_y := size.y >> 1
+	prefix.resize(l2_height + 1)
+	for x in l2_width:
+		prefix[0] = 0
+		for y in l2_height:
+			prefix[y + 1] = prefix[y] + (1 if l2_bytes[y * l2_width + x] == 0 else 0)
+		for y in l2_height:
+			var top := y - half_y
+			var bottom := top + size.y
+			if top < 1:
+				bottom = size.y + top
+				top = 0
+			else:
+				bottom = mini(bottom, l2_height - 1)
+			if bottom >= top and prefix[bottom + 1] > prefix[top]:
+				vertical[y * l2_width + x] = 1
+	return {"horizontal": horizontal, "vertical": vertical}
+
+func _walk_masks_for(size: Vector2i) -> Dictionary:
+	if _walk_edge_revision != _l2_revision or _walk_edge_size != size \
+			or _walk_edge_h.is_empty() or _walk_edge_v.is_empty():
+		var masks := _build_walk_edge_masks(size)
+		_walk_edge_h = masks.horizontal
+		_walk_edge_v = masks.vertical
+		_walk_edge_size = size
+		_walk_edge_revision = _l2_revision
+	return {"horizontal": _walk_edge_h, "vertical": _walk_edge_v}
+
+func _walk_edge_flags_from_masks(pos: Vector2i, size: Vector2i,
+		horizontal: PackedByteArray, vertical: PackedByteArray) -> int:
+	var left := pos.x - (size.x >> 1)
+	var top := pos.y - (size.y >> 1)
+	var right := left + size.x
+	var bottom := top + size.y
+	if left < 1:
+		right = size.x + left
+		left = 0
+	else:
+		right = mini(right, l2_width - 1)
+	if top < 1:
+		bottom = size.y + top
+		top = 0
+	else:
+		bottom = mini(bottom, l2_height - 1)
+	var flags := 0
+	var row_top := top * l2_width
+	var row_bottom := bottom * l2_width
+	if horizontal[row_top + pos.x] != 0:
+		flags |= 1
+	if horizontal[row_bottom + pos.x] != 0:
+		flags |= 0x100
+	if vertical[pos.y * l2_width + left] != 0:
+		flags |= 0x10
+	if vertical[pos.y * l2_width + right] != 0:
+		flags |= 0x1000
+	return flags
 
 func compute_entity_depth(entity: EntityRoot) -> int:
 	if entity.record == null:

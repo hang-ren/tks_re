@@ -103,7 +103,11 @@ func _run() -> void:
 	for i in 6:
 		map._move_player(Vector2(1, 0))
 		live_hero.set_manual_motion(Vector2.RIGHT, 0.06)
-	_expect(live_hero.sprite.frame, 0, "real map completes nine-frame cycle")
+	_expect(live_hero.sprite.frame, 1, "real map loops walking 1..8 without rest frame")
+	live_hero.animator.advance_walk(3, 16)
+	_expect(live_hero.sprite.frame, 1, "multiple walking cycles preserve 1..8 phase")
+	live_hero.animator.advance_walk(3, 0)
+	_expect(live_hero.sprite.frame, 1, "zero ticks keep walking phase")
 	live_hero.set_manual_motion(Vector2.ZERO)
 	_expect(live_hero.sprite.frame, 0, "real map stop")
 	map.free()

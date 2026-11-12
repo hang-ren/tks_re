@@ -1,0 +1,31 @@
+{
+  "date": "2026-11-13",
+  "basis": "Original-release 40723C/407AA8 behavior and current map L2 data; no 2013 reverse-engineering code",
+  "scene": 15,
+  "portal_entity": 4317,
+  "portal_box": [524, 455, 150, 60],
+  "start": [536, 444],
+  "center_requested": [590, 476],
+  "center_l2": 1,
+  "center_edge_flags_hex": "0x1110",
+  "center_path_cells": 0,
+  "selected_entry": [585, 465],
+  "selected_entry_edge_flags_hex": "0x0",
+  "selected_entry_portal": 4317,
+  "selected_entry_path_cells": 71,
+  "selection_rule": [
+    "candidate remains inside the target portal trigger rectangle",
+    "candidate is accepted by the original four-edge foot scan",
+    "candidate satisfies the portal depth condition",
+    "candidate is tried in preferred-distance order until AStar finds a path"
+  ],
+  "runtime_play": {
+    "before": "portal 4317 timed out at the requested center (590,476)",
+    "after": "portal 4317 resolved to (585,465), path cells=71, harness failures=0"
+  },
+  "regression": {
+    "suite": "tools/verify_scene_refactor.py",
+    "result": "20/20 passed",
+    "output": "/tmp/sanguo_r04_full_verify2"
+  }
+}

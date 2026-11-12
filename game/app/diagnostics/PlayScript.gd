@@ -405,27 +405,13 @@ func _resolve_portal_cell(m, args: String) -> Dictionary:
 		return {"cell": Vector2i(-1, -1), "dir": 0}
 	if want_dir > 0 and not acceptable.has(want_dir):
 		want_dir = 0
-	# 落点必须**严格在门盒内**：MapScene._find_grid_path 用
-	# `rect.has_point(Vector2(to))` 判断「目标就是这扇门」，贴在盒边界的格子
-	# 会被算成「在门里却不是我」，寻路直接判不可达（实测许褚家门 y=264 边界）。
+	# 目标必须同时满足传送盒命中、原版脚底四边碰撞和 d50 深度条件。
+	# 盒中心经常压在墙内，不能直接把中心交给 AStar。
 	var center := rect.position + rect.size * 0.5
-	var best := Vector2i(-1, -1)
-	var best_cost := INF
-	for dy in range(1, int(rect.size.y)):
-		for dx in range(1, int(rect.size.x)):
-			var cell := Vector2i(int(rect.position.x) + dx, int(rect.position.y) + dy)
-			if not rect.has_point(Vector2(cell)):
-				continue
-			if m.l2_at(cell.x, cell.y) == 0:
-				continue
-			if cond > 0 and int(m.debug_depth_at(cell)) != cond:
-				continue
-			var cost := Vector2(cell).distance_to(center)
-			if cost < best_cost:
-				best_cost = cost
-				best = cell
-	if best.x < 0:
+	var entries: Array = m.portal_entry_candidates(int(body), center)
+	if entries.is_empty():
 		return {"cell": Vector2i(-1, -1), "dir": 0}
+	var best: Vector2i = entries[0][1]
 	return {"cell": best, "dir": want_dir if want_dir > 0 else int(acceptable[0]), "cond": cond}
 
 func _eval_expr(expr: String, m):

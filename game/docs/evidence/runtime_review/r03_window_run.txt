@@ -1,0 +1,6 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+OpenGL API 4.1 Metal - 91.7 - Compatibility - Using Device: Apple - Apple M4 Pro
+
+Assets: /Users/tianzuoxin/Desktop/sanguo/game/assets
+[pickup] granted item=8099 qty=1 bag=1 name=文王卦签
+ANIMATION_VISUAL PASS shots=22

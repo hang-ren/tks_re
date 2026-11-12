@@ -357,6 +357,8 @@ func set_hint(hint: int, enabled: bool = true) -> void:
 	record.flags = (record.flags | 0x8) if enabled else (record.flags & ~0x8)
 
 func set_entity_visible(on: bool) -> void:
+	if record != null:
+		record.flags = (record.flags | 2) if on else (record.flags & ~2)
 	visible_state = on
 	visible = on
 	if shadow != null:
@@ -365,6 +367,8 @@ func set_entity_visible(on: bool) -> void:
 		glint.visible = on and not pickup_taken
 
 func set_entity_enabled(on: bool) -> void:
+	if record != null:
+		record.flags = (record.flags | 1) if on else (record.flags & ~1)
 	enabled_state = on
 
 func mark_pickup_taken() -> void:
@@ -414,18 +418,6 @@ func set_cha_pic(block: int) -> void:
 		_apply_blend_mode()
 		_apply_occlusion()
 	depth_dirty = true
-
-func get_click_rect() -> Rect2:
-	if record == null:
-		return Rect2(position - Vector2(12, 12), Vector2(24, 24))
-	if record.is_pickup():
-		return Rect2(position - Vector2(16, 14), Vector2(32, 28))
-	if sprite == null or sprite.sprite_frames == null:
-		return Rect2(position - Vector2(12, 12), Vector2(24, 24))
-	var tex := sprite.sprite_frames.get_frame_texture(sprite.animation, sprite.frame)
-	if tex == null:
-		return Rect2(position - Vector2(12, 12), Vector2(24, 24))
-	return Rect2(sprite.global_position, tex.get_size())
 
 func get_box_size() -> Vector2:
 	if record == null:

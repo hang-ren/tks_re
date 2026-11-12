@@ -1,0 +1,214 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+Assets: /Users/tianzuoxin/Desktop/sanguo/game/assets
+[pickup] granted item=8099 qty=1 bag=1 name=文王卦签
+[pickup] granted item=8099 qty=1 bag=1 name=文王卦签
+[pickup] granted item=8099 qty=1 bag=1 name=文王卦签
+[pickup] granted item=8099 qty=1 bag=1 name=文王卦签
+[pickup] granted item=8099 qty=1 bag=1 name=文王卦签
+[pickup] granted item=8099 qty=1 bag=1 name=文王卦签
+[pickup] granted item=8099 qty=1 bag=1 name=文王卦签
+[pickup] granted item=8099 qty=1 bag=1 name=文王卦签
+[pickup] granted item=8099 qty=1 bag=1 name=文王卦签
+[pickup] granted item=8099 qty=1 bag=1 name=文王卦签
+MAP_INTERACTION FAIL pickups=50 samples=1250 cursor_hits=768 click_hits=633 checks=80
+ERROR: pickup893 cursor/click agree actual=15 expected=16
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/map_interaction_probe.gd:68)
+ERROR: pickup894 cursor/click agree actual=9 expected=16
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/map_interaction_probe.gd:68)
+ERROR: pickup898 cursor/click agree actual=9 expected=16
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/map_interaction_probe.gd:68)
+ERROR: pickup901 cursor/click agree actual=15 expected=16
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/map_interaction_probe.gd:68)
+ERROR: pickup903 cursor/click agree actual=12 expected=16
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/map_interaction_probe.gd:68)
+ERROR: pickup907 cursor/click agree actual=15 expected=16
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/map_interaction_probe.gd:68)
+ERROR: pickup908 cursor/click agree actual=15 expected=16
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/map_interaction_probe.gd:68)
+ERROR: pickup909 cursor/click agree actual=9 expected=16
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/map_interaction_probe.gd:68)
+ERROR: pickup910 cursor/click agree actual=9 expected=16
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/map_interaction_probe.gd:68)
+ERROR: pickup911 cursor/click agree actual=15 expected=16
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/map_interaction_probe.gd:68)
+ERROR: pickup912 cursor/click agree actual=15 expected=16
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/map_interaction_probe.gd:68)
+ERROR: pickup914 cursor/click agree actual=25 expected=16
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/map_interaction_probe.gd:68)
+ERROR: pickup915 cursor/click agree actual=9 expected=16
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/map_interaction_probe.gd:68)
+ERROR: pickup916 cursor/click agree actual=9 expected=16
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/map_interaction_probe.gd:68)
+ERROR: pickup917 cursor/click agree actual=9 expected=16
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/map_interaction_probe.gd:68)
+ERROR: pickup918 cursor/click agree actual=9 expected=0
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/map_interaction_probe.gd:68)
+ERROR: pickup919 cursor/click agree actual=9 expected=16
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/map_interaction_probe.gd:68)
+ERROR: pickup921 cursor/click agree actual=15 expected=16
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/map_interaction_probe.gd:68)
+ERROR: pickup1264 cursor/click agree actual=9 expected=16
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/map_interaction_probe.gd:68)
+ERROR: pickup1265 cursor/click agree actual=15 expected=16
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/map_interaction_probe.gd:68)
+ERROR: pickup1266 cursor/click agree actual=15 expected=16
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/map_interaction_probe.gd:68)
+ERROR: pickup1267 cursor/click agree actual=15 expected=16
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/map_interaction_probe.gd:68)
+ERROR: pickup1268 cursor/click agree actual=9 expected=16
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/map_interaction_probe.gd:68)
+ERROR: pickup1269 cursor/click agree actual=15 expected=16
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/map_interaction_probe.gd:68)
+ERROR: pickup1270 cursor/click agree actual=9 expected=16
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/map_interaction_probe.gd:68)
+ERROR: pickup1271 cursor/click agree actual=9 expected=16
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/map_interaction_probe.gd:68)
+ERROR: pickup1272 cursor/click agree actual=9 expected=16
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/map_interaction_probe.gd:68)
+ERROR: pickup1274 cursor/click agree actual=15 expected=16
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/map_interaction_probe.gd:68)
+ERROR: pickup1276 cursor/click agree actual=15 expected=16
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/map_interaction_probe.gd:68)
+ERROR: pickup1277 cursor/click agree actual=9 expected=16
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/map_interaction_probe.gd:68)
+ERROR: pickup1278 cursor/click agree actual=9 expected=16
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/map_interaction_probe.gd:68)
+ERROR: pickup1279 cursor/click agree actual=9 expected=16
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/map_interaction_probe.gd:68)
+ERROR: pickup1281 cursor/click agree actual=9 expected=16
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/map_interaction_probe.gd:68)
+ERROR: pickup1282 cursor/click agree actual=25 expected=0
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/map_interaction_probe.gd:68)
+ERROR: pickup1285 cursor/click agree actual=9 expected=16
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/map_interaction_probe.gd:68)
+ERROR: pickup1286 cursor/click agree actual=15 expected=16
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/map_interaction_probe.gd:68)
+ERROR: pickup1287 cursor/click agree actual=15 expected=16
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/map_interaction_probe.gd:68)
+ERROR: pickup1288 cursor/click agree actual=9 expected=16
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/map_interaction_probe.gd:68)
+ERROR: pickup1289 cursor/click agree actual=25 expected=16
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/map_interaction_probe.gd:68)
+ERROR: pickup1290 cursor/click agree actual=9 expected=16
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/map_interaction_probe.gd:68)
+ERROR: pickup1291 cursor/click agree actual=15 expected=16
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/map_interaction_probe.gd:68)
+ERROR: pickup1292 cursor/click agree actual=15 expected=16
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/map_interaction_probe.gd:68)
+ERROR: pickup1293 cursor/click agree actual=15 expected=16
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/map_interaction_probe.gd:68)
+ERROR: pickup1295 cursor/click agree actual=15 expected=16
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/map_interaction_probe.gd:68)
+ERROR: pickup1296 cursor/click agree actual=9 expected=16
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/map_interaction_probe.gd:68)
+ERROR: pickup1297 cursor/click agree actual=15 expected=16
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/map_interaction_probe.gd:68)
+ERROR: pickup1300 cursor/click agree actual=15 expected=16
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/map_interaction_probe.gd:68)
+ERROR: pickup1655 cursor/click agree actual=9 expected=16
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/map_interaction_probe.gd:68)
+ERROR: pickup1935 cursor/click agree actual=15 expected=16
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/map_interaction_probe.gd:68)
+ERROR: pickup1936 cursor/click agree actual=9 expected=16
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/map_interaction_probe.gd:68)

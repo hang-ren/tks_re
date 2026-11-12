@@ -43,6 +43,21 @@ func _run() -> void:
 			Input.action_release(action)
 		map._handle_player_movement(0.06)
 		await _shot("map_rest_%d" % (i + 1))
+	if OS.get_environment("SANGUO_PICKUP_VISUAL") == "1":
+		var pickup: EntityRoot = map.entities[903]
+		hero.set_pos(pickup.position.x + 50, pickup.position.y)
+		await _shot("pickup_before")
+		var before := GameState.item_count(8099)
+		map.handle_world_click(pickup.record.box.position + Vector2(2, 0))
+		_lines.append("pickup903 bag_before=%d bag_after=%d enabled=%s visible=%s" % [before,
+			GameState.item_count(8099), pickup.enabled_state, pickup.visible_state])
+		if GameState.item_count(8099) != before + 1 or pickup.enabled_state or pickup.visible_state:
+			push_error("visual pickup did not grant/disable/hide")
+			get_tree().quit(2)
+			return
+		await get_tree().create_timer(0.2).timeout
+		await _shot("pickup_after")
+		await get_tree().create_timer(0.8).timeout
 	map.hide()
 	var battle: BattleScene = main.battle_ui
 	battle._setup_battle(101)
@@ -68,7 +83,7 @@ func _run() -> void:
 	battle._cleanup()
 	main.queue_free()
 	await get_tree().process_frame
-	print("ANIMATION_VISUAL PASS shots=20")
+	print("ANIMATION_VISUAL PASS shots=", 22 if OS.get_environment("SANGUO_PICKUP_VISUAL") == "1" else 20)
 	get_tree().quit()
 
 func _shot(name: String) -> void:

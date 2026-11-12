@@ -562,7 +562,7 @@ func _cursor_hits(entity: EntityRoot, mouse: Vector2) -> bool:
 	# 无精灵：原版 bbox 兜底，同样要求 flags & 4。
 	if (flags & 4) == 0:
 		return false
-	if not _cursor_rect(entity).has_point(mouse):
+	if not _point_in_entity_box(entity, mouse):
 		return false
 	# 原版 0x410CD6：`d50 > 0` 时还要求 L2 掩码值 == d50（0x4E700C 里的索引是 50，
 	# 不是 d23——d23 是 hover 提示 id，走的是另一条 0x412482 分支）。
@@ -588,19 +588,25 @@ func _current_frame_texture(entity: EntityRoot) -> Texture2D:
 func _sprite_pixel_hit(entity: EntityRoot, mouse: Vector2) -> bool:
 	var tex: Texture2D = _current_frame_texture(entity)
 	if tex == null:
-		# 精灵还没建好时退回 bbox，避免完全点不到。
-		return _cursor_rect(entity).has_point(mouse)
+		# 原版有精灵但没有绘制像素时，拾取缓冲里也没有该实体。
+		return false
 	var img: Image = tex.get_image()
 	if img == null:
-		return _cursor_rect(entity).has_point(mouse)
+		return false
 	if img.is_compressed():
 		img.decompress()
-	var origin: Vector2 = entity.sprite.global_position
-	var local := mouse - origin
+	# AnimatedSprite2D.offset仍是原版帧左上角偏移，节点原点是角色脚底。
+	var local := entity.sprite.to_local(mouse) - entity.sprite.offset
+	if entity.sprite.centered:
+		local += tex.get_size() * 0.5
 	var px := int(floor(local.x * float(img.get_width()) / maxf(1.0, float(tex.get_width()))))
 	var py := int(floor(local.y * float(img.get_height()) / maxf(1.0, float(tex.get_height()))))
 	if px < 0 or py < 0 or px >= img.get_width() or py >= img.get_height():
 		return false
+	if entity.sprite.flip_h:
+		px = img.get_width() - 1 - px
+	if entity.sprite.flip_v:
+		py = img.get_height() - 1 - py
 	return img.get_pixel(px, py).a > 0.0
 
 ## 原版 0x412482：flags & 8 且 d23 > 0 时调用 sub_4070E0 在鼠标上方画提示文字。
@@ -616,6 +622,11 @@ func _hover_hint(entity: EntityRoot) -> void:
 ## type 110 没有精灵可采样，统一用它，命中范围才和原版一致。
 func _cursor_rect(entity: EntityRoot) -> Rect2:
 	return _entity_box_rect(entity)
+
+func _point_in_entity_box(entity: EntityRoot, point: Vector2) -> bool:
+	var box := _entity_box_rect(entity)
+	# 原版410B74用<=比较右/下边界；Rect2.has_point排除这两条边。
+	return point.x >= box.position.x and point.y >= box.position.y and point.x <= box.end.x and point.y <= box.end.y
 
 func _entity_box_rect(entity: EntityRoot) -> Rect2:
 	var box: Rect2 = entity.record.box
@@ -1105,20 +1116,8 @@ func within_interact_range(entity: EntityRoot) -> bool:
 	return absf(delta.x) + absf(delta.y) <= float(limit)
 
 func entity_at(world_pos: Vector2) -> EntityRoot:
-	var best: EntityRoot = null
-	var best_y := -INF
-	for entity in entities.values():
-		if entity == null or not is_instance_valid(entity):
-			continue
-		if not entity.visible:
-			continue
-		if entity.sprite == null and entity.entity_type != 110:
-			continue
-		if entity.get_click_rect().has_point(world_pos):
-			if entity.position.y > best_y:
-				best = entity
-				best_y = entity.position.y
-	return best
+	# 原版412390和点击均消费410B74的同一个命中结果。
+	return _cursor_hit_entity(world_pos)
 
 func debug_interact(entity_id: int) -> void:
 	var entity: EntityRoot = entities.get(entity_id)
@@ -1180,6 +1179,9 @@ func _pickup_entity(entity: EntityRoot) -> void:
 	var mode: int = entity.record.pickup_mode
 	entity.pickup_taken = true
 	entity.mark_pickup_taken()
+	if mode == 1:
+		entity.set_entity_enabled(false)
+		entity.set_entity_visible(false)
 	GameState.set_entity_state(entity.entity_id, "taken", true)
 	GameState.set_entity_state(entity.entity_id, "visible", false)
 	if mode != 2:

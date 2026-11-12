@@ -55,6 +55,15 @@ var ani_end: int = 0
 var moving_mode: int = 0
 ## d4 = tick 上限。
 var tick_frames: int = 1
+## 原版 sub_409618 的脚本调度运行态。
+##
+## 这些字段与 EntityAnimator 的 Ani 播放时钟必须分开维护：原版实体结构在
+## 不同调用路径里复用同一记录，但复刻端不能让 Ani 的停顿/帧推进改变剧情
+## 脚本的 wait/tick/PC 门控。
+var script_wait_ticks: int = 0
+var script_tick_count: int = 0
+var script_pc: int = -1
+var script_saved_pc: int = -1
 ## d66 = 循环停顿（>0 时随机停留）。
 var cycle_wait: int = 0
 ## d69 = 非 0 时停在末帧。
@@ -90,6 +99,9 @@ var foreground_layer: bool:
 ## 0x4000 = 跳过 L1 前景遮挡。
 var skip_occlusion: bool:
 	get: return (flags & 0x4000) != 0
+## flags bit4：原版主循环的 busy/resume 分支。忙碌实体本拍不进入 A 链。
+var busy: bool:
+	get: return (flags & 0x10) != 0
 
 ## 原始 DWORD 数组仅由此解码层与独立回归探针访问。
 var raw: Array = []
@@ -165,6 +177,10 @@ static func from_dict(record: Dictionary) -> EntityRecord:
 	r.ani_end = r._at(raw, 68, 0)
 	r.moving_mode = r._at(raw, 70, 0)
 	r.tick_frames = maxi(1, r._at(raw, 4, 1))
+	r.script_wait_ticks = maxi(0, r._at(raw, 3, 0))
+	r.script_tick_count = maxi(0, r._at(raw, 5, 0))
+	r.script_pc = r._at(raw, 42, -1)
+	r.script_saved_pc = r._at(raw, 43, -1)
 	r.cycle_wait = r._at(raw, 66, 0)
 	r.hold_last = r._at(raw, 69, 0) != 0
 	r.shadow_id = r._at(raw, 55, 0)

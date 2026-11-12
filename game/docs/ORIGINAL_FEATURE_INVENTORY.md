@@ -197,13 +197,13 @@
 | P4 | H2. 二轮全面审查新发现（2026-11-08，对照 TKS.exe + 原始数据） | 实体类型 110 机关 | implemented | runtime_or_static_evidence | `sub_408B30` + `dword_755AC0[anim_set]` |
 | P5 | H2. 二轮全面审查新发现（2026-11-08，对照 TKS.exe + 原始数据） | `SetScene` 场景归属 | implemented_pending_verification | legacy_audit_only | `sub_40BB70` 写实体场景 |
 | P6 | H2. 二轮全面审查新发现（2026-11-08，对照 TKS.exe + 原始数据） | 全量脚本可跑通 | partial | known_gap_or_incomplete_runtime_evidence | 1539 条 DEFINE |
-| R04-SCRIPT-CONTEXT | C0/R04 运行时 | A/B/C 链 VM 上下文与 End(0) 记账 | implemented | runtime_verified_2026-11-13 | tksexe/script_engine_SCE.md; mat_editor/实体脚本关联机制分析.md |
+| R04-SCRIPT-CONTEXT | C0/R04 运行时 | A/B/C 链 VM 上下文、End(0) 重入与 60ms tick 门控 | implemented | runtime_verified_2026-11-13 | tksexe/script_engine_SCE.md; mat_editor/实体脚本关联机制分析.md; evidence/original_tks_r04_script_tick_gate_20261113.md |
 
 ## 当前优先队列
 
 1. `M13` 十八啦：现有战斗实现与原版 42A690 赌博小游戏链路混用，按 `evidence/original_tks_a11_dice.md` 重新拆分。
 2. `C9` 战斗动作：已接入 TKAct 方向表、Aa/Af 多层动作层和技能动作链；567 个被技能引用记录中的多层动作已进入运行时骨架，受击/死亡层级、blend/位移事件与逐帧视觉核对仍需继续。
-3. `G5`、`P2`、`P6` 与 `R04-SCRIPT-CONTEXT`：继续逐 tick 对齐 wait/tick/script_PC、SetNowDef、End 模式和重进场景持久化。
+3. `G5`、`P2`、`P6` 与 `R04-SCRIPT-CONTEXT`：继续补齐字节码 script_PC 续播、SetWait 实体运行态同步、SetNowDef 阶段回退和重进场景持久化。
 4. `A12`、`O3`、`O6`、`O7`：天气精灵、Logo 过场、小游戏规则、天气资源运行时证据不足或存在已知缺口。
 5. 对 `implemented_pending_verification` 项按系统补充真实 Main 入口探针；旧 PASS 不作为最终完成声明。
 

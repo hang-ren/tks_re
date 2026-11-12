@@ -67,4 +67,10 @@
 
 以上日志为 `/tmp/r04_script_context_357c.log`、`/tmp/r04_script_context_357.log`、`/tmp/r04_script_context_372.log`、`/tmp/r04_script_context_507.log`、`/tmp/r04_script_context_783.log`、`/tmp/r04_script_context_367_end0.log`；临时日志未作为工程输入。编辑器编译、`map_interaction_probe`、`map_behavior_probe`、`scene_architecture_check` 均通过。
 
-仍未完成的部分：原版 `sub_409618` 的 wait/tick/script_PC 门控与当前“结束后重新实例化 VM”之间的逐 tick 时序尚未逐条对齐；`#507` 的 `SetNowDef` 分支、T2/T3/T6 阶段回退与原版实机截图仍需隔离存档复核。因此本修正记录为“运行已证实的链记账修复”，不把 C0/R04 标记为全部完成。
+仍未完成的部分：原版 `sub_409618` 的 wait/tick/script_PC 门控与当前“结束后重新实例化 VM”之间的逐 tick 时序尚未逐条对齐；字节码 `script_PC` 仍未逐字节续播；`#507` 的 `SetNowDef` 分支、T2/T3/T6 阶段回退与原版实机截图仍需隔离存档复核。因此本修正记录为“运行已证实的链记账修复”，不把 C0/R04 标记为全部完成。
+
+## 2026-11-13 逻辑拍门控复核
+
+本轮在 `MapScene._run_auto_scripts()` 中修正了一个会改变原版主循环节奏的细节：输入锁或模态界面期间不再累计墙钟时间，解锁后不会追赶执行被跳过的 A 链 tick。实体仍按 `enabled → busy → wait → tick` 顺序进入脚本门控；完整实现与回归结果见 `evidence/original_tks_r04_script_tick_gate_20261113.md`。
+
+统一回归 `architecture/maps/map_behavior/map_interaction/original_logic` 已 `7/7 passed`。这证明当前场景结构、地图签名、隐藏物品命中、原版逻辑探针未被本轮调度修正破坏，但不等同于字节码 `script_PC` 逐字节恢复已经完成。

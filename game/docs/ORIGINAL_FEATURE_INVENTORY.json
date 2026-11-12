@@ -1664,12 +1664,13 @@
     {
       "id": "R04-SCRIPT-CONTEXT",
       "system": "C0/R04 运行时",
-      "name": "A/B/C 链 VM 上下文与 End(0) 记账",
+      "name": "A/B/C 链 VM 上下文、End(0) 重入与 60ms tick 门控",
       "original_basis": "tksexe/script_engine_SCE.md; mat_editor/实体脚本关联机制分析.md",
       "acceptance": "B 链结束不污染 A 链；A 链 End(0) 不被一次性完成表抑制",
       "legacy_status": "new",
       "status": "implemented",
-      "verification": "runtime_verified_2026-11-13"
+      "verification": "runtime_verified_2026-11-13",
+      "evidence": "evidence/original_tks_r04_script_tick_gate_20261113.md"
     }
   ]
 }

@@ -302,7 +302,7 @@ func _exec_cmd(name: String, args: Array) -> void:
 			if shadowed != null:
 				shadowed.set_shadow(_arg(args, 1, 0))
 		"SetWait":
-			await _wait_ticks(_arg(args, 1, 0), _arg(args, 2, _arg(args, 1, 0)))
+			await _wait_ticks(_arg(args, 1, 0), _arg(args, 2, _arg(args, 1, 0)), _arg(args, 0, -2))
 		"PlaySound":
 			Audio.play_sfx(_arg(args, 0))
 		"StopSound":
@@ -390,7 +390,7 @@ func _exec_cmd(name: String, args: Array) -> void:
 		"BuyMenu":
 			await _buy_menu(args)
 		"Redraw":
-			await _wait_ticks(_arg(args, 0, 1), _arg(args, 0, 1))
+			await _wait_ticks(_arg(args, 0, 1), _arg(args, 0, 1), -2)
 		"End":
 			end_mode = _arg(args, 0)
 			_ended = true
@@ -636,14 +636,19 @@ func _wait_walk(args: Array) -> void:
 		return
 	await entity.walk_finished
 
-func _wait_ticks(min_ticks: int, max_ticks: int) -> void:
+func _wait_ticks(min_ticks: int, max_ticks: int, wait_entity_id: int = -2) -> void:
 	var ticks := min_ticks
 	if max_ticks > min_ticks:
 		ticks = randi_range(min_ticks, max_ticks)
+	var target_id := owner_entity_id if wait_entity_id == -2 else _resolve_entity_id(wait_entity_id)
+	if map != null and map.has_method("set_script_wait"):
+		map.set_script_wait(target_id, ticks)
 	var remaining := maxf(0.0, float(ticks) * TICK_SECONDS)
 	while remaining > 0.0 and not _aborted:
 		await get_tree().process_frame
 		remaining -= get_process_delta_time()
+	if map != null and map.has_method("set_script_wait"):
+		map.set_script_wait(target_id, 0)
 
 func _fade(args: Array, out: bool) -> void:
 	var color := Color8(_arg(args, 0, 0), _arg(args, 1, 0), _arg(args, 2, 0))

@@ -81,12 +81,14 @@ var vm_contexts: Dictionary = {}
 var input_locks: Dictionary = {}
 var input_locked := false
 var completed_type5: Dictionary = {}
-## A 链自动脚本已执行过的 "entity:define"。原版靠 cur_A 推进阶段避免重播，
-## 这里按 define 记账，防止 End 模式未推进阶段时同一段剧情重入。
+## A 链自动脚本的诊断记账。原版真正的重入门控由 cur_A、wait/tick 和脚本 PC
+## 决定；该表只保留运行记录，不能用它阻止 End(0) 的合法重入。
 var completed_auto: Dictionary = {}
 var trigger_armed: Dictionary = {}
 var pending_portals: Dictionary = {}
 var pending_scene_change: Dictionary = {}
+## 自动脚本调度累加器。原版 sub_409618 以 60ms 逻辑拍推进，不能用
+## 渲染帧或 0.35s 的扫描间隔代替实体自己的 wait/tick 门控。
 var script_timer := 0.0
 var move_target_active := false
 ## 玩家位移的 tick 累加器：原版一拍 60ms 走一格，位移与换帧同步。
@@ -1330,28 +1332,64 @@ func _current_define_for_chain(entity_id: int, chain: int) -> int:
 		return -1
 	return GameData.entity_stage_define(entity_id, chain, stage)
 
-## 原版 sub_409618：每 tick 遍历场景实体，flags bit0（enable）置位且 cur_A>0 时
-## 调用 sub_40EBD4 执行 A 链脚本。cur_A>0 是唯一的“自动执行”条件（见 0x4097B1
-## 处 `mov ecx,[edx+0x84]; test ecx,ecx; je 跳过`），与实体类型无关。
-func _run_auto_scripts(delta: float) -> void:
-	script_timer += delta
-	if script_timer < 0.35:
+## 原版 SetWait 写入实体记录 d[3]，而不是只在脚本局部等待。
+## ScriptVM 仍保持异步续行，但把同一等待值镜像到实体运行态，供
+## sub_409618 等价的逻辑拍门控、调试日志和后续重入共同使用。
+func set_script_wait(entity_id: int, ticks: int) -> void:
+	var entity: EntityRoot = entities.get(entity_id)
+	if entity == null or entity.record == null:
 		return
-	script_timer = 0.0
+	entity.record.script_wait_ticks = maxi(0, ticks)
+	entity.record.script_tick_count = 0
+
+## 原版 sub_409618：以 60ms 逻辑拍遍历实体，并先执行每个实体自己的
+## wait/tick/PC 门控，再进入类型分支和 A 链脚本。这里的调度状态独立于
+## EntityAnimator 的 Ani 播放时钟；两者不能共用 raw[3]/raw[5] 的运行态。
+func _run_auto_scripts(delta: float) -> void:
+	# 原版 sub_409618 在交互/模态处理返回非零时直接结束本次主循环，
+	# 不会把墙钟时间折算成实体 tick；锁定期间只暂停逻辑拍，解锁后从
+	# 当前拍继续，避免一次性追赶执行被跳过的 A 链。
 	if input_locked or ui_modal_open():
 		return
+	script_timer += delta
+	if script_timer < ENTITY_TICK_SECONDS:
+		return
+	var ticks := int(script_timer / ENTITY_TICK_SECONDS)
+	script_timer = fmod(script_timer, ENTITY_TICK_SECONDS)
+	for _tick in ticks:
+		_run_auto_script_tick()
+
+func _run_auto_script_tick() -> void:
 	for entity in entities.values():
 		if entity == null or not is_instance_valid(entity):
 			continue
-		if entity.entity_type == 0 or not entity.enabled_state:
+		var record: EntityRecord = entity.record
+		if record == null or record.type == 0 or not entity.enabled_state:
 			continue
+		# 原版忙碌位走 407AA8 的实体推进分支，本拍不进入脚本 VM。
+		if record.busy:
+			continue
+		if record.script_wait_ticks > 0:
+			record.script_wait_ticks -= 1
+			continue
+		record.script_tick_count += 1
+		if record.script_tick_count < record.tick_frames:
+			continue
+		record.script_tick_count = 0
 		if vm_scripts.has(entity.entity_id):
 			continue
+		# 原版 script_PC == -1 时先初始化 PC；非 -1 则从保存位置继续。
+		# 复刻端的 VM 是按 DEFINE 异步执行的，实体级并发由 vm_scripts 门控，
+		# 因而不能把非 -1 的原始 PC 当作“永久跳过”条件，否则读档/重进场景
+		# 会丢掉尚未完成的 A 链。当前实现仍从 DEFINE 入口恢复，resume PC
+		# 的逐字节续播留在后续脚本 VM 对齐项。
 		var define_id := _current_define_for_chain(entity.entity_id, 0)
 		if OS.get_environment("SANGUO_WALK_DEBUG") == "1":
 			print("[auto] check entity=", entity.entity_id, " type=", entity.entity_type,
 				" enabled=", entity.enabled_state, " curA=", _current_stage(entity.entity_id, 0),
-				" define=", define_id,
+				" define=", define_id, " wait=", record.script_wait_ticks,
+				" tick=", record.script_tick_count, " tick_max=", record.tick_frames,
+				" pc=", record.script_pc,
 				" done=", completed_auto.has("%d:%d" % [entity.entity_id, define_id]))
 		# 原版 End(0) 不推进 cur_A，A 链会在后续 tick 重新执行；只有
 		# End(1)/End(4) 等脚本自身改变阶段时才会切换 DEFINE。不能用一个
@@ -1362,6 +1400,11 @@ func _run_auto_scripts(delta: float) -> void:
 		_start_script(define_id, entity.entity_id, 0)
 
 func _start_script(define_id: int, entity_id: int, chain: int = 0) -> void:
+	var owner: EntityRoot = entities.get(entity_id)
+	if owner != null and owner.record != null:
+		owner.record.script_saved_pc = owner.record.script_pc
+		if owner.record.script_pc == -1:
+			owner.record.script_pc = 0
 	var vm: ScriptVM = SCRIPT_VM_SCENE.instantiate()
 	vm.name = "Script%d" % entity_id
 	add_child(vm)
@@ -1384,6 +1427,9 @@ func _on_script_finished(mode: int, entity_id: int) -> void:
 	if is_instance_valid(vm):
 		vm.queue_free()
 	var entity: EntityRoot = entities.get(entity_id)
+	if entity != null and entity.record != null:
+		entity.record.script_pc = -1
+		entity.record.script_saved_pc = -1
 	# 只把启动时确实来自 A 链的上下文用于诊断；A 链 End(0) 不消费阶段，
 	# 因而不写“一次性完成”标记。B/C 链也绝不能污染 A 链记账。
 	if int(context.get("chain", -1)) == 0 and mode != 0:

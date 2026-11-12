@@ -26,6 +26,7 @@ const SUMMON_BY_SKILL := {
 }
 
 const DIRS := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
+const ACTION_TICK_SECONDS := 0.06
 ## 原版战场画布就是整屏 640×480：左上信息面板是覆盖在战场之上的 HUD，
 ## 角色可以走到面板底下（见 refs/screens/bili1.jpg 中敌人被面板遮住上半身）。
 const BOARD_AREA := Rect2(0, 0, 640, 480)
@@ -345,6 +346,7 @@ func _make_party_unit(character_id: int, slot: int) -> Dictionary:
 		"ally": true,
 		"battle_faction": 100,
 		"id": character_id,
+		"warpc_id": character_id,
 		"slot": slot,
 		"name": name,
 		"level": level,
@@ -364,6 +366,9 @@ func _make_party_unit(character_id: int, slot: int) -> Dictionary:
 		"facing": 3,
 		"anim_group": 3,
 		"anim_kind": "idle",
+		"action_active": false,
+		"action_record": {},
+		"action_frame": 0,
 		"anim_frame": 0,
 		"anim_timer": 0.0,
 		"block_idle": block,
@@ -449,6 +454,7 @@ func _make_enemy_unit(enemy_id: int, level: int, slot: int, delay: int, power: i
 		"ally": false,
 		"battle_faction": 0,
 		"id": enemy_id,
+		"warpc_id": warpc_id,
 		"slot": slot,
 		"name": name,
 		"level": level,
@@ -469,6 +475,9 @@ func _make_enemy_unit(enemy_id: int, level: int, slot: int, delay: int, power: i
 		"facing": 1,
 		"anim_group": 1,
 		"anim_kind": "idle",
+		"action_active": false,
+		"action_record": {},
+		"action_frame": 0,
 		"anim_frame": 0,
 		"anim_timer": 0.0,
 		"block_idle": block,
@@ -685,6 +694,8 @@ func _process(delta: float) -> void:
 	for unit in units:
 		if not bool(unit["alive"]):
 			continue
+		if bool(unit.get("action_active", false)):
+			continue
 		var kind := String(unit["anim_kind"])
 		# 原版 43709C/Awk：待机每 2 tick 走一帧、一循环后停 3 tick；行走每 tick 一帧。
 		var interval := 0.045
@@ -790,6 +801,89 @@ func _set_unit_frame(unit: Dictionary, force: bool) -> void:
 		return
 	sprite.texture = Assets.load_texture("jvg/" + jvg_kind + "/" + png)
 	sprite.position = Vector2(float(frame.get("x_off", 0)), float(frame.get("y_off", 0)))
+
+func _action_layer_lookup(action: Dictionary) -> Dictionary:
+	var result: Dictionary = {}
+	for layer in action.get("layers", []):
+		result[int(layer.get("slot", 0))] = layer
+	return result
+
+func _action_total_frames(action: Dictionary) -> int:
+	var total := int(action.get("total_frames", 0))
+	for layer in action.get("layers", []):
+		var last_frame := int(layer.get("last_frame", -1))
+		var delay := int(layer.get("start_delay", 0))
+		total = maxi(total, delay + last_frame + 1)
+	return maxi(1, total)
+
+## 根据 TKAct 方向表生成当前帧的 Aa/Af 多层贴图。
+## 原版按 4×8 方向表取槽位，type 1=角色动作、type 2/3=特效，
+## type 4/5 只参与锚点/结束控制，不生成精灵。
+func _action_visuals(action: Dictionary, group: int, action_frame: int) -> Array:
+	var lookup := _action_layer_lookup(action)
+	var dirs: Array = action.get("dirs", [])
+	if group < 0 or group >= dirs.size():
+		group = 0
+	var row: Array = dirs[group] if group < dirs.size() else []
+	var visuals: Array = []
+	for slot_value in row:
+		var slot := int(slot_value)
+		if slot <= 0 or not lookup.has(slot):
+			continue
+		var layer: Dictionary = lookup[slot]
+		var layer_type := int(layer.get("type", 0))
+		if layer_type != 1 and layer_type != 2 and layer_type != 3:
+			continue
+		var local_frame := action_frame - int(layer.get("start_delay", 0))
+		var first_frame := int(layer.get("first_frame", 0))
+		var last_frame := int(layer.get("last_frame", -1))
+		if local_frame < first_frame:
+			continue
+		if last_frame >= first_frame and local_frame > last_frame:
+			if int(layer.get("loop_behavior", -2)) == -1:
+				var span := maxi(1, last_frame - first_frame + 1)
+				local_frame = first_frame + posmod(local_frame - first_frame, span)
+			else:
+				local_frame = last_frame
+		var jvg_kind := "Aa" if layer_type == 1 else "Af"
+		var block := int(layer.get("block", -1))
+		var info := _block_info(jvg_kind, block)
+		if info.is_empty():
+			continue
+		var frames: Array = info.get("frames", [])
+		if frames.is_empty():
+			continue
+		var direction_mode := int(layer.get("direction_mode", 0))
+		var frame_index := clampi(local_frame, 0, frames.size() - 1)
+		if jvg_kind == "Aa" and direction_mode == 4 and frames.size() >= 4:
+			var per_dir := maxi(1, frames.size() / 4)
+			frame_index = clampi(group, 0, 3) * per_dir + clampi(local_frame, 0, per_dir - 1)
+			frame_index = clampi(frame_index, 0, frames.size() - 1)
+		var frame: Dictionary = frames[frame_index]
+		var png := String(frame.get("png", ""))
+		if png.is_empty():
+			continue
+		var x_offsets: Array = layer.get("x_offsets", [])
+		var y_offsets: Array = layer.get("y_offsets", [])
+		var offset_index := clampi(group, 0, 3) if direction_mode == 4 else 0
+		var x_offset := int(x_offsets[offset_index]) if offset_index < x_offsets.size() else 0
+		var y_offset := int(y_offsets[offset_index]) if offset_index < y_offsets.size() else 0
+		visuals.append({
+			"texture": Assets.load_texture("jvg/%s/%s" % [jvg_kind, png]),
+			"position": Vector2(float(frame.get("x_off", 0)) + x_offset, float(frame.get("y_off", 0)) + y_offset),
+		})
+	return visuals
+
+func _render_action_frame(unit: Dictionary) -> void:
+	var node := unit.get("node") as BattleUnit
+	if node == null:
+		return
+	var action: Dictionary = unit.get("action_record", {})
+	if action.is_empty():
+		node.clear_action_visuals()
+		return
+	var visuals := _action_visuals(action, int(unit.get("anim_group", 0)), int(unit.get("action_frame", 0)))
+	node.set_action_visuals(visuals, false)
 
 func _unit_hud_root(unit: Dictionary) -> Control:
 	if unit["hud"].is_empty():
@@ -1500,19 +1594,43 @@ func _play_attack_anim(attacker: Dictionary, target: Dictionary, skill_id: int =
 	_face_unit(attacker, _facing_toward(attacker["cell"], target["cell"]))
 	# 被攻击者在出手瞬间就转向攻击者，而不是等受伤动画播完才转。
 	_face_unit(target, _facing_toward(target["cell"], attacker["cell"]))
-	_set_anim(attacker, "attack")
-	if OS.get_environment("SANGUO_BATTLE_DEBUG") == "1":
-		print("[battle] attack anim ", attacker["name"], " Aa block=", int(attacker["block_attack"]), " idle=", int(attacker["block_idle"]))
-	var info := _block_info("Aa", int(attacker["block_attack"]))
-	var per_dir := 4
-	if not info.is_empty():
-		per_dir = int(info["per_dir"])
-	var duration := clampf(float(per_dir) * 0.065, 0.18, 0.65)
+	var action: Dictionary = GameData.skill_anim(int(attacker.get("warpc_id", attacker["id"])), skill_id) if skill_id >= 0 else GameData.attack_anim(int(attacker.get("warpc_id", attacker["id"])))
+	var duration := 0.0
+	if not action.is_empty():
+		var total_frames := _action_total_frames(action)
+		duration = maxf(ACTION_TICK_SECONDS, float(total_frames) * ACTION_TICK_SECONDS)
+		attacker["action_active"] = true
+		attacker["action_record"] = action
+		attacker["action_frame"] = 0
+		_render_action_frame(attacker)
+		if OS.get_environment("SANGUO_BATTLE_DEBUG") == "1":
+			print("[battle] action anim ", attacker["name"], " tkact=", int(action.get("tkact", -1)), " layers=", action.get("layers", []).size(), " frames=", total_frames)
+	else:
+		_set_anim(attacker, "attack")
+		var info := _block_info("Aa", int(attacker["block_attack"]))
+		var per_dir := 4
+		if not info.is_empty():
+			per_dir = int(info["per_dir"])
+		duration = clampf(float(per_dir) * 0.065, 0.18, 0.65)
 	_play_anim_sounds(attacker, duration, skill_id)
-	_set_unit_frame(attacker, true)
 	_set_unit_frame(target, true)
-	await _delay(duration)
-	_set_anim(attacker, "idle")
+	if not action.is_empty():
+		var total := _action_total_frames(action)
+		for frame_index in range(1, total):
+			await _delay(ACTION_TICK_SECONDS)
+			if not bool(attacker.get("alive", false)):
+				break
+			attacker["action_frame"] = frame_index
+			_render_action_frame(attacker)
+		await _delay(ACTION_TICK_SECONDS)
+		attacker["action_active"] = false
+		attacker["action_record"] = {}
+		attacker["action_frame"] = 0
+		attacker["node"].clear_action_visuals()
+		_set_anim(attacker, "idle")
+	else:
+		await _delay(duration)
+		_set_anim(attacker, "idle")
 
 ## 原版 TKAct 末尾事件队列：按触发帧播放 SWS 战斗音效（敌我皆播放）。
 func _play_anim_sounds(attacker: Dictionary, duration: float, skill_id: int = -1) -> void:
@@ -2049,6 +2167,7 @@ func _make_summon_unit(warpc_id: int, level: int) -> Dictionary:
 	var unit := {
 		"ally": true,
 		"id": -100 - warpc_id,
+		"warpc_id": warpc_id,
 		# 431094：召唤物与队伍同侧，但阵营字节为20，不能生成普通奖励。
 		"battle_faction": 20,
 		"slot": allies.size(),
@@ -2070,6 +2189,9 @@ func _make_summon_unit(warpc_id: int, level: int) -> Dictionary:
 		"facing": 3,
 		"anim_group": 3,
 		"anim_kind": "idle",
+		"action_active": false,
+		"action_record": {},
+		"action_frame": 0,
 		"anim_frame": 0,
 		"anim_timer": 0.0,
 		"block_idle": block,

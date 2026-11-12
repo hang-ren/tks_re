@@ -11,6 +11,17 @@ extends Node2D
 
 @onready var sprite: Sprite2D = $Sprite
 @onready var hud: Node2D = $Hud
+@onready var action_layers: Node2D = $ActionLayers
+@onready var action_sprites: Array[Sprite2D] = [
+	$ActionLayers/Layer0,
+	$ActionLayers/Layer1,
+	$ActionLayers/Layer2,
+	$ActionLayers/Layer3,
+	$ActionLayers/Layer4,
+	$ActionLayers/Layer5,
+	$ActionLayers/Layer6,
+	$ActionLayers/Layer7,
+]
 
 ## 把精灵换成图集中的某一帧。原版战斗帧按 (block, frame) 取 Awt/Awk/Aa。
 func set_frame_texture(texture: Texture2D, offset: Vector2 = Vector2.ZERO) -> void:
@@ -22,6 +33,35 @@ func set_frame_texture(texture: Texture2D, offset: Vector2 = Vector2.ZERO) -> vo
 func set_facing_flip(flip: bool) -> void:
 	if sprite != null:
 		sprite.flip_h = flip
+
+## 设置一帧 TKAct 的多层绘制结果。BattleScene 负责读取原版数据和纹理，
+## 本节点只负责把结果映射到场景中预置的 Sprite2D，避免运行时 Node.new()。
+func set_action_visuals(visuals: Array, show_base: bool) -> void:
+	if sprite != null:
+		sprite.visible = show_base
+	for i in action_sprites.size():
+		var layer_sprite := action_sprites[i]
+		layer_sprite.visible = false
+		layer_sprite.texture = null
+		layer_sprite.modulate = Color.WHITE
+		layer_sprite.position = Vector2.ZERO
+		if i >= visuals.size():
+			continue
+		var visual: Dictionary = visuals[i]
+		if visual.is_empty():
+			continue
+		layer_sprite.texture = visual.get("texture") as Texture2D
+		layer_sprite.position = visual.get("position", Vector2.ZERO)
+		layer_sprite.modulate = visual.get("modulate", Color.WHITE)
+		layer_sprite.flip_h = bool(visual.get("flip_h", false))
+		layer_sprite.visible = layer_sprite.texture != null
+
+func clear_action_visuals() -> void:
+	for layer_sprite in action_sprites:
+		layer_sprite.visible = false
+		layer_sprite.texture = null
+	if sprite != null:
+		sprite.visible = true
 
 ## HUD（血条/状态图标）挂在单位节点下，随单位一起移动。
 func attach_hud(node: Node) -> void:

@@ -554,10 +554,10 @@
     {
       "id": "C9",
       "system": "C. 人物与队伍",
-      "name": "战斗精灵映射（Awt/Awk/Aa）",
-      "original_basis": "`AwkJVG战斗武器精灵映射分析.md`",
-      "acceptance": "待机/行走/攻击块号与原版一致",
-      "legacy_status": "PASS",
+      "name": "战斗精灵映射（Awt/Awk/Aa/TKAct）",
+      "original_basis": "`tksexe/tkact_record_structure.md` + `tksexe/animation_sprite_binding.md`",
+      "acceptance": "待机/行走/普通攻击/技能动作按原版层级与方向播放；受击/死亡另验",
+      "legacy_status": "PARTIAL：已接入 TKAct 多层动作骨架；受击/死亡与逐帧视觉核对待完成",
       "status": "partial",
       "verification": "known_gap_or_incomplete_runtime_evidence"
     },

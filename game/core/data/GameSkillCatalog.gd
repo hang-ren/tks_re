@@ -49,8 +49,52 @@ func unit_skills(character_id: int) -> Array:
 func skill_record(skill_id: int) -> Dictionary:
 	return skill_records.get(skill_id, {})
 
-## 原版普通攻击动作：WarPC[525] -> TKKon[tkact_id] -> TKAct 中第一个
-## type=1 图层的 jvg_block。返回值同时含每方向帧数，供战斗动画计节拍。
+## 读取一条完整 TKAct 动作记录，保留方向表、图层槽位和推进字段。
+## type=1 图层绑定 Aa.jvg；type=2/3 绑定 Af.jvg；type=4/5 只作锚点/结束标记。
+func tkact_action(tkact_id: int) -> Dictionary:
+	if tkact_id < 0 or tkact_id >= tkact_records.size():
+		return {}
+	var act: Dictionary = tkact_records[tkact_id]
+	var param16: Array = act.get("param16", [])
+	var layers: Array = []
+	for slot_index in range(8):
+		var raw: Array = act.get("layers", [])[slot_index] if slot_index < act.get("layers", []).size() else []
+		if raw.size() < 20:
+			continue
+		var layer_type := int(raw[0])
+		if layer_type <= 0:
+			continue
+		layers.append({
+			"slot": slot_index + 1,
+			"type": layer_type,
+			"block": int(raw[1]),
+			"direction_mode": int(raw[2]),
+			"x_offsets": raw.slice(3, 7),
+			"y_offsets": raw.slice(7, 11),
+			"blend_mode": int(raw[11]),
+			"blend_param": int(raw[12]),
+			"blend_param_step": int(raw[13]),
+			"dir_frame_offset": int(raw[16]),
+			"first_frame": int(raw[17]),
+			"last_frame": int(raw[18]),
+			"loop_behavior": int(raw[19]),
+			"tick_interval": maxi(1, int(raw[21])) if raw.size() > 21 else 1,
+			"start_delay": maxi(0, int(raw[22])) if raw.size() > 22 else 0,
+			"move_mode": int(raw[25]) if raw.size() > 25 else 0,
+			"step_value": int(raw[26]) if raw.size() > 26 else 0,
+			"step_delta": int(raw[27]) if raw.size() > 27 else 0,
+		})
+	return {
+		"tkact": tkact_id,
+		"dirs": act.get("dirs", []),
+		"param16": param16,
+		"total_frames": int(param16[2]) if param16.size() > 2 else 0,
+		"event_frames": param16.slice(4, 12) if param16.size() >= 12 else [],
+		"layers": layers,
+	}
+
+## 原版普通攻击动作：WarPC[525] -> TKKon[tkact_id] -> TKAct。
+## 保留兼容字段 block/dir_mode，旧调用方可继续读取首个 type=1 层。
 func attack_anim(character_id: int) -> Dictionary:
 	var record := warpc(character_id)
 	if record.is_empty():
@@ -64,16 +108,29 @@ func attack_anim(character_id: int) -> Dictionary:
 	var tkact_id := int(tkkon_records[kon_idx].get("tkact_id", -1))
 	if tkact_id < 0 or tkact_id >= tkact_records.size():
 		return {}
-	var act: Dictionary = tkact_records[tkact_id]
-	for layer in act.get("layers", []):
-		if int(layer[0]) == 1:
-			return {
-				"block": int(layer[1]),
-				"dir_mode": int(layer[2]),
-				"tkact": tkact_id,
-				"total_frames": int(act.get("param16", [0])[2]) if act.get("param16", []).size() > 2 else 0,
-			}
-	return {}
+	var action := tkact_action(tkact_id)
+	if action.is_empty():
+		return {}
+	for layer in action.get("layers", []):
+		if int(layer.get("type", 0)) == 1:
+			action["block"] = int(layer.get("block", -1))
+			action["dir_mode"] = int(layer.get("direction_mode", 0))
+			break
+	return action
+
+## 原版技能动作：WarPC[273 + skill_id] -> TKKon -> TKAct。
+## tkact_id=-1 时继承该角色的普通攻击动作（原版 4434BC 路径）。
+func skill_anim(character_id: int, skill_id: int) -> Dictionary:
+	var kon := skill_kon(character_id, skill_id)
+	if kon.is_empty():
+		return attack_anim(character_id)
+	var tkact_id := int(kon.get("tkact_id", -1))
+	if tkact_id < 0:
+		return attack_anim(character_id)
+	var action := tkact_action(tkact_id)
+	if action.is_empty():
+		return attack_anim(character_id)
+	return action
 
 ## 原版 WarPC[527*i + 273 + skill] -> TKKon 记录索引。
 func skill_kon(character_id: int, skill_id: int) -> Dictionary:

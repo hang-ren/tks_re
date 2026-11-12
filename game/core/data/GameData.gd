@@ -569,10 +569,17 @@ func unit_skills(character_id: int) -> Array:
 func skill_record(skill_id: int) -> Dictionary:
 	return skill_catalog.skill_record(skill_id)
 
-## 原版普通攻击动作：WarPC[525] -> TKKon[tkact_id] -> TKAct 中第一个
-## type=1 图层的 jvg_block。返回值同时含每方向帧数，供战斗动画计节拍。
+## 完整 TKAct 动作记录，供战斗节点按方向表创建多层精灵。
+func tkact_action(tkact_id: int) -> Dictionary:
+	return skill_catalog.tkact_action(tkact_id)
+
+## 原版普通攻击动作：WarPC[525] -> TKKon[tkact_id] -> TKAct。
 func attack_anim(character_id: int) -> Dictionary:
 	return skill_catalog.attack_anim(character_id)
+
+## 原版技能动作：WarPC[273 + skill_id] -> TKKon -> TKAct。
+func skill_anim(character_id: int, skill_id: int) -> Dictionary:
+	return skill_catalog.skill_anim(character_id, skill_id)
 
 func character_name(character_id: int) -> String:
 	if character_id == 0:

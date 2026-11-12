@@ -86,7 +86,7 @@
 | C6 | C. 人物与队伍 | 属性列表（含悟性/仁德/勇气/医术） | implemented_pending_verification | legacy_audit_only | `warpc_tail_fields_map.md` |
 | C7 | C. 人物与队伍 | 装备四槽（武器/防具/饰品×2） | implemented_pending_verification | legacy_audit_only | `warpc_editor/` |
 | C8 | C. 人物与队伍 | 立绘（Fa.jvg / 战斗头像） | implemented_pending_verification | legacy_audit_only | `warpc[526]` 说明 |
-| C9 | C. 人物与队伍 | 战斗精灵映射（Awt/Awk/Aa） | partial | known_gap_or_incomplete_runtime_evidence | `AwkJVG战斗武器精灵映射分析.md` |
+| C9 | C. 人物与队伍 | 战斗精灵映射（Awt/Awk/Aa/TKAct） | partial | known_gap_or_incomplete_runtime_evidence | `tksexe/tkact_record_structure.md`；已接入 TKAct 多层动作骨架，受击/死亡与逐帧视觉核对待完成 |
 | C10 | C. 人物与队伍 | JP 与技能学习状态机 | implemented_pending_verification | legacy_audit_only | `编辑器逆向逻辑核验进度.md §5.4` |
 | C11 | C. 人物与队伍 | 技能槽 6 格（2 武技/2 仙术/1 方术/1 异术） | implemented_pending_verification | legacy_audit_only | `skill_slots raw[82..87]` |
 | D1 | D. 战斗 | 行动顺序/时序系统 | implemented_pending_verification | legacy_audit_only | `battle_menu_state_machine.md` |
@@ -202,7 +202,7 @@
 ## 当前优先队列
 
 1. `M13` 十八啦：现有战斗实现与原版 42A690 赌博小游戏链路混用，按 `evidence/original_tks_a11_dice.md` 重新拆分。
-2. `C9` 战斗动作：567 个被技能引用的 TKAct 中 561 个含多层，当前复刻仍需补齐技能/受击/死亡层级播放。
+2. `C9` 战斗动作：已接入 TKAct 方向表、Aa/Af 多层动作层和技能动作链；567 个被技能引用记录中的多层动作已进入运行时骨架，受击/死亡层级、blend/位移事件与逐帧视觉核对仍需继续。
 3. `G5`、`P2`、`P6` 与 `R04-SCRIPT-CONTEXT`：继续逐 tick 对齐 wait/tick/script_PC、SetNowDef、End 模式和重进场景持久化。
 4. `A12`、`O3`、`O6`、`O7`：天气精灵、Logo 过场、小游戏规则、天气资源运行时证据不足或存在已知缺口。
 5. 对 `implemented_pending_verification` 项按系统补充真实 Main 入口探针；旧 PASS 不作为最终完成声明。

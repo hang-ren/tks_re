@@ -10,3 +10,45 @@ centered = false
 texture_filter = 1
 
 [node name="Hud" type="Node2D" parent="."]
+
+[node name="ActionLayers" type="Node2D" parent="."]
+
+[node name="Layer0" type="Sprite2D" parent="ActionLayers"]
+centered = false
+texture_filter = 1
+z_index = 1
+
+[node name="Layer1" type="Sprite2D" parent="ActionLayers"]
+centered = false
+texture_filter = 1
+z_index = 2
+
+[node name="Layer2" type="Sprite2D" parent="ActionLayers"]
+centered = false
+texture_filter = 1
+z_index = 3
+
+[node name="Layer3" type="Sprite2D" parent="ActionLayers"]
+centered = false
+texture_filter = 1
+z_index = 4
+
+[node name="Layer4" type="Sprite2D" parent="ActionLayers"]
+centered = false
+texture_filter = 1
+z_index = 5
+
+[node name="Layer5" type="Sprite2D" parent="ActionLayers"]
+centered = false
+texture_filter = 1
+z_index = 6
+
+[node name="Layer6" type="Sprite2D" parent="ActionLayers"]
+centered = false
+texture_filter = 1
+z_index = 7
+
+[node name="Layer7" type="Sprite2D" parent="ActionLayers"]
+centered = false
+texture_filter = 1
+z_index = 8

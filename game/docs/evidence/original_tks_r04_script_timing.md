@@ -74,3 +74,30 @@
 本轮在 `MapScene._run_auto_scripts()` 中修正了一个会改变原版主循环节奏的细节：输入锁或模态界面期间不再累计墙钟时间，解锁后不会追赶执行被跳过的 A 链 tick。实体仍按 `enabled → busy → wait → tick` 顺序进入脚本门控；完整实现与回归结果见 `evidence/original_tks_r04_script_tick_gate_20261113.md`。
 
 统一回归 `architecture/maps/map_behavior/map_interaction/original_logic` 已 `7/7 passed`。这证明当前场景结构、地图签名、隐藏物品命中、原版逻辑探针未被本轮调度修正破坏，但不等同于字节码 `script_PC` 逐字节恢复已经完成。
+
+## 2026-11-13 动态门脚本本体复核
+
+新增 `tests/dynamic_gate_script_probe.tscn`，从真实 `Main.tscn` 挂载场景 3，
+使用原版 B 链 DEFINE `19988737`（实体 #305，开启天师冢入口）执行完整
+`ScriptVM → DialogueBox → SetBlock(822,0) → End(2)`。场景 3 的开场自动链
+#34 会按原版先锁住玩家；探针只中止这条隔离链，不绕过门脚本。
+
+通过项：
+
+- 17 段原版对话自动确认后，#822 的全局 `entity_overrides.block` 变为开放；
+- `End(2)` 将实体 #305 的 B 阶段从 2 推进到 3；
+- 重新挂载场景 0 后，`MapScene._apply_gate_lines()` 恢复 #822 的原始 L2
+  marker，`AStarGrid2D` revision 与当前 L2 revision 同步；
+- 再挂载场景 3 执行原版 A 链 DEFINE `78970880`（实体 #1205，未完成天师冢
+  事件），`SetBlock(822,1)` 写回全局封锁；重新挂载场景 0 后门线全部恢复为 0，
+  AStar revision 再次同步。
+
+真实运行结果：
+
+```text
+DYNAMIC_GATE_SCRIPT PASS checks=501 errors=0
+```
+
+证据日志：`evidence/runtime_review/r04_dynamic_gate_script_probe_20261113.txt`。
+本项只确认 #822 的跨场景脚本执行、阶段推进与门线缓存恢复；#888/#1026 及
+#2429 的剧情触发条件仍需分别跑真实链路，不能由本样本外推为全量通过。

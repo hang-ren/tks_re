@@ -1,0 +1,46 @@
+{
+  "offset": "0x17567",
+  "stream_end": "0x17b79",
+  "trailing_size": 505528,
+  "blocks": [
+    {
+      "file_offset": "0x17567",
+      "stored_size": 1546,
+      "stored_sha256": "5441e38ea22832cd955c33f4f91af923e1d22ffe52fce9ccabee65d9b81664dd",
+      "uncompressed": false,
+      "arithmetic_bits_read": 12367,
+      "arithmetic": {
+        "size": 3444,
+        "sha256": "bb617744b7cf8f40a301e6e11d391b9d95653873e9e496d22e766c3ad5f9ca4c"
+      },
+      "mtf": {
+        "size": 3444,
+        "sha256": "b34572f63286b1bcb77b8968efc3dfbcf8d0afaf4728bda23e38fdb39289bb90"
+      },
+      "bwt": {
+        "size": 3440,
+        "sha256": "6ea3121f7dbb152eb350ddcb8fba2b58814edc2dfff6fa528c2d0d4594650a53"
+      },
+      "rle": {
+        "size": 3449,
+        "sha256": "4c4644fe169a04c8fb9b3c375853e7c1fd53d26f13738720aa87fb6025ae731f"
+      }
+    }
+  ],
+  "source_sha256": "aa20fbe42bb9a46564c0855e339f60a4cb66ebcb0f670f70a7fa4f1a31f7fd6a",
+  "output_sha256": "4c4644fe169a04c8fb9b3c375853e7c1fd53d26f13738720aa87fb6025ae731f",
+  "output_size": 3449,
+  "length_prefix_offset": "0x17563",
+  "length_prefix_value": 7496,
+  "program_information": {
+    "name": "Shareware Example",
+    "mode": 2,
+    "encrypted_records_offset": "0xd45",
+    "default_crc32_raw": "0x23e4013a",
+    "record_size": 40,
+    "record_sha256": "4041d822222e3a91c183411b99ada50083ed6fb081307abd331757fb64964149",
+    "complement_verified": true,
+    "payload_key": "0xb704eb3d"
+  },
+  "target_executed": false
+}

@@ -1,0 +1,1307 @@
+{
+  "target": "source/真三国群侠传/TKS.exe",
+  "sha256": "aa20fbe42bb9a46564c0855e339f60a4cb66ebcb0f670f70a7fa4f1a31f7fd6a",
+  "provider": "REA 6.8.0 / Ghidra 12.1.4; separate headless exports",
+  "scope": "Original loader, derived Security.dll, placeholder scaffold, and restored original gameplay PE. Scaffold misses are retained as failed attempts, not gameplay evidence.",
+  "reuse_policy": "Look up target SHA256 plus requested_address AND function_entry before decompiling. A request inside a function does not establish an entry. Headless records have no REA Evidence ID.",
+  "derived_targets": [
+    {
+      "name": "Security.dll (loader_payload.bin)",
+      "sha256": "c000978738a9c544fd3d2689bc8017dd42fdbf9428ae9183c8742baf34dd96c4",
+      "size": 65536,
+      "parent_sha256": "aa20fbe42bb9a46564c0855e339f60a4cb66ebcb0f670f70a7fa4f1a31f7fd6a",
+      "derivation_manifest": "headless/first_stream_manifest.json"
+    },
+    {
+      "name": "game_payload.bin (placeholder scaffold; no gameplay code)",
+      "sha256": "6536d244e65aed6189d9fb5a9b6a52e19f6eb7f4c4d49c28e20c9e4612d81e2a",
+      "size": 1046528,
+      "parent_sha256": "aa20fbe42bb9a46564c0855e339f60a4cb66ebcb0f670f70a7fa4f1a31f7fd6a",
+      "derivation_manifest": "headless/game_payload_manifest.json"
+    },
+    {
+      "name": "game_restored.exe (offline text restoration)",
+      "sha256": "56e2bd4f12230feff3f93a5abc8fb88111e1809b4436c9e0cb0333fc19250d23",
+      "size": 1046528,
+      "parent_sha256": "aa20fbe42bb9a46564c0855e339f60a4cb66ebcb0f670f70a7fa4f1a31f7fd6a",
+      "derivation_manifest": "headless/code_restore_manifest.json"
+    }
+  ],
+  "record_count": 39,
+  "unique_rea_evidence_count": 38,
+  "headless_function_count": 45,
+  "headless_completed_function_count": 37,
+  "headless_incomplete_function_count": 8,
+  "records": [
+    {
+      "file": "sanguo-original-40562c.rea.json",
+      "evidence_id": "ev_7e308e7c5d8547ec7f2d04172eba6884d2d5458e26b011ad3d8d1d52c3d70139",
+      "operation": "analyze_function",
+      "procedure": "0x40562c",
+      "provider": {
+        "id": "ghidra",
+        "name": "Ghidra",
+        "version": "12.1.4"
+      },
+      "sha256": "aa20fbe42bb9a46564c0855e339f60a4cb66ebcb0f670f70a7fa4f1a31f7fd6a",
+      "requested_address": "0x40562c",
+      "function_entry": "0x40562c",
+      "record_sha256": "548d5e354cfe584f40bf7e4b6421fa20e11538129edb0b54a6fef27b6d7d0bed",
+      "address_match": true
+    },
+    {
+      "file": "sanguo-original-406d5c.rea.json",
+      "evidence_id": "ev_14fc42d5cc38e46acad356de7613b521266c8bf65139600d19a0b968717eb4b6",
+      "operation": "procedure_pseudo_code",
+      "procedure": "0x406d5c",
+      "provider": {
+        "id": "ghidra",
+        "name": "Ghidra",
+        "version": "12.1.4"
+      },
+      "sha256": "aa20fbe42bb9a46564c0855e339f60a4cb66ebcb0f670f70a7fa4f1a31f7fd6a",
+      "requested_address": "0x406d5c",
+      "function_entry": "0x406d5c",
+      "record_sha256": "59e69caa34f3af5c8fdaabb8606dc4e8f184832d09d92a6b576dcf5a4a960d6f",
+      "address_match": true
+    },
+    {
+      "file": "sanguo-original-409052.rea.json",
+      "evidence_id": "ev_e2857995e88ecc9923ed8879c89978faa5f4ffcd302736682991fac7ee622403",
+      "operation": "procedure_pseudo_code",
+      "procedure": "0x409052",
+      "provider": {
+        "id": "ghidra",
+        "name": "Ghidra",
+        "version": "12.1.4"
+      },
+      "sha256": "aa20fbe42bb9a46564c0855e339f60a4cb66ebcb0f670f70a7fa4f1a31f7fd6a",
+      "requested_address": "0x409052",
+      "function_entry": "0x409052",
+      "record_sha256": "0c5ab1c77e9d6ed20673e99e8cc159a009c3c861743fb6762b46f1451f38a80b",
+      "address_match": true
+    },
+    {
+      "file": "sanguo-original-analysis.rea.json",
+      "evidence_id": "ev_0991a5d861e1b8948fecdef14a820e56d49a0e7102d5d9a788cd82f2ce148519",
+      "operation": "binary_overview",
+      "procedure": null,
+      "provider": {
+        "id": "rea-workflow",
+        "name": "REA composed investigation workflow",
+        "version": "1"
+      },
+      "sha256": "aa20fbe42bb9a46564c0855e339f60a4cb66ebcb0f670f70a7fa4f1a31f7fd6a",
+      "requested_address": null,
+      "function_entry": null,
+      "record_sha256": "eb3edd2a2113cfec5411eca219fc7aeae32ac3c53e70cd96ccbfdc7f27da8f02",
+      "address_match": null
+    },
+    {
+      "file": "sanguo-original-entry.rea.json",
+      "evidence_id": "ev_0d2978a2222a85f213376cc1d2669cac4cf48764979a40176b223473e0689aa8",
+      "operation": "procedure_pseudo_code",
+      "procedure": "0x4082cb",
+      "provider": {
+        "id": "ghidra",
+        "name": "Ghidra",
+        "version": "12.1.4"
+      },
+      "sha256": "aa20fbe42bb9a46564c0855e339f60a4cb66ebcb0f670f70a7fa4f1a31f7fd6a",
+      "requested_address": "0x4082cb",
+      "function_entry": "0x40968d",
+      "record_sha256": "df36b60ee6639be0bcc785b65144b030da48a53d8d5fe743de1f2601c15e2c94",
+      "address_match": false
+    },
+    {
+      "file": "sanguo-original-exe-0x401000.rea.json",
+      "evidence_id": "ev_2f084feb37939581d4031cbed2657ea90b09231f17f5c23760bc91390b18d38a",
+      "operation": "procedure_pseudo_code",
+      "procedure": "0x401000",
+      "provider": {
+        "id": "ghidra",
+        "name": "Ghidra",
+        "version": "12.1.4"
+      },
+      "sha256": "aa20fbe42bb9a46564c0855e339f60a4cb66ebcb0f670f70a7fa4f1a31f7fd6a",
+      "requested_address": "0x401000",
+      "function_entry": "0x401000",
+      "record_sha256": "aa5cd6cba3eabfe4f8a7ce28280a4d56865b2cd1fd10866cf25f4f56264553fe",
+      "address_match": true
+    },
+    {
+      "file": "sanguo-original-exe-0x40118b.rea.json",
+      "evidence_id": "ev_c1317f7dab61cbcab870c3dd8c317383c10c3698fd0e679bc99aaef902935bb1",
+      "operation": "procedure_pseudo_code",
+      "procedure": "0x40118b",
+      "provider": {
+        "id": "ghidra",
+        "name": "Ghidra",
+        "version": "12.1.4"
+      },
+      "sha256": "aa20fbe42bb9a46564c0855e339f60a4cb66ebcb0f670f70a7fa4f1a31f7fd6a",
+      "requested_address": "0x40118b",
+      "function_entry": "0x4010aa",
+      "record_sha256": "48a3a9297c0d57e9a301c590d99383912a432b5faa2edc9d6b508c527d05e4f2",
+      "address_match": false
+    },
+    {
+      "file": "sanguo-original-exe-0x4013d6.rea.json",
+      "evidence_id": "ev_6df8eaa0576cd036c06a444ff800b165820c7f5c772b236450861d735b1b666e",
+      "operation": "procedure_pseudo_code",
+      "procedure": "0x4013d6",
+      "provider": {
+        "id": "ghidra",
+        "name": "Ghidra",
+        "version": "12.1.4"
+      },
+      "sha256": "aa20fbe42bb9a46564c0855e339f60a4cb66ebcb0f670f70a7fa4f1a31f7fd6a",
+      "requested_address": "0x4013d6",
+      "function_entry": "0x4011e6",
+      "record_sha256": "245cb1218d149bc4ef5bcf64db3e47f5aa827b92384027fa95cf253344cfc3e0",
+      "address_match": false
+    },
+    {
+      "file": "sanguo-original-exe-0x4015b0.rea.json",
+      "evidence_id": "ev_50f7b74efa4d8f700cf963765ff67352daa04fb69c5d395f1e91ff4005039506",
+      "operation": "procedure_pseudo_code",
+      "procedure": "0x4015b0",
+      "provider": {
+        "id": "ghidra",
+        "name": "Ghidra",
+        "version": "12.1.4"
+      },
+      "sha256": "aa20fbe42bb9a46564c0855e339f60a4cb66ebcb0f670f70a7fa4f1a31f7fd6a",
+      "requested_address": "0x4015b0",
+      "function_entry": "0x40153a",
+      "record_sha256": "cecb2e7b6b9a841fe8c8eebcfed2afec4e6f4da8a0c70636c951b4e484e11355",
+      "address_match": false
+    },
+    {
+      "file": "sanguo-original-exe-0x40177e.rea.json",
+      "evidence_id": "ev_526cceeeed2a4bfcccb4f179904b8bf7edb99c913f4941041be43b3433d4046f",
+      "operation": "procedure_pseudo_code",
+      "procedure": "0x40177e",
+      "provider": {
+        "id": "ghidra",
+        "name": "Ghidra",
+        "version": "12.1.4"
+      },
+      "sha256": "aa20fbe42bb9a46564c0855e339f60a4cb66ebcb0f670f70a7fa4f1a31f7fd6a",
+      "requested_address": "0x40177e",
+      "function_entry": "0x40177e",
+      "record_sha256": "309524a2c62006ffa26d75d7d7d0f1b9952bcb998a2352ac4cef98b13c94c6f5",
+      "address_match": true
+    },
+    {
+      "file": "sanguo-original-exe-0x401df2.rea.json",
+      "evidence_id": "ev_92f70a312692144bf92667c763ca24f31515f1b703d4df758e44a78f9b61e232",
+      "operation": "procedure_pseudo_code",
+      "procedure": "0x401df2",
+      "provider": {
+        "id": "ghidra",
+        "name": "Ghidra",
+        "version": "12.1.4"
+      },
+      "sha256": "aa20fbe42bb9a46564c0855e339f60a4cb66ebcb0f670f70a7fa4f1a31f7fd6a",
+      "requested_address": "0x401df2",
+      "function_entry": "0x401df2",
+      "record_sha256": "5e8e86048415fdf585254f938031676218ab4977e08c080f8249b6083d66d41b",
+      "address_match": true
+    },
+    {
+      "file": "sanguo-original-exe-0x401e3f.rea.json",
+      "evidence_id": "ev_da16c5a1c993e745d67e57a18bcc826ea3b4e3e10deaa12391b3fcc4dc2f4220",
+      "operation": "procedure_pseudo_code",
+      "procedure": "0x401e3f",
+      "provider": {
+        "id": "ghidra",
+        "name": "Ghidra",
+        "version": "12.1.4"
+      },
+      "sha256": "aa20fbe42bb9a46564c0855e339f60a4cb66ebcb0f670f70a7fa4f1a31f7fd6a",
+      "requested_address": "0x401e3f",
+      "function_entry": "0x401e3f",
+      "record_sha256": "ab4adcfa4420516f6f72b629a1e041b44e04332fe01966b3f7e41e853c3e8c6e",
+      "address_match": true
+    },
+    {
+      "file": "sanguo-original-exe-0x4024b0.rea.json",
+      "evidence_id": "ev_e3da7201fda6ac29146b9a8f07e40d04b5446501af5217cf07bac2830024ae2e",
+      "operation": "procedure_pseudo_code",
+      "procedure": "0x4024b0",
+      "provider": {
+        "id": "ghidra",
+        "name": "Ghidra",
+        "version": "12.1.4"
+      },
+      "sha256": "aa20fbe42bb9a46564c0855e339f60a4cb66ebcb0f670f70a7fa4f1a31f7fd6a",
+      "requested_address": "0x4024b0",
+      "function_entry": "0x4024b0",
+      "record_sha256": "72bb52b4be554933ef4f350b589a1f2fe8e13880e63dea5e6299c5d9668f9b69",
+      "address_match": true
+    },
+    {
+      "file": "sanguo-original-exe-0x402537.rea.json",
+      "evidence_id": "ev_ea0e3321eae90aa91a9760fa59a6006a4f6f6ab357b09fdfa002fe45d46f03a2",
+      "operation": "procedure_pseudo_code",
+      "procedure": "0x402537",
+      "provider": {
+        "id": "ghidra",
+        "name": "Ghidra",
+        "version": "12.1.4"
+      },
+      "sha256": "aa20fbe42bb9a46564c0855e339f60a4cb66ebcb0f670f70a7fa4f1a31f7fd6a",
+      "requested_address": "0x402537",
+      "function_entry": "0x4024b0",
+      "record_sha256": "d619af1bcdf961a6694d067fd530f09cbecff90c11aa80e3b7b5a13831eb1e31",
+      "address_match": false
+    },
+    {
+      "file": "sanguo-original-exe-0x402539.rea.json",
+      "evidence_id": "ev_9b1e7df13416925ef3fa3d6df2e2366375e68c19ec50bc1f4a468cd0a4114b97",
+      "operation": "procedure_pseudo_code",
+      "procedure": "0x402539",
+      "provider": {
+        "id": "ghidra",
+        "name": "Ghidra",
+        "version": "12.1.4"
+      },
+      "sha256": "aa20fbe42bb9a46564c0855e339f60a4cb66ebcb0f670f70a7fa4f1a31f7fd6a",
+      "requested_address": "0x402539",
+      "function_entry": "0x402539",
+      "record_sha256": "752325b1151912faab129ee2709373862724ccbecad94bcdd6e3183313d0307b",
+      "address_match": true
+    },
+    {
+      "file": "sanguo-original-exe-0x402618.rea.json",
+      "evidence_id": "ev_874c2f769a517f71fac5e1979f6c6c002e4abd0bb0f544f8b75d0325b370c66d",
+      "operation": "procedure_pseudo_code",
+      "procedure": "0x402618",
+      "provider": {
+        "id": "ghidra",
+        "name": "Ghidra",
+        "version": "12.1.4"
+      },
+      "sha256": "aa20fbe42bb9a46564c0855e339f60a4cb66ebcb0f670f70a7fa4f1a31f7fd6a",
+      "requested_address": "0x402618",
+      "function_entry": "0x402618",
+      "record_sha256": "0f3a4a0d08e82ff690668ff0f91b018217c938ea094411c7374c7ea6c21b305d",
+      "address_match": true
+    },
+    {
+      "file": "sanguo-original-exe-0x402813.rea.json",
+      "evidence_id": "ev_72f4dbb4312e5a4feb321aa6adcb5157cc1dd907db599a6c5e29ff04609854a9",
+      "operation": "procedure_pseudo_code",
+      "procedure": "0x402813",
+      "provider": {
+        "id": "ghidra",
+        "name": "Ghidra",
+        "version": "12.1.4"
+      },
+      "sha256": "aa20fbe42bb9a46564c0855e339f60a4cb66ebcb0f670f70a7fa4f1a31f7fd6a",
+      "requested_address": "0x402813",
+      "function_entry": "0x402813",
+      "record_sha256": "13813dd222c0fac63e69d85dc76732beb18e8a136798ae61e9516d652b3982bb",
+      "address_match": true
+    },
+    {
+      "file": "sanguo-original-exe-0x402937.rea.json",
+      "evidence_id": "ev_01440e25bca1f93a00c8a0d946fd2f28eef97b0f3b43761391a8cb04a83af5ff",
+      "operation": "procedure_pseudo_code",
+      "procedure": "0x402937",
+      "provider": {
+        "id": "ghidra",
+        "name": "Ghidra",
+        "version": "12.1.4"
+      },
+      "sha256": "aa20fbe42bb9a46564c0855e339f60a4cb66ebcb0f670f70a7fa4f1a31f7fd6a",
+      "requested_address": "0x402937",
+      "function_entry": "0x402937",
+      "record_sha256": "8cb668ad7aef16937f537a5eaf981a5719a1f48fabc6abc225451b33ca23b737",
+      "address_match": true
+    },
+    {
+      "file": "sanguo-original-exe-0x403a20.rea.json",
+      "evidence_id": "ev_32a6bfd187af4bbd2486973fb1acb1c4feebbf757c053167f466f5f928750ade",
+      "operation": "procedure_pseudo_code",
+      "procedure": "0x403a20",
+      "provider": {
+        "id": "ghidra",
+        "name": "Ghidra",
+        "version": "12.1.4"
+      },
+      "sha256": "aa20fbe42bb9a46564c0855e339f60a4cb66ebcb0f670f70a7fa4f1a31f7fd6a",
+      "requested_address": "0x403a20",
+      "function_entry": "0x403a20",
+      "record_sha256": "a03bee5b18e31bf15db1e6dc73c1c5f0c3a48f3507c4212da34d99da0dc703f6",
+      "address_match": true
+    },
+    {
+      "file": "sanguo-original-exe-0x403b6e.rea.json",
+      "evidence_id": "ev_17892d82a5bfdc72e2c99b12b6fc6f323979e935defac1d7f8c7ec3b98197535",
+      "operation": "procedure_pseudo_code",
+      "procedure": "0x403b6e",
+      "provider": {
+        "id": "ghidra",
+        "name": "Ghidra",
+        "version": "12.1.4"
+      },
+      "sha256": "aa20fbe42bb9a46564c0855e339f60a4cb66ebcb0f670f70a7fa4f1a31f7fd6a",
+      "requested_address": "0x403b6e",
+      "function_entry": "0x403acc",
+      "record_sha256": "6196ba32d2ed34ce49522b67ea6dfb57f4cbc8b79835dc7dfb421bea93c56c53",
+      "address_match": false
+    },
+    {
+      "file": "sanguo-original-exe-0x403c4a.rea.json",
+      "evidence_id": "ev_d966a84eb5752fb15789ac4e24b1dbc25abafc4f11a7a4df49cecba12e0ca0b8",
+      "operation": "procedure_pseudo_code",
+      "procedure": "0x403c4a",
+      "provider": {
+        "id": "ghidra",
+        "name": "Ghidra",
+        "version": "12.1.4"
+      },
+      "sha256": "aa20fbe42bb9a46564c0855e339f60a4cb66ebcb0f670f70a7fa4f1a31f7fd6a",
+      "requested_address": "0x403c4a",
+      "function_entry": "0x403c40",
+      "record_sha256": "e9d7c7fe26146673f1deef035fe4dfea358df76cf77fa295f2f70622c6c2a211",
+      "address_match": false
+    },
+    {
+      "file": "sanguo-original-exe-0x40438b.rea.json",
+      "evidence_id": "ev_3b55234a1d2506751f476fed8434775cbab7ec921f3049e3de09aaae060077d6",
+      "operation": "procedure_pseudo_code",
+      "procedure": "0x40438b",
+      "provider": {
+        "id": "ghidra",
+        "name": "Ghidra",
+        "version": "12.1.4"
+      },
+      "sha256": "aa20fbe42bb9a46564c0855e339f60a4cb66ebcb0f670f70a7fa4f1a31f7fd6a",
+      "requested_address": "0x40438b",
+      "function_entry": "0x40438b",
+      "record_sha256": "0770acadb7821d2c06a3b2e30df2403b5a11c861bb902dcdfbe51edfdb8accc7",
+      "address_match": true
+    },
+    {
+      "file": "sanguo-original-exe-0x4043e4.rea.json",
+      "evidence_id": "ev_cb98dcfb27101f96db9ded5ac3968c8d5b7b890ce67b0592f588e3ac0a08111d",
+      "operation": "procedure_pseudo_code",
+      "procedure": "0x4043e4",
+      "provider": {
+        "id": "ghidra",
+        "name": "Ghidra",
+        "version": "12.1.4"
+      },
+      "sha256": "aa20fbe42bb9a46564c0855e339f60a4cb66ebcb0f670f70a7fa4f1a31f7fd6a",
+      "requested_address": "0x4043e4",
+      "function_entry": "0x4043e4",
+      "record_sha256": "0480b0c15d17265ad5659085ce2b8b93de175a51780360dea6c3fd1f67fca7b2",
+      "address_match": true
+    },
+    {
+      "file": "sanguo-original-exe-0x4044a0.rea.json",
+      "evidence_id": "ev_e72a1641f7cc34e347608a1a28c748ae723ab14c53dac5cfe8d836f0c3994ef6",
+      "operation": "procedure_pseudo_code",
+      "procedure": "0x4044a0",
+      "provider": {
+        "id": "ghidra",
+        "name": "Ghidra",
+        "version": "12.1.4"
+      },
+      "sha256": "aa20fbe42bb9a46564c0855e339f60a4cb66ebcb0f670f70a7fa4f1a31f7fd6a",
+      "requested_address": "0x4044a0",
+      "function_entry": "0x4044a0",
+      "record_sha256": "1691c0143b52431d48757bb606954a4df607575be46104e7a5563fffc380e6ae",
+      "address_match": true
+    },
+    {
+      "file": "sanguo-original-exe-0x404549.rea.json",
+      "evidence_id": "ev_a6f5bebe87cbfa62bb85e24c878d3fd16e152aa08ee46dbf36c07b7693f4969c",
+      "operation": "procedure_pseudo_code",
+      "procedure": "0x404549",
+      "provider": {
+        "id": "ghidra",
+        "name": "Ghidra",
+        "version": "12.1.4"
+      },
+      "sha256": "aa20fbe42bb9a46564c0855e339f60a4cb66ebcb0f670f70a7fa4f1a31f7fd6a",
+      "requested_address": "0x404549",
+      "function_entry": "0x404549",
+      "record_sha256": "1d2f0335939d18598256d38b0fd2ca0257b1828e6ff9b688b45aa8b7b8d52651",
+      "address_match": true
+    },
+    {
+      "file": "sanguo-original-exe-0x4047a3.rea.json",
+      "evidence_id": "ev_638f6bf1ba7f47db14ed27244fbce87ee48e3f853c52cdace2cafe0e6f3521ba",
+      "operation": "procedure_pseudo_code",
+      "procedure": "0x4047a3",
+      "provider": {
+        "id": "ghidra",
+        "name": "Ghidra",
+        "version": "12.1.4"
+      },
+      "sha256": "aa20fbe42bb9a46564c0855e339f60a4cb66ebcb0f670f70a7fa4f1a31f7fd6a",
+      "requested_address": "0x4047a3",
+      "function_entry": "0x4047a3",
+      "record_sha256": "ca8be58667454a1781679a37316560072466c03978cc975ceae7b990d180754b",
+      "address_match": true
+    },
+    {
+      "file": "sanguo-original-exe-0x4048e8.rea.json",
+      "evidence_id": "ev_b6375eb5a3e1678a8d087bb209ab1e4f5dec94df4339d35c9c9c0b8881159e86",
+      "operation": "procedure_pseudo_code",
+      "procedure": "0x4048e8",
+      "provider": {
+        "id": "ghidra",
+        "name": "Ghidra",
+        "version": "12.1.4"
+      },
+      "sha256": "aa20fbe42bb9a46564c0855e339f60a4cb66ebcb0f670f70a7fa4f1a31f7fd6a",
+      "requested_address": "0x4048e8",
+      "function_entry": "0x4048e8",
+      "record_sha256": "63bdb5368b2d8bbf61dd80103e79b7b5d66312cd4c03f3a083549c458fa80942",
+      "address_match": true
+    },
+    {
+      "file": "sanguo-original-exe-0x404923.rea.json",
+      "evidence_id": "ev_9b162bbada602ce40b08cacdf07d3674ec42a729e8d50ae43618e97adac97bfb",
+      "operation": "procedure_pseudo_code",
+      "procedure": "0x404923",
+      "provider": {
+        "id": "ghidra",
+        "name": "Ghidra",
+        "version": "12.1.4"
+      },
+      "sha256": "aa20fbe42bb9a46564c0855e339f60a4cb66ebcb0f670f70a7fa4f1a31f7fd6a",
+      "requested_address": "0x404923",
+      "function_entry": "0x404923",
+      "record_sha256": "572055e6b8782745cb7de1a7187226a5f59c17fb3d39f7eecf95a69ab1a8f764",
+      "address_match": true
+    },
+    {
+      "file": "sanguo-original-exe-0x404956.rea.json",
+      "evidence_id": "ev_bf29ddd6cb1dacef48c2a7e8ca92a46fbb68d2c0761032ab436d8b9b3365278e",
+      "operation": "procedure_pseudo_code",
+      "procedure": "0x404956",
+      "provider": {
+        "id": "ghidra",
+        "name": "Ghidra",
+        "version": "12.1.4"
+      },
+      "sha256": "aa20fbe42bb9a46564c0855e339f60a4cb66ebcb0f670f70a7fa4f1a31f7fd6a",
+      "requested_address": "0x404956",
+      "function_entry": "0x404956",
+      "record_sha256": "fd65d87ee5756a0d8e0979b0bec2309d1884ab1466e8f32a6c8de04e4097988b",
+      "address_match": true
+    },
+    {
+      "file": "sanguo-original-exe-0x404a56.rea.json",
+      "evidence_id": "ev_f154b08dd3e8fb0c618bee34abd6711465fa0f019959be34feaaf8ed7ffcdcf9",
+      "operation": "procedure_pseudo_code",
+      "procedure": "0x404a56",
+      "provider": {
+        "id": "ghidra",
+        "name": "Ghidra",
+        "version": "12.1.4"
+      },
+      "sha256": "aa20fbe42bb9a46564c0855e339f60a4cb66ebcb0f670f70a7fa4f1a31f7fd6a",
+      "requested_address": "0x404a56",
+      "function_entry": "0x404a56",
+      "record_sha256": "654c1d4ed3ce582fa270182efee8e92e399df939b4430013c0e254e677fe0f14",
+      "address_match": true
+    },
+    {
+      "file": "sanguo-original-exe-0x404c69.rea.json",
+      "evidence_id": "ev_6f64d021e7f4fbef949fad238432267155400b584999ac1a15aadd43acfba0b0",
+      "operation": "procedure_pseudo_code",
+      "procedure": "0x404c69",
+      "provider": {
+        "id": "ghidra",
+        "name": "Ghidra",
+        "version": "12.1.4"
+      },
+      "sha256": "aa20fbe42bb9a46564c0855e339f60a4cb66ebcb0f670f70a7fa4f1a31f7fd6a",
+      "requested_address": "0x404c69",
+      "function_entry": "0x404c69",
+      "record_sha256": "84e9afde8da2668e8806f4319e0f72cec82c3d16d17841ddf9924efe51d826ab",
+      "address_match": true
+    },
+    {
+      "file": "sanguo-original-exe-0x404d1b.rea.json",
+      "evidence_id": "ev_d6ef9d6e1ab0ab0e53afe14654e1cc77d2a858c2ca691a9c6a20efbdc5672de2",
+      "operation": "procedure_pseudo_code",
+      "procedure": "0x404d1b",
+      "provider": {
+        "id": "ghidra",
+        "name": "Ghidra",
+        "version": "12.1.4"
+      },
+      "sha256": "aa20fbe42bb9a46564c0855e339f60a4cb66ebcb0f670f70a7fa4f1a31f7fd6a",
+      "requested_address": "0x404d1b",
+      "function_entry": "0x404d1b",
+      "record_sha256": "c006f60de26a72d75a855fabf8cdf285a3ebac50ed3d93f892e32631a7d9e2f2",
+      "address_match": true
+    },
+    {
+      "file": "sanguo-original-exe-0x406139.rea.json",
+      "evidence_id": "ev_f46c0f6c2d930f1516cdf01eb08233acce77191a96b4cf97581b503f8fb82f96",
+      "operation": "procedure_pseudo_code",
+      "procedure": "0x406139",
+      "provider": {
+        "id": "ghidra",
+        "name": "Ghidra",
+        "version": "12.1.4"
+      },
+      "sha256": "aa20fbe42bb9a46564c0855e339f60a4cb66ebcb0f670f70a7fa4f1a31f7fd6a",
+      "requested_address": "0x406139",
+      "function_entry": "0x406139",
+      "record_sha256": "d1dade3b349b73da76e7dd799975ad2151b6f2d22b7c1dfd0c717ed9dd8f58f3",
+      "address_match": true
+    },
+    {
+      "file": "sanguo-original-exe-0x406492.rea.json",
+      "evidence_id": "ev_2dcaf3289092ad5ec72f453c31936be5dc2cebc5870fad0aa25a95b34b0badfd",
+      "operation": "procedure_pseudo_code",
+      "procedure": "0x406492",
+      "provider": {
+        "id": "ghidra",
+        "name": "Ghidra",
+        "version": "12.1.4"
+      },
+      "sha256": "aa20fbe42bb9a46564c0855e339f60a4cb66ebcb0f670f70a7fa4f1a31f7fd6a",
+      "requested_address": "0x406492",
+      "function_entry": "0x406492",
+      "record_sha256": "82d0dce194c3156f3e678011532b0169bbf9a897c9f7400d0c7951f0840f995d",
+      "address_match": true
+    },
+    {
+      "file": "sanguo-original-exe-0x406544.rea.json",
+      "evidence_id": "ev_181ae8b7d4497f6471734126b9bb09e7a9dd275253f1184dcbb037aeb7f3fb4b",
+      "operation": "procedure_pseudo_code",
+      "procedure": "0x406544",
+      "provider": {
+        "id": "ghidra",
+        "name": "Ghidra",
+        "version": "12.1.4"
+      },
+      "sha256": "aa20fbe42bb9a46564c0855e339f60a4cb66ebcb0f670f70a7fa4f1a31f7fd6a",
+      "requested_address": "0x406544",
+      "function_entry": "0x406544",
+      "record_sha256": "d7ef20cb7211a9df22e441e12c9534cbd9986451863b6a13c74ae928e8e51a38",
+      "address_match": true
+    },
+    {
+      "file": "sanguo-original-exe-0x406a4c.rea.json",
+      "evidence_id": "ev_8f12474f55a68c5d8666a46806f7183e217c675f9f44be137132a27a065cf2fb",
+      "operation": "procedure_pseudo_code",
+      "procedure": "0x406a4c",
+      "provider": {
+        "id": "ghidra",
+        "name": "Ghidra",
+        "version": "12.1.4"
+      },
+      "sha256": "aa20fbe42bb9a46564c0855e339f60a4cb66ebcb0f670f70a7fa4f1a31f7fd6a",
+      "requested_address": "0x406a4c",
+      "function_entry": "0x406a4c",
+      "record_sha256": "1e0e2232ce4e008ca38114c172218b34d7fdf352d0a9d39aa9154e93493f880b",
+      "address_match": true
+    },
+    {
+      "file": "sanguo-original-exe-40562c.rea.json",
+      "evidence_id": "ev_a3d7bfa4d268e256b595301a0f0839121fba1405995d9262853b734bdfb9d44c",
+      "operation": "procedure_pseudo_code",
+      "procedure": "0x40562c",
+      "provider": {
+        "id": "ghidra",
+        "name": "Ghidra",
+        "version": "12.1.4"
+      },
+      "sha256": "aa20fbe42bb9a46564c0855e339f60a4cb66ebcb0f670f70a7fa4f1a31f7fd6a",
+      "requested_address": "0x40562c",
+      "function_entry": "0x40562c",
+      "record_sha256": "a000b3196c2f4c206c48545b788d384a9472e7818668ea3ad0ed9156b3d1c423",
+      "address_match": true
+    },
+    {
+      "file": "sanguo-original-tks-analysis.json",
+      "evidence_id": "ev_0991a5d861e1b8948fecdef14a820e56d49a0e7102d5d9a788cd82f2ce148519",
+      "operation": "binary_overview",
+      "procedure": null,
+      "provider": {
+        "id": "rea-workflow",
+        "name": "REA composed investigation workflow",
+        "version": "1"
+      },
+      "sha256": "aa20fbe42bb9a46564c0855e339f60a4cb66ebcb0f670f70a7fa4f1a31f7fd6a",
+      "requested_address": null,
+      "function_entry": null,
+      "record_sha256": "eb3edd2a2113cfec5411eca219fc7aeae32ac3c53e70cd96ccbfdc7f27da8f02",
+      "address_match": null
+    },
+    {
+      "file": "sanguo-original-winmain.rea.json",
+      "evidence_id": "ev_19ea841895307bc3658dc29ec2a1243b176e749386d8e9ae0051f2073810bf6d",
+      "operation": "procedure_pseudo_code",
+      "procedure": "0x406bb0",
+      "provider": {
+        "id": "ghidra",
+        "name": "Ghidra",
+        "version": "12.1.4"
+      },
+      "sha256": "aa20fbe42bb9a46564c0855e339f60a4cb66ebcb0f670f70a7fa4f1a31f7fd6a",
+      "requested_address": "0x406bb0",
+      "function_entry": "0x406bb0",
+      "record_sha256": "5da991c3ab17bb7ce8a8fb76f0a4373cf78f71ba72f2241f28634c6bbeb43011",
+      "address_match": true
+    }
+  ],
+  "headless_records": [
+    {
+      "file": "headless/game-0040ce30.json",
+      "record_sha256": "b55ac462c04c5955f0b4393e646fa552b66b65f33d5746718c14235ba0fa6e7e",
+      "provider": "Ghidra headless 12.1.4",
+      "operation": "exact_function_decompile",
+      "target_name": "game_restored.exe",
+      "target_sha256": "56e2bd4f12230feff3f93a5abc8fb88111e1809b4436c9e0cb0333fc19250d23",
+      "requested_address": "0x0040ce30",
+      "function_entry": "0x0040ce30",
+      "function_name": "FUN_0040ce30",
+      "status": "complete",
+      "evidence_id": null
+    },
+    {
+      "file": "headless/game-0041f784.json",
+      "record_sha256": "e7444cd7a51b51ae37a70d21a3b2eeaa9a58369b5659c2a5d3054369364802f2",
+      "provider": "Ghidra headless 12.1.4",
+      "operation": "exact_function_decompile",
+      "target_name": "game_restored.exe",
+      "target_sha256": "56e2bd4f12230feff3f93a5abc8fb88111e1809b4436c9e0cb0333fc19250d23",
+      "requested_address": "0x0041f784",
+      "function_entry": "0x0041f784",
+      "function_name": "FUN_0041f784",
+      "status": "complete",
+      "evidence_id": null
+    },
+    {
+      "file": "headless/game-0042234c.json",
+      "record_sha256": "75778c45bf70fb7ecac29e2e530bb53c518b7ccdc79de21439783abde68aac36",
+      "provider": "Ghidra headless 12.1.4",
+      "operation": "exact_function_decompile",
+      "target_name": "game_restored.exe",
+      "target_sha256": "56e2bd4f12230feff3f93a5abc8fb88111e1809b4436c9e0cb0333fc19250d23",
+      "requested_address": "0x0042234c",
+      "function_entry": "0x0042234c",
+      "function_name": "FUN_0042234c",
+      "status": "complete",
+      "evidence_id": null
+    },
+    {
+      "file": "headless/game-00422ef4.json",
+      "record_sha256": "7d00daa6ae911142cac739194226b6bbd3464f4c9a41b802634a50918d3e1f9d",
+      "provider": "Ghidra headless 12.1.4",
+      "operation": "exact_function_decompile",
+      "target_name": "game_restored.exe",
+      "target_sha256": "56e2bd4f12230feff3f93a5abc8fb88111e1809b4436c9e0cb0333fc19250d23",
+      "requested_address": "0x00422ef4",
+      "function_entry": "0x00422ef4",
+      "function_name": "FUN_00422ef4",
+      "status": "complete",
+      "evidence_id": null
+    },
+    {
+      "file": "headless/game-0042a690.json",
+      "record_sha256": "60b056d00511b40b5d2d3bd226913b0097b6bc8b8fc9d6ecfb07459e6ee52b86",
+      "provider": "Ghidra headless 12.1.4",
+      "operation": "exact_function_decompile",
+      "target_name": "game_restored.exe",
+      "target_sha256": "56e2bd4f12230feff3f93a5abc8fb88111e1809b4436c9e0cb0333fc19250d23",
+      "requested_address": "0x0042a690",
+      "function_entry": "0x0042a690",
+      "function_name": "FUN_0042a690",
+      "status": "complete",
+      "evidence_id": null
+    },
+    {
+      "file": "headless/game-0043066c.json",
+      "record_sha256": "9447e036edb07cde44b366c2adf2518b188485c31e4e757d6da3ba190d2d93f2",
+      "provider": "Ghidra headless 12.1.4",
+      "operation": "exact_function_decompile",
+      "target_name": "game_restored.exe",
+      "target_sha256": "56e2bd4f12230feff3f93a5abc8fb88111e1809b4436c9e0cb0333fc19250d23",
+      "requested_address": "0x0043066c",
+      "function_entry": "0x0043066c",
+      "function_name": "FUN_0043066c",
+      "status": "complete",
+      "evidence_id": null
+    },
+    {
+      "file": "headless/game-004327a0.json",
+      "record_sha256": "996beacc1492b74fda228bd93a8007df672e83ff5f948a6c9ee9dc55574ca893",
+      "provider": "Ghidra headless 12.1.4",
+      "operation": "exact_function_decompile",
+      "target_name": "game_restored.exe",
+      "target_sha256": "56e2bd4f12230feff3f93a5abc8fb88111e1809b4436c9e0cb0333fc19250d23",
+      "requested_address": "0x004327a0",
+      "function_entry": "0x004327a0",
+      "function_name": "FUN_004327a0",
+      "status": "complete",
+      "evidence_id": null
+    },
+    {
+      "file": "headless/game-004328bc.json",
+      "record_sha256": "68342f47abeeda5bd1c1748468c56890af278b9d5d4b2eeefee1999a2b21c51c",
+      "provider": "Ghidra headless 12.1.4",
+      "operation": "exact_function_decompile",
+      "target_name": "game_restored.exe",
+      "target_sha256": "56e2bd4f12230feff3f93a5abc8fb88111e1809b4436c9e0cb0333fc19250d23",
+      "requested_address": "0x004328bc",
+      "function_entry": "0x004328bc",
+      "function_name": "FUN_004328bc",
+      "status": "complete",
+      "evidence_id": null
+    },
+    {
+      "file": "headless/game-0043b7fc.json",
+      "record_sha256": "d1380bffec670be8a303c6d37409b6903746e51a870aba6707b76e93129c4022",
+      "provider": "Ghidra headless 12.1.4",
+      "operation": "exact_function_decompile",
+      "target_name": "game_restored.exe",
+      "target_sha256": "56e2bd4f12230feff3f93a5abc8fb88111e1809b4436c9e0cb0333fc19250d23",
+      "requested_address": "0x0043b7fc",
+      "function_entry": "0x0043b7fc",
+      "function_name": "FUN_0043b7fc",
+      "status": "complete",
+      "evidence_id": null
+    },
+    {
+      "file": "headless/game-0043bf20.json",
+      "record_sha256": "6b4c4d3ec9cf1fadfba9b686555047402a1f3316c09b40d8f66ba8ff4a503f9d",
+      "provider": "Ghidra headless 12.1.4",
+      "operation": "exact_function_decompile",
+      "target_name": "game_restored.exe",
+      "target_sha256": "56e2bd4f12230feff3f93a5abc8fb88111e1809b4436c9e0cb0333fc19250d23",
+      "requested_address": "0x0043bf20",
+      "function_entry": "0x0043bf20",
+      "function_name": "FUN_0043bf20",
+      "status": "complete",
+      "evidence_id": null
+    },
+    {
+      "file": "headless/game-0043bfe8.json",
+      "record_sha256": "25dc7cb6b143555fcaf5961b103c2aba91a11099f0c01b66f5ef4c235111735b",
+      "provider": "Ghidra headless 12.1.4",
+      "operation": "exact_function_decompile",
+      "target_name": "game_restored.exe",
+      "target_sha256": "56e2bd4f12230feff3f93a5abc8fb88111e1809b4436c9e0cb0333fc19250d23",
+      "requested_address": "0x0043bfe8",
+      "function_entry": "0x0043bfe8",
+      "function_name": "FUN_0043bfe8",
+      "status": "complete",
+      "evidence_id": null
+    },
+    {
+      "file": "headless/game-0043ca64.json",
+      "record_sha256": "e560b291eaa81980009ec33628a30ead68269f22d8353ae08f88b054c55558fb",
+      "provider": "Ghidra headless 12.1.4",
+      "operation": "exact_function_decompile",
+      "target_name": "game_restored.exe",
+      "target_sha256": "56e2bd4f12230feff3f93a5abc8fb88111e1809b4436c9e0cb0333fc19250d23",
+      "requested_address": "0x0043ca64",
+      "function_entry": "0x0043ca64",
+      "function_name": "FUN_0043ca64",
+      "status": "complete",
+      "evidence_id": null
+    },
+    {
+      "file": "headless/game-0043e980.json",
+      "record_sha256": "2af116aaf9b3a670ea7d21704cc9124d1e9e7a30f4d09726124af06efd9a144a",
+      "provider": "Ghidra headless 12.1.4",
+      "operation": "exact_function_decompile",
+      "target_name": "game_restored.exe",
+      "target_sha256": "56e2bd4f12230feff3f93a5abc8fb88111e1809b4436c9e0cb0333fc19250d23",
+      "requested_address": "0x0043e980",
+      "function_entry": "0x0043e980",
+      "function_name": "FUN_0043e980",
+      "status": "complete",
+      "evidence_id": null
+    },
+    {
+      "file": "headless/game-004458b0.json",
+      "record_sha256": "c7e35bcc050fb03385301a36326b23599b12b92e79d7ba36e2551037c98d0079",
+      "provider": "Ghidra headless 12.1.4",
+      "operation": "exact_function_decompile",
+      "target_name": "game_restored.exe",
+      "target_sha256": "56e2bd4f12230feff3f93a5abc8fb88111e1809b4436c9e0cb0333fc19250d23",
+      "requested_address": "0x004458b0",
+      "function_entry": "0x004458b0",
+      "function_name": "FUN_004458b0",
+      "status": "complete",
+      "evidence_id": null
+    },
+    {
+      "file": "headless/game-00452ac0.json",
+      "record_sha256": "f55bb3ca35a555e51241db7933d37179e0e5c5f8018f63c2987d19d3115f8a06",
+      "provider": "Ghidra headless 12.1.4",
+      "operation": "exact_function_decompile",
+      "target_name": "game_restored.exe",
+      "target_sha256": "56e2bd4f12230feff3f93a5abc8fb88111e1809b4436c9e0cb0333fc19250d23",
+      "requested_address": "0x00452ac0",
+      "function_entry": "0x00452ac0",
+      "function_name": "FUN_00452ac0",
+      "status": "complete",
+      "evidence_id": null
+    },
+    {
+      "file": "headless/original-004011e6.json",
+      "record_sha256": "7d9f1561887ac7d33ea6f03ebf1cf3cf6a8b58c662f0cec090d87617ecea4110",
+      "provider": "Ghidra headless 12.1.4",
+      "operation": "exact_function_decompile",
+      "target_name": "TKS.exe",
+      "target_sha256": "aa20fbe42bb9a46564c0855e339f60a4cb66ebcb0f670f70a7fa4f1a31f7fd6a",
+      "requested_address": "0x004011e6",
+      "function_entry": "0x004011e6",
+      "function_name": "FUN_004011e6",
+      "status": "complete",
+      "evidence_id": null
+    },
+    {
+      "file": "headless/original-00403c7b.json",
+      "record_sha256": "e9d5409b86498899d343d9b10ffd6e1b550d23cc039223b6c202cf06b2aa87a1",
+      "provider": "Ghidra headless 12.1.4",
+      "operation": "exact_function_decompile",
+      "target_name": "TKS.exe",
+      "target_sha256": "aa20fbe42bb9a46564c0855e339f60a4cb66ebcb0f670f70a7fa4f1a31f7fd6a",
+      "requested_address": "0x00403c7b",
+      "function_entry": "0x00403c7b",
+      "function_name": "FUN_00403c7b",
+      "status": "complete",
+      "evidence_id": null
+    },
+    {
+      "file": "headless/original-0040420e.json",
+      "record_sha256": "c9aed3d6a580d5cdba535f81e2780991ec4a010b7529cbf43ff1c85a1edd6ba7",
+      "provider": "Ghidra headless 12.1.4",
+      "operation": "exact_function_decompile",
+      "target_name": "TKS.exe",
+      "target_sha256": "aa20fbe42bb9a46564c0855e339f60a4cb66ebcb0f670f70a7fa4f1a31f7fd6a",
+      "requested_address": "0x0040420e",
+      "function_entry": "0x0040420e",
+      "function_name": "FUN_0040420e",
+      "status": "complete",
+      "evidence_id": null
+    },
+    {
+      "file": "headless/original-004042c3.json",
+      "record_sha256": "4d90816afa82dc46b07800443a18c5f229335f6d4fff39c830c3e623b6985e59",
+      "provider": "Ghidra headless 12.1.4",
+      "operation": "exact_function_decompile",
+      "target_name": "TKS.exe",
+      "target_sha256": "aa20fbe42bb9a46564c0855e339f60a4cb66ebcb0f670f70a7fa4f1a31f7fd6a",
+      "requested_address": "0x004042c3",
+      "function_entry": "0x004042c3",
+      "function_name": "FUN_004042c3",
+      "status": "complete",
+      "evidence_id": null
+    },
+    {
+      "file": "headless/original-00404332.json",
+      "record_sha256": "3a852db8b499ef6cc54dfc968fcf5233f61793694a7f7660516d48abb18c0bad",
+      "provider": "Ghidra headless 12.1.4",
+      "operation": "exact_function_decompile",
+      "target_name": "TKS.exe",
+      "target_sha256": "aa20fbe42bb9a46564c0855e339f60a4cb66ebcb0f670f70a7fa4f1a31f7fd6a",
+      "requested_address": "0x00404332",
+      "function_entry": "0x00404332",
+      "function_name": "FUN_00404332",
+      "status": "complete",
+      "evidence_id": null
+    },
+    {
+      "file": "headless/original-004043e4.json",
+      "record_sha256": "03fad7dcbeff9af679bec11a09535d3bf410ed7007757c1a2cc0f93aa36f4d4b",
+      "provider": "Ghidra headless 12.1.4",
+      "operation": "exact_function_decompile",
+      "target_name": "TKS.exe",
+      "target_sha256": "aa20fbe42bb9a46564c0855e339f60a4cb66ebcb0f670f70a7fa4f1a31f7fd6a",
+      "requested_address": "0x004043e4",
+      "function_entry": "0x004043e4",
+      "function_name": "FUN_004043e4",
+      "status": "complete",
+      "evidence_id": null
+    },
+    {
+      "file": "headless/original-00404ef4.json",
+      "record_sha256": "394c367418e728840e63168a37e4f9e4350ec6f7474ed853743232f1e0e36b4f",
+      "provider": "Ghidra headless 12.1.4",
+      "operation": "exact_function_decompile",
+      "target_name": "TKS.exe",
+      "target_sha256": "aa20fbe42bb9a46564c0855e339f60a4cb66ebcb0f670f70a7fa4f1a31f7fd6a",
+      "requested_address": "0x00404ef4",
+      "function_entry": "0x00404ef4",
+      "function_name": "FUN_00404ef4",
+      "status": "complete",
+      "evidence_id": null
+    },
+    {
+      "file": "headless/original-00406271.json",
+      "record_sha256": "00661fab9f27a15857d953fa6ebef9d0d724951424f35128fb162102cb30af24",
+      "provider": "Ghidra headless 12.1.4",
+      "operation": "exact_function_decompile",
+      "target_name": "TKS.exe",
+      "target_sha256": "aa20fbe42bb9a46564c0855e339f60a4cb66ebcb0f670f70a7fa4f1a31f7fd6a",
+      "requested_address": "0x00406271",
+      "function_entry": "0x00406271",
+      "function_name": "FUN_00406271",
+      "status": "complete",
+      "evidence_id": null
+    },
+    {
+      "file": "headless/original-00406a60.json",
+      "record_sha256": "48eef5180e4e65425d14f34c0162c33ca6670dcf35c785a52a18afc30a02bc92",
+      "provider": "Ghidra headless 12.1.4",
+      "operation": "exact_function_decompile",
+      "target_name": "TKS.exe",
+      "target_sha256": "aa20fbe42bb9a46564c0855e339f60a4cb66ebcb0f670f70a7fa4f1a31f7fd6a",
+      "requested_address": "0x00406a60",
+      "function_entry": "0x00406a60",
+      "function_name": "FUN_00406a60",
+      "status": "complete",
+      "evidence_id": null
+    },
+    {
+      "file": "headless/scaffold-0040ce30.json",
+      "record_sha256": "a0cc6a20bd242c8ad20a344168d9b9d17ee96caf66e1c9f7765bd02146c78132",
+      "provider": "Ghidra headless 12.1.4",
+      "operation": "exact_function_decompile",
+      "target_name": "game_payload.exe",
+      "target_sha256": "6536d244e65aed6189d9fb5a9b6a52e19f6eb7f4c4d49c28e20c9e4612d81e2a",
+      "requested_address": "0x0040ce30",
+      "status": "exact_function_not_found",
+      "evidence_id": null
+    },
+    {
+      "file": "headless/scaffold-0043066c.json",
+      "record_sha256": "88caad6b10fcfa4521e47f838c60207916e1b80368fc483ea7ce2048342c5c95",
+      "provider": "Ghidra headless 12.1.4",
+      "operation": "exact_function_decompile",
+      "target_name": "game_payload.exe",
+      "target_sha256": "6536d244e65aed6189d9fb5a9b6a52e19f6eb7f4c4d49c28e20c9e4612d81e2a",
+      "requested_address": "0x0043066c",
+      "status": "exact_function_not_found",
+      "evidence_id": null
+    },
+    {
+      "file": "headless/scaffold-0043b7fc.json",
+      "record_sha256": "feb2e54650fa9aef7eaa432aa387c83ed7c9184c01b62cc9fd406592badab50a",
+      "provider": "Ghidra headless 12.1.4",
+      "operation": "exact_function_decompile",
+      "target_name": "game_payload.exe",
+      "target_sha256": "6536d244e65aed6189d9fb5a9b6a52e19f6eb7f4c4d49c28e20c9e4612d81e2a",
+      "requested_address": "0x0043b7fc",
+      "status": "exact_function_not_found",
+      "evidence_id": null
+    },
+    {
+      "file": "headless/scaffold-0043bf20.json",
+      "record_sha256": "b6c6401de489d96cf6bce3ad0f28868ce4587dc9dcb51586f6b568b4808a995e",
+      "provider": "Ghidra headless 12.1.4",
+      "operation": "exact_function_decompile",
+      "target_name": "game_payload.exe",
+      "target_sha256": "6536d244e65aed6189d9fb5a9b6a52e19f6eb7f4c4d49c28e20c9e4612d81e2a",
+      "requested_address": "0x0043bf20",
+      "status": "exact_function_not_found",
+      "evidence_id": null
+    },
+    {
+      "file": "headless/scaffold-0043bfe8.json",
+      "record_sha256": "68ab231beb19d412cb06ac54034d4629ecd0f03f4795af55719b6330209efc12",
+      "provider": "Ghidra headless 12.1.4",
+      "operation": "exact_function_decompile",
+      "target_name": "game_payload.exe",
+      "target_sha256": "6536d244e65aed6189d9fb5a9b6a52e19f6eb7f4c4d49c28e20c9e4612d81e2a",
+      "requested_address": "0x0043bfe8",
+      "status": "exact_function_not_found",
+      "evidence_id": null
+    },
+    {
+      "file": "headless/scaffold-0043ca64.json",
+      "record_sha256": "dcef6383712d9117ccc67db1beec90b8b92c6474beaef894ce3d1606e8a0b7ea",
+      "provider": "Ghidra headless 12.1.4",
+      "operation": "exact_function_decompile",
+      "target_name": "game_payload.exe",
+      "target_sha256": "6536d244e65aed6189d9fb5a9b6a52e19f6eb7f4c4d49c28e20c9e4612d81e2a",
+      "requested_address": "0x0043ca64",
+      "status": "exact_function_not_found",
+      "evidence_id": null
+    },
+    {
+      "file": "headless/scaffold-0043e980.json",
+      "record_sha256": "41da4d332e3e27d941616d3c33d240437633a08f1c7d7a208b28bb7f30bb9d3c",
+      "provider": "Ghidra headless 12.1.4",
+      "operation": "exact_function_decompile",
+      "target_name": "game_payload.exe",
+      "target_sha256": "6536d244e65aed6189d9fb5a9b6a52e19f6eb7f4c4d49c28e20c9e4612d81e2a",
+      "requested_address": "0x0043e980",
+      "status": "exact_function_not_found",
+      "evidence_id": null
+    },
+    {
+      "file": "headless/scaffold-004458b0.json",
+      "record_sha256": "72743af97acd6edc2dd27e8c50d0b84fa1484440bf04e136259f98c59b27c4f0",
+      "provider": "Ghidra headless 12.1.4",
+      "operation": "exact_function_decompile",
+      "target_name": "game_payload.exe",
+      "target_sha256": "6536d244e65aed6189d9fb5a9b6a52e19f6eb7f4c4d49c28e20c9e4612d81e2a",
+      "requested_address": "0x004458b0",
+      "status": "exact_function_not_found",
+      "evidence_id": null
+    },
+    {
+      "file": "headless/security-100020aa.json",
+      "record_sha256": "1c37db3c473fccdc571366d91e3cf7827f1be1c943dd768323ecb8681b03cf0c",
+      "provider": "Ghidra headless 12.1.4",
+      "operation": "exact_function_decompile",
+      "target_name": "loader_payload.bin",
+      "target_sha256": "c000978738a9c544fd3d2689bc8017dd42fdbf9428ae9183c8742baf34dd96c4",
+      "requested_address": "0x100020aa",
+      "function_entry": "0x100020aa",
+      "function_name": "SetFunctionAddresses",
+      "status": "complete",
+      "evidence_id": null
+    },
+    {
+      "file": "headless/security-100023eb.json",
+      "record_sha256": "4e366555a80304f1528f4122803c11c5a11cf96e702b770ec17fe913ebe5a0d1",
+      "provider": "Ghidra headless 12.1.4",
+      "operation": "exact_function_decompile",
+      "target_name": "loader_payload.bin",
+      "target_sha256": "c000978738a9c544fd3d2689bc8017dd42fdbf9428ae9183c8742baf34dd96c4",
+      "requested_address": "0x100023eb",
+      "function_entry": "0x100023eb",
+      "function_name": "FUN_100023eb",
+      "status": "complete",
+      "evidence_id": null
+    },
+    {
+      "file": "headless/security-1000243a.json",
+      "record_sha256": "103cf00012e831c89ffb24d332b1436a4b16bdc1a1545be80308dbbb25ff1f11",
+      "provider": "Ghidra headless 12.1.4",
+      "operation": "exact_function_decompile",
+      "target_name": "loader_payload.bin",
+      "target_sha256": "c000978738a9c544fd3d2689bc8017dd42fdbf9428ae9183c8742baf34dd96c4",
+      "requested_address": "0x1000243a",
+      "function_entry": "0x1000243a",
+      "function_name": "FUN_1000243a",
+      "status": "complete",
+      "evidence_id": null
+    },
+    {
+      "file": "headless/security-10002458.json",
+      "record_sha256": "72ef11273c4fad9956a43295e531811befe11468786dbb1d61b7b1858ddc8876",
+      "provider": "Ghidra headless 12.1.4",
+      "operation": "exact_function_decompile",
+      "target_name": "loader_payload.bin",
+      "target_sha256": "c000978738a9c544fd3d2689bc8017dd42fdbf9428ae9183c8742baf34dd96c4",
+      "requested_address": "0x10002458",
+      "function_entry": "0x10002458",
+      "function_name": "FUN_10002458",
+      "status": "complete",
+      "evidence_id": null
+    },
+    {
+      "file": "headless/security-100026ca.json",
+      "record_sha256": "32b69d0b0a7036964044e5342c0b3fe10ce381a916723a9ca71dc7488e340404",
+      "provider": "Ghidra headless 12.1.4",
+      "operation": "exact_function_decompile",
+      "target_name": "loader_payload.bin",
+      "target_sha256": "c000978738a9c544fd3d2689bc8017dd42fdbf9428ae9183c8742baf34dd96c4",
+      "requested_address": "0x100026ca",
+      "function_entry": "0x100026ca",
+      "function_name": "FUN_100026ca",
+      "status": "complete",
+      "evidence_id": null
+    },
+    {
+      "file": "headless/security-10002900.json",
+      "record_sha256": "f7b26e6401b3b4abe0d27475b4f7d40f9e25a52262ca72fbfd14c2c2d4b9a0bc",
+      "provider": "Ghidra headless 12.1.4",
+      "operation": "exact_function_decompile",
+      "target_name": "loader_payload.bin",
+      "target_sha256": "c000978738a9c544fd3d2689bc8017dd42fdbf9428ae9183c8742baf34dd96c4",
+      "requested_address": "0x10002900",
+      "function_entry": "0x10002900",
+      "function_name": "FUN_10002900",
+      "status": "complete",
+      "evidence_id": null
+    },
+    {
+      "file": "headless/security-10002f3f.json",
+      "record_sha256": "3ab04dade953c1331855e3d3035957c0e55b5811f668cb6308f5e84a1c2837e7",
+      "provider": "Ghidra headless 12.1.4",
+      "operation": "exact_function_decompile",
+      "target_name": "loader_payload.bin",
+      "target_sha256": "c000978738a9c544fd3d2689bc8017dd42fdbf9428ae9183c8742baf34dd96c4",
+      "requested_address": "0x10002f3f",
+      "function_entry": "0x10002f3f",
+      "function_name": "FUN_10002f3f",
+      "status": "complete",
+      "evidence_id": null
+    },
+    {
+      "file": "headless/security-1000301a.json",
+      "record_sha256": "ab257eb50f5e9db2f562ce0c25e25661940155e512345abea3fca962603615fe",
+      "provider": "Ghidra headless 12.1.4",
+      "operation": "exact_function_decompile",
+      "target_name": "loader_payload.bin",
+      "target_sha256": "c000978738a9c544fd3d2689bc8017dd42fdbf9428ae9183c8742baf34dd96c4",
+      "requested_address": "0x1000301a",
+      "function_entry": "0x1000301a",
+      "function_name": "FUN_1000301a",
+      "status": "complete",
+      "evidence_id": null
+    },
+    {
+      "file": "headless/security-100035f6.json",
+      "record_sha256": "b3086a85a908bf6abf5879701a9bb6911c87e2884f5a7bd4fc7ba66a978834e7",
+      "provider": "Ghidra headless 12.1.4",
+      "operation": "exact_function_decompile",
+      "target_name": "loader_payload.bin",
+      "target_sha256": "c000978738a9c544fd3d2689bc8017dd42fdbf9428ae9183c8742baf34dd96c4",
+      "requested_address": "0x100035f6",
+      "function_entry": "0x100035f6",
+      "function_name": "FUN_100035f6",
+      "status": "complete",
+      "evidence_id": null
+    },
+    {
+      "file": "headless/security-10003f9b.json",
+      "record_sha256": "7824b6be2e208ed54fee78461ae192a280bf2a4e7947891880ac01a4f78aaac0",
+      "provider": "Ghidra headless 12.1.4",
+      "operation": "exact_function_decompile",
+      "target_name": "loader_payload.bin",
+      "target_sha256": "c000978738a9c544fd3d2689bc8017dd42fdbf9428ae9183c8742baf34dd96c4",
+      "requested_address": "0x10003f9b",
+      "function_entry": "0x10003f9b",
+      "function_name": "FUN_10003f9b",
+      "status": "complete",
+      "evidence_id": null
+    },
+    {
+      "file": "headless/security-100053d3.json",
+      "record_sha256": "434f3a05cd45e176031ecc9f5ceab9956b9498ac4f17aafeb1452226b039e435",
+      "provider": "Ghidra headless 12.1.4",
+      "operation": "exact_function_decompile",
+      "target_name": "loader_payload.bin",
+      "target_sha256": "c000978738a9c544fd3d2689bc8017dd42fdbf9428ae9183c8742baf34dd96c4",
+      "requested_address": "0x100053d3",
+      "function_entry": "0x100053d3",
+      "function_name": "GetProgramInfo",
+      "status": "complete",
+      "evidence_id": null
+    },
+    {
+      "file": "headless/security-100056fb.json",
+      "record_sha256": "9c82e9d56a1ef03d4c4921aac367c0edda813292fe5310abaf7a19559c5ea91b",
+      "provider": "Ghidra headless 12.1.4",
+      "operation": "exact_function_decompile",
+      "target_name": "loader_payload.bin",
+      "target_sha256": "c000978738a9c544fd3d2689bc8017dd42fdbf9428ae9183c8742baf34dd96c4",
+      "requested_address": "0x100056fb",
+      "function_entry": "0x100056fb",
+      "function_name": "FUN_100056fb",
+      "status": "complete",
+      "evidence_id": null
+    },
+    {
+      "file": "headless/security-10005733.json",
+      "record_sha256": "bc1ba2e823a0eac19d5e8ac47c32817445b540cac19fc4ad452fbfa3c38ee832",
+      "provider": "Ghidra headless 12.1.4",
+      "operation": "exact_function_decompile",
+      "target_name": "loader_payload.bin",
+      "target_sha256": "c000978738a9c544fd3d2689bc8017dd42fdbf9428ae9183c8742baf34dd96c4",
+      "requested_address": "0x10005733",
+      "function_entry": "0x10005733",
+      "function_name": "FUN_10005733",
+      "status": "complete",
+      "evidence_id": null
+    }
+  ],
+  "artifacts": [
+    {
+      "file": "headless/code_restore_manifest.json",
+      "record_sha256": "5d4c2de27fc0e2edb82e8a462ecfb8a8c0e395eeffffefd43982c8f858b593c0",
+      "kind": "code_restore_manifest",
+      "target_sha256": "aa20fbe42bb9a46564c0855e339f60a4cb66ebcb0f670f70a7fa4f1a31f7fd6a"
+    },
+    {
+      "file": "headless/first_stream_manifest.json",
+      "record_sha256": "db46508b7f2abd2dd7da4771421f2de944a3eb8c6f11f49856855bed5e9e8a41",
+      "kind": "first_stream_manifest",
+      "target_sha256": "aa20fbe42bb9a46564c0855e339f60a4cb66ebcb0f670f70a7fa4f1a31f7fd6a"
+    },
+    {
+      "file": "headless/first_stream_pe.json",
+      "record_sha256": "f496c0a0e03a651307eaedc1397d785b133dde6508be199ce43c28620299121e",
+      "kind": "first_stream_pe",
+      "target_sha256": "aa20fbe42bb9a46564c0855e339f60a4cb66ebcb0f670f70a7fa4f1a31f7fd6a"
+    },
+    {
+      "file": "headless/game-0043b819-0043bdc4.instructions.json",
+      "record_sha256": "f9936123547ed69ebcc79c6c4b386b6f03ea539f5b27c2f6b77617d8a95cfaee",
+      "kind": "bounded_instruction_dump",
+      "target_sha256": "56e2bd4f12230feff3f93a5abc8fb88111e1809b4436c9e0cb0333fc19250d23",
+      "start": "0x43b819",
+      "end_exclusive": "0x43bdc4"
+    },
+    {
+      "file": "headless/game-global-references.json",
+      "record_sha256": "033e9556cbc00de3f9e6becdbfa6bfb78e4f70c6e401c5ff9e4d18f5a9b2498b",
+      "kind": "global_references_with_instruction_context",
+      "target_sha256": "56e2bd4f12230feff3f93a5abc8fb88111e1809b4436c9e0cb0333fc19250d23",
+      "addresses": [
+        "0x00755c80",
+        "0x0077cc0e",
+        "0x009d6f20"
+      ]
+    },
+    {
+      "file": "headless/game_payload_manifest.json",
+      "record_sha256": "f39e625332d43069fc8bb754e09441227dff1561d4582047f178bcf54c3140c7",
+      "kind": "game_payload_manifest",
+      "target_sha256": "aa20fbe42bb9a46564c0855e339f60a4cb66ebcb0f670f70a7fa4f1a31f7fd6a"
+    },
+    {
+      "file": "headless/original-0040588c-00405d40.instructions.json",
+      "record_sha256": "80e406f3ca5dac7c820e3f688d9ab4c3dfb2cb722cb9491c4a2b171703c5f74e",
+      "kind": "bounded_instruction_read",
+      "target_sha256": "aa20fbe42bb9a46564c0855e339f60a4cb66ebcb0f670f70a7fa4f1a31f7fd6a"
+    },
+    {
+      "file": "headless/original-00405d3f-00406128.instructions.json",
+      "record_sha256": "dc585783d9cd8e53d2de7cbd2047baa584c6094f4a407bc4c3a57df5cb1012de",
+      "kind": "bounded_instruction_read",
+      "target_sha256": "aa20fbe42bb9a46564c0855e339f60a4cb66ebcb0f670f70a7fa4f1a31f7fd6a"
+    },
+    {
+      "file": "headless/program_info_manifest.json",
+      "record_sha256": "3dd84320f0e1e95e1886d759ebaa3159e241c469f3d05e53c8cc77967f0667cc",
+      "kind": "program_info_manifest",
+      "target_sha256": "aa20fbe42bb9a46564c0855e339f60a4cb66ebcb0f670f70a7fa4f1a31f7fd6a"
+    },
+    {
+      "file": "headless/splash_manifest.json",
+      "record_sha256": "d83bee42c28ef8251a2671cf3509064fa665820344e4367b631f1faf030201d9",
+      "kind": "splash_manifest",
+      "target_sha256": "aa20fbe42bb9a46564c0855e339f60a4cb66ebcb0f670f70a7fa4f1a31f7fd6a"
+    },
+    {
+      "file": "headless/unpack_verification.json",
+      "record_sha256": "e9c79f393bc63e6c216cea2a6376ffb49316d849bc6c33980ede8ccdce5be4cb",
+      "kind": "offline_unpack_reproduction_verification",
+      "target_sha256": "aa20fbe42bb9a46564c0855e339f60a4cb66ebcb0f670f70a7fa4f1a31f7fd6a"
+    }
+  ]
+}

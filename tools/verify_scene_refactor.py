@@ -43,6 +43,7 @@ CHECKS = (
     Check("menu", "menu_scene_probe", ("MENU_SCENE_PROBE PASS snapshots=33",)),
     Check("world_battle", "world_battle_scene_probe", ("WORLD_BATTLE_SCENE PASS",)),
     Check("play", "play_harness", ("[harness] done failures=0",)),
+    Check("original_logic", "original_logic_probe", ("ORIGINAL_LOGIC PASS",)),
     Check("sequence", "", (
         "Cha block147 dir1 frames=9 offsets=9 fps=16.67 mismatch=0",
         "Cha block147 dir5 frames=9 offsets=9 fps=16.67 mismatch=0",
@@ -118,6 +119,7 @@ def main() -> int:
         env["SANGUO_UI_OUTPUT"] = str(output / "ui_digest.json")
         env["SANGUO_MENU_PROBE_OUTPUT"] = str(output / "menu_snapshots.json")
         env["SANGUO_WORLD_OUTPUT"] = str(output / "world_attributes.json")
+        env["SANGUO_ORIGINAL_LOGIC_OUTPUT"] = str(output / "original_logic_assertions.json")
         arguments = command + ([f"tests/{check.scene}.tscn"] if check.scene else [])
         return run(check.name, arguments, env, check.markers)
 

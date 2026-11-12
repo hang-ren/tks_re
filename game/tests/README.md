@@ -12,6 +12,7 @@
 | `map_behavior_probe.tscn` | 对 12 个场景采样碰撞/深度/传送/寻路签名，用于**改动前后 diff** | 同上，看 `tests/baseline/` |
 | `battle_behavior_probe.tscn` | 固定双随机种子，采样真实战斗逐回合单位/RNG、奖励、状态和战报 | 见下文，支持 `player` / `ai` |
 | `play_harness.tscn` | 像玩家一样跑 `SANGUO_PLAY` 步骤（寻路 + 传送 + 拾取 + 存档） | 改 `play_spec.txt` / `start_scene.txt` 后跑 |
+| `original_logic_probe.tscn` | 原版文本/字段、A22装备防御、陌上桑/单双文义、A03当前样本奖励，79条断言 | `python3 tools/verify_scene_refactor.py --only original_logic` |
 
 ## 为什么需要 `play_harness`
 
@@ -105,4 +106,8 @@ UI探针默认比较 `tests/fixtures/ui_scene_sha256.json` 的40组摘要，覆�
 python3 tools/verify_scene_refactor.py
 ```
 
-入口先做引擎导入与地图生成器幂等检查，再运行11个场景/主流程用例，共13项。每项使用独立临时存档、保存日志并检查明确的PASS/字段标记，同时把Godot日志中的脚本/运行错误判为失败。退出期ObjectDB警告单独列出，不会被隐藏。支持 `--godot /path/to/Godot`、`--output-dir /tmp/scene_logs`、`--jobs 4`；`--only architecture ui menu` 可选择复查范围。
+入口先做引擎导入与地图生成器幂等检查，再运行12个场景/主流程用例，共14项。每项使用独立临时存档、保存日志并检查明确的PASS/字段标记，同时把Godot日志中的脚本/运行错误判为失败。原版逻辑专项另输出逐项断言JSON，不覆盖重构前基线。退出期ObjectDB警告单独列出，不会被隐藏。支持 `--godot /path/to/Godot`、`--output-dir /tmp/scene_logs`、`--jobs 4`；`--only architecture ui menu` 可选择复查范围。
+
+## 2026-11-12 A03 奖励基线更新
+
+当前发行样本43B7FC确认JP池逐个存活者完整发放，原基线把32均分为10。核对后仅更新两个battle基线中的STATE哈希及RESULT_TEXT的JP10→32，45个回合快照、RNG、战报、奖励原始池和最终战场单位全部相同；完整重跑14/14通过。证据与36条新增奖励断言说明见[原版奖励台账](../docs/evidence/original_tks_a03_rewards.md)。

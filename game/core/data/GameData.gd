@@ -445,7 +445,7 @@ func item_extra_description(item_id: int) -> String:
 ## 把一条加成文案（「属性：防御+8　闪避+8　体质+1」）逐项和原版描述比对，
 ## 只返回描述里没写到的那些项（保持原格式）；全部写过则返回空串。
 func _bonus_items_covered(desc: String, line: String) -> String:
-	var normalized := desc.replace("＋", "+").replace("　", " ").replace("、", " ").replace("，", " ")
+	var normalized := desc.replace("＋", "+").replace("％", "%").replace("　", " ").replace("、", " ").replace("，", " ")
 	var start := line.find("：")
 	if start < 0:
 		return line
@@ -458,7 +458,7 @@ func _bonus_items_covered(desc: String, line: String) -> String:
 		var digits := ""
 		for i in range(token.length() - 1, -1, -1):
 			var ch := token[i]
-			if ch == "+" or ch == "-" or (ch >= "0" and ch <= "9"):
+			if ch == "+" or ch == "-" or ch == "%" or (ch >= "0" and ch <= "9"):
 				digits = ch + digits
 			else:
 				break

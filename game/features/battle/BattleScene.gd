@@ -1704,11 +1704,8 @@ func _special_skill(caster: Dictionary, target: Dictionary, skill_id: int) -> bo
 			_log_battle("  与%s交换了位置" % String(target["name"]))
 			return true
 		167:
-			# 陌上桑：秒杀全场最低血量单位
-			var lowest: Dictionary = {}
-			for unit in _living_enemies() if bool(caster["ally"]) else _living_allies():
-				if lowest.is_empty() or int(unit["hp"]) < int(lowest["hp"]):
-					lowest = unit
+			# 原始 TKT #9668：战场上生命值最少的人物立即死亡，包含己方。
+			var lowest := BattleRules.lowest_hp_unit(units)
 			if lowest.is_empty():
 				return false
 			_popup(lowest, "陌上桑", Color(0.95, 0.62, 0.9))
@@ -1809,6 +1806,19 @@ func _special_skill(caster: Dictionary, target: Dictionary, skill_id: int) -> bo
 			_update_occupied()
 			_popup(target, "落石", Color(0.7, 0.7, 0.62))
 			_log_battle("  在 (%d,%d) 设置了障碍" % [target["cell"].x, target["cell"].y])
+			return true
+		242:
+			# 原始 TKT #9743：掷一颗骰子，单数全体己方受伤50，双数恢复50。
+			var dice := _rng.randi_range(1, 6)
+			_popup(caster, "双数" if dice % 2 == 0 else "单数", GOLD)
+			for unit in _side_of_caster(caster, true):
+				if dice % 2 == 0:
+					var hp_before := int(unit["hp"])
+					unit["hp"] = mini(int(unit["max_hp"]), hp_before + 50)
+					if int(unit["hp"]) > hp_before:
+						_popup(unit, "+%d" % (int(unit["hp"]) - hp_before), GREEN)
+				else:
+					_apply_damage(unit, 50)
 			return true
 		243:
 			# 十八啦：四骰按原版 sub_42A690 算点（成对取另一对/散点，两对取大），点数即伤害倍率基数
@@ -2272,14 +2282,11 @@ func _show_result(result: int) -> void:
 	if result == 1:
 		result_sprite = 12
 		var living := _living_allies()
-		var share := maxi(1, living.size())
-		var exp_share := int(ceil(float(_rewards.exp_pool) / float(share)))
-		var jp_share := maxi(0, int(_rewards.jp_pool / share))
-		exp_lines.append("[color=#8ff0f0]获得 Exp[/color]  [color=#ffe066]%d[/color]" % exp_share)
-		exp_lines.append("[color=#8ff0f0]获得 JP [/color]  [color=#ffe066]%d[/color]" % jp_share)
-		if _rewards.gold_pool > 0:
-			exp_lines.append("[color=#8ff0f0]获得金钱[/color]  [color=#ffe066]%d[/color]" % _rewards.gold_pool)
 		_rewards.grant_rewards(living, _rng)
+		exp_lines.append("[color=#8ff0f0]获得 Exp[/color]  [color=#ffe066]%d[/color]" % _rewards.shared_exp)
+		exp_lines.append("[color=#8ff0f0]获得 JP [/color]  [color=#ffe066]%d[/color]" % _rewards.jp_pool)
+		if _rewards.granted_gold > 0:
+			exp_lines.append("[color=#8ff0f0]获得金钱[/color]  [color=#ffe066]%d[/color]" % _rewards.granted_gold)
 		for line in _rewards.level_lines:
 			exp_lines.append("[color=#9fd6ff]%s[/color]" % String(line))
 		log_lines = _battle_log.duplicate()

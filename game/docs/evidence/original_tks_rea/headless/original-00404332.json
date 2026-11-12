@@ -1,0 +1,13 @@
+{
+  "provider": "Ghidra headless 12.1.4",
+  "operation": "exact_function_decompile",
+  "target_sha256": "aa20fbe42bb9a46564c0855e339f60a4cb66ebcb0f670f70a7fa4f1a31f7fd6a",
+  "target_name": "TKS.exe",
+  "requested_address": "0x00404332",
+  "function_entry": "0x00404332",
+  "function_name": "FUN_00404332",
+  "status": "complete",
+  "diagnostic": "",
+  "pseudocode": "\nvoid __cdecl FUN_00404332(int param_1,uint *param_2,uint param_3)\n\n{\n  uint *local_8;\n  \n  for (local_8 \u003d param_2;\n      local_8 \u003c param_2 + ((int)((param_3 \u0026 0xfffffff8) + ((int)param_3 \u003e\u003e 0x1f \u0026 3U)) \u003e\u003e 2);\n      local_8 \u003d local_8 + 2) {\n    FUN_0040420e(param_1,local_8,local_8 + 1);\n  }\n  return;\n}\n\n",
+  "assembly": "00404332  PUSH EBP\n00404333  MOV EBP,ESP\n00404335  SUB ESP,0x8\n00404338  MOV EAX,dword ptr [EBP + 0x10]\n0040433b  AND AL,0xf8\n0040433d  MOV dword ptr [EBP + 0x10],EAX\n00404340  MOV ECX,dword ptr [EBP + 0xc]\n00404343  MOV dword ptr [EBP + -0x4],ECX\n00404346  MOV EAX,dword ptr [EBP + 0x10]\n00404349  CDQ\n0040434a  AND EDX,0x3\n0040434d  ADD EAX,EDX\n0040434f  SAR EAX,0x2\n00404352  MOV EDX,dword ptr [EBP + -0x4]\n00404355  LEA EAX,[EDX + EAX*0x4]\n00404358  MOV dword ptr [EBP + -0x8],EAX\n0040435b  JMP 0x00404366\n0040435d  MOV ECX,dword ptr [EBP + -0x4]\n00404360  ADD ECX,0x8\n00404363  MOV dword ptr [EBP + -0x4],ECX\n00404366  MOV EDX,dword ptr [EBP + -0x4]\n00404369  CMP EDX,dword ptr [EBP + -0x8]\n0040436c  JNC 0x00404387\n0040436e  MOV EAX,dword ptr [EBP + -0x4]\n00404371  ADD EAX,0x4\n00404374  PUSH EAX\n00404375  MOV ECX,dword ptr [EBP + -0x4]\n00404378  PUSH ECX\n00404379  MOV EDX,dword ptr [EBP + 0x8]\n0040437c  PUSH EDX\n0040437d  CALL 0x0040420e\n00404382  ADD ESP,0xc\n00404385  JMP 0x0040435d\n00404387  MOV ESP,EBP\n00404389  POP EBP\n0040438a  RET\n"
+}

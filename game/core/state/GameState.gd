@@ -249,6 +249,17 @@ func can_use_item(character_id: int, item_id: int, in_battle: bool = false) -> b
 func equip_item(character_id: int, item_id: int, slot: int = -1) -> bool:
 	if item_count(item_id) <= 0:
 		return false
+	# 菜单按物品类别过滤；显式槽位调用同样需要遵守武器、防具和饰品的类别约束。
+	var item_record := GameData.item(item_id)
+	if item_record.is_empty() or not GameData.item_is_equipment(item_id):
+		return false
+	if slot >= 0:
+		var tab_code := int(item_record.get("tab_code", -1))
+		var slot_matches := (slot == 0 and tab_code == 2) \
+			or (slot == 1 and tab_code == 3) \
+			or (slot >= 2 and slot <= 3 and tab_code == 4)
+		if not slot_matches:
+			return false
 	if not can_use_item(character_id, item_id):
 		return false
 	var character := self.character(character_id)

@@ -1,0 +1,60 @@
+{
+  "offset": "0xf000",
+  "stream_end": "0x17563",
+  "trailing_size": 507086,
+  "blocks": [
+    {
+      "file_offset": "0xf000",
+      "stored_size": 34124,
+      "stored_sha256": "0274760c1be6f867574438d2050bdc5116cef656889ce0a8379f352801bca354",
+      "uncompressed": false,
+      "arithmetic_bits_read": 272987,
+      "arithmetic": {
+        "size": 56155,
+        "sha256": "e4e670086268a33caa3f5de7ebd147d4c96394850c8f919b2d4abe5f3765f616"
+      },
+      "mtf": {
+        "size": 56155,
+        "sha256": "87e5eef8363c40d95a8a7ae2135556bd3a1f9944d8b92fcc22681721b7766350"
+      },
+      "bwt": {
+        "size": 56151,
+        "sha256": "d5f488c63183c8d9635bcab0cc039a5005be4a3732735f723439cee8db82593f"
+      },
+      "rle": {
+        "size": 65024,
+        "sha256": "4b4cc3b64659850d0c90710da0e1f40341e239d070ed5331d0cce8e248ee1562"
+      }
+    },
+    {
+      "file_offset": "0x17550",
+      "stored_size": 11,
+      "stored_sha256": "71e7912b8cfa3546b63daf50912193c3e626d27d16d8e350c033c722c2100fa8",
+      "uncompressed": false,
+      "arithmetic_bits_read": 87,
+      "arithmetic": {
+        "size": 10,
+        "sha256": "c5eed41fb47bb1ee5ee40629bac5e8502756c33e3e2e2d8420d8b1fd2dfdbe06"
+      },
+      "mtf": {
+        "size": 10,
+        "sha256": "4e1a360df0aad90961c9f5f1c81755e8e32a99202deb013bd22183eb12430db5"
+      },
+      "bwt": {
+        "size": 6,
+        "sha256": "7d906f23a3ec82be8b907c1ea8f31864cfcdef05fadb86cf9267c5cbfad540ec"
+      },
+      "rle": {
+        "size": 512,
+        "sha256": "076a27c79e5ace2a3d47f9dd2e83e4ff6ea8872b3c2218f66c92b89b55f36560"
+      }
+    }
+  ],
+  "source": "/Users/tianzuoxin/Desktop/sanguo/source/\u771f\u4e09\u56fd\u7fa4\u4fa0\u4f20/TKS.exe",
+  "source_sha256": "aa20fbe42bb9a46564c0855e339f60a4cb66ebcb0f670f70a7fa4f1a31f7fd6a",
+  "source_size": 602673,
+  "output_sha256": "c000978738a9c544fd3d2689bc8017dd42fdbf9428ae9183c8742baf34dd96c4",
+  "output_size": 65536,
+  "target_executed": false,
+  "scope": "first loader block stream only; remaining overlay not interpreted"
+}

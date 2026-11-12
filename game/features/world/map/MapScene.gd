@@ -849,40 +849,21 @@ func _finish_click_walk() -> void:
 ## 诊断用：若主角脚底中心在 cell，d22 深度会是多少（与 compute_entity_depth 同算法）。
 ## 传送点的 d50 通过条件比的就是这个值，验收寻路时需要在「不真的走过去」的前提下预判。
 func debug_depth_at(cell: Vector2i) -> int:
-	if l2_bytes.is_empty():
-		return 1
 	var size := Vector2(16, 10)
 	if player != null:
 		size = player.get_box_size()
-	var half := size * 0.5
-	var left := int(cell.x - half.x)
-	var top := int(cell.y - half.y)
-	var right := int(cell.x + half.x)
-	var bottom := int(cell.y + half.y)
-	var minimum := 1000
-	var y := top
-	while y <= bottom:
-		var x := left
-		while x <= right:
-			var value := l2_at(x, y)
-			if value > 1 and value < minimum:
-				minimum = value
-			x += 3
-		y += 3
-	var center_value := l2_at(cell.x, cell.y)
-	if center_value > 1 and center_value < minimum:
-		minimum = center_value
-	return 1 if minimum == 1000 else minimum
+	var corner := Vector2(cell.x - (int(size.x) >> 1), cell.y - (int(size.y) >> 1))
+	return _depth_in_box(Rect2(corner, size), 1)
 
 func _move_player(step: Vector2) -> void:
 	var moved := false
 	var next_x := player.position + Vector2(step.x, 0.0)
 	if can_walk(next_x, player):
-		player.position.x = next_x.x
+		player.set_map_position(next_x)
 		moved = true
 	var next_y := player.position + Vector2(0.0, step.y)
 	if can_walk(next_y, player):
-		player.position.y = next_y.y
+		player.set_map_position(next_y)
 		moved = true
 	if moved:
 		player.depth_dirty = true
@@ -1513,7 +1494,7 @@ func _apply_entity_override(entity: EntityRoot) -> void:
 	if override.has("visible"):
 		entity.set_entity_visible(bool(override.visible))
 	if override.has("x") and override.has("y"):
-		entity.position = Vector2(float(override.x), float(override.y))
+		entity.set_map_position(Vector2(float(override.x), float(override.y)))
 	if override.has("dir"):
 		entity.set_direction_value(int(override.dir))
 	if override.has("cha_pic"):
@@ -1623,17 +1604,14 @@ func dir_from_vector(v: Vector2) -> int:
 func can_walk(pos: Vector2, exclude) -> bool:
 	if l2_bytes.is_empty():
 		return true
-	# 原版只按 L2 地形网格判定（sub_410B74），网格边缘本身就是 0。
+	# 当前入口仍按L2单点检查；原版40723C实际扫描脚底四边，后续须与滑动/寻路一起接入。
 	# 不能用固定边距卡住：脚本 ChangeScene(0,1692,2995) 的出生点距地图底边仅 5px，
 	# 旧实现用 map_size-6 判定，导致开局后任何一步都不可走（单击主角不移动的根因）。
 	if pos.x < 0.0 or pos.y < 0.0 or pos.x >= map_size.x or pos.y >= map_size.y:
 		if OS.get_environment("SANGUO_WALK_DEBUG") == "1":
 			print("[can_walk] OUT OF BOUNDS pos=", pos, " map=", map_size)
 		return false
-	# 只按脚底所在的那一格判定，与原版 sub_410B74 读单个 L2 格子的行为一致。
-	# 不能用 ±8/±6 的九宫格探针：角色贴着墙时探针会同时伸出墙外，整条贴边的
-	# 路都被封死（实测南华住所内主角贴南墙走到 (415,496) 后，向下/向左全卡住，
-	# 而同一位置的脚底格子是可走的）。
+	# 410B74是鼠标命中入口，不能用来证明这里的移动碰撞语义。
 	var v := l2_at(int(pos.x), int(pos.y))
 	if v == 0:
 		if OS.get_environment("SANGUO_WALK_DEBUG") == "1":
@@ -1643,31 +1621,32 @@ func can_walk(pos: Vector2, exclude) -> bool:
 	return true
 
 func compute_entity_depth(entity: EntityRoot) -> int:
-	if l2_bytes.is_empty():
+	if entity.record == null:
 		return 1
-	var size: Vector2 = entity.get_box_size()
-	var half := size * 0.5
-	var left := int(entity.position.x - half.x)
-	var top := int(entity.position.y - half.y)
-	var right := int(entity.position.x + half.x)
-	var bottom := int(entity.position.y + half.y)
-	var minimum := 1000
-	var step := 3
-	var y := top
-	while y <= bottom:
-		var x := left
-		while x <= right:
-			var value := l2_at(x, y)
+	if entity.record.skip_occlusion:
+		return int(entity.entity_depth)
+	return _depth_in_box(entity.record.box, int(entity.entity_depth))
+
+## 原版406E50：逐字节扫描d18..21，1/0/255不参与最小值。
+## 循环不含右/下端点；越界端点先夹到width-1/height-1，再作排他边界。
+## 完全不相交时原函数不写d22，保留已有深度。
+func _depth_in_box(box: Rect2, previous: int) -> int:
+	if l2_bytes.is_empty():
+		return previous
+	if box.position.x >= l2_width or box.end.x <= 0 or box.position.y >= l2_height or box.end.y <= 0:
+		return previous
+	var left := maxi(0, int(box.position.x))
+	var top := maxi(0, int(box.position.y))
+	var right := mini(l2_width - 1, int(box.end.x))
+	var bottom := mini(l2_height - 1, int(box.end.y))
+	var minimum := 255
+	for y in range(top, bottom):
+		var row := y * l2_width
+		for x in range(left, right):
+			var value := l2_bytes[row + x]
 			if value > 1 and value < minimum:
 				minimum = value
-			x += step
-		y += step
-	var center_value := l2_at(int(entity.position.x), int(entity.position.y))
-	if center_value > 1 and center_value < minimum:
-		minimum = center_value
-	if minimum == 1000:
-		return 1
-	return minimum
+	return 1 if minimum == 255 else minimum
 
 func request_scene_change(target_scene: int, x: int, y: int, direction: int) -> void:
 	pending_scene_change = {

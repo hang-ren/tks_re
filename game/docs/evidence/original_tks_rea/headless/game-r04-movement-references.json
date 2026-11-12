@@ -1,0 +1,65 @@
+{
+  "provider": "Ghidra headless 12.1.4",
+  "operation": "global_references_with_instruction_context",
+  "target_sha256": "56e2bd4f12230feff3f93a5abc8fb88111e1809b4436c9e0cb0333fc19250d23",
+  "target_name": "game_restored.exe",
+  "targets": [
+    {
+      "address": "0x00407aa8",
+      "references": [
+        {
+          "from": "0x0040950b",
+          "type": "UNCONDITIONAL_CALL",
+          "function_entry": "0x0040944c",
+          "instruction_context": "004094f9  MOV EAX,[0x0075526c]\n004094fe  TEST byte ptr [EAX + 0x8],0x10\n00409502  JZ 0x00409516\n00409504  MOV EDX,dword ptr [0x0075526c]\n0040950a  PUSH EDX\n0040950b  CALL 0x00407aa8\n00409510  POP ECX\n00409511  JMP 0x004095fa\n00409516  MOV ECX,dword ptr [0x0075526c]\n0040951c  MOV EAX,dword ptr [ECX]\n0040951e  MOV [0x00755270],EAX\n00409523  MOV EDX,dword ptr [0x00755270]\n00409529  SUB EDX,0xa\n0040952c  JZ 0x0040957c\n"
+        },
+        {
+          "from": "0x004096d4",
+          "type": "UNCONDITIONAL_CALL",
+          "function_entry": "0x00409618",
+          "instruction_context": "004096c2  MOV ECX,dword ptr [0x0075528c]\n004096c8  TEST byte ptr [ECX + 0x8],0x10\n004096cc  JZ 0x004096df\n004096ce  MOV EAX,[0x0075528c]\n004096d3  PUSH EAX\n004096d4  CALL 0x00407aa8\n004096d9  POP ECX\n004096da  JMP 0x00409815\n004096df  MOV EDX,dword ptr [0x0075528c]\n004096e5  MOV ECX,dword ptr [EDX]\n004096e7  MOV dword ptr [0x00755290],ECX\n004096ed  MOV EAX,[0x00755290]\n004096f2  CMP EAX,0x10\n004096f5  JG 0x00409715\n"
+        }
+      ]
+    },
+    {
+      "address": "0x0040723c",
+      "references": [
+        {
+          "from": "0x00407bb8",
+          "type": "UNCONDITIONAL_CALL",
+          "function_entry": "0x00407aa8",
+          "instruction_context": "00407baa  PUSH EAX\n00407bab  MOVZX ECX,word ptr [EDX*0x4 + 0x754818]\n00407bb3  PUSH ECX\n00407bb4  MOV EAX,dword ptr [EBP + 0x8]\n00407bb7  PUSH EAX\n00407bb8  CALL 0x0040723c\n00407bbd  ADD ESP,0xc\n00407bc0  MOV [0x00755234],EAX\n00407bc5  MOV EDX,dword ptr [0x00755234]\n00407bcb  TEST EDX,EDX\n00407bcd  JNZ 0x00407be4\n00407bcf  INC dword ptr [0x00755228]\n00407bd5  MOV ECX,dword ptr [0x00755228]\n00407bdb  MOV EAX,[0x00755224]\n"
+        },
+        {
+          "from": "0x00407eff",
+          "type": "UNCONDITIONAL_CALL",
+          "function_entry": "0x00407aa8",
+          "instruction_context": "00407ef3  MOV ECX,dword ptr [0x00755238]\n00407ef9  PUSH EDX\n00407efa  PUSH ECX\n00407efb  MOV EAX,dword ptr [EBP + 0x8]\n00407efe  PUSH EAX\n00407eff  CALL 0x0040723c\n00407f04  ADD ESP,0xc\n00407f07  MOV [0x00755234],EAX\n00407f0c  MOV EDX,dword ptr [0x00755234]\n00407f12  TEST EDX,EDX\n00407f14  JZ 0x00407f29\n00407f16  PUSH 0x0\n00407f18  MOV ECX,dword ptr [EBP + 0x8]\n00407f1b  PUSH ECX\n"
+        }
+      ]
+    },
+    {
+      "address": "0x004078fc",
+      "references": [
+        {
+          "from": "0x00407a1c",
+          "type": "UNCONDITIONAL_CALL",
+          "function_entry": "0x004079e0",
+          "instruction_context": "00407a11  MOV EAX,dword ptr [EBP + 0x8]\n00407a14  MOV EDX,dword ptr [EAX + 0x34]\n00407a17  PUSH EDX\n00407a18  MOV ECX,dword ptr [EBP + 0x8]\n00407a1b  PUSH ECX\n00407a1c  CALL 0x004078fc\n00407a21  ADD ESP,0x8\n00407a24  POP EBP\n00407a25  RET\n00407a28  PUSH EBP\n00407a29  MOV EBP,ESP\n00407a2b  MOV EAX,dword ptr [EBP + 0x8]\n00407a2e  MOV EDX,dword ptr [EAX + 0xd4]\n00407a34  PUSH EDX\n"
+        },
+        {
+          "from": "0x00407a6a",
+          "type": "UNCONDITIONAL_CALL",
+          "function_entry": "0x00407a28",
+          "instruction_context": "00407a5f  MOV ECX,dword ptr [EBP + 0x8]\n00407a62  MOV EAX,dword ptr [ECX + 0x34]\n00407a65  PUSH EAX\n00407a66  MOV EDX,dword ptr [EBP + 0x8]\n00407a69  PUSH EDX\n00407a6a  CALL 0x004078fc\n00407a6f  ADD ESP,0x8\n00407a72  POP EBP\n00407a73  RET\n00407a74  PUSH EBP\n00407a75  MOV EBP,ESP\n00407a77  MOV EAX,dword ptr [EBP + 0x8]\n00407a7a  MOV EDX,dword ptr [EAX]\n00407a7c  CMP EDX,0xc8\n"
+        },
+        {
+          "from": "0x00407a93",
+          "type": "UNCONDITIONAL_CALL",
+          "function_entry": "0x00407a74",
+          "instruction_context": "00407a87  AND dword ptr [ECX + 0x8],0xffffffef\n00407a8b  MOV EAX,dword ptr [EBP + 0xc]\n00407a8e  PUSH EAX\n00407a8f  MOV EDX,dword ptr [EBP + 0x8]\n00407a92  PUSH EDX\n00407a93  CALL 0x004078fc\n00407a98  ADD ESP,0x8\n00407a9b  MOV ECX,dword ptr [EBP + 0x8]\n00407a9e  XOR EAX,EAX\n00407aa0  MOV dword ptr [ECX + 0xec],EAX\n00407aa6  POP EBP\n00407aa7  RET\n00407aa8  PUSH EBP\n00407aa9  MOV EBP,ESP\n"
+        }
+      ]
+    }
+  ]
+}

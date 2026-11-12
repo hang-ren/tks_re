@@ -48,8 +48,6 @@ var _anim_timer := 0.0
 var _ani_local := 0
 var _base_material: Material
 var _occlusion_material: ShaderMaterial
-var _sprite_world := Vector2.ZERO
-var _sprite_size := Vector2.ONE
 
 @onready var shadow: Sprite2D = $Shadow
 @onready var sprite: AnimatedSprite2D = $Sprite
@@ -62,6 +60,8 @@ func setup(rec: EntityRecord, owner_map: MapScene, sequence: FrameSequence) -> v
 	entity_id = rec.index
 	entity_type = rec.type
 	position = Vector2(rec.x, rec.y)
+	entity_depth = rec.terrain_depth
+	sprite.position = rec.draw_offset
 	direction = rec.direction
 	enabled_state = rec.enabled
 	visible_state = rec.visible
@@ -163,7 +163,7 @@ func _setup_shadow() -> void:
 		return
 	var frame: Dictionary = shadow_frames[clampi(record.shadow_id, 0, shadow_frames.size() - 1)]
 	shadow.texture = Assets.load_texture("jvg/Cha/" + String(frame.png))
-	shadow.position = Vector2(float(frame.x_off), float(frame.y_off))
+	shadow.position = record.draw_offset + Vector2(float(frame.x_off), float(frame.y_off))
 	shadow.z_index = z_index - 1
 
 ## 原版 sub_406864:39-69 主精灵混合（d24/d25）。
@@ -201,6 +201,9 @@ func _apply_occlusion() -> void:
 	_occlusion_material.set_shader_parameter("l1_tex", l1)
 	_occlusion_material.set_shader_parameter("map_size", map.map_size)
 	sprite.material = _occlusion_material
+	_update_occlusion()
+	# setup之后地图还会应用门线；保留首拍重算，同时让首帧材质已有正确参数。
+	depth_dirty = true
 
 func _setup_glint() -> void:
 	glint.texture = _sparkle_texture()
@@ -266,14 +269,18 @@ func _update_occlusion() -> void:
 		# 关掉遮挡时必须还原混合材质；置 null 会把加法/减法混合丢成普通贴图，
 		# 全屏乌云（Ani 5/6/7/8/9）就会变成实心黑块挡住三仙。
 		sprite.material = _base_material
+		sprite.flip_h = record.blend_mode == BLEND_FLIP
 		return
 	sprite.material = _occlusion_material
+	# 406864在深度分支把模式0/1/2/4/5统一交给459EF4，模式5此时不翻转。
+	sprite.flip_h = false
 	_occlusion_material.set_shader_parameter("entity_depth", entity_depth)
-	_sprite_world = sprite.global_position
-	var tex := sprite.sprite_frames.get_frame_texture(sprite.animation, sprite.frame) if sprite.sprite_frames != null else null
-	_sprite_size = tex.get_size() if tex != null else Vector2.ONE
-	_occlusion_material.set_shader_parameter("sprite_world", _sprite_world)
-	_occlusion_material.set_shader_parameter("sprite_size", _sprite_size)
+	# VERTEX包含逐帧offset与centered；MODEL_MATRIX包含节点缩放/旋转。
+	# 再转回地图局部坐标，避免相机、地图变换及实体绘制偏移改变L1采样位置。
+	var inverse := map.global_transform.affine_inverse()
+	_occlusion_material.set_shader_parameter("map_inverse_x", inverse.x)
+	_occlusion_material.set_shader_parameter("map_inverse_y", inverse.y)
+	_occlusion_material.set_shader_parameter("map_inverse_origin", inverse.origin)
 
 ## 脚本 SetWalk 驱动的 NPC 走位（原版 sub_409618 每 tick 推进一步）。
 ## 必须有累加器：60fps 下 delta≈16.7ms，直接 int(delta/60ms) 恒为 0，
@@ -286,7 +293,7 @@ func _advance_walk(delta: float) -> void:
 	if OS.get_environment("SANGUO_WALK_DEBUG") == "1" and record != null and record.index == 305:
 		print("[walk305] pos=", position, " target=", move_target, " to=", to.length())
 	if to.length() <= 1.5:
-		position = move_target
+		set_map_position(move_target)
 		moving = false
 		if animator != null:
 			animator.rest(direction)
@@ -302,7 +309,7 @@ func _advance_walk(delta: float) -> void:
 		var step := dir_vec * speed * TICK_SECONDS * float(ticks)
 		if step.length() > to.length():
 			step = to
-		position += step
+		set_map_position(position + step)
 		_ani_local += ticks
 		if animator != null:
 			animator.advance_walk(direction, ticks)
@@ -338,8 +345,13 @@ func stop_walk(dir: int = 0) -> void:
 		animator.rest(direction)
 
 func set_pos(x: float, y: float, dir: int = 0) -> void:
-	position = Vector2(x, y)
+	set_map_position(Vector2(x, y))
 	set_direction_value(dir)
+
+func set_map_position(at: Vector2) -> void:
+	position = at
+	if record != null:
+		record.move_to(at)
 	depth_dirty = true
 
 func set_direction_value(dir: int) -> void:

@@ -1,0 +1,70 @@
+[
+	{
+		"depth": 2.0,
+		"differing_samples": 194,
+		"hero_block": 147,
+		"hero_id": 0,
+		"hero_visible": true,
+		"opaque_samples": 311,
+		"scene": 3,
+		"sprite_offset": [
+			-20.0,
+			-104.0
+		],
+		"sprite_visible": true,
+		"visible_samples": 249,
+		"x": 247,
+		"y": 327
+	},
+	{
+		"depth": 4.0,
+		"differing_samples": 301,
+		"hero_block": 147,
+		"hero_id": 0,
+		"hero_visible": true,
+		"opaque_samples": 311,
+		"scene": 7,
+		"sprite_offset": [
+			-20.0,
+			-104.0
+		],
+		"sprite_visible": true,
+		"visible_samples": 301,
+		"x": 339,
+		"y": 281
+	},
+	{
+		"depth": 8.0,
+		"differing_samples": 301,
+		"hero_block": 147,
+		"hero_id": 0,
+		"hero_visible": true,
+		"opaque_samples": 311,
+		"scene": 12,
+		"sprite_offset": [
+			-20.0,
+			-104.0
+		],
+		"sprite_visible": true,
+		"visible_samples": 311,
+		"x": 155,
+		"y": 419
+	},
+	{
+		"depth": 4.0,
+		"differing_samples": 146,
+		"hero_block": 147,
+		"hero_id": 0,
+		"hero_visible": true,
+		"opaque_samples": 311,
+		"scene": 145,
+		"sprite_offset": [
+			-20.0,
+			-104.0
+		],
+		"sprite_visible": true,
+		"visible_samples": 311,
+		"x": 638,
+		"y": 488
+	}
+]

@@ -29,7 +29,10 @@ CHECKS = (
     Check("architecture", "scene_architecture_check", ("SCENE_ARCH PASS",)),
     Check("maps", "map_scenes_check", ("[maps] OK: all map scenes consistent",)),
     Check("map_behavior", "map_behavior_probe", ("MAP_PROBE PASS",), (
-        ("SANGUO_MAP_EXPECT", "res://tests/baseline/arch_map_20261112_before.txt"),
+        ("SANGUO_MAP_EXPECT", "res://tests/baseline/map_depth_fixed_20261112.txt"),
+    )),
+    Check("map_occlusion", "map_occlusion_probe", (
+        "MAP_DEPTH original maps=206 entities=3089 points=86838", "MAP_OCCLUSION PASS checks=89938",
     )),
     Check("map_entity_render", "map_entity_render_probe", ("MAP_ENTITY_RENDER PASS maps=206 entities=3089",)),
     Check("map_interaction", "map_interaction_probe", ("MAP_INTERACTION PASS pickups=50 samples=1250",)),
@@ -124,6 +127,7 @@ def main() -> int:
         env["SANGUO_INTERACTION_OUTPUT"] = str(output / "map_interaction.json")
         env["SANGUO_NAV_OUTPUT"] = str(output / "battle_navigation.txt")
         env["SANGUO_MAP_OUTPUT"] = str(output / "map_signature.txt")
+        env["SANGUO_OCCLUSION_OUTPUT"] = str(output / "map_occlusion.json")
         env["SANGUO_PROBE_OUTPUT"] = str(output / (check.name + ".txt"))
         env["SANGUO_UI_OUTPUT"] = str(output / "ui_digest.json")
         env["SANGUO_MENU_PROBE_OUTPUT"] = str(output / "menu_snapshots.json")

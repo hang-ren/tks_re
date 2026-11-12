@@ -1,0 +1,35 @@
+{
+  "basis": "Original-release 406E50, independent 206-map Python fixture; all other signature fields unchanged",
+  "changes": [
+    {
+      "label": "SIG scene=2",
+      "changes": [
+        {
+          "field": "entities",
+          "before": "27:0d3135ef155f00bf",
+          "after": "27:78e5a7b4e986df03"
+        }
+      ]
+    },
+    {
+      "label": "SIG scene=7",
+      "changes": [
+        {
+          "field": "depth",
+          "before": "374:0f1f35625d501a72",
+          "after": "374:ff5c4a3a43600397"
+        }
+      ]
+    },
+    {
+      "label": "SIG scene=145",
+      "changes": [
+        {
+          "field": "entities",
+          "before": "51:407a1f65bf69d0b7",
+          "after": "51:0ad5c230ccec63f2"
+        }
+      ]
+    }
+  ]
+}

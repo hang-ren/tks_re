@@ -1,0 +1,55 @@
+{
+	"checks": 89947,
+	"errors": [
+		"GPU offset actual=105 expected=0",
+		"GPU centered actual=74 expected=0",
+		"GPU flip actual=99 expected=0",
+		"GPU sprite_scale actual=201 expected=0",
+		"GPU map_transform actual=257 expected=0",
+		"GPU sprite_rotation actual=40 expected=0",
+		"GPU entity_offset actual=132 expected=0",
+		"GPU signed_depth actual=144 expected=0"
+	],
+	"gpu": [
+		{
+			"case": "offset",
+			"mismatch": 105,
+			"visible": 98
+		},
+		{
+			"case": "centered",
+			"mismatch": 74,
+			"visible": 98
+		},
+		{
+			"case": "flip",
+			"mismatch": 99,
+			"visible": 98
+		},
+		{
+			"case": "sprite_scale",
+			"mismatch": 201,
+			"visible": 302
+		},
+		{
+			"case": "map_transform",
+			"mismatch": 257,
+			"visible": 205
+		},
+		{
+			"case": "sprite_rotation",
+			"mismatch": 40,
+			"visible": 93
+		},
+		{
+			"case": "entity_offset",
+			"mismatch": 132,
+			"visible": 113
+		},
+		{
+			"case": "signed_depth",
+			"mismatch": 144,
+			"visible": 144
+		}
+	]
+}

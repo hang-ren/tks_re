@@ -70,6 +70,9 @@ var cursor_id: int = 0
 var interact_distance: int = 0
 ## d18..d21 = 触发/碰撞盒。
 var box: Rect2 = Rect2()
+## d22 是运行时深度；d26/d27 是实体绘制偏移（不同于帧自身的 x_off/y_off）。
+var terrain_depth: int = 1
+var draw_offset := Vector2.ZERO
 
 ## flags 位（原版 d2）。
 var enabled: bool:
@@ -169,7 +172,21 @@ static func from_dict(record: Dictionary) -> EntityRecord:
 	if raw.size() > 21:
 		r.box = Rect2(r._at(raw, 18, 0), r._at(raw, 19, 0),
 			r._at(raw, 20, 0), r._at(raw, 21, 0))
+	r.terrain_depth = r._at(raw, 22, 1)
+	r.draw_offset = Vector2(r._at(raw, 26, 0), r._at(raw, 27, 0))
 	return r
+
+## 原版407070：移动后同步坐标与碰撞框；奇数宽高采用整数右移取半。
+func move_to(at: Vector2) -> void:
+	x = at.x
+	y = at.y
+	box.position = Vector2(int(at.x) - (int(box.size.x) >> 1),
+		int(at.y) - (int(box.size.y) >> 1))
+	if raw.size() > 21:
+		raw[10] = int(x)
+		raw[11] = int(y)
+		raw[18] = int(box.position.x)
+		raw[19] = int(box.position.y)
 
 static func _at(raw: Array, index: int, fallback: int) -> int:
 	if index < 0 or index >= raw.size():
@@ -240,6 +257,11 @@ static func apply_spawn(record: Dictionary, position: Vector2i, direction: int) 
 	record.x = position.x
 	record.y = position.y
 	var values: Array = record.get("raw", [])
+	if values.size() > 21:
+		values[10] = position.x
+		values[11] = position.y
+		values[18] = position.x - (int(values[20]) >> 1)
+		values[19] = position.y - (int(values[21]) >> 1)
 	if values.size() > 13 and direction >= 1 and direction <= 8:
 		values[13] = direction
 	record.dir = direction

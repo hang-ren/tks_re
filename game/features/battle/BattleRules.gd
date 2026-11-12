@@ -182,8 +182,8 @@ static func has_passive(unit: Dictionary, kind: String) -> bool:
 		return false
 	return GameData.character_has_passive(character, kind)
 
-## 原版 sub_42A690：四骰算点。出现一对 → 取另一对之和；两对 → 取较大的一对之和；
-## 无对 → 四骰散点之和；三/四条 → 按对子规则取剩余两骰。
+## 旧复刻的四骰近似；42A690属于赌博小游戏，不能证明战斗243的规则。
+## 当前发行样本4400DC直接抽取0..8；待按docs/evidence/original_tks_a11_dice.md重写事务。
 static func eighteen_score(dice: Array) -> int:
 	var counts := {}
 	for value in dice:

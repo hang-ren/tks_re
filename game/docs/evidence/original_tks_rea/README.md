@@ -2,12 +2,13 @@
 
 这些 JSON 是当前发行版 `source/真三国群侠传/TKS.exe`（SHA-256 `aa20fbe42bb9a46564c0855e339f60a4cb66ebcb0f670f70a7fa4f1a31f7fd6a`）的 REA/Ghidra 证据副本。每条记录保留 Evidence ID、操作参数、伪代码（如果该操作返回伪代码）以及工具限制。
 
-本目录只归档已经实际执行过的分析，不能把 `tools/TKSSuite/docs/` 中针对其他样本的反编译内容当作当前发行版结论。当前已完整离线恢复原样本加载流，并导出奖励、战后回写、装备重算、技能分发等31个真实玩法入口。原始REA有39条记录（38个唯一Evidence）；另有61个headless函数请求，其中53个完成、8个为scaffold未命中，二者分别计数，不给headless伪造Evidence ID。
+本目录只归档已经实际执行过的分析，不能把 `tools/TKSSuite/docs/` 中针对其他样本的反编译内容当作当前发行版结论。当前已完整离线恢复原样本加载流，并导出奖励、战后回写、装备重算、技能分发等34个真实玩法入口。原始REA有39条记录（38个唯一Evidence）；另有64个headless函数请求，其中56个完成、8个为scaffold未命中，二者分别计数，不给headless伪造Evidence ID。
 
 - [加载链、样本身份与完整派生过程](loader_progress.md)
 - [工具命令与缓存复用](TOOLCHAIN.md)
 - [A03奖励的当前样本结论与测试](../original_tks_a03_rewards.md)
 - [A10陌上桑的字段、顺序、死亡分支与验证](../original_tks_a10_mulberry.md)
+- [A11骰子战斗事务与旧审计更正](../original_tks_a11_dice.md)
 - [已导出玩法函数、A10/A11/A18未确认边界和下一步地址](gameplay_followup.md)
 - [机器可读证据索引](index.json)
 

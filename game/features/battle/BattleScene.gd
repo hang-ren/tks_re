@@ -1841,7 +1841,7 @@ func _special_skill(caster: Dictionary, target: Dictionary, skill_id: int) -> bo
 					_apply_damage(unit, 50)
 			return true
 		243:
-			# 十八啦：四骰按原版 sub_42A690 算点（成对取另一对/散点，两对取大），点数即伤害倍率基数
+			# 旧复刻近似，尚未对齐4400DC的0..8抽取与4458B0的反噬；见A11证据记录。
 			var dice: Array = []
 			for i in 4:
 				dice.append(_rng.randi_range(1, 6))

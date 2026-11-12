@@ -1,0 +1,74 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://features/ui/minigames/Type6.gd" id="BoardScript"]
+
+[ext_resource type="PackedScene" path="res://features/ui/components/MinigameTile.tscn" id="Template"]
+
+[node name="Type6" type="Control"]
+script = ExtResource("BoardScript")
+anchors_preset = 0
+offset_left = 51.0
+offset_top = 108.0
+offset_right = 291.0
+offset_bottom = 348.0
+mouse_filter = 2
+
+[node name="GridContainer1" type="GridContainer" parent="."]
+layout_mode = 0
+theme_override_constants/h_separation = 0
+theme_override_constants/v_separation = 0
+columns = 3
+
+[node name="T6Buttons0" parent="GridContainer1" instance=ExtResource("Template")]
+custom_minimum_size = Vector2(80, 80)
+
+[node name="Label" parent="GridContainer1/T6Buttons0" index=1]
+theme_override_font_sizes/font_size = 18
+
+[node name="T6Buttons1" parent="GridContainer1" instance=ExtResource("Template")]
+custom_minimum_size = Vector2(80, 80)
+
+[node name="Label" parent="GridContainer1/T6Buttons1" index=1]
+theme_override_font_sizes/font_size = 18
+
+[node name="T6Buttons2" parent="GridContainer1" instance=ExtResource("Template")]
+custom_minimum_size = Vector2(80, 80)
+
+[node name="Label" parent="GridContainer1/T6Buttons2" index=1]
+theme_override_font_sizes/font_size = 18
+
+[node name="T6Buttons3" parent="GridContainer1" instance=ExtResource("Template")]
+custom_minimum_size = Vector2(80, 80)
+
+[node name="Label" parent="GridContainer1/T6Buttons3" index=1]
+theme_override_font_sizes/font_size = 18
+
+[node name="T6Buttons4" parent="GridContainer1" instance=ExtResource("Template")]
+custom_minimum_size = Vector2(80, 80)
+
+[node name="Label" parent="GridContainer1/T6Buttons4" index=1]
+theme_override_font_sizes/font_size = 18
+
+[node name="T6Buttons5" parent="GridContainer1" instance=ExtResource("Template")]
+custom_minimum_size = Vector2(80, 80)
+
+[node name="Label" parent="GridContainer1/T6Buttons5" index=1]
+theme_override_font_sizes/font_size = 18
+
+[node name="T6Buttons6" parent="GridContainer1" instance=ExtResource("Template")]
+custom_minimum_size = Vector2(80, 80)
+
+[node name="Label" parent="GridContainer1/T6Buttons6" index=1]
+theme_override_font_sizes/font_size = 18
+
+[node name="T6Buttons7" parent="GridContainer1" instance=ExtResource("Template")]
+custom_minimum_size = Vector2(80, 80)
+
+[node name="Label" parent="GridContainer1/T6Buttons7" index=1]
+theme_override_font_sizes/font_size = 18
+
+[node name="T6Buttons8" parent="GridContainer1" instance=ExtResource("Template")]
+custom_minimum_size = Vector2(80, 80)
+
+[node name="Label" parent="GridContainer1/T6Buttons8" index=1]
+theme_override_font_sizes/font_size = 18

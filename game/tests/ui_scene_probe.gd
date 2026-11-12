@@ -4,7 +4,7 @@ var output: Dictionary = {}
 var signals_seen: Dictionary = {}
 
 func make_ui(title: String) -> Node:
-	var ui := (load("res://src/ui/%s.tscn" % title) as PackedScene).instantiate()
+	var ui := (load("res://features/ui/%s.tscn" % title) as PackedScene).instantiate()
 	ui.name = title
 	add_child(ui)
 	ui.set_process(false)

@@ -13,8 +13,8 @@ extends Node
 ##
 ## 用法：godot --headless --path game tests/map_scenes_check.tscn
 
-const MapSceneScript := preload("res://src/map/MapScene.gd")
-const SCENES_DIR := "res://src/map/scenes"
+const MapSceneScript := preload("res://features/world/map/MapScene.gd")
+const SCENES_DIR := "res://features/world/map/scenes"
 
 var _errors: Array = []
 var _warnings: Array = []
@@ -36,32 +36,32 @@ func _ready() -> void:
 ## 逐个 load 关键脚本；返回 false 表示有脚本编译失败。
 func _check_scripts_load() -> bool:
 	var paths := [
-		"res://src/map/MapScene.gd",
-		"res://src/map/WeatherOverlay.gd",
-		"res://src/map/entity/EntityRoot.gd",
-		"res://src/map/entity/EntityAnimator.gd",
-		"res://src/map/entity/EntityRecord.gd",
-		"res://src/map/FrameSequence.gd",
-		"res://src/autoload/Audio.gd",
-		"res://src/autoload/GameData.gd",
-		"res://src/autoload/GameState.gd",
-		"res://src/data/GameTextParser.gd",
-		"res://src/data/GameSkillCatalog.gd",
-		"res://src/state/CharacterSkills.gd",
-		"res://src/state/CharacterStats.gd",
-		"res://src/battle/BattleScene.gd",
-		"res://src/battle/BattleUnit.gd",
-		"res://src/battle/BattleRules.gd",
-		"res://src/battle/BattleRewards.gd",
-		"res://src/battle/BattleAI.gd",
-		"res://src/battle/BattleBoardOverlay.gd",
-		"res://src/battle/BattleCommandMenu.gd",
-		"res://src/battle/BattleResultPanel.gd",
-		"res://src/battle/BattleHud.gd",
-		"res://src/script/ScriptVM.gd",
-		"res://src/ui/FloatText.gd",
-		"res://src/main/Main.gd",
-		"res://src/main/PlayScript.gd",
+		"res://features/world/map/MapScene.gd",
+		"res://features/world/map/WeatherOverlay.gd",
+		"res://features/world/map/entity/EntityRoot.gd",
+		"res://features/world/map/entity/EntityAnimator.gd",
+		"res://features/world/map/entity/EntityRecord.gd",
+		"res://features/world/map/FrameSequence.gd",
+		"res://core/audio/Audio.gd",
+		"res://core/data/GameData.gd",
+		"res://core/state/GameState.gd",
+		"res://core/data/GameTextParser.gd",
+		"res://core/data/GameSkillCatalog.gd",
+		"res://core/state/CharacterSkills.gd",
+		"res://core/state/CharacterStats.gd",
+		"res://features/battle/BattleScene.gd",
+		"res://features/battle/BattleUnit.gd",
+		"res://features/battle/BattleRules.gd",
+		"res://features/battle/BattleRewards.gd",
+		"res://features/battle/BattleAI.gd",
+		"res://features/battle/BattleBoardOverlay.gd",
+		"res://features/battle/BattleCommandMenu.gd",
+		"res://features/battle/BattleResultPanel.gd",
+		"res://features/battle/BattleHud.gd",
+		"res://features/story/script_runtime/ScriptVM.gd",
+		"res://features/ui/FloatText.gd",
+		"res://app/main/Main.gd",
+		"res://app/diagnostics/PlayScript.gd",
 	]
 	var bad: Array = []
 	for path in paths:

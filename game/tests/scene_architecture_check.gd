@@ -2,7 +2,8 @@ extends Node
 ## 全工程场景结构守卫：实际编译脚本、实例化场景，并拒绝脚本直接构造 Node。
 ## 必须以真实工程场景启动，保留 autoload、主题和导入资源上下文。
 
-const MAIN_PATH := "res://src/main/Main.tscn"
+const MAIN_PATH := "res://app/main/Main.tscn"
+const SOURCE_ROOTS := ["res://app", "res://core", "res://features"]
 const UI_ORDER := [
 	"Dialogue", "FloatText", "GameMenu", "ShopUI", "Battle",
 	"Minigame", "Opening", "Title", "Fader", "Ending",
@@ -19,7 +20,8 @@ func _ready() -> void:
 	for entry in ProjectSettings.get_global_class_list():
 		_globals[String(entry["class"])] = String(entry["path"])
 	var files: Array[String] = []
-	_collect("res://src", files)
+	for root in SOURCE_ROOTS:
+		_collect(root, files)
 	files.sort()
 	for path in files:
 		if path.ends_with(".gd"):
@@ -99,7 +101,7 @@ func _check_node_scripts(node: Node, path: String) -> void:
 
 
 func _check_composition() -> void:
-	if ProjectSettings.get_setting("autoload/Audio") != "*res://src/autoload/Audio.tscn":
+	if ProjectSettings.get_setting("autoload/Audio") != "*res://core/audio/Audio.tscn":
 		_fail("Audio must autoload its scene")
 	if Audio.get_node_or_null("SFX") is not AudioStreamPlayer:
 		_fail("Audio scene is missing its SFX player")

@@ -23,11 +23,11 @@
 场景（基场景 4 个 + 每图一个）：
 
 ```
-src/map/entity/MapEntity.tscn      MapEntity(EntityRoot) ← Shadow / Sprite(AnimatedSprite2D) / Glint
-src/map/MapScene.tscn              **基场景**：FrameSequence / BackgroundLayer / World/Entities / Camera
-src/map/scenes/map_NNN.tscn        206 个继承场景（一图一个，实体烘焙成子节点）
-src/battle/BattleUnit.tscn         BattleUnit ← Sprite / Hud
-src/main/Main.tscn                 已有
+features/world/map/entity/MapEntity.tscn      MapEntity(EntityRoot) ← Shadow / Sprite(AnimatedSprite2D) / Glint
+features/world/map/MapScene.tscn              **基场景**：FrameSequence / BackgroundLayer / World/Entities / Camera
+features/world/map/scenes/map_NNN.tscn        206 个继承场景（一图一个，实体烘焙成子节点）
+features/battle/BattleUnit.tscn         BattleUnit ← Sprite / Hud
+app/main/Main.tscn                 已有
 ```
 
 ## 2. 已达标：实体组件化
@@ -76,8 +76,8 @@ PNG 可以直接进 `AnimatedSprite2D`（**Godot 不要求帧尺寸一致**）�
 （Container Scenes）** 做：
 
 ```
-src/map/MapScene.tscn              基场景（节点树 + unique_name_in_owner）
-src/map/scenes/map_000..213.tscn   206 个继承场景，一图一个
+features/world/map/MapScene.tscn              基场景（节点树 + unique_name_in_owner）
+features/world/map/scenes/map_000..213.tscn   206 个继承场景，一图一个
   Map012 (instance=MapScene.tscn)
     scene_id = 12                  ← 编辑器里一眼看出是哪张图
     map_size = Vector2(800, 600)
@@ -226,7 +226,7 @@ diff map_signature_before.txt map_signature_after.txt
 
 ### 实现边界
 
-改动仅涉及 `game/src`、验收脚本与本报告。`source/` 继续作为原工程参考，未写入；
+改动仅涉及 `game/app`、`game/core`、`game/features`、验收脚本与本报告。`source/` 继续作为原工程参考，未写入；
 没有调整原版资源、地图烘焙结果、菜单坐标、技能参数、成长公式、存档字段偏移或默认随机行为。
 
 原版证据继续沿用：

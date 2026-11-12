@@ -2,7 +2,7 @@ extends Node
 ## 在真实 Main 中采样战斗的回合边界、结算与运行状态，用相同种子比较重构前后。
 ## 不改变产品随机入口；种子只由本验收宿主在战斗开始前注入。
 
-const MAIN_SCENE: PackedScene = preload("res://src/main/Main.tscn")
+const MAIN_SCENE: PackedScene = preload("res://app/main/Main.tscn")
 const FIXED_SEED: int = 20261112
 const UNIT_FIELDS: Array[String] = [
 	"ally", "id", "slot", "name", "level", "hp", "max_hp", "mp", "max_mp",

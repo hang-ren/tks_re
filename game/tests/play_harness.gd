@@ -9,8 +9,8 @@ extends Node
 ## 用法（脚本内容写在 tests/play_spec.txt，一行一步，分号分隔）：
 ##   godot --headless --path game tests/play_harness.tscn
 
-const MAIN_SCENE := preload("res://src/main/Main.tscn")
-const PlayScriptScript := preload("res://src/main/PlayScript.gd")
+const MAIN_SCENE := preload("res://app/main/Main.tscn")
+const PlayScriptScript := preload("res://app/diagnostics/PlayScript.gd")
 
 const SPEC_PATH := "res://tests/play_spec.txt"
 ## 整体墙钟上限：超时也退出，避免 CI 挂死。

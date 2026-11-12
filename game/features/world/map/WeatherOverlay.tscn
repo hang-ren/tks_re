@@ -1,0 +1,21 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://features/world/map/WeatherOverlay.gd" id="1_weather"]
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_weather"]
+resource_local_to_scene = true
+emission_shape = 3
+emission_box_extents = Vector3(470, 280, 0.5)
+gravity = Vector3(0, 0, 0)
+scale_min = 1.0
+scale_max = 1.0
+
+[node name="WeatherOverlay" type="Node2D"]
+script = ExtResource("1_weather")
+
+[node name="Particles" type="GPUParticles2D" parent="."]
+position = Vector2(320, 240)
+z_index = 1
+emitting = false
+local_coords = false
+process_material = SubResource("ParticleProcessMaterial_weather")

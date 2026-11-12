@@ -519,7 +519,7 @@ VARNUM(0x15) / VARTXT(0x16) / NAME(0x1D) / FCOLORD(0x03)，
 修复：
 - `GameState.last_acquired` 对应 `word_75607E`（Block A 0x566）；
   `add_item()` 写入物品名 TKT ID（金钱写数量）。
-- 新增 `src/ui/FloatText.gd` 复刻上述队列与绘制；
+- 新增 `features/ui/FloatText.gd` 复刻上述队列与绘制；
   `ScriptVM` 的 GetItem 在 `count > 0` 时压入模板 9/10，
   `SysTalk` 改为压队列（原版就是不阻塞脚本的即时提示）。
 - 地图 type110 拾取（`sub_408B30` 每组物品各调一次 `GetItem`）逐件推送同一模板。

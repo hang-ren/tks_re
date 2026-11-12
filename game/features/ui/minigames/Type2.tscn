@@ -1,0 +1,363 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://features/ui/minigames/Type2.gd" id="BoardScript"]
+
+[ext_resource type="PackedScene" path="res://features/ui/components/MinigameNumberButton.tscn" id="Template"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tvobt"]
+bg_color = Color(0.09, 0.075, 0.058, 0.2)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.72, 0.58, 0.34, 0.5)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_8suhd"]
+bg_color = Color(0.09, 0.075, 0.058, 0.75)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.72, 0.58, 0.34, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_lqgsf"]
+bg_color = Color(0.09, 0.075, 0.058, 0.55)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.72, 0.58, 0.34, 0.95)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_x43pt"]
+bg_color = Color(0.09, 0.075, 0.058, 0.08)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.72, 0.58, 0.34, 0.25)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="SystemFont" id="SystemFont_251sc"]
+font_names = PackedStringArray("Heiti SC", "Hiragino Sans GB", "PingFang SC", "PingFang TC", "Heiti TC")
+
+[node name="Type2" type="Control"]
+script = ExtResource("BoardScript")
+anchors_preset = 0
+offset_left = 0.0
+offset_top = 12.0
+offset_right = 328.0
+offset_bottom = 292.0
+mouse_filter = 2
+
+[node name="T2Slots0" type="Button" parent="."]
+custom_minimum_size = Vector2(38, 26)
+layout_mode = 0
+offset_left = 145.0
+offset_top = 31.0
+offset_right = 145.0
+offset_bottom = 31.0
+focus_mode = 0
+theme_override_styles/normal = SubResource("StyleBoxFlat_tvobt")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_8suhd")
+theme_override_styles/hover = SubResource("StyleBoxFlat_lqgsf")
+theme_override_styles/disabled = SubResource("StyleBoxFlat_x43pt")
+theme_override_colors/font_color = Color(0.9, 0.87, 0.79, 1)
+theme_override_colors/font_pressed_color = Color(1, 0.86, 0.5, 1)
+theme_override_colors/font_hover_color = Color(1, 0.9, 0.62, 1)
+theme_override_colors/font_disabled_color = Color(0.55, 0.52, 0.45, 1)
+theme_override_fonts/font = SubResource("SystemFont_251sc")
+theme_override_font_sizes/font_size = 13
+text = "64"
+
+[node name="T2Slots1" type="Button" parent="."]
+custom_minimum_size = Vector2(38, 26)
+layout_mode = 0
+offset_left = 212.88225
+offset_top = 59.117752
+offset_right = 212.88225
+offset_bottom = 59.117752
+focus_mode = 0
+theme_override_styles/normal = SubResource("StyleBoxFlat_tvobt")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_8suhd")
+theme_override_styles/hover = SubResource("StyleBoxFlat_lqgsf")
+theme_override_styles/disabled = SubResource("StyleBoxFlat_x43pt")
+theme_override_colors/font_color = Color(0.9, 0.87, 0.79, 1)
+theme_override_colors/font_pressed_color = Color(1, 0.86, 0.5, 1)
+theme_override_colors/font_hover_color = Color(1, 0.9, 0.62, 1)
+theme_override_colors/font_disabled_color = Color(0.55, 0.52, 0.45, 1)
+theme_override_fonts/font = SubResource("SystemFont_251sc")
+theme_override_font_sizes/font_size = 13
+text = "37"
+
+[node name="T2Slots2" type="Button" parent="."]
+custom_minimum_size = Vector2(38, 26)
+layout_mode = 0
+offset_left = 241.0
+offset_top = 127.0
+offset_right = 241.0
+offset_bottom = 127.0
+focus_mode = 0
+theme_override_styles/normal = SubResource("StyleBoxFlat_tvobt")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_8suhd")
+theme_override_styles/hover = SubResource("StyleBoxFlat_lqgsf")
+theme_override_styles/disabled = SubResource("StyleBoxFlat_x43pt")
+theme_override_colors/font_color = Color(0.9, 0.87, 0.79, 1)
+theme_override_colors/font_pressed_color = Color(1, 0.86, 0.5, 1)
+theme_override_colors/font_hover_color = Color(1, 0.9, 0.62, 1)
+theme_override_colors/font_disabled_color = Color(0.55, 0.52, 0.45, 1)
+theme_override_fonts/font = SubResource("SystemFont_251sc")
+theme_override_font_sizes/font_size = 13
+text = "26"
+
+[node name="T2Slots3" type="Button" parent="."]
+custom_minimum_size = Vector2(38, 26)
+layout_mode = 0
+offset_left = 212.88225
+offset_top = 194.88225
+offset_right = 212.88225
+offset_bottom = 194.88225
+focus_mode = 0
+theme_override_styles/normal = SubResource("StyleBoxFlat_tvobt")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_8suhd")
+theme_override_styles/hover = SubResource("StyleBoxFlat_lqgsf")
+theme_override_styles/disabled = SubResource("StyleBoxFlat_x43pt")
+theme_override_colors/font_color = Color(0.9, 0.87, 0.79, 1)
+theme_override_colors/font_pressed_color = Color(1, 0.86, 0.5, 1)
+theme_override_colors/font_hover_color = Color(1, 0.9, 0.62, 1)
+theme_override_colors/font_disabled_color = Color(0.55, 0.52, 0.45, 1)
+theme_override_fonts/font = SubResource("SystemFont_251sc")
+theme_override_font_sizes/font_size = 13
+text = "28"
+
+[node name="T2Slots4" type="Button" parent="."]
+custom_minimum_size = Vector2(38, 26)
+layout_mode = 0
+offset_left = 145.0
+offset_top = 223.0
+offset_right = 145.0
+offset_bottom = 223.0
+focus_mode = 0
+theme_override_styles/normal = SubResource("StyleBoxFlat_tvobt")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_8suhd")
+theme_override_styles/hover = SubResource("StyleBoxFlat_lqgsf")
+theme_override_styles/disabled = SubResource("StyleBoxFlat_x43pt")
+theme_override_colors/font_color = Color(0.9, 0.87, 0.79, 1)
+theme_override_colors/font_pressed_color = Color(1, 0.86, 0.5, 1)
+theme_override_colors/font_hover_color = Color(1, 0.9, 0.62, 1)
+theme_override_colors/font_disabled_color = Color(0.55, 0.52, 0.45, 1)
+theme_override_fonts/font = SubResource("SystemFont_251sc")
+theme_override_font_sizes/font_size = 13
+text = "7"
+
+[node name="T2Slots5" type="Button" parent="."]
+custom_minimum_size = Vector2(38, 26)
+layout_mode = 0
+offset_left = 77.11775
+offset_top = 194.88225
+offset_right = 77.11775
+offset_bottom = 194.88225
+focus_mode = 0
+theme_override_styles/normal = SubResource("StyleBoxFlat_tvobt")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_8suhd")
+theme_override_styles/hover = SubResource("StyleBoxFlat_lqgsf")
+theme_override_styles/disabled = SubResource("StyleBoxFlat_x43pt")
+theme_override_colors/font_color = Color(0.9, 0.87, 0.79, 1)
+theme_override_colors/font_pressed_color = Color(1, 0.86, 0.5, 1)
+theme_override_colors/font_hover_color = Color(1, 0.9, 0.62, 1)
+theme_override_colors/font_disabled_color = Color(0.55, 0.52, 0.45, 1)
+theme_override_fonts/font = SubResource("SystemFont_251sc")
+theme_override_font_sizes/font_size = 13
+text = "39"
+
+[node name="T2Slots6" type="Button" parent="."]
+custom_minimum_size = Vector2(38, 26)
+layout_mode = 0
+offset_left = 49.0
+offset_top = 127.0
+offset_right = 49.0
+offset_bottom = 127.0
+focus_mode = 0
+theme_override_styles/normal = SubResource("StyleBoxFlat_tvobt")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_8suhd")
+theme_override_styles/hover = SubResource("StyleBoxFlat_lqgsf")
+theme_override_styles/disabled = SubResource("StyleBoxFlat_x43pt")
+theme_override_colors/font_color = Color(0.9, 0.87, 0.79, 1)
+theme_override_colors/font_pressed_color = Color(1, 0.86, 0.5, 1)
+theme_override_colors/font_hover_color = Color(1, 0.9, 0.62, 1)
+theme_override_colors/font_disabled_color = Color(0.55, 0.52, 0.45, 1)
+theme_override_fonts/font = SubResource("SystemFont_251sc")
+theme_override_font_sizes/font_size = 13
+text = "55"
+
+[node name="T2Slots7" type="Button" parent="."]
+custom_minimum_size = Vector2(38, 26)
+layout_mode = 0
+offset_left = 77.11775
+offset_top = 59.117752
+offset_right = 77.11775
+offset_bottom = 59.117752
+focus_mode = 0
+theme_override_styles/normal = SubResource("StyleBoxFlat_tvobt")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_8suhd")
+theme_override_styles/hover = SubResource("StyleBoxFlat_lqgsf")
+theme_override_styles/disabled = SubResource("StyleBoxFlat_x43pt")
+theme_override_colors/font_color = Color(0.9, 0.87, 0.79, 1)
+theme_override_colors/font_pressed_color = Color(1, 0.86, 0.5, 1)
+theme_override_colors/font_hover_color = Color(1, 0.9, 0.62, 1)
+theme_override_colors/font_disabled_color = Color(0.55, 0.52, 0.45, 1)
+theme_override_fonts/font = SubResource("SystemFont_251sc")
+theme_override_font_sizes/font_size = 13
+text = "52"
+
+[node name="PoolCaption" type="Label" parent="."]
+layout_mode = 0
+offset_left = 26.0
+offset_top = 262.0
+offset_right = 26.0
+offset_bottom = 262.0
+theme_override_fonts/font = SubResource("SystemFont_251sc")
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.62, 0.59, 0.5, 1)
+text = "阵中散落之数"
+
+[node name="PoolGrid" type="GridContainer" parent="."]
+layout_mode = 0
+offset_top = 292.0
+offset_bottom = 292.0
+theme_override_constants/h_separation = 2
+theme_override_constants/v_separation = 2
+columns = 10
+
+[node name="Button1" parent="PoolGrid" instance=ExtResource("Template")]
+
+[node name="Button2" parent="PoolGrid" instance=ExtResource("Template")]
+text = "54"
+
+[node name="Button3" parent="PoolGrid" instance=ExtResource("Template")]
+text = "48"
+
+[node name="Button4" parent="PoolGrid" instance=ExtResource("Template")]
+text = "12"
+
+[node name="Button5" parent="PoolGrid" instance=ExtResource("Template")]
+text = "4"
+
+[node name="Button6" parent="PoolGrid" instance=ExtResource("Template")]
+text = "13"
+
+[node name="Button7" parent="PoolGrid" instance=ExtResource("Template")]
+text = "26"
+
+[node name="Button8" parent="PoolGrid" instance=ExtResource("Template")]
+text = "29"
+
+[node name="Button9" parent="PoolGrid" instance=ExtResource("Template")]
+text = "62"
+
+[node name="Button10" parent="PoolGrid" instance=ExtResource("Template")]
+text = "37"
+
+[node name="Button11" parent="PoolGrid" instance=ExtResource("Template")]
+text = "44"
+
+[node name="Button12" parent="PoolGrid" instance=ExtResource("Template")]
+text = "35"
+
+[node name="Button13" parent="PoolGrid" instance=ExtResource("Template")]
+text = "55"
+
+[node name="Button14" parent="PoolGrid" instance=ExtResource("Template")]
+text = "46"
+
+[node name="Button15" parent="PoolGrid" instance=ExtResource("Template")]
+text = "16"
+
+[node name="Button16" parent="PoolGrid" instance=ExtResource("Template")]
+text = "52"
+
+[node name="Button17" parent="PoolGrid" instance=ExtResource("Template")]
+text = "30"
+
+[node name="Button18" parent="PoolGrid" instance=ExtResource("Template")]
+text = "40"
+
+[node name="Button19" parent="PoolGrid" instance=ExtResource("Template")]
+text = "20"
+
+[node name="Button20" parent="PoolGrid" instance=ExtResource("Template")]
+text = "39"
+
+[node name="Button21" parent="PoolGrid" instance=ExtResource("Template")]
+text = "47"
+
+[node name="Button22" parent="PoolGrid" instance=ExtResource("Template")]
+text = "15"
+
+[node name="Button23" parent="PoolGrid" instance=ExtResource("Template")]
+text = "57"
+
+[node name="Button24" parent="PoolGrid" instance=ExtResource("Template")]
+text = "56"
+
+[node name="Button25" parent="PoolGrid" instance=ExtResource("Template")]
+text = "38"
+
+[node name="Button26" parent="PoolGrid" instance=ExtResource("Template")]
+text = "8"
+
+[node name="Button27" parent="PoolGrid" instance=ExtResource("Template")]
+text = "1"
+
+[node name="Button28" parent="PoolGrid" instance=ExtResource("Template")]
+text = "6"
+
+[node name="Button29" parent="PoolGrid" instance=ExtResource("Template")]
+text = "7"
+
+[node name="Button30" parent="PoolGrid" instance=ExtResource("Template")]
+text = "49"
+
+[node name="Button31" parent="PoolGrid" instance=ExtResource("Template")]
+text = "28"
+
+[node name="Button32" parent="PoolGrid" instance=ExtResource("Template")]
+text = "25"
+
+[node name="Button33" parent="PoolGrid" instance=ExtResource("Template")]
+text = "24"
+
+[node name="Button34" parent="PoolGrid" instance=ExtResource("Template")]
+text = "2"
+
+[node name="Button35" parent="PoolGrid" instance=ExtResource("Template")]
+text = "43"
+
+[node name="Button36" parent="PoolGrid" instance=ExtResource("Template")]
+text = "18"
+
+[node name="Button37" parent="PoolGrid" instance=ExtResource("Template")]
+text = "14"
+
+[node name="Button38" parent="PoolGrid" instance=ExtResource("Template")]
+text = "5"
+
+[node name="Button39" parent="PoolGrid" instance=ExtResource("Template")]
+text = "31"
+
+[node name="Button40" parent="PoolGrid" instance=ExtResource("Template")]
+text = "17"

@@ -3,8 +3,8 @@ extends Node
 ## 用法：Godot --headless --path game tests/world_battle_scene_probe.tscn
 ## SANGUO_WORLD_EXPECT 覆盖基线，OUTPUT 导出完整属性，SHOT 在开窗模式保存物品弹窗。
 
-const BATTLE_SCENE: PackedScene = preload("res://src/battle/BattleScene.tscn")
-const MAP_SCENE: PackedScene = preload("res://src/map/scenes/map_006.tscn")
+const BATTLE_SCENE: PackedScene = preload("res://features/battle/BattleScene.tscn")
+const MAP_SCENE: PackedScene = preload("res://features/world/map/scenes/map_006.tscn")
 const DEFAULT_EXPECT := "res://tests/baseline/scene_world_battle_20261112.json"
 const FIXED_SEED := 20261112
 const WEATHER_PROPERTIES := [

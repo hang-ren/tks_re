@@ -12,17 +12,17 @@ config_version=5
 
 config/name="三国群侠传 · 重制版"
 config/description="A faithful Godot remake of the 2002 RPG San Guo Qun Xia Zhuan."
-run/main_scene="res://src/main/Main.tscn"
+run/main_scene="res://app/main/Main.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 boot_splash/show_image=false
 
 [autoload]
 
-Assets="*res://src/autoload/Assets.gd"
-GameData="*res://src/autoload/GameData.gd"
-GameState="*res://src/autoload/GameState.gd"
-TKSSaveCodec="*res://src/autoload/TKSSaveCodec.gd"
-Audio="*res://src/autoload/Audio.tscn"
+Assets="*res://core/assets/Assets.gd"
+GameData="*res://core/data/GameData.gd"
+GameState="*res://core/state/GameState.gd"
+TKSSaveCodec="*res://core/save/TKSSaveCodec.gd"
+Audio="*res://core/audio/Audio.tscn"
 
 [debug]
 

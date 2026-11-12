@@ -1,0 +1,41 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://features/battle/components/BattlePartySlot.gd" id="1_slot"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_slot"]
+resource_local_to_scene = true
+bg_color = Color(0.04, 0.05, 0.12, 0.95)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.1, 0.16, 0.85, 1)
+
+[node name="PartySlot" type="Panel"]
+offset_right = 64.0
+offset_bottom = 34.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBox_slot")
+script = ExtResource("1_slot")
+
+[node name="Face" type="TextureRect" parent="."]
+offset_left = 2.0
+offset_top = 2.0
+offset_right = 62.0
+offset_bottom = 32.0
+texture_filter = 1
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Marker" type="Label" parent="."]
+visible = false
+offset_left = 46.0
+offset_top = 6.0
+offset_right = 64.0
+offset_bottom = 28.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.95, 0.6, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 3
+text = "1"
+horizontal_alignment = 1

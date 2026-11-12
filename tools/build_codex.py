@@ -128,7 +128,7 @@ def first_line(raw: str) -> str:
     return strip_codes(raw).split("\n")[0].strip()
 
 
-# ── SCE 脚本解析（镜像 game/src/script/ScriptVM.gd 的 tokenizer + 递归下降）──
+# ── SCE 脚本解析（镜像 game/features/story/script_runtime/ScriptVM.gd 的 tokenizer + 递归下降）──
 
 TOKEN_RE = re.compile(r";[^\n]*|//[^\n]*|[{}(),]|-?\d+|[A-Za-z_][A-Za-z0-9_]*")
 

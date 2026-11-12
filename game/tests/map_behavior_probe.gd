@@ -7,7 +7,7 @@ extends Node
 ##
 ## 用法：godot --headless --path game tests/map_behavior_probe.tscn
 
-const MapSceneScript := preload("res://src/map/MapScene.gd")
+const MapSceneScript := preload("res://features/world/map/MapScene.gd")
 
 ## 覆盖：开场 Black、桃源乡、南华住所、英雄亭、九鼎、王殿、大地图、密道、结局场景。
 const SCENES := [1, 2, 3, 6, 7, 18, 25, 31, 106, 107, 145, 209]

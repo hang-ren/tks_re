@@ -13,7 +13,7 @@
 目录保留现有功能边界，避免没有业务收益的批量移动和破坏资源 UID：
 
 ```text
-src/main/Main.tscn             # 唯一游戏组合根，静态持有地图宿主、UI、调试驱动
+app/main/Main.tscn             # 唯一游戏组合根，静态持有地图宿主、UI、调试驱动
   MapHost                     # 动态挂载 206 个地图 PackedScene
   GameCursor                  # 独立最高 CanvasLayer，暂停时继续更新
   UILayer                     # layer=10，以下顺序为实际绘制顺序
@@ -22,17 +22,17 @@ src/main/Main.tscn             # 唯一游戏组合根，静态持有地图宿�
   Diagnostics                 # MainDiagnostics.tscn：环境驱动/调度，显式依赖与向上信号
     DataChecks                # MainDataChecks.tscn：数据/存档自检与固定RewardVM
     PlayScript / FrameSequence / SequenceProbe
-src/ui/*.tscn + *.gd          # 各界面入口
-src/ui/menu/                 # 菜单固定页和页面逻辑
-src/ui/shop/                 # 商店动态行和分类按钮
-src/ui/minigames/            # 独立小游戏体与棋子/骰子等模板
-src/battle/*.tscn + *.gd      # 战斗呈现组件及动态模板；规则/AI/奖励是纯领域对象
-src/map/MapScene.tscn         # 地图基场景，固定天气/环境/帧服务/世界/相机
-src/map/scenes/map_NNN.tscn   # 原数据生成的 206 个继承地图
-src/map/entity/MapEntity.tscn # 实体 + Animator / Sprite / Shadow / Glint
-src/script/ScriptVM.tscn      # 原脚本执行会话，有 Node 生命周期
-src/autoload/Audio.tscn       # 固定 BGM/SFX 播放器
-src/data/、src/state/         # 纯数据查询和角色规则
+features/ui/*.tscn + *.gd          # 各界面入口
+features/ui/menu/                 # 菜单固定页和页面逻辑
+features/ui/shop/                 # 商店动态行和分类按钮
+features/ui/minigames/            # 独立小游戏体与棋子/骰子等模板
+features/battle/*.tscn + *.gd      # 战斗呈现组件及动态模板；规则/AI/奖励是纯领域对象
+features/world/map/MapScene.tscn         # 地图基场景，固定天气/环境/帧服务/世界/相机
+features/world/map/scenes/map_NNN.tscn   # 原数据生成的 206 个继承地图
+features/world/map/entity/MapEntity.tscn # 实体 + Animator / Sprite / Shadow / Glint
+features/story/script_runtime/ScriptVM.tscn      # 原脚本执行会话，有 Node 生命周期
+core/audio/Audio.tscn       # 固定 BGM/SFX 播放器
+core/data/、core/state/         # 纯数据查询和角色规则
 ```
 
 Autoload 只保留跨场景共享的资源访问、原始数据库、持久游戏状态、存档编解码与音频。界面和地图不是全局单例。地图资源继续由原版表驱动，不将运行时 flags/造型烘焙成第二份真相。

@@ -1,0 +1,443 @@
+class_name EntityRoot
+extends Node2D
+## 地图实体场景的根：**只做编排**，具体能力在子节点组件里。
+##
+## 场景结构（MapEntity.tscn）：
+##   MapEntity (EntityRoot)      ← 本脚本：状态、朝向、深度、对外 API
+##     Shadow    (Sprite2D)      ← 原版 d55 阴影帧
+##     Sprite    (AnimatedSprite2D) ← EntityAnimator 驱动（帧序列 + 逐帧 offset）
+##     Glint     (Sprite2D)      ← 隐藏物品的拾取高光
+##     Animator  (EntityAnimator) ← 原版 Cha / Ani 帧语义
+##
+## 与旧 MapEntity.gd 的区别：不再在这里 new 精灵、不再自己算帧下标、
+## 不再把遮挡/混合/阴影/拾取混在一个文件里。节点树即结构，编辑器里可见可调。
+
+const OCCLUSION_SHADER := preload("res://features/world/map/Occlusion.gdshader")
+const SUBTRACT_SHADER := preload("res://features/world/map/SubtractBlend.gdshader")
+## 原版 sub_412BE8 剧情地图主循环节流 0x3C=60ms；实体 tick（d4）以该帧为单位。
+const TICK_SECONDS := 0.06
+
+signal walk_finished
+
+## 原版 d24 混合模式常量。
+const BLEND_ADD := 2
+const BLEND_SUBTRACT := 3
+const BLEND_FLIP := 5
+
+var map: MapScene
+var record: EntityRecord
+var animator: EntityAnimator
+
+var direction := 1
+var enabled_state := false
+var visible_state := false
+var blocked := false
+var moving := false
+var manual_moving := false
+var move_target := Vector2.ZERO
+var speed := 95.0
+var depth_dirty := true
+var entity_depth := 1.0
+
+var pickup_taken := false
+var glint_phase := 0.0
+## 原版 d23：鼠标悬停提示 id（0 = 无提示）。由 set_hint 维护。
+var hint_id: int = 0
+
+var _anim_timer := 0.0
+var _ani_local := 0
+var _base_material: Material
+var _occlusion_material: ShaderMaterial
+var _sprite_world := Vector2.ZERO
+var _sprite_size := Vector2.ONE
+
+@onready var shadow: Sprite2D = $Shadow
+@onready var sprite: AnimatedSprite2D = $Sprite
+@onready var glint: Sprite2D = $Glint
+@onready var _animator: EntityAnimator = $Animator
+
+func setup(rec: EntityRecord, owner_map: MapScene, sequence: FrameSequence) -> void:
+	map = owner_map
+	record = rec
+	entity_id = rec.index
+	entity_type = rec.type
+	position = Vector2(rec.x, rec.y)
+	direction = rec.direction
+	enabled_state = rec.enabled
+	visible_state = rec.visible
+	pickup_taken = rec.picked
+	speed = _default_speed()
+	_apply_layer_z()
+	_setup_shadow()
+	if rec.is_pickup():
+		_setup_glint()
+		return
+	# 拾取物保持 animator == null；角色动画组件的结构由场景声明。
+	animator = _animator
+	animator.setup(sprite, sequence, rec)
+	var ok: bool = animator.configure_character()
+	if not ok:
+		visible = false
+		return
+	_apply_blend_mode()
+	_apply_occlusion()
+	visible = visible_state
+	shadow.visible = visible_state
+
+## 兼容旧字段名（MapScene 里大量使用 entity_type / entity_id）。
+var entity_id: int = -1
+var entity_type: int = 0
+
+## 旧字段名兼容：换装自检与调试打印按 cha_block / ani_block 取造型块。
+var cha_block: int:
+	get: return record.cha_block if record != null else -1
+	set(value): 
+		if record != null:
+			record.cha_block = value
+var ani_block: int:
+	get: return record.ani_block if record != null else -1
+var dir_mode: int:
+	get: return record.dir_mode if record != null else 0
+var shadow_id: int:
+	get: return record.shadow_id if record != null else 0
+var blend_mode: int:
+	get: return record.blend_mode if record != null else 0
+var cursor_id: int:
+	get: return record.cursor_id if record != null else 0
+var frame_index: int:
+	get: return sprite.frame if sprite != null else -1
+var use_ani: bool:
+	get: return record.uses_ani() if record != null else false
+var frames: Array:
+	get:
+		if record == null:
+			return []
+		return sequence_block_frames()
+
+## 旧代码用 entity.frames 的大小判断「有没有帧」，这里给出等价视图。
+func sequence_block_frames() -> Array:
+	if record == null or animator == null or animator.sequence == null:
+		return []
+	if record.uses_ani():
+		return animator.sequence.block_frames("Ani", record.ani_block)
+	return animator.sequence.block_frames("Cha", record.cha_block)
+
+func _default_speed() -> float:
+	if record == null:
+		return 95.0
+	if record.type == 200:
+		return 105.0
+	if record.type == 20:
+		return 80.0
+	return 95.0
+
+## 原版排序键 (sub_405CBC / sub_406444)：(d29 图层, 前景/背景标志, pos_y)。
+## d29 在原版数据里恒为 0（实测 2477/2477），故只用后两键。
+func _apply_layer_z() -> void:
+	if record == null:
+		z_index = 0
+	elif record.background_layer:
+		z_index = -1
+	elif record.foreground_layer:
+		z_index = 1
+	else:
+		z_index = 0
+
+func _setup_shadow() -> void:
+	if record == null or not record.is_character() or record.shadow_id <= 0:
+		shadow.visible = false
+		return
+	var shadow_frames := GameData.cha_frames(0)
+	if shadow_frames.is_empty():
+		shadow.visible = false
+		return
+	var frame: Dictionary = shadow_frames[clampi(record.shadow_id, 0, shadow_frames.size() - 1)]
+	shadow.texture = Assets.load_texture("jvg/Cha/" + String(frame.png))
+	shadow.position = Vector2(float(frame.x_off), float(frame.y_off))
+	shadow.z_index = z_index - 1
+
+## 原版 sub_406864:39-69 主精灵混合（d24/d25）。
+## 地图里 129 个实体用加法、91 个用减法压暗、19 个用翻转：
+## 若按普通贴图绘制，2% 不透明的暗色像素会变成实心黑块糊住画面。
+func _apply_blend_mode() -> void:
+	if sprite == null or record == null:
+		return
+	match record.blend_mode:
+		BLEND_ADD:
+			var mat := CanvasItemMaterial.new()
+			mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+			_base_material = mat
+			sprite.material = mat
+			if record.blend_param >= 1 and record.blend_param <= 31:
+				sprite.modulate = Color(1, 1, 1, float(record.blend_param) / 32.0)
+		BLEND_SUBTRACT:
+			var mat := ShaderMaterial.new()
+			mat.shader = SUBTRACT_SHADER
+			_base_material = mat
+			sprite.material = mat
+		BLEND_FLIP:
+			sprite.flip_h = true
+
+func _apply_occlusion() -> void:
+	if record == null or record.skip_occlusion:
+		return
+	if map == null or not map.has_method("get_l1_texture"):
+		return
+	var l1: Texture2D = map.get_l1_texture()
+	if l1 == null:
+		return
+	_occlusion_material = ShaderMaterial.new()
+	_occlusion_material.shader = OCCLUSION_SHADER
+	_occlusion_material.set_shader_parameter("l1_tex", l1)
+	_occlusion_material.set_shader_parameter("map_size", map.map_size)
+	sprite.material = _occlusion_material
+
+func _setup_glint() -> void:
+	glint.texture = _sparkle_texture()
+	glint.visible = visible_state and not pickup_taken
+	sprite.visible = false
+
+func _sparkle_texture() -> Texture2D:
+	var size: int = 21
+	var image := Image.create(size, size, false, Image.FORMAT_RGBA8)
+	var center := (size - 1) * 0.5
+	for y in size:
+		for x in size:
+			var dx := absf(float(x) - center) / center
+			var dy := absf(float(y) - center) / center
+			var star := maxf(0.0, 1.0 - pow(dx * 0.62 + dy * 0.62, 0.75))
+			var core := maxf(0.0, 1.0 - sqrt(dx * dx + dy * dy))
+			var alpha := clampf(maxf(star, core * 0.85), 0.0, 1.0)
+			var tint := Color(1.0, 0.94, 0.62, alpha).lerp(Color(1, 1, 1, alpha), core * 0.7)
+			image.set_pixel(x, y, tint)
+	return ImageTexture.create_from_image(image)
+
+func _process(delta: float) -> void:
+	if record == null:
+		return
+	if record.is_pickup():
+		_process_glint(delta)
+		return
+	if moving:
+		_advance_walk(delta)
+	elif manual_moving:
+		pass
+	elif record.uses_ani():
+		if enabled_state:
+			animator.tick_ani(delta)
+	elif record.is_character():
+		_anim_timer = 0.0
+		_ani_local = 0
+	_update_occlusion()
+
+func _process_glint(delta: float) -> void:
+	if glint == null:
+		return
+	if pickup_taken or not visible_state:
+		glint.visible = false
+		return
+	var player = map.player if map != null else null
+	var near: bool = player != null and is_instance_valid(player) and position.distance_to(player.position) < 96.0
+	glint.visible = near
+	if not near:
+		return
+	glint_phase += delta
+	glint.scale = Vector2.ONE * (0.8 + 0.2 * sin(glint_phase * 3.6))
+	glint.rotation = sin(glint_phase * 1.3) * 0.12
+	glint.modulate.a = 0.6 + 0.4 * (0.5 + 0.5 * sin(glint_phase * 2.6))
+
+func _update_occlusion() -> void:
+	if _occlusion_material == null or sprite == null:
+		return
+	if depth_dirty:
+		entity_depth = float(map.compute_entity_depth(self)) if map != null else 1.0
+		depth_dirty = false
+	if entity_depth <= 1.0:
+		# 关掉遮挡时必须还原混合材质；置 null 会把加法/减法混合丢成普通贴图，
+		# 全屏乌云（Ani 5/6/7/8/9）就会变成实心黑块挡住三仙。
+		sprite.material = _base_material
+		return
+	sprite.material = _occlusion_material
+	_occlusion_material.set_shader_parameter("entity_depth", entity_depth)
+	_sprite_world = sprite.global_position
+	var tex := sprite.sprite_frames.get_frame_texture(sprite.animation, sprite.frame) if sprite.sprite_frames != null else null
+	_sprite_size = tex.get_size() if tex != null else Vector2.ONE
+	_occlusion_material.set_shader_parameter("sprite_world", _sprite_world)
+	_occlusion_material.set_shader_parameter("sprite_size", _sprite_size)
+
+## 脚本 SetWalk 驱动的 NPC 走位（原版 sub_409618 每 tick 推进一步）。
+## 必须有累加器：60fps 下 delta≈16.7ms，直接 int(delta/60ms) 恒为 0，
+## 结果就是「脚本 SetWalk 了但人不动、WaitWalk 永远等不到 walk_finished」。
+func _advance_walk(delta: float) -> void:
+	# 位移/到达/信号**不能**依赖 animator：没有帧数据（或造型块缺失）的实体
+	# 一样要能走完 SetWalk，否则脚本的 WaitWalk 会永久阻塞
+	# （实测「南华在房中走路」#308 就卡在这里）。
+	var to := move_target - position
+	if OS.get_environment("SANGUO_WALK_DEBUG") == "1" and record != null and record.index == 305:
+		print("[walk305] pos=", position, " target=", move_target, " to=", to.length())
+	if to.length() <= 1.5:
+		position = move_target
+		moving = false
+		if animator != null:
+			animator.rest(direction)
+		depth_dirty = true
+		walk_finished.emit()
+		return
+	var dir_vec := to.normalized()
+	direction = dir_from_vector(dir_vec)
+	_anim_timer += delta
+	if _anim_timer >= TICK_SECONDS:
+		var ticks := int(_anim_timer / TICK_SECONDS)
+		_anim_timer -= TICK_SECONDS * float(ticks)
+		var step := dir_vec * speed * TICK_SECONDS * float(ticks)
+		if step.length() > to.length():
+			step = to
+		position += step
+		_ani_local += ticks
+		if animator != null:
+			animator.advance_walk(direction, ticks)
+	depth_dirty = true
+
+## 玩家手动/点击行走：位移由 MapScene 量化到一拍，这里只推进帧。
+func set_manual_motion(motion: Vector2, ticks: float = -1.0) -> void:
+	if animator == null:
+		return
+	var moving_now := motion.length_squared() > 0.001
+	manual_moving = moving_now
+	if ticks < 0.0:
+		return
+	if moving_now:
+		direction = _dir_from_vector_local(motion)
+		animator.advance_walk(direction, 1)
+	else:
+		animator.rest(direction)
+
+func walk_to(target_x: float, target_y: float, move_speed: float = -1.0) -> void:
+	move_target = Vector2(target_x, target_y)
+	moving = true
+	if move_speed > 0.0:
+		speed = move_speed
+
+func stop_walk(dir: int = 0) -> void:
+	moving = false
+	if dir >= 1 and dir <= 8:
+		direction = dir
+	if animator != null:
+		animator.rest(direction)
+
+func set_pos(x: float, y: float, dir: int = 0) -> void:
+	position = Vector2(x, y)
+	if dir >= 1 and dir <= 8:
+		direction = dir
+	depth_dirty = true
+
+func set_direction_value(dir: int) -> void:
+	if dir < 1 or dir > 8:
+		return
+	direction = dir
+	if animator != null and not moving:
+		animator.rest(direction)
+
+## 原版 sub_40B650 SetHint(entity, hint, flag)：写 d23（悬停提示 id），
+## 并把 flags 的 bit3 置位/清除（bit3 = 该实体参与「鼠标悬停显示提示」）。
+##
+## 两条调用路径都走这里：
+##   · 脚本 `SetHint(id, hint, flag)`（script_command_mapping 第 6 条）
+##   · 地图指针悬停 `sub_4070E0`（MapScene._hover_hint → set_hint）
+## 提示文字的绘制在原版是 sub_4070E0 画在鼠标上方；重制版还没做那层渲染，
+## 这里先只维护状态，保证脚本与悬停判定拿到的值与原版一致（不会再报错）。
+func set_hint(hint: int, enabled: bool = true) -> void:
+	if record == null:
+		return
+	hint_id = maxi(0, hint)
+	# d23 是 flags 之外的独立字段：原版把提示 id 写在记录里，
+	# 这里同步进 record.raw 让裸下标读的调用方也看到同一个值。
+	record.hint_id = hint_id
+	record.flags = (record.flags | 0x8) if enabled else (record.flags & ~0x8)
+
+func set_entity_visible(on: bool) -> void:
+	visible_state = on
+	visible = on
+	if shadow != null:
+		shadow.visible = on and record != null and record.shadow_id > 0
+	if glint != null and record != null and record.is_pickup():
+		glint.visible = on and not pickup_taken
+
+func set_entity_enabled(on: bool) -> void:
+	enabled_state = on
+
+func mark_pickup_taken() -> void:
+	pickup_taken = true
+	if glint != null:
+		glint.visible = false
+
+## SetAni(block, start, end, current, speed, loop)。
+func set_ani(block: int, start: int, end: int, current: int,
+		anim_speed: int = -1, loop: int = -1) -> void:
+	if animator != null:
+		animator.set_ani(block, start, end, current, anim_speed, loop)
+
+func set_tick(value: int) -> void:
+	if record != null:
+		record.tick_frames = maxi(1, value)
+
+func set_shadow(value: int) -> void:
+	if record == null:
+		return
+	record.shadow_id = value
+	_setup_shadow()
+
+func set_walk_mode(_mode: int) -> void:
+	pass
+
+## 原版 sub_40D0CC SetChaPic：换整组造型（d51/d52/d16/d17/d14 五个字段联动）。
+func set_cha_pic(block: int) -> void:
+	if record == null or not record.is_character():
+		return
+	record.cha_block = block
+	record.frame_global = 0
+	if animator != null:
+		animator.configure_character()
+		_apply_blend_mode()
+		_apply_occlusion()
+	depth_dirty = true
+
+func get_click_rect() -> Rect2:
+	if record == null:
+		return Rect2(position - Vector2(12, 12), Vector2(24, 24))
+	if record.is_pickup():
+		return Rect2(position - Vector2(16, 14), Vector2(32, 28))
+	if sprite == null or sprite.sprite_frames == null:
+		return Rect2(position - Vector2(12, 12), Vector2(24, 24))
+	var tex := sprite.sprite_frames.get_frame_texture(sprite.animation, sprite.frame)
+	if tex == null:
+		return Rect2(position - Vector2(12, 12), Vector2(24, 24))
+	return Rect2(sprite.global_position, tex.get_size())
+
+func get_box_size() -> Vector2:
+	if record == null:
+		return Vector2(16, 10)
+	var size: Vector2 = record.box.size
+	if size.x <= 0.0 or size.y <= 0.0:
+		return Vector2(16, 10)
+	return size
+
+func _dir_from_vector_local(v: Vector2) -> int:
+	return dir_from_vector(v)
+
+## 原版 sub_4075C0：1=上 2=右上 3=右 4=右下 5=下 6=左下 7=左 8=左上。
+static func dir_from_vector(v: Vector2) -> int:
+	if v.length_squared() < 0.0001:
+		return 5
+	var angle := atan2(-v.y, v.x)
+	var sector := int(round(angle / (PI / 4.0)))
+	match sector:
+		0: return 3
+		1, 2: return 2
+		3: return 1
+		4, -4: return 8
+		-3: return 7
+		-2, -1: return 6
+	return 5
+
+

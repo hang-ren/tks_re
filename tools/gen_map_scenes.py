@@ -7,15 +7,15 @@
     · `game/assets/data/tkmat.json`       → 实体（TKMat 记录）
 
 产物：
-  game/src/map/scenes/map_NNN.tscn
-    继承 `res://src/map/MapScene.tscn`（基场景），只写两件事：
+  game/features/world/map/scenes/map_NNN.tscn
+    继承 `res://features/world/map/MapScene.tscn`（基场景），只写两件事：
       1. 根节点的 `scene_id` / `map_size`（编辑器里能直接看到是哪张图）
       2. `World/Entities` 下每个实体的 MapEntity.tscn 实例，带 `entity_id` 与位置
     运行时 MapScene.gd 仍从 tkmat.json 取权威数据（脚本可改的字段太多，
     不适合硬编码进场景），场景里的节点负责「结构可见 + 可单独预览」，
     并在 `_build_entities()` 里按 entity_id 认领、补上运行时状态。
 
-  game/src/map/scenes/MapSceneIndex.tres 不需要：查找走 `MapScene.scene_path_for()`。
+  game/features/world/map/scenes/MapSceneIndex.tres 不需要：查找走 `MapScene.scene_path_for()`。
 
 用法：
   python3 tools/gen_map_scenes.py            # 生成/更新
@@ -32,9 +32,9 @@ from pathlib import Path
 GAME = Path(__file__).resolve().parent.parent / "game"
 MANIFEST = GAME / "assets/grp/sc/manifest.json"
 TKMAT = GAME / "assets/data/tkmat.json"
-OUT_DIR = GAME / "src/map/scenes"
-BASE_SCENE = "res://src/map/MapScene.tscn"
-ENTITY_SCENE = "res://src/map/entity/MapEntity.tscn"
+OUT_DIR = GAME / "features/world/map/scenes"
+BASE_SCENE = "res://features/world/map/MapScene.tscn"
+ENTITY_SCENE = "res://features/world/map/entity/MapEntity.tscn"
 
 # 全局实体（scene == -1）出现在每一张图：原版 #0 是主角，另外两条是跨图脚本实体。
 GLOBAL_SCENE = -1

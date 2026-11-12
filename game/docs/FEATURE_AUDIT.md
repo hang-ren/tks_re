@@ -161,7 +161,7 @@
 | L3 | 技能类型语义 | `TKSkill.type`：0=指令 / 1=主动(装备加成) / 2=被动 / 3=移动 | 菜单 4 分类与技能槽按此分 | **PASS**：真实存档验证 6 槽 = `[type0, type0, type1, type1, type2, type3]`，与 `skill_slot_type()` 完全一致；技能页四页签改用 `TKSkill.type` |
 | L4 | 技能状态字节打包 | WarPC[88..259] = 344×1 字节 | 学习状态 1/10/20/30/40 读写一致 | **PASS**（已按 `skill_id/2` + 移位读取） |
 | L5 | WarPC 被动/装备技能槽 | WarPC[82..85] 装备技能、[86..87] 被动技能 | 6 槽全部生效 | **PASS**：`_apply_equipment_stats()` 汇总装备 attach_skill + 被动槽 + type2 技能，写 hp/mp/atk/def/hit/eva/spd/mov/atk_count/mp_reduce/special_flags/immunity/magic_def/exp_bonus/jp_bonus |
-| L6 | 真实存档互通 | sav.1–9 二进制 LZSS | 可读原版存档（或至少能导入导出等价数据） | **PASS**：`src/autoload/TKSSaveCodec.gd` 实现原版 LZSS + BlockA/B/WarPC 读写，真实 sav.1 读出→写回字节级一致；存档同时写 `sav.N`，仅存原版文件时可直接导入 |
+| L6 | 真实存档互通 | sav.1–9 二进制 LZSS | 可读原版存档（或至少能导入导出等价数据） | **PASS**：`core/save/TKSSaveCodec.gd` 实现原版 LZSS + BlockA/B/WarPC 读写，真实 sav.1 读出→写回字节级一致；存档同时写 `sav.N`，仅存原版文件时可直接导入 |
 
 ### M. 战斗系统缺口
 
@@ -234,7 +234,7 @@
 
 | 类别 | 修复内容 |
 |---|---|
-| 数据层 | 原版 `sav.N` 读写（`src/autoload/TKSSaveCodec.gd`）：LZSS 窗口 4096/0x20/4078、双 Frame、BlockA 3432 + BlockB 5768 + WarPC 150722；真实 sav.1 读出→写回**字节级一致**；存档同时落 `sav.N`，读档在只有原版文件时自动导入 |
+| 数据层 | 原版 `sav.N` 读写（`core/save/TKSSaveCodec.gd`）：LZSS 窗口 4096/0x20/4078、双 Frame、BlockA 3432 + BlockB 5768 + WarPC 150722；真实 sav.1 读出→写回**字节级一致**；存档同时落 `sav.N`，读档在只有原版文件时自动导入 |
 | 战斗 | 技能限制改逐条判定（禁制挡 type0、封印挡仙/方/异）；破咒(94) 豁免诅咒；修罗刀 ×1.5 + 自伤 50；十八啦按 sub_42A690 成对算点；枭雄刀/逆袭按 43E980 失血比；战斗音效敌我皆播（TKAct tail）；战后写胜/败/杀敌计数 |
 | 菜单 | 技能页四页签 = `TKSkill.type`；组头红字；名字 `%-10.10s` 字节补位 + 消耗右对齐；记事/功绩映射 TKT 11201/11401；团队页读 Block B 统计 |
 | 流程 | 结局改用原版 `gxp/00|04|05.png`（先播 TKObj 若已转码）；小游戏加载 `gxp/MG_*.png` 原版背景；`SetCursor` 支持 `group=-1`；`War` 条件分支恒假 |
@@ -257,20 +257,20 @@
 
 | 文件 | 改动 |
 |---|---|
-| `src/autoload/GameData.gd` | 新增 `attack_anim()`（WarPC[525]→TKKon→TKAct）、`unit_skills()`、`skill_record()`、`status_icon_texture()`、`mu_frame_texture()`；加载 tkkon/tkact |
-| `src/battle/BattleScene.gd` | 攻击块改用数据驱动；战斗物品可选目标；战斗 BGM；31 种状态效果与图标；天候加成；AI 施法；召唤技能；状态标签用原版名 |
-| `src/autoload/Audio.gd` | 新增 `set_sfx_volume()` |
-| `src/autoload/GameState.gd` | 物品 `cause_mask` 施加状态 |
-| `src/map/MapEntity.gd` | `set_hint()` / `set_walk_mode()` |
-| `src/script/ScriptVM.gd` | `SetHint` / `SetScene` / `Switch` 由空实现改为实际行为 |
-| `src/ui/GameMenu.gd` | SFX 音量滑杆接入 |
-| `src/autoload/TKSSaveCodec.gd` | **新增**：原版 sav.N LZSS 编解码 + BlockA/B/WarPC 字段映射，读写往返字节一致 |
-| `src/autoload/GameState.gd` | `save_native`/`load_native`/`native_save_path`/`_native_summary`；`has_save` 兼容原版文件 |
-| `src/ui/EndingScreen.gd` | 改用 `gxp/00|04|05.png` 原版结局图，可播 TKObj 转码视频 |
-| `src/ui/MinigameUI.gd` | 按类型加载 `gxp/MG_*.png` 原版背景，面板半透明让背景透出 |
-| `src/ui/GameMenu.gd` | 技能页 type 分类/组头红字/`%-10.10s` 排版；记事功绩映射 TKT 11201/11401；存档页兼容原版 sav |
-| `src/map/MapScene.gd` | `set_walk_cursor` 支持 `group=-1` 还原默认光标 |
-| `src/script/ScriptVM.gd` | `War` 条件分支由自动获胜改为恒假 |
+| `core/data/GameData.gd` | 新增 `attack_anim()`（WarPC[525]→TKKon→TKAct）、`unit_skills()`、`skill_record()`、`status_icon_texture()`、`mu_frame_texture()`；加载 tkkon/tkact |
+| `features/battle/BattleScene.gd` | 攻击块改用数据驱动；战斗物品可选目标；战斗 BGM；31 种状态效果与图标；天候加成；AI 施法；召唤技能；状态标签用原版名 |
+| `core/audio/Audio.gd` | 新增 `set_sfx_volume()` |
+| `core/state/GameState.gd` | 物品 `cause_mask` 施加状态 |
+| `features/world/map/MapEntity.gd` | `set_hint()` / `set_walk_mode()` |
+| `features/story/script_runtime/ScriptVM.gd` | `SetHint` / `SetScene` / `Switch` 由空实现改为实际行为 |
+| `features/ui/GameMenu.gd` | SFX 音量滑杆接入 |
+| `core/save/TKSSaveCodec.gd` | **新增**：原版 sav.N LZSS 编解码 + BlockA/B/WarPC 字段映射，读写往返字节一致 |
+| `core/state/GameState.gd` | `save_native`/`load_native`/`native_save_path`/`_native_summary`；`has_save` 兼容原版文件 |
+| `features/ui/EndingScreen.gd` | 改用 `gxp/00|04|05.png` 原版结局图，可播 TKObj 转码视频 |
+| `features/ui/MinigameUI.gd` | 按类型加载 `gxp/MG_*.png` 原版背景，面板半透明让背景透出 |
+| `features/ui/GameMenu.gd` | 技能页 type 分类/组头红字/`%-10.10s` 排版；记事功绩映射 TKT 11201/11401；存档页兼容原版 sav |
+| `features/world/map/MapScene.gd` | `set_walk_cursor` 支持 `group=-1` 还原默认光标 |
+| `features/story/script_runtime/ScriptVM.gd` | `War` 条件分支由自动获胜改为恒假 |
 
 ## L2. 第四轮修复（2026-11-08，数据层/技能/物品/升级 逻辑对齐）
 
@@ -534,10 +534,10 @@
 
 | 文件 | 改动 |
 |---|---|
-| `src/ui/GameCursor.gd` | **新增**：Cur.JVG 指针节点（CanvasLayer 120、`PROCESS_MODE_ALWAYS`、接管时 `MOUSE_MODE_HIDDEN`）；`set_block/set_shown/set_active`，按 `tick×间隔` 换帧并在末帧回卷 |
-| `src/map/MapScene.gd` | 删掉旧的 `_cursor_sprite` 自绘逻辑；`_update_walk_cursor` 逐分支复刻 `sub_412390`；`_cursor_hit_entity` 按「有精灵→不透明像素 / 无精灵→bbox+flags+d50 掩码」判定，遍历顺序按 `(d29, 背景/普通/前景, pos_y)` 从末位（最前）向前找 |
-| `src/map/MapEntity.gd` | 新增 `cursor_id`（读 d8） |
-| `src/main/Main.gd` | 挂 `GameCursor`；`SANGUO_CURSOR_AT` / `SANGUO_CURSOR_DEBUG` 验收钩子；回标题交还系统指针 |
+| `features/ui/GameCursor.gd` | **新增**：Cur.JVG 指针节点（CanvasLayer 120、`PROCESS_MODE_ALWAYS`、接管时 `MOUSE_MODE_HIDDEN`）；`set_block/set_shown/set_active`，按 `tick×间隔` 换帧并在末帧回卷 |
+| `features/world/map/MapScene.gd` | 删掉旧的 `_cursor_sprite` 自绘逻辑；`_update_walk_cursor` 逐分支复刻 `sub_412390`；`_cursor_hit_entity` 按「有精灵→不透明像素 / 无精灵→bbox+flags+d50 掩码」判定，遍历顺序按 `(d29, 背景/普通/前景, pos_y)` 从末位（最前）向前找 |
+| `features/world/map/MapEntity.gd` | 新增 `cursor_id`（读 d8） |
+| `app/main/Main.gd` | 挂 `GameCursor`；`SANGUO_CURSOR_AT` / `SANGUO_CURSOR_DEBUG` 验收钩子；回标题交还系统指针 |
 
 ### 验收（实机截图 + 日志）
 

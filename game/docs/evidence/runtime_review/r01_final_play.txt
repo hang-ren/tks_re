@@ -1,0 +1,34 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+Assets: /Users/tianzuoxin/Desktop/sanguo/game/assets
+[harness] spec loaded steps=8 start_scene=12
+[play] loaded 8 steps
+[play] step 1/8 wait:2 scene=12 pos=(360.0, 340.0)
+[harness] driver started at 0.15
+[play] step 2/8 interact:903@12 scene=12 pos=(360.0, 340.0)
+[play] interact entity=903 pos=(360.0, 340.0)
+[debug] interact entity 903 found=true
+[pickup] granted item=8099 qty=1 bag=1 name=文王卦签
+[play] step 3/8 portal:4315 scene=12 pos=(360.0, 340.0)
+[play] portal 4315 cell=(480, 332) dir=1 cond=4 from=(360.0, 340.0)
+[play] portal walk towards (480, 332) from (360.0, 340.0)
+[walkto] path cells=263 (360, 340) -> (480, 332) start_portal=4312 goal_portal=4315
+ChangeScene -> 15 spawn=(536,444) dir=8
+[play] step 4/8 wait:3 scene=15 pos=(536.0, 444.0)
+[play] step 5/8 portal:4317 scene=15 pos=(536.0, 444.0)
+[play] portal 4317 cell=(590, 476) dir=3 cond=1 from=(536.0, 444.0)
+[play] portal walk towards (590, 476) from (536.0, 444.0)
+[walkto] path cells=87 (536, 444) -> (590, 476) start_portal=-1 goal_portal=4317
+ChangeScene -> 12 spawn=(504,391) dir=0
+[play] step 6/8 wait:3 scene=12 pos=(504.0, 391.0)
+[play] step 7/8 dump scene=12 pos=(504.0, 391.0)
+[play] scene=12 pos=(504.0, 391.0) money=0 quest=0 special=1 wins=0
+[play] party=["0:天翔 Lv1 HP55/55 MP30/30"]
+[play] flags={ 7: 0, 8: 0, 9: 0, 10: 0, 11: 0, 12: 0, 13: 0, 100: 0, 101: 0, 102: 0, 103: 0, 104: 0, 105: 0, 106: 0, 110: 0, 111: 0, 112: 0, 113: 0, 130: 0, 146: 0, 500: 0, 501: 0, 502: 0, 503: 0, 504: 0, 505: 0, 506: 0, 507: 0, 1011: 0, 1001: 0, 1002: 0, 1003: 0, 1004: 0, 1005: 0, 1006: 0, 309: 0, 310: 0, 1013: 0, 1016: 0, 1022: 0, 1023: 0 }
+[play] dings=[] vms=[1089] locked=false
+[play] step 8/8 save:12 scene=12 pos=(504.0, 391.0)
+[play] save slot 12 ok=true path=/private/tmp/sanguo_r01_final_20261112/play_saves/slot_12.json err=0
+[play] all steps done, failures=0
+[harness] done failures=0 elapsed=26.2
+WARNING: 3 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)

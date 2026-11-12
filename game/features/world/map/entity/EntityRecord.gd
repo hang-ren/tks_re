@@ -48,6 +48,7 @@ var ani_block: int = -1
 ## d14 = 帧号；type=200 时是 **Cha.JVG 全局帧号**，需减去块基址才是块内下标。
 var frame_global: int = 0
 ## d67/d68 = Ani 播放区间。
+var ani_current: int = 0
 var ani_start: int = 0
 var ani_end: int = 0
 ## d70 = 1 时 type=200 改用 Ani.JVG 循环动画。
@@ -153,6 +154,7 @@ static func from_dict(record: Dictionary) -> EntityRecord:
 	r.cha_block = r._at(raw, 51, -1)
 	r.ani_block = r._at(raw, 64, -1)
 	r.frame_global = r._at(raw, 14, 0)
+	r.ani_current = r._at(raw, 17, 0)
 	r.ani_start = r._at(raw, 67, 0)
 	r.ani_end = r._at(raw, 68, 0)
 	r.moving_mode = r._at(raw, 70, 0)

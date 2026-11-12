@@ -31,6 +31,7 @@ CHECKS = (
     Check("map_behavior", "map_behavior_probe", ("MAP_PROBE PASS",), (
         ("SANGUO_MAP_EXPECT", "res://tests/baseline/arch_map_20261112_before.txt"),
     )),
+    Check("entity_animation", "entity_animation_probe", ("ENTITY_ANIMATION PASS checks=55",)),
     Check("battle_navigation", "battle_navigation_probe", ("BATTLE_NAV PASS maps=100 cases=404",), (
         ("SANGUO_NAV_EXPECT", "res://tests/baseline/battle_navigation_20261112.txt"),
     )),

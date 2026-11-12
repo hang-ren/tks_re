@@ -278,7 +278,7 @@ func _exec_cmd(name: String, args: Array) -> void:
 			var animated = _entity(_arg(args, 0, -2))
 			if animated != null:
 				# 缺省值必须是 -1（原版 sub_40C1A4 对 <0 的参数一律跳过）：
-				# 用 0 会把帧起点/终点/速度/循环位全部写死，开场三仙就停在首帧。
+				# 用 0 会把帧起点/终点/停末帧/循环位全部写死，开场三仙就停在首帧。
 				animated.set_ani(_arg(args, 1, -1), _arg(args, 2, -1), _arg(args, 3, -1), _arg(args, 4, -1), _arg(args, 5, -1), _arg(args, 6, -1))
 		"SetChaPic":
 			var pictured = _entity(_arg(args, 0, -2))

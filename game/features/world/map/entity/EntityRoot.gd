@@ -299,16 +299,16 @@ func _advance_walk(delta: float) -> void:
 	depth_dirty = true
 
 ## 玩家手动/点击行走：位移由 MapScene 量化到一拍，这里只推进帧。
-func set_manual_motion(motion: Vector2, ticks: float = -1.0) -> void:
+func set_manual_motion(motion: Vector2, tick_seconds: float = -1.0) -> void:
 	if animator == null:
 		return
 	var moving_now := motion.length_squared() > 0.001
 	manual_moving = moving_now
-	if ticks < 0.0:
+	if tick_seconds < 0.0 and moving_now:
 		return
 	if moving_now:
 		direction = _dir_from_vector_local(motion)
-		animator.advance_walk(direction, 1)
+		animator.advance_walk(direction, maxi(1, roundi(tick_seconds / TICK_SECONDS)))
 	else:
 		animator.rest(direction)
 
@@ -320,6 +320,8 @@ func walk_to(target_x: float, target_y: float, move_speed: float = -1.0) -> void
 
 func stop_walk(dir: int = 0) -> void:
 	moving = false
+	manual_moving = false
+	_anim_timer = 0.0
 	if dir >= 1 and dir <= 8:
 		direction = dir
 	if animator != null:
@@ -327,15 +329,14 @@ func stop_walk(dir: int = 0) -> void:
 
 func set_pos(x: float, y: float, dir: int = 0) -> void:
 	position = Vector2(x, y)
-	if dir >= 1 and dir <= 8:
-		direction = dir
+	set_direction_value(dir)
 	depth_dirty = true
 
 func set_direction_value(dir: int) -> void:
 	if dir < 1 or dir > 8:
 		return
 	direction = dir
-	if animator != null and not moving:
+	if animator != null and not moving and not manual_moving:
 		animator.rest(direction)
 
 ## 原版 sub_40B650 SetHint(entity, hint, flag)：写 d23（悬停提示 id），
@@ -371,11 +372,11 @@ func mark_pickup_taken() -> void:
 	if glint != null:
 		glint.visible = false
 
-## SetAni(block, start, end, current, speed, loop)。
+## SetAni(block, start, end, current, hold_last, loop)。
 func set_ani(block: int, start: int, end: int, current: int,
-		anim_speed: int = -1, loop: int = -1) -> void:
+		hold_last_value: int = -1, loop: int = -1) -> void:
 	if animator != null:
-		animator.set_ani(block, start, end, current, anim_speed, loop)
+		animator.set_ani(block, start, end, current, hold_last_value, loop)
 
 func set_tick(value: int) -> void:
 	if record != null:
@@ -387,8 +388,20 @@ func set_shadow(value: int) -> void:
 	record.shadow_id = value
 	_setup_shadow()
 
-func set_walk_mode(_mode: int) -> void:
-	pass
+func set_walk_mode(mode: int) -> void:
+	if record == null or not record.is_character() or mode not in [0, 1] or record.moving_mode == mode:
+		return
+	if animator != null and sprite != null:
+		record.ani_current = sprite.frame if mode == 1 else 0
+	record.moving_mode = mode
+	if record.raw.size() > 70:
+		record.raw[70] = mode
+		record.raw[9] = 4 if mode == 1 else 1
+	if animator != null:
+		animator.configure_character()
+		if mode == 0:
+			animator.rest(direction)
+	depth_dirty = true
 
 ## 原版 sub_40D0CC SetChaPic：换整组造型（d51/d52/d16/d17/d14 五个字段联动）。
 func set_cha_pic(block: int) -> void:
@@ -429,15 +442,12 @@ func _dir_from_vector_local(v: Vector2) -> int:
 static func dir_from_vector(v: Vector2) -> int:
 	if v.length_squared() < 0.0001:
 		return 5
-	var angle := atan2(-v.y, v.x)
-	var sector := int(round(angle / (PI / 4.0)))
-	match sector:
-		0: return 3
-		1, 2: return 2
-		3: return 1
-		4, -4: return 8
-		-3: return 7
-		-2, -1: return 6
-	return 5
-
-
+	var dx := absf(v.x)
+	var dy := absf(v.y)
+	if dy * 3.0 < dx:
+		return 3 if v.x > 0.0 else 7
+	if dx * 3.0 < dy:
+		return 5 if v.y > 0.0 else 1
+	if v.y < 0.0:
+		return 2 if v.x > 0.0 else 8
+	return 4 if v.x > 0.0 else 6

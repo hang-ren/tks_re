@@ -138,3 +138,7 @@ A11静态核验：新增43D8B0/4400DC/4434BC与骰子全局引用，归档后索
 ### R00 原生求路迁移（2026-11-12）
 
 战斗两处运行时BFS已替换为场景子节点`BattleNavigation`/Godot `AStarGrid2D`。100地图404组完整路径、字典顺序、距离场及AI决策与迁移前一致；关联回归7/7，两种整场战斗签名均不变。详见`REPLICA_RUNTIME_REVIEW.md`及`evidence/runtime_review/r00_*`。R01–R04继续推进。
+
+### R01 第一批（2026-11-12）
+
+修复地图双时钟、每步重置行走帧、八方向、停止/恢复、Ani节拍、SetAni/Switch及战斗待机hold泄漏，55项专项断言与20张真实Main开窗动作采样已归档。原版6个函数的完整反编译/汇编加入索引。技能TKAct完整表现、受击/死亡等尚未完成，R01继续开放；详见`evidence/original_tks_r01_animation.md`。

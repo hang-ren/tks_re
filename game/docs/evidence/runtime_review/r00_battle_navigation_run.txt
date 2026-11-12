@@ -1,0 +1,4 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+Assets: /Users/tianzuoxin/Desktop/sanguo/game/assets
+BATTLE_NAV PASS maps=100 cases=404 worst_query_us=5899

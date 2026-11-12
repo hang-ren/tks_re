@@ -1,0 +1,8 @@
+direction=1 actual=1 animation=walk1 frame=3 auto=false texture=Cha/147/dir1/frame3 offset=(-17.0, -105.0)
+direction=2 actual=2 animation=walk2 frame=3 auto=false texture=Cha/147/dir2/frame3 offset=(-17.0, -103.0)
+direction=3 actual=3 animation=walk3 frame=3 auto=false texture=Cha/147/dir3/frame3 offset=(-13.0, -100.0)
+direction=4 actual=4 animation=walk4 frame=3 auto=false texture=Cha/147/dir4/frame3 offset=(-17.0, -103.0)
+direction=5 actual=5 animation=walk5 frame=3 auto=false texture=Cha/147/dir5/frame3 offset=(-22.0, -104.0)
+direction=6 actual=6 animation=walk6 frame=3 auto=false texture=Cha/147/dir6/frame3 offset=(-25.0, -103.0)
+direction=7 actual=7 animation=walk7 frame=3 auto=false texture=Cha/147/dir7/frame3 offset=(-26.0, -100.0)
+direction=8 actual=8 animation=walk8 frame=3 auto=false texture=Cha/147/dir8/frame3 offset=(-26.0, -103.0)

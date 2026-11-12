@@ -2115,6 +2115,7 @@ func _set_anim(unit: Dictionary, kind: String) -> void:
 		unit["anim_kind"] = kind
 		unit["anim_frame"] = 0
 		unit["anim_timer"] = 0.0
+		unit["anim_hold"] = 0.0
 		_set_unit_frame(unit, true)
 
 func _unit_at(cell: Vector2i) -> Dictionary:

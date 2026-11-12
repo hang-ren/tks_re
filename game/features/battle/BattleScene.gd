@@ -302,6 +302,8 @@ func _create_units() -> void:
 			level = maxi(1, int(OS.get_environment("SANGUO_BATTLE_LEVEL")))
 		var power := int(enemy_powers[i]) if i < enemy_powers.size() else 0
 		var unit := _make_enemy_unit(enemy_id, level, placed, int(delays[i]) if i < delays.size() else 0, power)
+		# 430F02：旧导出键enemy_lv实际写入阵营9DF761，不是WarPC等级。
+		unit["battle_faction"] = int(enemy_levels[i]) & 0xff if i < enemy_levels.size() else 0
 		var cell := _resolve_place_req(enemy_xy, i)
 		if not _can_place(cell):
 			cell = _auto_enemy_cell(placed)
@@ -340,6 +342,7 @@ func _make_party_unit(character_id: int, slot: int) -> Dictionary:
 			attack_block = int(anim.get("block", block))
 	var unit := {
 		"ally": true,
+		"battle_faction": 100,
 		"id": character_id,
 		"slot": slot,
 		"name": name,
@@ -443,6 +446,7 @@ func _make_enemy_unit(enemy_id: int, level: int, slot: int, delay: int, power: i
 		drops.append(int(record.get(key, 0)))
 	var unit := {
 		"ally": false,
+		"battle_faction": 0,
 		"id": enemy_id,
 		"slot": slot,
 		"name": name,
@@ -1645,8 +1649,7 @@ func _flash_unit(unit: Dictionary, color: Color) -> void:
 func _kill_unit(unit: Dictionary, killer: Dictionary = {}) -> void:
 	if not bool(unit["alive"]):
 		return
-	if not bool(unit["ally"]):
-		_rewards.accumulate_enemy_reward(unit, killer, _rng)
+	_rewards.accumulate_enemy_reward(unit, killer, _rng)
 	_remove_unit(unit)
 
 ## 原版 43C988/43C734：死亡清理与杀敌计数，不负责普通攻击的奖励累积。
@@ -2031,6 +2034,8 @@ func _make_summon_unit(warpc_id: int, level: int) -> Dictionary:
 	var unit := {
 		"ally": true,
 		"id": -100 - warpc_id,
+		# 431094：召唤物与队伍同侧，但阵营字节为20，不能生成普通奖励。
+		"battle_faction": 20,
 		"slot": allies.size(),
 		"name": name,
 		"level": level,

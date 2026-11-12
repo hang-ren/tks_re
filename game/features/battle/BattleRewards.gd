@@ -3,6 +3,8 @@ extends RefCounted
 ## 一场战斗的奖励事务；击杀/命中累计与战后发放同属此对象。
 ## 当前样本结算证据：docs/evidence/original_tks_a03_rewards.md（41F784 / 43B7FC / 43BF20）。
 
+const MAX_DROP_ENTRIES := 64
+
 var exp_pool := 0
 var jp_pool := 0
 var gold_pool := 0
@@ -12,7 +14,7 @@ var granted_jp: Dictionary = {}
 var shared_exp := 0
 var granted_gold := 0
 var drop_lines: Array = []
-var drop_queue: Dictionary = {}
+var drop_queue: Array[Dictionary] = []
 var level_lines: Array = []
 
 func reset() -> void:
@@ -28,64 +30,82 @@ func reset() -> void:
 	drop_queue.clear()
 	level_lines.clear()
 
-## 原版 sub_4400DC：击杀时
-##   击杀者个人经验 += 敌人剩余 HP × (等级+3) / 2
-##   经验池   += 敌人剩余 HP × (等级+3)
-##   JP 池    += jp_reward × (等级+3) / 3
-##   金钱池   += 2 × gold_reward × (等级+3) / 3
-## 非击杀伤害另计经验池 += 2 × 伤害 × (等级+3) / 3，见 _hit_exp。
-## 掉落在击杀时只入队列，战后由 sub_43B7FC 统一 GetItem（数量钳 99）。
+## 原版 4400DC：只有阵营100击中阵营signed byte<10的目标才生成普通奖励。
+## B(v)=v+trunc(v*signed_byte(enemy_power)/3)，与人物等级无关。
+## 击杀个人经验为 B(剩余HP)+(B(剩余HP)>>1)，公共经验为其两倍。
+## 逐条公式、字段与队列依据见 docs/evidence/original_tks_a03_accumulation.md。
 func accumulate_enemy_reward(enemy: Dictionary, killer: Dictionary, rng: RandomNumberGenerator) -> void:
-	var hp := int(enemy.get("_hp_before_death", enemy["max_hp"]))
-	var level := maxi(1, int(enemy["level"]))
-	var base := hp * (level + 3)
-	if not killer.is_empty() and bool(killer.get("ally", false)):
-		var killer_id := int(killer.get("id", -1))
-		personal_exp[killer_id] = int(personal_exp.get(killer_id, 0)) + base / 2
-	exp_pool += base
-	var jp_base := int(enemy["jp_reward"])
-	jp_pool += jp_base * (level + 3) / 3
-	var gold_base := int(enemy["gold_reward"])
-	gold_pool += 2 * gold_base * (level + 3) / 3
+	if not _earns_combat_reward(killer, enemy):
+		return
+	var hp := int(enemy.get("_hp_before_death", enemy["hp"]))
+	var base := _scaled_reward(hp, enemy)
+	var kill_exp := _signed_dword(base + (base >> 1))
+	var killer_id := int(killer["id"])
+	personal_exp[killer_id] = _signed_dword(int(personal_exp.get(killer_id, 0)) + kill_exp)
+	exp_pool = _signed_dword(exp_pool + kill_exp * 2)
+	jp_pool = _signed_dword(jp_pool + _scaled_reward(int(enemy["jp_reward"]), enemy))
+	gold_pool = _signed_dword(gold_pool + _scaled_reward(int(enemy["gold_reward"]), enemy) * 2)
+	_trace_accumulation("kill", killer, enemy, hp)
 	var drops: Array = enemy["drops"]
 	if drops.size() > 0 and int(drops[0]) > 0:
 		queue_drop(int(drops[0]), 1)
-	if drops.size() > 1 and int(drops[1]) > 0 and rng.randi_range(1, 1000) < 200:
+	if drops.size() > 1 and int(drops[1]) > 0 and rng.randi_range(0, 999) < 200:
 		queue_drop(int(drops[1]), 1)
-	if drops.size() > 2 and int(drops[2]) > 0 and rng.randi_range(1, 1000) < 50:
+	if drops.size() > 2 and int(drops[2]) > 0 and rng.randi_range(0, 999) < 50:
 		queue_drop(int(drops[2]), 1)
 
-## 原版 4400DC：对敌人造成伤害（未击杀）时经验池 += 2 × 伤害 × (等级+3) / 3。
+## 原版 441B55：先对power乘积除3，再加实际伤害、乘2。
 func hit_exp(attacker: Dictionary, target: Dictionary, damage: int) -> void:
-	if bool(attacker["ally"]) == bool(target["ally"]):
+	if not _earns_combat_reward(attacker, target):
 		return
-	if not bool(attacker["ally"]):
-		return
-	var level := maxi(1, int(target["level"]))
-	exp_pool += 2 * damage * (level + 3) / 3
+	exp_pool = _signed_dword(exp_pool + _scaled_reward(damage, target) * 2)
+	_trace_accumulation("hit", attacker, target, damage)
+
+func _trace_accumulation(kind: String, attacker: Dictionary, target: Dictionary, amount: int) -> void:
+	if OS.get_environment("SANGUO_REWARD_TRACE") == "1":
+		print("[reward] ", JSON.stringify({
+			"kind": kind, "attacker": int(attacker["id"]), "target": int(target.get("id", -1)),
+			"amount": amount, "power": _signed_byte(int(target.get("enemy_power", 0))),
+			"jp_base": int(target.get("jp_reward", 0)), "gold_base": int(target.get("gold_reward", 0)),
+			"exp_pool": exp_pool, "jp_pool": jp_pool, "gold_pool": gold_pool,
+			"personal_exp": personal_exp,
+		}))
+
+func _earns_combat_reward(attacker: Dictionary, target: Dictionary) -> bool:
+	return not attacker.is_empty() and int(attacker.get("battle_faction", -1)) == 100 \
+		and _signed_byte(int(target.get("battle_faction", 100))) < 10
+
+func _scaled_reward(value: int, target: Dictionary) -> int:
+	var power := _signed_byte(int(target.get("enemy_power", 0)))
+	return _signed_dword(value + _signed_dword(value * power) / 3)
+
+func _signed_byte(value: int) -> int:
+	return ((value + 128) & 0xff) - 128
+
+func _signed_dword(value: int) -> int:
+	return ((value + 2147483648) & 0xffffffff) - 2147483648
 
 func add_drop(item_id: int, count: int) -> void:
 	GameState.add_item(item_id, count)
 	note_drop(item_id, count)
 
-## 原版 43B7FC 第五节：掉落先进队列，战后统一 GetItem，数量钳 99。
+## 原版 4419B8/441A35/441AA8：重复物品也分别占用一条记录，上限64条。
 func queue_drop(item_id: int, count: int) -> void:
-	var current := int(drop_queue.get(item_id, 0))
-	drop_queue[item_id] = mini(99, current + count)
+	if drop_queue.size() < MAX_DROP_ENTRIES:
+		drop_queue.append({"item_id": item_id, "count": count})
 
 func flush_drops() -> void:
-	for item_id in drop_queue.keys():
-		var count := mini(99, int(drop_queue[item_id]))
+	for entry: Dictionary in drop_queue:
+		var count := mini(99, int(entry["count"]))
 		if count <= 0:
 			continue
-		GameState.add_item(int(item_id), count)
-		note_drop(int(item_id), count)
+		GameState.add_item(int(entry["item_id"]), count)
+		note_drop(int(entry["item_id"]), count)
 	drop_queue.clear()
 
 func note_drop(item_id: int, count: int) -> void:
 	var line := "获得 %s ×%d" % [GameData.item_name(item_id), count]
-	if not drop_lines.has(line):
-		drop_lines.append(line)
+	drop_lines.append(line)
 
 func grant_rewards(living: Array, rng: RandomNumberGenerator) -> void:
 	if living.is_empty():

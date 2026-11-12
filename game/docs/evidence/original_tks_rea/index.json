@@ -1504,6 +1504,12 @@
       "end_exclusive": "0x43bdc4"
     },
     {
+      "file": "headless/game-a03-accumulation-fields.json",
+      "record_sha256": "8b64c2c0237d0b1f3c71064703ea660f1d334ae2581ff91ee50f65128a66bd52",
+      "kind": "original_wardata_reward_field_crosscheck",
+      "target_sha256": "1d703fd013e4c2af510b698fc054a265de0523e03618491d3b2ba997d17e9fbf"
+    },
+    {
       "file": "headless/game-a10-references.json",
       "record_sha256": "3832093556472b8c5613dce2aeefab1b6b20fc8aad6f0a4f9abae45093e5e47e",
       "kind": "global_references_with_instruction_context",

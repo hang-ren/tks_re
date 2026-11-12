@@ -35,15 +35,24 @@ func _run() -> void:
 	_test_original_skill_data_edges()
 	_test_a22_equip_slot_guards()
 	_test_original_rewards()
+	_test_reward_accumulation()
 	GameState.reset_new_game()
 	GameState.add_team_member(1)
 	GameState.add_team_member(11)
 	var battle: BattleScene = BATTLE_SCENE.instantiate()
 	add_child(battle)
 	if battle._setup_battle(101):
+		_check("reward_party_faction_100", battle.allies.map(func(unit: Dictionary) -> int: return int(unit.battle_faction)), [100, 100, 100])
+		_check("reward_battle_101_original_factions", battle.enemies.map(func(unit: Dictionary) -> int: return int(unit.battle_faction)), [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
 		await _test_mulberry(battle)
 		await _test_odd_even(battle)
+		_test_battle_reward_gate(battle)
 		battle._cleanup()
+		if battle._setup_battle(2):
+			_check("reward_battle_2_original_factions", battle.enemies.map(func(unit: Dictionary) -> int: return int(unit.battle_faction)), [20, 0, 0, 0, 0])
+			battle._cleanup()
+		else:
+			_report("reward_battle_2_fixture", false, "cannot set up battle 2")
 	else:
 		_report("battle_scene_fixture", false, "cannot set up battle 101")
 	battle.queue_free()
@@ -325,6 +334,161 @@ func _test_original_rewards() -> void:
 	_check("a03_gold_random_draw_count", rng.state, expected_rng.state)
 
 
+func _combat_reward_target(power: int = 1) -> Dictionary:
+	return {"ally": false, "battle_faction": 0, "level": 59, "enemy_power": power,
+		"hp": 0, "max_hp": 30000, "_hp_before_death": 5,
+		"jp_reward": 2, "gold_reward": 2, "drops": []}
+
+
+func _test_reward_accumulation() -> void:
+	var rng := RandomNumberGenerator.new()
+	var attacker := {"id": 1, "ally": true, "battle_faction": 100}
+	# 手算样例：HP5/power1先得B=6，再得k=9，不能合并成5*(1+3)/2。
+	for row: Array in [[0, 7, 14, 2, 4], [1, 9, 18, 2, 4], [2, 12, 24, 3, 6],
+			[3, 15, 30, 4, 8], [127, 324, 648, 86, 172],
+			[128, -312, -624, -83, -166], [255, 6, 12, 2, 4]]:
+		var rewards := BattleRewards.new()
+		var target := _combat_reward_target(int(row[0]))
+		rng.seed = FIXED_SEED
+		var rng_before := rng.state
+		rewards.accumulate_enemy_reward(target, attacker, rng)
+		_check("reward_kill_power_%d" % int(row[0]),
+			[int(rewards.personal_exp[1]), rewards.exp_pool, rewards.jp_pool, rewards.gold_pool], row.slice(1))
+		_check("reward_no_drop_no_rng_power_%d" % int(row[0]), rng.state, rng_before)
+	var rewards := BattleRewards.new()
+	var target := _combat_reward_target()
+	rewards.hit_exp(attacker, target, 2)
+	_check("reward_hit_truncates_before_doubling", rewards.exp_pool, 4)
+	_check("reward_hit_only_public_exp", [rewards.personal_exp, rewards.jp_pool, rewards.gold_pool], [{}, 0, 0])
+	target.level = 1
+	rewards.hit_exp(attacker, target, 2)
+	_check("reward_independent_of_character_level", rewards.exp_pool, 8)
+	target.enemy_power = 255
+	rewards.hit_exp(attacker, target, 2)
+	_check("reward_negative_product_truncates_toward_zero", rewards.exp_pool, 12)
+	target.enemy_power = 128
+	target._hp_before_death = 1
+	rewards.reset()
+	rewards.accumulate_enemy_reward(target, attacker, rng)
+	_check("reward_negative_kill_uses_arithmetic_shift", [rewards.personal_exp[1], rewards.exp_pool], [-62, -124])
+	# 阵营门控同时控制经验、JP、银两和随机掉落；缺少施术者也不能领奖。
+	for pair: Array in [[20, 0], [0, 0], [99, 0], [100, 10], [100, 20], [100, 100]]:
+		rewards.reset()
+		var source := attacker.duplicate()
+		source.battle_faction = pair[0]
+		target = _combat_reward_target()
+		target.battle_faction = pair[1]
+		target.drops = [6001, 6002, 6003]
+		rng.seed = FIXED_SEED
+		var rng_before := rng.state
+		rewards.hit_exp(source, target, 2)
+		rewards.accumulate_enemy_reward(target, source, rng)
+		_check("reward_gate_%d_%d" % [pair[0], pair[1]],
+			[rewards.exp_pool, rewards.jp_pool, rewards.gold_pool, rewards.personal_exp, rewards.drop_queue, rng.state],
+			[0, 0, 0, {}, [], rng_before])
+	rewards.accumulate_enemy_reward(target, {}, rng)
+	_check("reward_no_killer_no_rewards", [rewards.exp_pool, rewards.drop_queue], [0, []])
+	target = _combat_reward_target()
+	target.battle_faction = 255
+	rewards.hit_exp(attacker, target, 2)
+	_check("reward_target_faction_is_signed_byte", rewards.exp_pool, 4)
+	# 累积是dword；上限属于战后分配阶段。
+	rewards.reset()
+	rewards.exp_pool = 2147483646
+	rewards.personal_exp[1] = 2147483646
+	rewards.jp_pool = 2147483647
+	rewards.gold_pool = 2147483646
+	target = _combat_reward_target(0)
+	target._hp_before_death = 1
+	rewards.accumulate_enemy_reward(target, attacker, rng)
+	_check("reward_original_dword_accumulation", [rewards.exp_pool, rewards.personal_exp[1], rewards.jp_pool, rewards.gold_pool],
+		[-2147483648, 2147483647, -2147483647, -2147483646])
+	# 用真实Godot RNG搜索能精确抽到边界的种子，验证0..999及严格小于。
+	for boundary: Array in [[1, 0, true], [1, 199, true], [1, 200, false],
+			[2, 49, true], [2, 50, false], [2, 999, false]]:
+		var found_seed := -1
+		for candidate in range(100000):
+			rng.seed = candidate
+			if rng.randi_range(0, 999) == int(boundary[1]):
+				found_seed = candidate
+				break
+		_check("reward_drop_seed_%d_%d" % [boundary[0], boundary[1]], found_seed >= 0, true)
+		rewards.reset()
+		target = _combat_reward_target()
+		target.drops = [0, 0, 0]
+		target.drops[int(boundary[0])] = 6001
+		rng.seed = found_seed
+		rng.randi_range(0, 999)
+		var expected_state := rng.state
+		rng.seed = found_seed
+		rewards.accumulate_enemy_reward(target, attacker, rng)
+		_check("reward_drop_boundary_%d_%d" % [boundary[0], boundary[1]],
+			[rewards.drop_queue.size(), rng.state], [1 if bool(boundary[2]) else 0, expected_state])
+	rewards.reset()
+	GameState.reset_new_game()
+	GameState.items.clear()
+	rewards.queue_drop(6001, 1)
+	rewards.queue_drop(6001, 1)
+	_check("reward_duplicate_drops_keep_separate_entries", rewards.drop_queue,
+		[{"item_id": 6001, "count": 1}, {"item_id": 6001, "count": 1}])
+	rewards.flush_drops()
+	_check("reward_duplicate_drops_granted_in_order", [GameState.item_count(6001), rewards.drop_lines.size(), rewards.drop_queue], [2, 2, []])
+	rewards.queue_drop(6001, 120)
+	rewards.flush_drops()
+	_check("reward_entry_count_cap_at_grant", rewards.drop_lines.back(), "获得 %s ×99" % GameData.item_name(6001))
+	rewards.reset()
+	for i in range(64):
+		rewards.queue_drop(6001, 1)
+	rewards.queue_drop(6002, 1)
+	_check("reward_queue_capacity_counts_duplicates", [rewards.drop_queue.size(), rewards.drop_queue.back().item_id], [64, 6001])
+	target = _combat_reward_target()
+	target.drops = [6001, 6002, 6003]
+	rng.seed = FIXED_SEED
+	rng.randi_range(0, 999)
+	rng.randi_range(0, 999)
+	var expected_state := rng.state
+	rng.seed = FIXED_SEED
+	rewards.accumulate_enemy_reward(target, attacker, rng)
+	_check("reward_full_queue_still_draws_optional_drops", [rewards.drop_queue.size(), rng.state, rewards.exp_pool], [64, expected_state, 18])
+	rewards.reset()
+	_check("reward_reset_clears_pending_entries", [rewards.drop_queue, rewards.personal_exp, rewards.exp_pool], [[], {}, 0])
+
+
+func _test_battle_reward_gate(battle: BattleScene) -> void:
+	var attacker: Dictionary = battle.allies[0]
+	var enemy: Dictionary = battle.enemies[0]
+	_reset_mulberry_units(battle)
+	enemy.enemy_power = 1
+	enemy.jp_reward = 2
+	enemy.gold_reward = 2
+	enemy.drops = []
+	enemy.hp = 7
+	battle._rewards.reset()
+	battle._apply_damage(enemy, 2, attacker)
+	_check("reward_scene_nonlethal_hit", [enemy.hp, battle._rewards.exp_pool], [5, 4])
+	battle._apply_damage(enemy, 999, attacker)
+	_check("reward_scene_overkill_uses_remaining_hp", [enemy.alive, enemy.hp, battle._rewards.exp_pool,
+		battle._rewards.personal_exp[attacker.id], battle._rewards.jp_pool, battle._rewards.gold_pool], [false, 0, 22, 9, 2, 4])
+	battle._kill_unit(enemy, attacker)
+	_check("reward_scene_repeated_death_does_not_reward", battle._rewards.exp_pool, 22)
+	_reset_mulberry_units(battle)
+	battle._rewards.reset()
+	battle._kill_unit(enemy)
+	_check("reward_scene_unowned_death_no_rewards", _mulberry_reward_state(battle), [0, 0, 0, {}, []])
+	_reset_mulberry_units(battle)
+	var summon: Dictionary = battle._make_summon_unit(40, 1)
+	_check("reward_summon_faction_20", summon.battle_faction, 20)
+	enemy.hp = 5
+	battle._apply_damage(enemy, 999, summon)
+	_check("reward_scene_summon_kill_no_rewards", _mulberry_reward_state(battle), [0, 0, 0, {}, []])
+	summon.node.queue_free()
+	_reset_mulberry_units(battle)
+	enemy.battle_faction = 20
+	enemy.hp = 5
+	battle._apply_damage(enemy, 999, attacker)
+	_check("reward_scene_nonhostile_target_no_rewards", _mulberry_reward_state(battle), [0, 0, 0, {}, []])
+
+
 func _test_mulberry(battle: BattleScene) -> void:
 	var powers: Array = []
 	for unit: Dictionary in battle.enemies:
@@ -388,7 +552,7 @@ func _test_mulberry(battle: BattleScene) -> void:
 		battle._rewards.jp_pool = 5
 		battle._rewards.gold_pool = 11
 		battle._rewards.personal_exp = {int(caster.id): 7}
-		battle._rewards.drop_queue = {6001: 1}
+		battle._rewards.drop_queue = [{"item_id": 6001, "count": 1}]
 		var rewards_before := _mulberry_reward_state(battle)
 		var kills_before := battle._kills
 		battle._rng.seed = FIXED_SEED

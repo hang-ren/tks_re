@@ -1,0 +1,28 @@
+{
+  "date": "2026-11-13",
+  "basis": "Original-release TKMat d62/path-line records and current runtime L2/AStar behavior; no 2013 reverse-engineering code",
+  "records": [
+    {"scene": 0, "entity": 818},
+    {"scene": 0, "entity": 822},
+    {"scene": 75, "entity": 888},
+    {"scene": 122, "entity": 1026},
+    {"scene": 0, "entity": 2429},
+    {"scene": 0, "entity": 4336},
+    {"scene": 0, "entity": 4345}
+  ],
+  "checks": 10406,
+  "scenes": 3,
+  "gates": 7,
+  "assertions": [
+    "scene entry writes L2=0 over every non-zero original path marker",
+    "opening restores each original marker exactly",
+    "opening increments L2 revision and rebuilds AStar",
+    "closing returns every path marker to L2=0"
+  ],
+  "probe": "res://tests/map_gate_probe.tscn",
+  "output": "game/docs/evidence/runtime_review/r04_gate_probe_20261113.txt",
+  "full_regression": {
+    "result": "21/21 passed",
+    "output": "/tmp/sanguo_r04_full_verify3"
+  }
+}

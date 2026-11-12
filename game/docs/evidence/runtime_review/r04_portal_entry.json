@@ -3,13 +3,27 @@
   "basis": "Original-release 40723C/407AA8 behavior and current map L2 data; no 2013 reverse-engineering code",
   "scene": 15,
   "portal_entity": 4317,
-  "portal_box": [524, 455, 150, 60],
-  "start": [536, 444],
-  "center_requested": [590, 476],
+  "portal_box": [
+    524,
+    455,
+    150,
+    60
+  ],
+  "start": [
+    536,
+    444
+  ],
+  "center_requested": [
+    590,
+    476
+  ],
   "center_l2": 1,
   "center_edge_flags_hex": "0x1110",
   "center_path_cells": 0,
-  "selected_entry": [585, 465],
+  "selected_entry": [
+    585,
+    465
+  ],
   "selected_entry_edge_flags_hex": "0x0",
   "selected_entry_portal": 4317,
   "selected_entry_path_cells": 71,
@@ -25,7 +39,7 @@
   },
   "regression": {
     "suite": "tools/verify_scene_refactor.py",
-    "result": "20/20 passed",
-    "output": "/tmp/sanguo_r04_full_verify2"
+    "result": "21/21 passed",
+    "output": "/tmp/sanguo_r04_full_verify3"
   }
 }

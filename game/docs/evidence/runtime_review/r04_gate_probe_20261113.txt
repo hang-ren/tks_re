@@ -1,0 +1,13 @@
+MAP_GATE PASS checks=10406 scenes=3 gates=7
+WARNING: 1 ObjectDB instance was leaked at exit (run with `--verbose` for details).
+
+Dynamic gate records:
+- scene 0: 818, 822, 2429, 4336, 4345
+- scene 75: 888
+- scene 122: 1026
+
+For every non-zero path marker point in the seven original TKMat records:
+- entering the scene starts blocked with L2=0;
+- set_entity_block(id, false) restores the exact original marker;
+- L2 revision advances and AStar is rebuilt to the new revision;
+- set_entity_block(id, true) returns the marker to L2=0.

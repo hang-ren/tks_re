@@ -6,7 +6,7 @@
 
 | 顺序 | 编号 | 工作 | 状态 | 完成证据 |
 | --- | --- | --- | --- | --- |
-| 1 | R00 | 清查BFS残留，确认Godot求路替换范围 | 初查已定位战斗两处运行时队列遍历；待对等迁移/验证 | 待补可达格/路径/耗费/AI决策对比与整场签名 |
+| 1 | R00 | 清查BFS残留，确认Godot求路替换范围 | 已完成Godot原生迁移及等价回归 | 100地图404组完全一致；两种整场战斗签名不变；见下文R00验收 |
 | 2 | R01 | 修复玩家精灵跨状态播放 | 待复现，优先排查动画时钟与状态恢复 | 待补原版块/帧映射、运行日志及连续动作截图 |
 | 3 | R02 | 核对地图不应出现的精灵 | 待按206地图与剧情条件建立差异表 | 待补实体ID、原始TKMat行、触发条件及前后截图 |
 | 4 | R03 | 排查隐藏物品点击拾取不稳定 | 待复现，先分清命中/接近/发放阶段 | 待补固定点重复点击统计、原版命中规则与回归 |
@@ -17,7 +17,11 @@
 - `features/world/map/MapScene.gd`：`_build_astar/_find_grid_path`使用Godot `AStarGrid2D`；`debug_walk_towards`、`SANGUO_BFS_DEBUG`及`app/diagnostics/PlayScript.gd`有旧BFS措辞。名字残留不是算法残留。
 - `features/battle/BattleScene.gd`：`_compute_reachable`以`frontier.pop_front()`手动遍历四邻格并存整条路径；`_distance_field`另有队列遍历。需先保留格子规则、占格、步数以及同长路径顺序，再比较Godot原生求路方案。可达范围枚举与点到点求路的输出不同，不能只换一次API调用就宣称完成。
 - `features/ui/minigames/Type1.gd`和`docs/FEATURE_AUDIT.md`中的BFS是此前华容道外部穷举的证明文字，尚无证据表明它们是运行时移动实现。
-- 本轮为登记和初查，尚未修改移动行为。历史基线不能自动替代本项验收。
+- 2026-11-12验收：新增`BattleNavigation`固定子节点，两个入口均交给Godot `AStarGrid2D`求最短路。等长路线的方向字典序仅用于稳定路径/可达字典排序，不再维护手写搜索队列。
+- 迁移前从真实`BattleScene.tscn`保存100张WarWay、404组签名，覆盖完整可达路径、插入次序、距离场、AI选路、动态障碍、占格、孤岛及被封起点。原生实现逐项相同，最慢组合查询5777μs（本机单进程；旧实现1445μs）。目标距离场有32项缓存，地形/障碍变化时失效。
+- 专项及关联回归7/7通过：场景编译/结构、生成地图、404组导航、两种45回合整场战斗、地图行为签名。没有更新既有战斗或地图基线。日志归档`evidence/runtime_review/r00_*`，固定签名为`tests/baseline/battle_navigation_20261112.txt`。
+- 地图已有AStarGrid2D，调试变量增加`SANGUO_NAV_DEBUG`；保留`SANGUO_BFS_DEBUG`作为旧命令兼容别名。历史BFS性能说明与华容道穷举证明不属于运行时移动算法。
+- 退出ObjectDB告警仍单独待查；本项没有将其登记为修复。
 
 ## R01 核查步骤
 

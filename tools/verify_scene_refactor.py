@@ -31,6 +31,9 @@ CHECKS = (
     Check("map_behavior", "map_behavior_probe", ("MAP_PROBE PASS",), (
         ("SANGUO_MAP_EXPECT", "res://tests/baseline/arch_map_20261112_before.txt"),
     )),
+    Check("battle_navigation", "battle_navigation_probe", ("BATTLE_NAV PASS maps=100 cases=404",), (
+        ("SANGUO_NAV_EXPECT", "res://tests/baseline/battle_navigation_20261112.txt"),
+    )),
     Check("battle_player", "battle_behavior_probe", ("BATTLE_PROBE PASS",), (
         ("SANGUO_PROBE_MODE", "player"),
         ("SANGUO_PROBE_EXPECT", "res://tests/baseline/arch_battle_player_20261112.txt"),
@@ -114,6 +117,7 @@ def main() -> int:
     def run_check(check: Check) -> tuple:
         env = environment | dict(check.environment)
         env["SANGUO_SAVE_ROOT"] = str(output / (check.name + "_saves"))
+        env["SANGUO_NAV_OUTPUT"] = str(output / "battle_navigation.txt")
         env["SANGUO_MAP_OUTPUT"] = str(output / "map_signature.txt")
         env["SANGUO_PROBE_OUTPUT"] = str(output / (check.name + ".txt"))
         env["SANGUO_UI_OUTPUT"] = str(output / "ui_digest.json")

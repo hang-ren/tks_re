@@ -1,4 +1,4 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://features/battle/BattleScene.gd" id="1"]
 [ext_resource type="Script" path="res://features/battle/BattleBoardOverlay.gd" id="2"]
@@ -8,6 +8,8 @@
 [ext_resource type="PackedScene" path="res://features/battle/BattleHud.tscn" id="5"]
 [ext_resource type="PackedScene" path="res://features/battle/components/BattleChoicePopup.tscn" id="6_popup"]
 [ext_resource type="PackedScene" path="res://features/battle/components/BattleIntro.tscn" id="7_intro"]
+
+[ext_resource type="Script" path="res://features/battle/BattleNavigation.gd" id="8_navigation"]
 
 [node name="BattleScene" type="Control"]
 layout_mode = 3
@@ -82,3 +84,7 @@ anchor_bottom = 1.0
 mouse_filter = 2
 color = Color(0, 0, 0, 1)
 z_index = 2200
+
+[node name="Navigation" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("8_navigation")

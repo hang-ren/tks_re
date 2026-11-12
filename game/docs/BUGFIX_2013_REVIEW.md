@@ -134,3 +134,7 @@ A10后续验证：`python3 tools/verify_scene_refactor.py --output-dir /tmp/sang
 A11静态核验：新增43D8B0/4400DC/4434BC与骰子全局引用，归档后索引64个headless请求（56完成、8占位未命中），34个真实玩法入口。十八啦的旧四骰倍率PASS已撤回，木骰子恢复分支及普通奖励公式已记后续；本次A11只修正文档/注释，没有把未完成的公共事务登记成修复通过。
 
 普通奖励累积验证：`python3 tools/verify_scene_refactor.py --output-dir /tmp/sanguo_a03_accumulation_final_20261112`完整14/14、专项168条通过（新增56条）。219条原始WarData阵营/强化字段与JSON一致；独立复算15次击杀得到经验540、JP35、银两718，逐条累计匹配。两个战斗模式各45回合、随机状态、最终单位和战报均与旧基线一致，仅审核后更新REWARDS/STATE/RESULT_TEXT三行。开窗截图确认公共份额180、JP35、银两718；V01标题重影仍存在。持久记录位于`evidence/original_tks_rea/validation/a03_accumulation_*`，没有新增重复反编译；索引现含15个辅助artifact。另确认WarData旧`enemy_lv`键实际为阵营，复刻敌军初始化将其作固定等级的问题登记为A23，成长与其他阵营行为尚未对齐。
+
+### R00 原生求路迁移（2026-11-12）
+
+战斗两处运行时BFS已替换为场景子节点`BattleNavigation`/Godot `AStarGrid2D`。100地图404组完整路径、字典顺序、距离场及AI决策与迁移前一致；关联回归7/7，两种整场战斗签名均不变。详见`REPLICA_RUNTIME_REVIEW.md`及`evidence/runtime_review/r00_*`。R01–R04继续推进。

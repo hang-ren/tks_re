@@ -912,7 +912,7 @@ func handle_world_click(click_world: Vector2) -> void:
 	move_target_active = true
 	click_target = click_world
 
-## 调试用：按玩家方向键的方式逐帧走向目标（BFS 求格路径，再逐格 _move_player）。
+## 调试用：按玩家方向键的方式逐帧走向目标（Godot AStarGrid2D 求格路径，再逐格 _move_player）。
 ## 不瞬移、不绕过 can_walk，所以卡住的位置照样会卡住，能真实反映可玩性。
 var _walk_path: Array = []
 var _walk_path_index := 0
@@ -1058,7 +1058,7 @@ func _build_astar() -> void:
 	_astar = grid
 	_astar_scene = scene_id
 	_astar_revision = _l2_revision
-	if OS.get_environment("SANGUO_BFS_DEBUG") == "1":
+	if (OS.get_environment("SANGUO_NAV_DEBUG") == "1" or OS.get_environment("SANGUO_BFS_DEBUG") == "1"):
 		print("[astar] built scene=", scene_id, " region=", grid.region, " rev=", _l2_revision)
 
 func _invalidate_astar() -> void:
@@ -1070,7 +1070,7 @@ func _ensure_astar() -> bool:
 	return _astar != null
 
 func _find_grid_path(from: Vector2i, to: Vector2i) -> Array:
-	var debug := OS.get_environment("SANGUO_BFS_DEBUG") == "1"
+	var debug := (OS.get_environment("SANGUO_NAV_DEBUG") == "1" or OS.get_environment("SANGUO_BFS_DEBUG") == "1")
 	if not _ensure_astar():
 		if debug:
 			print("[astar] ensure failed: l2 empty=", l2_bytes.is_empty())

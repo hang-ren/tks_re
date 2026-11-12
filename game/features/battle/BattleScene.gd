@@ -40,6 +40,7 @@ var map_width := 1280
 var map_height := 960
 var turn_limit := 0
 
+@onready var navigation: BattleNavigation = %Navigation
 @onready var stage: Node2D = %Stage
 @onready var background: Sprite2D = %Background
 @onready var overlay: BattleBoardOverlay = %BoardOverlay
@@ -630,22 +631,8 @@ func _nearest_unit_gap(cell: Vector2i) -> int:
 	return nearest
 
 func _distance_field(origin: Vector2i) -> Dictionary:
-	var field := {origin: 0}
-	var queue: Array = [origin]
-	var head := 0
-	var steps := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
-	while head < queue.size():
-		var current: Vector2i = queue[head]
-		head += 1
-		for step in steps:
-			var nxt: Vector2i = current + step
-			if nxt.x < 0 or nxt.y < 0 or nxt.x >= 32 or nxt.y >= 32:
-				continue
-			if not _cell_walkable(nxt) or field.has(nxt):
-				continue
-			field[nxt] = int(field[current]) + 1
-			queue.append(nxt)
-	return field
+	navigation.configure(grid, _obstacle_cells)
+	return navigation.distance_field(origin)
 
 func _update_occupied() -> void:
 	_occupied.clear()
@@ -2084,32 +2071,8 @@ func _make_summon_unit(warpc_id: int, level: int) -> Dictionary:
 	return unit
 
 func _compute_reachable(unit: Dictionary) -> Dictionary:
-	var start: Vector2i = unit["cell"]
-	var move_points := BattleRules.stat(unit, "mov")
-	var paths := {start: [start]}
-	var costs := {start: 0}
-	var frontier: Array = [start]
-	while not frontier.is_empty():
-		var current: Vector2i = frontier.pop_front()
-		var cost := int(costs[current])
-		if cost >= move_points:
-			continue
-		for direction in DIRS:
-			var next: Vector2i = current + direction
-			if not _cell_walkable(next):
-				continue
-			if _cell_occupied(next) and next != start:
-				continue
-			var next_cost := cost + 1
-			if costs.has(next) and int(costs[next]) <= next_cost:
-				continue
-			costs[next] = next_cost
-			var path: Array = paths[current].duplicate()
-			path.append(next)
-			paths[next] = path
-			frontier.append(next)
-	paths.erase(start)
-	return paths
+	navigation.configure(grid, _obstacle_cells)
+	return navigation.reachable(unit["cell"], BattleRules.stat(unit, "mov"), _occupied)
 
 func _move_active_to(path: Array) -> void:
 	_state = "busy"

@@ -337,7 +337,7 @@ func _poll_portal(step: Dictionary, args: String, step_delta: float) -> bool:
 			return false
 		return false
 	if dist > 2.5:
-		# 大地图一次 BFS 要扫 ~220 万格，重算代价很高：只在「确实没在走路」
+		# 大地图原生求路仍可能扫描大量格子，重算代价很高：只在「确实没在走路」
 		# 且距上次规划超过 6 秒时才重算（原版玩家也不会每秒重新规划）。
 		# 卡住时（被 SetWalk/SetPos 拽走、残留路径让 walk_in_progress() 恒真）
 		# 会自然落到「6 秒后重算」这条路上。
@@ -407,7 +407,7 @@ func _resolve_portal_cell(m, args: String) -> Dictionary:
 		want_dir = 0
 	# 落点必须**严格在门盒内**：MapScene._find_grid_path 用
 	# `rect.has_point(Vector2(to))` 判断「目标就是这扇门」，贴在盒边界的格子
-	# 会被算成「在门里却不是我」，BFS 直接判不可达（实测许褚家门 y=264 边界）。
+	# 会被算成「在门里却不是我」，寻路直接判不可达（实测许褚家门 y=264 边界）。
 	var center := rect.position + rect.size * 0.5
 	var best := Vector2i(-1, -1)
 	var best_cost := INF

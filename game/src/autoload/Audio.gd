@@ -16,9 +16,9 @@ const MENU_SFX := 0
 ## 原版同一音效可叠加；Polyphonic 的最大同时发声数，够覆盖一屏特效。
 const MAX_VOICES := 32
 
-var _sfx: AudioStreamPlayer
+@onready var _sfx: AudioStreamPlayer = %SFX
 var _sfx_playback: AudioStreamPlaybackPolyphonic
-var _bgm: AudioStreamPlayer
+@onready var _bgm: AudioStreamPlayer = %BGM
 ## voice id → sound_id，用于 StopSound 精确停某一路。
 var _voice_sounds: Dictionary = {}
 var _sfx_muted := false
@@ -26,15 +26,9 @@ var _sfx_volume := 4
 var _bgm_volume := 5
 
 func _ready() -> void:
-	_sfx = AudioStreamPlayer.new()
-	_sfx.stream = AudioStreamPolyphonic.new()
-	_sfx.stream.polyphony = MAX_VOICES
-	add_child(_sfx)
 	_sfx.play()
 	_sfx_playback = _sfx.get_stream_playback() as AudioStreamPlaybackPolyphonic
 
-	_bgm = AudioStreamPlayer.new()
-	add_child(_bgm)
 
 ## 菜单点击音：原版所有菜单交互都用 SSF 轨 0。
 func play_menu_sfx() -> void:

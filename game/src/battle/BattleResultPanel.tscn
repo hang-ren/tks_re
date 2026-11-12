@@ -1,0 +1,75 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/battle/BattleResultPanel.gd" id="1"]
+
+[node name="ResultPanel" type="Control"]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+z_index = 2000
+script = ExtResource("1")
+
+[node name="Background" type="TextureRect" parent="."]
+unique_name_in_owner = true
+offset_right = 640.0
+offset_bottom = 480.0
+mouse_filter = 2
+texture_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="TitleRow" type="Control" parent="."]
+unique_name_in_owner = true
+offset_top = 88.0
+offset_right = 640.0
+offset_bottom = 236.0
+mouse_filter = 2
+
+[node name="Experience" type="RichTextLabel" parent="."]
+unique_name_in_owner = true
+offset_left = 58.0
+offset_top = 238.0
+offset_right = 400.0
+offset_bottom = 368.0
+mouse_filter = 2
+theme_override_font_sizes/normal_font_size = 15
+bbcode_enabled = true
+scroll_active = false
+
+[node name="Items" type="RichTextLabel" parent="."]
+unique_name_in_owner = true
+offset_left = 448.0
+offset_top = 238.0
+offset_right = 628.0
+offset_bottom = 368.0
+mouse_filter = 2
+theme_override_font_sizes/normal_font_size = 14
+bbcode_enabled = true
+scroll_active = false
+
+[node name="BattleLog" type="RichTextLabel" parent="."]
+unique_name_in_owner = true
+offset_left = 30.0
+offset_top = 384.0
+offset_right = 610.0
+offset_bottom = 472.0
+mouse_filter = 2
+theme_override_font_sizes/normal_font_size = 13
+bbcode_enabled = true
+scroll_active = false
+
+[node name="Hint" type="Label" parent="."]
+unique_name_in_owner = true
+offset_left = 508.0
+offset_top = 442.0
+offset_right = 598.0
+offset_bottom = 458.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.62, 0.6, 0.56, 1)
+theme_override_font_sizes/font_size = 10
+text = "点击继续"
+horizontal_alignment = 2

@@ -1,6 +1,7 @@
-[gd_scene load_steps=2 format=3 uid="uid://c0mappentity1"]
+[gd_scene load_steps=3 format=3 uid="uid://c0mappentity1"]
 
 [ext_resource type="Script" path="res://src/map/entity/EntityRoot.gd" id="1_root"]
+[ext_resource type="Script" path="res://src/map/entity/EntityAnimator.gd" id="2_animator"]
 
 [node name="MapEntity" type="Node2D"]
 script = ExtResource("1_root")
@@ -22,3 +23,6 @@ position = Vector2(0, -14)
 texture_filter = 1
 z_as_relative = false
 z_index = 40
+
+[node name="Animator" type="Node" parent="."]
+script = ExtResource("2_animator")

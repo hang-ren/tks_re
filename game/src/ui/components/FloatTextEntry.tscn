@@ -1,0 +1,28 @@
+[gd_scene format=3]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hi1hj"]
+bg_color = Color(0, 0, 0, 0.72)
+
+[sub_resource type="SystemFont" id="SystemFont_5phuo"]
+font_names = PackedStringArray("Heiti SC", "Hiragino Sans GB", "PingFang SC", "PingFang TC", "Heiti TC")
+
+[node name="Entry0" type="Control"]
+visible = false
+anchors_preset = 0
+mouse_filter = 2
+
+[node name="Panel" type="Panel" parent="."]
+layout_mode = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_hi1hj")
+
+[node name="Label" type="RichTextLabel" parent="."]
+layout_mode = 0
+mouse_filter = 2
+theme_override_fonts/normal_font = SubResource("SystemFont_5phuo")
+theme_override_font_sizes/normal_font_size = 16
+theme_override_constants/outline_size = 0
+bbcode_enabled = true
+fit_content = true
+scroll_active = false
+autowrap_mode = 0

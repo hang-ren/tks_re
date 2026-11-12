@@ -1,0 +1,67 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/ui/EndingScreen.gd" id="1_1hw8a"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_1tmel"]
+bg_color = Color(0.08, 0.065, 0.05, 0.85)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.72, 0.58, 0.34, 0.85)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_3lhxe"]
+bg_color = Color(0.16, 0.12, 0.08, 0.95)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.9, 0.74, 0.42, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[node name="EndingScreen" type="Control"]
+process_mode = 3
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("1_1hw8a")
+
+[node name="Bg" type="TextureRect" parent="."]
+unique_name_in_owner = true
+texture_filter = 1
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+expand_mode = 1
+stretch_mode = 6
+
+[node name="Video" type="VideoStreamPlayer" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+expand = true
+
+[node name="Button" type="Button" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 245.0
+offset_top = 442.0
+offset_right = 395.0
+offset_bottom = 476.0
+theme_override_styles/normal = SubResource("StyleBoxFlat_1tmel")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_3lhxe")
+theme_override_styles/hover = SubResource("StyleBoxFlat_3lhxe")
+theme_override_styles/focus = SubResource("StyleBoxFlat_3lhxe")
+theme_override_font_sizes/font_size = 15
+text = "返 回 标 题"

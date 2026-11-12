@@ -1,0 +1,68 @@
+[gd_scene format=3]
+
+[sub_resource type="SystemFont" id="SystemFont_251sc"]
+font_names = PackedStringArray("Heiti SC", "Hiragino Sans GB", "PingFang SC", "PingFang TC", "Heiti TC")
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_om6of"]
+bg_color = Color(0.09, 0.075, 0.058, 0.2)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.72, 0.58, 0.34, 0.5)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_q87nn"]
+bg_color = Color(0.09, 0.075, 0.058, 0.75)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.72, 0.58, 0.34, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ophsc"]
+bg_color = Color(0.09, 0.075, 0.058, 0.55)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.72, 0.58, 0.34, 0.95)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_su2lw"]
+bg_color = Color(0.09, 0.075, 0.058, 0.08)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.72, 0.58, 0.34, 0.25)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[node name="MinigameNumberButton" type="Button"]
+custom_minimum_size = Vector2(46, 30)
+layout_mode = 2
+focus_mode = 0
+theme_override_styles/normal = SubResource("StyleBoxFlat_om6of")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_q87nn")
+theme_override_styles/hover = SubResource("StyleBoxFlat_ophsc")
+theme_override_styles/disabled = SubResource("StyleBoxFlat_su2lw")
+theme_override_colors/font_color = Color(0.9, 0.87, 0.79, 1)
+theme_override_colors/font_pressed_color = Color(1, 0.86, 0.5, 1)
+theme_override_colors/font_hover_color = Color(1, 0.9, 0.62, 1)
+theme_override_colors/font_disabled_color = Color(0.55, 0.52, 0.45, 1)
+theme_override_fonts/font = SubResource("SystemFont_251sc")
+theme_override_font_sizes/font_size = 12
+text = "64"

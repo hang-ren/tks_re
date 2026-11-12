@@ -1,5 +1,5 @@
-extends Node2D
 class_name MapScene
+extends Node2D
 ## 一张地图的运行时根节点。**每张地图是一个独立场景**（`res://src/map/scenes/map_NNN.tscn`），
 ## 全部继承本文件配的基场景 `res://src/map/MapScene.tscn`；换地图 = 换场景实例，
 ## 不再有「同一个 MapScene 反复 load_scene 改内部状态」这条路径。
@@ -26,11 +26,8 @@ signal scene_change_requested(scene_id: int, x: int, y: int, direction: int)
 signal game_over_requested
 
 const EntityScene := preload("res://src/map/entity/MapEntity.tscn")
-const EntityScript := preload("res://src/map/entity/EntityRoot.gd")
-const EntityRecordScript := preload("res://src/map/entity/EntityRecord.gd")
-const FrameSequenceScript := preload("res://src/map/FrameSequence.gd")
-const ScriptVMScript := preload("res://src/script/ScriptVM.gd")
-const WeatherOverlayScript := preload("res://src/map/WeatherOverlay.gd")
+const SCRIPT_VM_SCENE: PackedScene = preload("res://src/script/ScriptVM.tscn")
+const WEATHER_SCENE: PackedScene = preload("res://src/map/WeatherOverlay.tscn")
 
 ## 原版主循环一拍 60ms（sub_412BE8 的 0x3C）。
 const ENTITY_TICK_SECONDS := 0.06
@@ -55,7 +52,7 @@ var float_text
 var game_cursor
 
 ## === 节点树（% 唯一名，改名/挪层都不会断）===
-@onready var frame_sequence: Node = %FrameSequence
+@onready var frame_sequence: FrameSequence = %FrameSequence
 @onready var background_layer: Node2D = %BackgroundLayer
 @onready var background: Sprite2D = %Background
 @onready var background_fallback: ColorRect = %BackgroundFallback
@@ -66,7 +63,7 @@ var game_cursor
 ## === 本图状态 ===
 var scene_info: Dictionary = {}
 var entities: Dictionary = {}
-var player: EntityScript
+var player: EntityRoot
 var l1_texture: Texture2D
 var l2_image: Image
 var l2_bytes: PackedByteArray
@@ -99,14 +96,13 @@ const CAMERA_SMOOTHING_SPEED := 9.0
 var player_act := true
 var state_timer := 0.0
 
-var weather_layer: CanvasLayer
-var weather_overlay
+@onready var weather_layer: CanvasLayer = %Weather
+var weather_overlay: WeatherOverlay
 ## 脚本 SetCursor 的默认块与显隐（原版 0x8242C8 / dword_4E7CF0）。
 var _cursor_group := 1
 var _cursor_frame := 3
 var _cursor_visible := false
-var ambient_layer: CanvasLayer
-var ambient_particles: CPUParticles2D
+@onready var ambient_layer: MapAmbient = %Ambient
 var encounter_cooldowns: Dictionary = {}
 var battle_requested := false
 
@@ -261,18 +257,14 @@ func _build_entities(spawn_pos: Vector2i, spawn_dir: int) -> void:
 				baked.erase(entity_id)
 			continue
 		if entity_id == 0 and spawn_pos.x >= 0:
-			record.x = spawn_pos.x
-			record.y = spawn_pos.y
-			if record.raw is Array and record.raw.size() > 13 and spawn_dir >= 1 and spawn_dir <= 8:
-				record.raw[13] = spawn_dir
-			record.dir = spawn_dir
+			EntityRecord.apply_spawn(record, spawn_pos, spawn_dir)
 		var entity = baked.get(entity_id)
 		if entity == null:
 			# 场景里没有这条记录（SetScene 搬进来 / 数据新增）→ 运行时补一个实例。
 			entity = _spawn_entity_node(entity_id)
 			if entity == null:
 				continue
-		entity.setup(EntityRecordScript.from_dict(record), self, frame_sequence)
+		entity.setup(EntityRecord.from_dict(record), self, frame_sequence)
 		if entity_id != 0:
 			_apply_entity_override(entity)
 		else:
@@ -316,8 +308,8 @@ func _baked_entity_nodes() -> Dictionary:
 		baked[id] = child
 	return baked
 
-func _spawn_entity_node(entity_id: int):
-	var entity = EntityScene.instantiate()
+func _spawn_entity_node(entity_id: int) -> EntityRoot:
+	var entity: EntityRoot = EntityScene.instantiate()
 	entity.name = "Entity%d" % entity_id
 	entity.entity_id = entity_id
 	entity_layer.add_child(entity)
@@ -325,7 +317,7 @@ func _spawn_entity_node(entity_id: int):
 
 ## 原版 #0 是全局实体，脚本用 SetVisible(0,*)/Disable(0)/Enable(0) 改它的可见与启用
 ## 状态；这些状态必须跨场景生效（开场召唤前就是隐藏的）。
-func _apply_hero_override(entity) -> void:
+func _apply_hero_override(entity: EntityRoot) -> void:
 	if not GameState.entity_overrides.has(0):
 		return
 	var hero_override: Dictionary = GameState.entity_overrides[0]
@@ -356,8 +348,7 @@ func _arm_triggers() -> void:
 		if entity.entity_type == 10 or entity.entity_type == 15:
 			trigger_armed[entity.entity_id] = not _trigger_rect(entity).intersects(foot)
 		elif entity.entity_type == 16:
-			var raw: Array = entity.data.get("raw", [])
-			var frames := int(raw[61]) if raw.size() > 61 else 0
+			var frames: int = entity.record.encounter_initial_cooldown
 			encounter_cooldowns[entity.entity_id] = float(frames) / 60.0
 
 func _setup_camera() -> void:
@@ -398,42 +389,7 @@ func _is_outdoor() -> bool:
 	return true
 
 func _setup_ambient() -> void:
-	if ambient_layer != null:
-		ambient_layer.queue_free()
-		ambient_layer = null
-		ambient_particles = null
-	var outdoor := _is_outdoor()
-	ambient_layer = CanvasLayer.new()
-	ambient_layer.name = "Ambient"
-	ambient_layer.layer = 4
-	add_child(ambient_layer)
-	ambient_particles = CPUParticles2D.new()
-	ambient_particles.position = Vector2(320, 250)
-	ambient_particles.amount = 30 if outdoor else 12
-	ambient_particles.lifetime = 7.0
-	ambient_particles.preprocess = 3.0
-	ambient_particles.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
-	ambient_particles.emission_rect_extents = Vector2(340, 260)
-	ambient_particles.direction = Vector2(0, -1)
-	ambient_particles.spread = 30.0
-	ambient_particles.gravity = Vector2(0, -3)
-	ambient_particles.initial_velocity_min = 3.0
-	ambient_particles.initial_velocity_max = 8.0
-	ambient_particles.scale_amount_min = 0.18
-	ambient_particles.scale_amount_max = 0.5
-	ambient_particles.color = Color(1.0, 0.88, 0.6, 0.4 if outdoor else 0.18)
-	ambient_particles.texture = _ambient_dot()
-	ambient_layer.add_child(ambient_particles)
-
-func _ambient_dot() -> Texture2D:
-	var image := Image.create(8, 8, false, Image.FORMAT_RGBA8)
-	for y in 8:
-		for x in 8:
-			var dx := float(x) - 3.5
-			var dy := float(y) - 3.5
-			var alpha := clampf(1.0 - sqrt(dx * dx + dy * dy) / 4.0, 0.0, 1.0)
-			image.set_pixel(x, y, Color(1, 1, 1, alpha * alpha))
-	return ImageTexture.create_from_image(image)
+	ambient_layer.configure(_is_outdoor())
 
 ## 原版 sub_411BA4 的脚本入口：SetCursor(组, 帧, 显隐)。
 ## 逐条对照 0x40F422：`sub_411BA4(脚本参数2, 脚本参数3)` 写块号与换帧间隔，
@@ -515,12 +471,12 @@ func _update_walk_cursor(delta: float) -> void:
 		block = 1 if mask > 0 else 0
 	else:
 		var entity = hit
-		if (entity.flags_value & 1) == 0:
+		if (entity.record.flags & 1) == 0:
 			block = -1
-		elif entity.entity_type == 10 and _entity_raw(entity, 62) > 0:
+		elif entity.entity_type == 10 and entity.record.gate_block_mode > 0:
 			block = 0
 		else:
-			var cid := _entity_raw(entity, 8)
+			var cid: int = entity.record.cursor_id
 			var takeable: bool = [5, 20, 110, 200].has(entity.entity_type)
 			if cid != 0:
 				block = cid
@@ -542,12 +498,6 @@ func _screen_to_world(screen: Vector2) -> Vector2:
 	var half: Vector2 = get_viewport().get_visible_rect().size * 0.5
 	return center + (screen - half)
 
-func _entity_raw(entity, index: int) -> int:
-	var raw: Array = entity.data.get("raw", [])
-	if index < 0 or index >= raw.size():
-		return 0
-	return int(raw[index])
-
 ## 原版 sub_410B74(2) 的命中判定（逐条对照 0x410BC8..0x410E12）：
 ##   缓冲 id = word_78E276[640*Y + X]（sub_406864 逐像素写入的实体索引）
 ##   自可见列表**末位向前**遍历（末位 = 最后绘制 = 最靠前）：
@@ -558,7 +508,7 @@ func _entity_raw(entity, index: int) -> int:
 ## 也就是说：**有精灵的实体只认逐像素拾取缓冲**（透明像素点不到），
 ## 无精灵的实体（type 5/10/15/16/110）才用 bbox 兜底。
 ## 这里用同样两条路径：有精灵→按 sprite 不透明像素判定；无精灵→bbox。
-func _cursor_hit_entity(mouse: Vector2):
+func _cursor_hit_entity(mouse: Vector2) -> EntityRoot:
 	var ordered: Array = []
 	for entity in entities.values():
 		if entity == null or not is_instance_valid(entity):
@@ -574,9 +524,9 @@ func _cursor_hit_entity(mouse: Vector2):
 
 ## 原版 sub_405CBC/sub_406444 的排序键：(d29, 背景/普通/前景, pos_y)。
 ## 全部 TKMat 的 d29 实测恒为 0，故主键退化；这里照抄三段键保证顺序一致。
-func _cursor_order_before(a, b) -> bool:
-	var la := int(a.data.get("raw", [])[29]) if a.data.get("raw", []).size() > 29 else 0
-	var lb := int(b.data.get("raw", [])[29]) if b.data.get("raw", []).size() > 29 else 0
+func _cursor_order_before(a: EntityRoot, b: EntityRoot) -> bool:
+	var la: int = a.record.sort_layer
+	var lb: int = b.record.sort_layer
 	if la != lb:
 		return la < lb
 	var ga := _cursor_layer_group(a)
@@ -586,8 +536,8 @@ func _cursor_order_before(a, b) -> bool:
 	return a.position.y < b.position.y
 
 ## 0=背景层(flags&0x1000 最先画)、1=普通、2=前景层(flags&0x2000 最后画)。
-func _cursor_layer_group(entity) -> int:
-	var flags := int(entity.flags_value)
+func _cursor_layer_group(entity: EntityRoot) -> int:
+	var flags := int(entity.record.flags)
 	if (flags & 0x1000) != 0:
 		return 0
 	if (flags & 0x2000) != 0:
@@ -599,11 +549,11 @@ func _cursor_layer_group(entity) -> int:
 ##   · 无精灵（d9 == 0）→ bbox + flags + d23 掩码
 ## 另外原版先把 (flags & 1) 与 (flags & 4) 两个位都置位的实体才写进拾取缓冲，
 ## 所以有精灵而这两位不全的实体，缓冲区里根本没有它。
-func _cursor_hits(entity, mouse: Vector2) -> bool:
-	var flags := int(entity.flags_value)
+func _cursor_hits(entity: EntityRoot, mouse: Vector2) -> bool:
+	var flags := int(entity.record.flags)
 	if (flags & 1) == 0:
 		return false
-	var anim_set := _entity_raw(entity, 9)
+	var anim_set: int = entity.record.anim_set
 	if anim_set != 0:
 		# 有精灵：只认不透明像素（等价于原版逐像素拾取缓冲）。
 		if (flags & 4) == 0:
@@ -616,7 +566,7 @@ func _cursor_hits(entity, mouse: Vector2) -> bool:
 		return false
 	# 原版 0x410CD6：`d50 > 0` 时还要求 L2 掩码值 == d50（0x4E700C 里的索引是 50，
 	# 不是 d23——d23 是 hover 提示 id，走的是另一条 0x412482 分支）。
-	var mask_id := _entity_raw(entity, 50)
+	var mask_id: int = entity.record.depth_condition
 	if mask_id > 0 and not l2_bytes.is_empty():
 		if l2_at(int(mouse.x), int(mouse.y)) != mask_id:
 			return false
@@ -624,8 +574,8 @@ func _cursor_hits(entity, mouse: Vector2) -> bool:
 
 ## 精灵不透明像素判定：把鼠标世界坐标换算到当前帧贴图的像素坐标再取 alpha。
 ## AnimatedSprite2D 没有 texture 属性，要经 sprite_frames 取当前帧的纹理。
-func _current_frame_texture(entity) -> Texture2D:
-	var spr = entity.sprite
+func _current_frame_texture(entity: EntityRoot) -> Texture2D:
+	var spr: AnimatedSprite2D = entity.sprite
 	if spr == null or spr.sprite_frames == null:
 		return null
 	if not spr.sprite_frames.has_animation(spr.animation):
@@ -635,7 +585,7 @@ func _current_frame_texture(entity) -> Texture2D:
 		return null
 	return spr.sprite_frames.get_frame_texture(spr.animation, clampi(spr.frame, 0, count - 1))
 
-func _sprite_pixel_hit(entity, mouse: Vector2) -> bool:
+func _sprite_pixel_hit(entity: EntityRoot, mouse: Vector2) -> bool:
 	var tex: Texture2D = _current_frame_texture(entity)
 	if tex == null:
 		# 精灵还没建好时退回 bbox，避免完全点不到。
@@ -654,30 +604,24 @@ func _sprite_pixel_hit(entity, mouse: Vector2) -> bool:
 	return img.get_pixel(px, py).a > 0.0
 
 ## 原版 0x412482：flags & 8 且 d23 > 0 时调用 sub_4070E0 在鼠标上方画提示文字。
-func _hover_hint(entity) -> void:
-	if (entity.flags_value & 8) == 0:
+func _hover_hint(entity: EntityRoot) -> void:
+	if (entity.record.flags & 8) == 0:
 		return
-	var hint := _entity_raw(entity, 23)
+	var hint: int = entity.record.hint_id
 	if hint <= 0:
 		return
 	entity.set_hint(hint, true)
 
 ## 光标命中矩形。原版 sub_410B74 的 bbox 兜底读的就是 d18..d21（世界坐标碰撞盒），
 ## type 110 没有精灵可采样，统一用它，命中范围才和原版一致。
-func _cursor_rect(entity) -> Rect2:
+func _cursor_rect(entity: EntityRoot) -> Rect2:
 	return _entity_box_rect(entity)
 
-func _entity_box_rect(entity) -> Rect2:
-	var raw: Array = entity.data.get("raw", [])
-	if raw.size() <= 21:
+func _entity_box_rect(entity: EntityRoot) -> Rect2:
+	var box: Rect2 = entity.record.box
+	if box.size.x <= 0 or box.size.y <= 0:
 		return Rect2(entity.position - Vector2(16, 14), Vector2(32, 28))
-	var bx := int(raw[18])
-	var by := int(raw[19])
-	var bw := int(raw[20])
-	var bh := int(raw[21])
-	if bw <= 0 or bh <= 0:
-		return Rect2(entity.position - Vector2(16, 14), Vector2(32, 28))
-	return Rect2(float(bx), float(by), float(bw), float(bh))
+	return box
 
 ## 相机跟随用 Camera2D 自带的平滑（`position_smoothing_enabled`），
 ## 不再每帧手算 `lerp(pos, target, delta*9)`。
@@ -738,7 +682,7 @@ func _cancel_camera_slide() -> void:
 func set_player_entity(entity_id: int) -> void:
 	if entity_id < 0 or entity_id >= 6000:
 		return
-	var entity = entities.get(entity_id)
+	var entity: EntityRoot = entities.get(entity_id)
 	if entity == null:
 		# 实体不在本场景时原版同样拿不到表项，按 Species error 处理。
 		return
@@ -752,17 +696,14 @@ func set_player_entity(entity_id: int) -> void:
 		camera.reset_smoothing()
 
 ## 原版 sub_40D2A0 SetWeather(type, on)。粒子本身由 WeatherOverlay 的
-## GPUParticles2D 负责，这里只管「有没有这层」与「切哪种形态」。
+## GPUParticles2D 负责。层固定，天气场景在首次启用时挂载：
+## Godot 粒子节点构造会消费全局随机数，提前创建会改变原版战斗初始站位。
 func set_weather(kind: int, enabled: bool) -> void:
 	var active_kind := kind if enabled else 0
-	if active_kind > 0 and weather_layer == null:
-		weather_layer = CanvasLayer.new()
-		weather_layer.name = "Weather"
-		weather_layer.layer = 5
-		add_child(weather_layer)
-		weather_overlay = WeatherOverlayScript.new()
+	if active_kind > 0 and weather_overlay == null:
+		weather_overlay = WEATHER_SCENE.instantiate()
 		weather_layer.add_child(weather_overlay)
-	if weather_layer == null:
+	if weather_overlay == null:
 		return
 	weather_layer.visible = active_kind > 0
 	weather_overlay.configure(active_kind)
@@ -770,7 +711,7 @@ func set_weather(kind: int, enabled: bool) -> void:
 func set_entity_block(entity_id: int, blocked: bool) -> void:
 	_invalidate_astar()
 	GameState.set_entity_state(entity_id, "block", blocked)
-	var entity = entities.get(entity_id)
+	var entity: EntityRoot = entities.get(entity_id)
 	if entity != null:
 		entity.blocked = blocked
 	if entity == null or entity.entity_type != 10:
@@ -785,8 +726,7 @@ func _apply_gate_lines() -> void:
 	for entity in entities.values():
 		if entity == null or not is_instance_valid(entity) or entity.entity_type != 10:
 			continue
-		var raw: Array = entity.data.get("raw", [])
-		if raw.size() < 88 or int(raw[62]) <= 0:
+		if not entity.record.has_gate_lines or entity.record.gate_block_mode <= 0:
 			continue
 		# 原版 405CBC 在场景初始化时按封锁写入路径线；若存档里记录过
 		# SetBlock(x,0) 造成的开放状态，则按开放恢复。
@@ -794,16 +734,14 @@ func _apply_gate_lines() -> void:
 		var blocked := not override.has("block") or bool(override.block)
 		_draw_gate_lines(entity, blocked)
 
-func _draw_gate_lines(entity, blocked: bool) -> void:
-	var raw: Array = entity.data.get("raw", [])
-	if l2_bytes.is_empty() or raw.size() < 88:
+func _draw_gate_lines(entity: EntityRoot, blocked: bool) -> void:
+	if l2_bytes.is_empty():
 		return
-	for i in 5:
-		var base := 63 + 5 * i
-		var marker := int(raw[base])
-		if marker == 0:
+	for line in entity.record.gate_lines():
+		if line.marker == 0:
 			continue
-		_l2_draw_line(int(raw[base + 1]), int(raw[base + 2]), int(raw[base + 3]), int(raw[base + 4]), 0 if blocked else marker)
+		_l2_draw_line(line.start.x, line.start.y, line.end.x, line.end.y,
+			0 if blocked else line.marker)
 
 func _l2_draw_line(x1: int, y1: int, x2: int, y2: int, value: int) -> void:
 	var dx := absi(x2 - x1)
@@ -1035,13 +973,13 @@ func _portal_at(cell: Vector2i) -> int:
 
 ## 原版 sub_4081F8：目标场景/坐标缺失（如 scene 0 → (0,0) 的空门）不会传送，
 ## 数据里这三块是「区域分隔」标记，不是门。
-func _portal_has_destination(entity) -> bool:
-	var raw: Array = entity.data.get("raw", [])
-	if raw.size() <= 56:
+func _portal_has_destination(entity: EntityRoot) -> bool:
+	var record: EntityRecord = entity.record
+	if not record.has_portal_destination:
 		return false
-	var target_scene := int(raw[52])
-	var target_x := int(raw[53])
-	var target_y := int(raw[54])
+	var target_scene: int = record.portal_scene
+	var target_x: int = record.portal_position.x
+	var target_y: int = record.portal_position.y
 	if target_scene < 0:
 		return false
 	# 目标是同一场景的 (0,0)：原版 ChangeScene 到自身原点也不会在任何地方落脚，
@@ -1156,21 +1094,18 @@ func _find_grid_path(from: Vector2i, to: Vector2i) -> Array:
 		cells.append(Vector2i(point))
 	return cells
 
-func interact_distance(entity) -> int:
-	var raw: Array = entity.data.get("raw", [])
-	if raw.size() <= 15:
-		return 0
-	return int(raw[15])
+func interact_distance(entity: EntityRoot) -> int:
+	return entity.record.interact_distance
 
-func within_interact_range(entity) -> bool:
+func within_interact_range(entity: EntityRoot) -> bool:
 	var limit := interact_distance(entity)
 	if limit <= 0:
 		return true
 	var delta: Vector2 = entity.position - player.position
 	return absf(delta.x) + absf(delta.y) <= float(limit)
 
-func entity_at(world_pos: Vector2):
-	var best = null
+func entity_at(world_pos: Vector2) -> EntityRoot:
+	var best: EntityRoot = null
 	var best_y := -INF
 	for entity in entities.values():
 		if entity == null or not is_instance_valid(entity):
@@ -1186,12 +1121,12 @@ func entity_at(world_pos: Vector2):
 	return best
 
 func debug_interact(entity_id: int) -> void:
-	var entity = entities.get(entity_id)
+	var entity: EntityRoot = entities.get(entity_id)
 	print("[debug] interact entity ", entity_id, " found=", entity != null)
 	if entity != null:
 		_interact_with(entity)
 
-func _interact_with(entity) -> void:
+func _interact_with(entity: EntityRoot) -> void:
 	if entity.entity_type == 110:
 		await _pickup_entity(entity)
 		return
@@ -1206,20 +1141,16 @@ func _interact_with(entity) -> void:
 			await dialogue.advanced
 			unlock_input(self)
 
-func _pickup_entity(entity) -> void:
+func _pickup_entity(entity: EntityRoot) -> void:
 	if entity.pickup_taken:
 		return
-	var raw: Array = entity.data.get("raw", [])
 	var gained: Array = []
 	var total_qty := 0
-	for group in 3:
-		var base := 53 + group * 4
-		if raw.size() <= base + 3:
-			continue
-		var item_min := int(raw[base])
-		var item_max := int(raw[base + 1])
-		var qty_min := int(raw[base + 2])
-		var qty_max := int(raw[base + 3])
+	for group in entity.record.pickup_groups():
+		var item_min: int = group.item_min
+		var item_max: int = group.item_max
+		var qty_min: int = group.quantity_min
+		var qty_max: int = group.quantity_max
 		if item_min <= 0:
 			continue
 		var item_id := item_min
@@ -1246,7 +1177,7 @@ func _pickup_entity(entity) -> void:
 			_start_script(define_id, entity.entity_id)
 		else:
 			GameState.add_counter(GameState.COUNTER_SPECIAL, total_qty)
-	var mode := int(raw[52]) if raw.size() > 52 else 1
+	var mode: int = entity.record.pickup_mode
 	entity.pickup_taken = true
 	entity.mark_pickup_taken()
 	GameState.set_entity_state(entity.entity_id, "taken", true)
@@ -1307,7 +1238,7 @@ func _run_auto_scripts(delta: float) -> void:
 		_start_script(define_id, entity.entity_id)
 
 func _start_script(define_id: int, entity_id: int) -> void:
-	var vm: Node = ScriptVMScript.new()
+	var vm: ScriptVM = SCRIPT_VM_SCENE.instantiate()
 	vm.name = "Script%d" % entity_id
 	add_child(vm)
 	vm.setup(self, dialogue, fader, shop_ui, battle_ui, minigame_ui, ending_ui)
@@ -1321,7 +1252,7 @@ func _on_script_finished(mode: int, entity_id: int) -> void:
 	vm_scripts.erase(entity_id)
 	if is_instance_valid(vm):
 		vm.queue_free()
-	var entity = entities.get(entity_id)
+	var entity: EntityRoot = entities.get(entity_id)
 	if entity != null and entity.entity_type != 5:
 		var played := _current_define_for_chain(entity_id, 0)
 		if played > 0:
@@ -1334,7 +1265,7 @@ func _on_script_finished(mode: int, entity_id: int) -> void:
 	if vm_scripts.is_empty() and not pending_scene_change.is_empty():
 		_emit_scene_change()
 
-func _advance_script_stage(entity, entity_id: int, mode: int) -> void:
+func _advance_script_stage(entity: EntityRoot, entity_id: int, mode: int) -> void:
 	var chain := -1
 	var clear := false
 	match mode:
@@ -1412,12 +1343,12 @@ func _update_triggers() -> void:
 		_trigger_event_zone(entity)
 		return
 
-func _trigger_portal(entity) -> void:
+func _trigger_portal(entity: EntityRoot) -> void:
 	if OS.get_environment("SANGUO_WALK_DEBUG") == "1":
-		var raw_dbg: Array = entity.data.get("raw", [])
-		print("[portal] TRIGGER id=", entity.entity_id, " cond=", raw_dbg[50] if raw_dbg.size() > 50 else -1,
-			" dirmask=", raw_dbg[51] if raw_dbg.size() > 51 else -1,
-			" -> scene ", raw_dbg[52] if raw_dbg.size() > 52 else -1,
+		var record: EntityRecord = entity.record
+		print("[portal] TRIGGER id=", entity.entity_id, " cond=", record.depth_condition,
+			" dirmask=", record.direction_mask,
+			" -> scene ", record.portal_scene,
 			" player=", player.position if player != null else Vector2.ZERO,
 			" dir=", player.direction if player != null else -1)
 	var define_id := _current_define_for_chain(entity.entity_id, 1)
@@ -1429,14 +1360,14 @@ func _trigger_portal(entity) -> void:
 
 ## 原版 sub_4081F8：d50>0 时必须等于玩家实时 d22（sub_406E50 从 L2 求的深度），
 ## d51 是方向掩码，只认玩家当前朝向对应的那一位。
-func _portal_condition_ok(entity) -> bool:
-	var raw: Array = entity.data.get("raw", [])
-	if raw.size() <= 51:
+func _portal_condition_ok(entity: EntityRoot) -> bool:
+	var record: EntityRecord = entity.record
+	if not record.has_trigger_conditions:
 		return true
-	var cond := int(raw[50])
+	var cond: int = record.depth_condition
 	if cond > 0 and cond != player_priority():
 		return false
-	var dir_mask := int(raw[51])
+	var dir_mask: int = entity.record.direction_mask
 	if dir_mask != 0 and player != null:
 		var d := player.direction
 		if d < 1 or d > 8:
@@ -1452,16 +1383,19 @@ func player_priority() -> int:
 		return 1
 	return compute_entity_depth(player)
 
-func _request_portal_change(entity) -> void:
-	var target_scene := int(entity.data.get("raw", [])[52]) if entity.data.get("raw", []).size() > 56 else -1
-	var target_x := int(entity.data.get("raw", [])[53]) if entity.data.get("raw", []).size() > 56 else -1
-	var target_y := int(entity.data.get("raw", [])[54]) if entity.data.get("raw", []).size() > 56 else -1
-	var target_dir := int(entity.data.get("raw", [])[56]) if entity.data.get("raw", []).size() > 56 else -1
+func _request_portal_change(entity: EntityRoot) -> void:
+	var record: EntityRecord = entity.record
+	if not record.has_portal_destination:
+		return
+	var target_scene: int = record.portal_scene
+	var target_x: int = record.portal_position.x
+	var target_y: int = record.portal_position.y
+	var target_dir: int = record.portal_direction
 	if target_scene < 0 or target_x < 0 or target_y < 0:
 		return
 	request_scene_change(target_scene, target_x, target_y, target_dir)
 
-func _trigger_event_zone(entity) -> void:
+func _trigger_event_zone(entity: EntityRoot) -> void:
 	var define_id := _current_define_for_chain(entity.entity_id, 1)
 	if define_id > 0:
 		_start_script(define_id, entity.entity_id)
@@ -1493,8 +1427,7 @@ func _update_encounters(delta: float) -> void:
 			continue
 		if entity.entity_type != 16 or not entity.enabled_state:
 			continue
-		var raw: Array = entity.data.get("raw", [])
-		if raw.size() < 63:
+		if not entity.record.has_encounter_data:
 			continue
 		var remaining := float(encounter_cooldowns.get(entity.entity_id, 0.0))
 		remaining = maxf(0.0, remaining - delta)
@@ -1503,37 +1436,36 @@ func _update_encounters(delta: float) -> void:
 			continue
 		if not _trigger_rect(entity).intersects(foot):
 			continue
-		var cond := int(raw[50])
+		var cond: int = entity.record.depth_condition
 		if cond > 0 and cond != player_priority():
 			continue
-		var dir_mask := int(raw[51])
+		var dir_mask: int = entity.record.direction_mask
 		if dir_mask != 0 and (dir_mask & (1 << (player.direction - 1))) == 0:
 			continue
 		var chosen := 0
-		for group in 3:
-			var battle_id := int(raw[52 + group * 2])
-			var threshold := int(raw[53 + group * 2])
+		for group in entity.record.encounter_groups():
+			var battle_id: int = group.battle_id
+			var threshold: int = group.threshold
 			if battle_id <= 0 or threshold <= 0:
 				continue
 			if randi_range(0, roll_range - 1) < threshold:
 				chosen = battle_id
 				break
-		var cooldown_frames := maxi(1, int(raw[60]))
+		var cooldown_frames: int = entity.record.encounter_interval
 		encounter_cooldowns[entity.entity_id] = float(cooldown_frames) * cooldown_scale / 60.0
 		if chosen > 0:
 			_start_encounter(chosen)
 			return
 
 func debug_encounter(entity_id: int) -> void:
-	var entity = entities.get(entity_id)
+	var entity: EntityRoot = entities.get(entity_id)
 	if entity == null or entity.entity_type != 16:
 		print("[debug] encounter entity ", entity_id, " invalid")
 		return
-	var raw: Array = entity.data.get("raw", [])
-	for group in 3:
-		var battle_id := int(raw[52 + group * 2])
+	for group in entity.record.encounter_groups():
+		var battle_id: int = group.battle_id
 		if battle_id > 0:
-			print("[debug] encounter zone ", entity_id, " battle=", battle_id, " terrain=", int(raw[62]))
+			print("[debug] encounter zone ", entity_id, " battle=", battle_id, " terrain=", entity.record.encounter_background)
 			_start_encounter(battle_id)
 			return
 	print("[debug] encounter zone ", entity_id, " has no battle")
@@ -1561,21 +1493,16 @@ func _start_encounter(battle_id: int) -> void:
 	if result < 0:
 		request_game_over()
 
-func _trigger_rect(entity) -> Rect2:
-	var raw: Array = entity.data.get("raw", [])
-	if raw.size() > 21:
-		var x := int(raw[18])
-		var y := int(raw[19])
-		var w := int(raw[20])
-		var h := int(raw[21])
-		if w > 0 and h > 0:
-			return Rect2(x, y, w, h)
+func _trigger_rect(entity: EntityRoot) -> Rect2:
+	var box: Rect2 = entity.record.box
+	if box.size.x > 0 and box.size.y > 0:
+		return box
 	return Rect2(entity.position - Vector2(20, 16), Vector2(40, 32))
 
 func _player_foot_rect() -> Rect2:
 	return Rect2(player.position - Vector2(10, 8), Vector2(20, 16))
 
-func _apply_entity_override(entity) -> void:
+func _apply_entity_override(entity: EntityRoot) -> void:
 	var override: Dictionary = GameState.entity_overrides.get(entity.entity_id, {})
 	if override.is_empty():
 		return
@@ -1618,7 +1545,7 @@ func enable_entity(id: int) -> void:
 	_invalidate_astar()
 	GameState.set_entity_state(id, "enabled", true)
 	GameState.set_entity_state(id, "visible", true)
-	var entity = entities.get(id)
+	var entity: EntityRoot = entities.get(id)
 	if entity != null:
 		entity.set_entity_enabled(true)
 		entity.set_entity_visible(true)
@@ -1627,7 +1554,7 @@ func disable_entity(id: int) -> void:
 	_invalidate_astar()
 	GameState.set_entity_state(id, "enabled", false)
 	GameState.set_entity_state(id, "visible", false)
-	var entity = entities.get(id)
+	var entity: EntityRoot = entities.get(id)
 	if entity != null:
 		entity.set_entity_enabled(false)
 		entity.set_entity_visible(false)
@@ -1644,7 +1571,7 @@ func restore_entity_at_origin(id: int) -> void:
 	GameState.set_entity_state(id, "x", x)
 	GameState.set_entity_state(id, "y", y)
 	GameState.set_entity_state(id, "dir", dir)
-	var entity = entities.get(id)
+	var entity: EntityRoot = entities.get(id)
 	if entity != null:
 		entity.set_entity_enabled(true)
 		entity.set_entity_visible(true)
@@ -1652,18 +1579,18 @@ func restore_entity_at_origin(id: int) -> void:
 
 func set_entity_enabled_state(id: int, on: bool) -> void:
 	GameState.set_entity_state(id, "enabled", on)
-	var entity = entities.get(id)
+	var entity: EntityRoot = entities.get(id)
 	if entity != null:
 		entity.set_entity_enabled(on)
 
 func set_entity_visible_state(id: int, on: bool) -> void:
 	GameState.set_entity_state(id, "visible", on)
-	var entity = entities.get(id)
+	var entity: EntityRoot = entities.get(id)
 	if entity != null:
 		entity.set_entity_visible(on)
 
 func set_entity_position(id: int, x: float, y: float, direction: int) -> void:
-	var entity = entities.get(id)
+	var entity: EntityRoot = entities.get(id)
 	if entity != null:
 		entity.set_pos(x, y, direction)
 		GameState.set_entity_state(id, "x", x)
@@ -1724,7 +1651,7 @@ func can_walk(pos: Vector2, exclude) -> bool:
 	# NPC 不阻挡玩家：原版判定只看地形网格。
 	return true
 
-func compute_entity_depth(entity) -> int:
+func compute_entity_depth(entity: EntityRoot) -> int:
 	if l2_bytes.is_empty():
 		return 1
 	var size: Vector2 = entity.get_box_size()

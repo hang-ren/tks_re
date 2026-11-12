@@ -17,7 +17,9 @@ class_name PlayScript
 var timeout_seconds := 240.0
 const ARRIVE_EPSILON := 14.0
 
-var main
+var current_map: MapScene
+var dialogue: DialogueBox
+var game_menu: GameMenu
 var steps: Array = []
 var index: int = 0
 var step_timer: float = 0.0
@@ -27,8 +29,12 @@ var finished: bool = false
 var log_lines: Array = []
 var failures: int = 0
 
-func setup(main_node) -> void:
-	main = main_node
+func configure(dialogue_box: DialogueBox, menu_node: GameMenu) -> void:
+	dialogue = dialogue_box
+	game_menu = menu_node
+
+func set_current_map(map_node: MapScene) -> void:
+	current_map = map_node
 
 func load_spec(spec: String) -> void:
 	steps.clear()
@@ -83,18 +89,15 @@ func tick(delta: float) -> bool:
 		return true
 	return false
 
-func _map():
-	if main == null:
-		return null
-	var m = main.current_map
-	if m == null or not is_instance_valid(m):
-		return null
-	return m
+func _map() -> MapScene:
+	return current_map if is_instance_valid(current_map) else null
 
 func _controllable() -> bool:
-	if main == null:
+	var map := _map()
+	if map == null:
 		return false
-	return bool(main._debug_controllable())
+	return not map.input_locked and map.player_act and not map.ui_modal_open() \
+		and not (dialogue != null and dialogue.visible)
 
 func _player_pos() -> Vector2:
 	var m = _map()
@@ -123,26 +126,26 @@ func _begin(step: Dictionary) -> void:
 			if m != null:
 				step["scene"] = int(m.scene_id)
 		"choice":
-			var box = main.dialogue
+			var box = dialogue
 			if box != null and box._choice_active:
 				box._choose(int(args))
 		"advance":
-			if main.dialogue != null and main.dialogue.visible:
-				main.dialogue.advance_now()
+			if dialogue != null and dialogue.visible:
+				dialogue.advance_now()
 		"menu":
-			if main.game_menu != null:
-				main.game_menu.open(args)
+			if game_menu != null:
+				game_menu.open(args)
 		"menuclose":
-			if main.game_menu != null:
-				main.game_menu.close()
+			if game_menu != null:
+				game_menu.close()
 		"click":
 			var parts := args.split(",", false)
-			if parts.size() >= 2 and main.game_menu != null and main.game_menu.visible:
-				main.game_menu._on_click(Vector2(float(parts[0]), float(parts[1])))
+			if parts.size() >= 2 and game_menu != null and game_menu.visible:
+				game_menu._on_click(Vector2(float(parts[0]), float(parts[1])))
 		"eval":
 			# 验收用：在真实工程上下文里求一个表达式（能访问 map/player/GameState）。
 			var m2 = _map()
-			print("[play] eval <", args, "> = ", main.get_script().get_global_name() if false else _eval_expr(args, m2))
+			print("[play] eval <", args, "> = ", _eval_expr(args, m2))
 		"dump":
 			_dump()
 		"save":
@@ -189,14 +192,14 @@ func _poll(step: Dictionary, delta: float) -> bool:
 		"portal":
 			return _poll_portal(step, args, _delta_last)
 		"choice":
-			var box = main.dialogue
+			var box = dialogue
 			return box == null or not box._choice_active
 		"advance":
-			return main.dialogue == null or not main.dialogue.visible
+			return dialogue == null or not dialogue.visible
 		"menu":
-			return main.game_menu != null and main.game_menu.visible
+			return game_menu != null and game_menu.visible
 		"menuclose":
-			return main.game_menu == null or not main.game_menu.visible
+			return game_menu == null or not game_menu.visible
 		"click":
 			# 点完等一帧让 UI 处理完再推进。
 			return step_timer > 0.15
@@ -352,11 +355,10 @@ func _poll_portal(step: Dictionary, args: String, step_delta: float) -> bool:
 
 ## 找一格「在门盒外、且离玩家最近」的可走格，用来解除已在盒内时的未布防状态。
 func _exit_cell_for(m, portal_id: int, player_cell: Vector2i) -> Vector2i:
-	var portal = m.entities.get(portal_id)
+	var portal: EntityRoot = m.entities.get(portal_id)
 	if portal == null:
 		return Vector2i(-1, -1)
-	var raw: Array = portal.data.get("raw", [])
-	var rect := Rect2(int(raw[18]), int(raw[19]), int(raw[20]), int(raw[21]))
+	var rect: Rect2 = portal.record.box
 	var best := Vector2i(-1, -1)
 	var best_cost := INF
 	for r in range(4, 62, 2):
@@ -389,13 +391,12 @@ func _resolve_portal_cell(m, args: String) -> Dictionary:
 		var sp := body.split("~", false)
 		body = sp[0]
 		want_dir = int(sp[1]) if sp.size() > 1 else 0
-	var portal = m.entities.get(int(body))
+	var portal: EntityRoot = m.entities.get(int(body))
 	if portal == null:
 		return {"cell": Vector2i(-1, -1), "dir": 0}
-	var raw: Array = portal.data.get("raw", [])
-	var cond := int(raw[50]) if raw.size() > 50 else 0
-	var dir_mask := int(raw[51]) if raw.size() > 51 else 0
-	var rect := Rect2(int(raw[18]), int(raw[19]), int(raw[20]), int(raw[21]))
+	var cond: int = portal.record.depth_condition
+	var dir_mask: int = portal.record.direction_mask
+	var rect: Rect2 = portal.record.box
 	var acceptable: Array = []
 	for d in range(1, 9):
 		if dir_mask == 0 or (dir_mask & (1 << (d - 1))) != 0:

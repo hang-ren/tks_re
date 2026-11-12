@@ -1,0 +1,159 @@
+class_name BattleAI
+extends RefCounted
+## AI 只决定目标、路径和技能，不访问场景节点，不执行动画或改战斗状态。
+## 保留既有 sub_4359A4 简化评估与 43D8B0 阵营筛选。
+
+## AI 能用的最远技能射程，用于移动寻路时优先靠近到可施法位置。
+static func skill_reach(unit: Dictionary) -> int:
+	var reach := 0
+	for skill_id in unit.get("skills", []):
+		var record := GameData.skill(int(skill_id))
+		if record.is_empty():
+			continue
+		if int(record.get("mp_cost", 0)) <= 0 or int(unit["mp"]) < int(record.get("mp_cost", 0)):
+			continue
+		var desc := GameData.skill_description(int(skill_id))
+		if BattleRules.desc_has_any(desc, ["恢复", "治疗", "回复"]):
+			continue
+		var r := 1 if BattleRules.desc_has_any(desc, ["近身", "邻近"]) else 3
+		reach = maxi(reach, r)
+	return reach
+
+## AI 治疗目标：原版 sub_43E980 对同阵营目标给正值，选最需要治疗的同阵营单位
+## （含自己）。写死治疗自己会让会治疗的单位只顾自保，与 43D8B0 faction=1 的范围不符。
+static func heal_target(unit: Dictionary, units: Array) -> Dictionary:
+	var best: Dictionary = unit
+	var best_ratio := 1.0
+	for other in same_side(unit, units):
+		var max_hp := maxi(1, int(other["max_hp"]))
+		var ratio := float(int(other["hp"])) / float(max_hp)
+		if ratio < best_ratio:
+			best_ratio = ratio
+			best = other
+	return best
+
+static func nearest_foe(unit: Dictionary, units: Array) -> Dictionary:
+	var best: Dictionary = {}
+	var best_dist := 99999
+	for other in units:
+		if not bool(other["alive"]):
+			continue
+		if bool(other["ally"]) == bool(unit["ally"]):
+			continue
+		var dist := grid_distance(unit["cell"], other["cell"])
+		if dist < best_dist:
+			best_dist = dist
+			best = other
+	return best
+
+## AI 施法：优先使用消耗得起、且在射程内的技能。
+static func choose_skill(unit: Dictionary, target: Dictionary, units: Array, rng: RandomNumberGenerator) -> Dictionary:
+	if BattleRules.has_status(unit, 19) or BattleRules.has_status(unit, 23) or BattleRules.has_status(unit, 26):
+		return {}
+	if BattleRules.has_status(unit, 20) and rng.randi_range(1, 100) <= 50:
+		return {}
+	var candidates: Array = []
+	for skill_id in BattleRules.usable_skills(unit):
+		var record := GameData.skill(int(skill_id))
+		var cost := int(record.get("mp_cost", 0))
+		if cost <= 0 or int(unit["mp"]) < cost:
+			continue
+		var desc := GameData.skill_description(int(skill_id))
+		var shape := GameData.skill_kon_shape(int(unit["id"]), int(skill_id))
+		var heal := int(shape.get("hp_restore", 0)) > 0
+		if shape.is_empty():
+			heal = BattleRules.desc_has_any(desc, ["恢复", "治疗", "回复"]) and not BattleRules.desc_has_any(desc, ["恢复体力", "恢复内力"])
+		var range_value := 1
+		if not shape.is_empty():
+			range_value = maxi(1, int(shape.get("range", 0)))
+		else:
+			range_value = 1 if BattleRules.desc_has_any(desc, ["近身", "邻近", "自身"]) else 3
+		if heal:
+			# 原版 43D8B0 faction=1：治疗作用域是施法者的同阵营，目标为其中伤势最重者。
+			# 只看施法者自身 HP 会让会治疗的单位永远不去救残血队友。
+			var wounded := heal_target(unit, units)
+			if wounded.is_empty():
+				continue
+			if int(wounded["hp"]) * 10 >= int(wounded["max_hp"]) * 6:
+				continue
+			candidates.append([int(skill_id), 100 - int(wounded["hp"]) * 100 / maxi(1, int(wounded["max_hp"]))])
+		else:
+			# 原版 TKKon：hp_damage==0 且 faction==1 的纯增益（集中/刚体/云身…）不是攻击，
+			# 不能拿敌方距离做射程判定，也不能当敌对目标去选。修前它们与普通攻击同样处理。
+			var is_buff := int(shape.get("hp_damage", -1)) == 0 and int(shape.get("faction", -1)) == 1
+			if is_buff:
+				candidates.append([int(skill_id), 40])
+				continue
+			if grid_distance(unit["cell"], target["cell"]) > range_value:
+				continue
+			candidates.append([int(skill_id), int(record.get("atk_pct", 0)) + 50])
+	if candidates.is_empty():
+		return {}
+	candidates.sort_custom(func(a, b): return int(a[1]) > int(b[1]))
+	var pick := int(candidates[0][0])
+	var record := GameData.skill(pick)
+	var desc := GameData.skill_description(pick)
+	var shape := GameData.skill_kon_shape(int(unit["id"]), pick)
+	var heal_pick := int(shape.get("hp_restore", 0)) > 0 or int(shape.get("mp_restore", 0)) > 0
+	if shape.is_empty():
+		heal_pick = BattleRules.desc_has_any(desc, ["恢复", "治疗", "回复"]) and not BattleRules.desc_has_any(desc, ["恢复体力", "恢复内力"])
+	var aoe_pick := int(shape.get("aoe_radius", 0)) > 0 or bool(shape.get("whole_field", false))
+	if shape.is_empty():
+		aoe_pick = BattleRules.desc_has_any(desc, ["全体", "全部", "我方全员", "敌方全体"])
+	var buff_pick := int(shape.get("hp_damage", -1)) == 0 and int(shape.get("faction", -1)) == 1
+	if shape.is_empty():
+		buff_pick = false
+	var skill := {
+		"id": pick,
+		"name": GameData.skill_name(pick),
+		"cost": int(record.get("mp_cost", 0)),
+		"heal": heal_pick,
+		"damage": not heal_pick,
+		"aoe": aoe_pick,
+		"range": maxi(1, int(shape.get("range", 0))) if not shape.is_empty() else (1 if BattleRules.desc_has_any(desc, ["近身", "邻近", "自身"]) else 3),
+		"status": int(shape.get("inflict", 0)) if int(shape.get("inflict", 0)) != 0 else BattleRules.skill_status_bits(desc),
+		"shape": shape,
+		"atk_type": int(record.get("atk_type", 0)),
+	}
+	var victim := unit
+	if heal_pick or buff_pick:
+		# 治疗/增益的作用域都是施法者同阵营（TKKon faction=1），绝不能指向敌方。
+		victim = heal_target(unit, units) if heal_pick else unit
+	else:
+		# 原版 43E980 §5.3：对自身/同阵营目标评分为负（-命中-伤害），AI 绝不会打自己或队友。
+		# 修复前这里无条件 victim = unit，导致敌方施法时把自己当成施法目标。
+		var hostile := target
+		if hostile.is_empty() or not bool(hostile.get("alive", false)) or bool(hostile["ally"]) == bool(unit["ally"]):
+			hostile = nearest_foe(unit, units)
+		if hostile.is_empty():
+			# 原流程在最后一次敌对目标校验前已经记录待执行技能。
+			return {"skill": skill, "victim": {}}
+		victim = hostile
+	skill["caster"] = unit
+	return {"skill": skill, "victim": victim}
+
+static func grid_distance(a: Vector2i, b: Vector2i) -> int:
+	return absi(a.x - b.x) + absi(a.y - b.y)
+
+static func same_side(unit: Dictionary, units: Array) -> Array:
+	var result: Array = []
+	for other in units:
+		if bool(other["alive"]) and bool(other["ally"]) == bool(unit["ally"]):
+			result.append(other)
+	return result
+
+static func movement_path(reachable: Dictionary, field: Dictionary, skill_reach: int) -> Array:
+	var best_cell := Vector2i(-1, -1)
+	var best_path: Array = []
+	var best_dist := 99999
+	for cell in reachable.keys():
+		var path: Array = reachable[cell]
+		var dist := int(field.get(cell, 99999))
+		var in_reach := dist <= skill_reach
+		if in_reach:
+			dist = -1
+		if dist < best_dist or (dist == best_dist and path.size() < best_path.size()):
+			best_cell = cell
+			best_path = path
+			best_dist = dist
+	return best_path if best_cell != Vector2i(-1, -1) else []

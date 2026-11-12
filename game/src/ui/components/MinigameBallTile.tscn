@@ -1,0 +1,80 @@
+[gd_scene format=3]
+
+[sub_resource type="SystemFont" id="SystemFont_251sc"]
+font_names = PackedStringArray("Heiti SC", "Hiragino Sans GB", "PingFang SC", "PingFang TC", "Heiti TC")
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_pda41"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_x0mi2"]
+bg_color = Color(1, 0.94, 0.72, 0.38)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 0.92, 0.6, 0.836)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_v1dkp"]
+bg_color = Color(1, 0.94, 0.72, 0.2)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 0.92, 0.6, 0.44)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[node name="MinigameBallTile" type="Control"]
+custom_minimum_size = Vector2(115, 38)
+anchors_preset = 0
+offset_right = 115.0
+offset_bottom = 38.0
+
+[node name="Ball" type="TextureRect" parent="."]
+texture_filter = 1
+layout_mode = 0
+offset_left = 6.0
+offset_top = 1.0
+offset_right = 42.0
+offset_bottom = 37.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Art" type="TextureRect" parent="."]
+texture_filter = 1
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+expand_mode = 1
+
+[node name="Label" type="Label" parent="."]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 48.0
+offset_right = 48.0
+theme_override_fonts/font = SubResource("SystemFont_251sc")
+theme_override_font_sizes/font_size = 18
+theme_override_colors/font_color = Color(0.98, 0.94, 0.84, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.85)
+theme_override_constants/outline_size = 4
+text = "1"
+vertical_alignment = 1
+
+[node name="Hit" type="Button" parent="."]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+focus_mode = 0
+theme_override_styles/normal = SubResource("StyleBoxEmpty_pda41")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_x0mi2")
+theme_override_styles/hover = SubResource("StyleBoxFlat_v1dkp")
+theme_override_styles/disabled = SubResource("StyleBoxEmpty_pda41")
+flat = true

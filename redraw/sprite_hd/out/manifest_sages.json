@@ -1,0 +1,770 @@
+{
+ "nanhua_d0": [
+  {
+   "index": 0,
+   "out": "out/nanhua/dir0/nanhua_0000.png",
+   "out_size": [
+    79,
+    107
+   ],
+   "x_off": -32,
+   "y_off": -95,
+   "src": [
+    79,
+    107
+   ],
+   "fit": [
+    78,
+    107
+   ]
+  },
+  {
+   "index": 1,
+   "out": "out/nanhua/dir0/nanhua_0001.png",
+   "out_size": [
+    79,
+    106
+   ],
+   "x_off": -32,
+   "y_off": -101,
+   "src": [
+    79,
+    106
+   ],
+   "fit": [
+    78,
+    106
+   ]
+  },
+  {
+   "index": 2,
+   "out": "out/nanhua/dir0/nanhua_0002.png",
+   "out_size": [
+    81,
+    106
+   ],
+   "x_off": -32,
+   "y_off": -100,
+   "src": [
+    81,
+    106
+   ],
+   "fit": [
+    78,
+    106
+   ]
+  },
+  {
+   "index": 3,
+   "out": "out/nanhua/dir0/nanhua_0003.png",
+   "out_size": [
+    84,
+    106
+   ],
+   "x_off": -32,
+   "y_off": -98,
+   "src": [
+    84,
+    106
+   ],
+   "fit": [
+    78,
+    106
+   ]
+  },
+  {
+   "index": 4,
+   "out": "out/nanhua/dir0/nanhua_0004.png",
+   "out_size": [
+    82,
+    109
+   ],
+   "x_off": -32,
+   "y_off": -101,
+   "src": [
+    82,
+    109
+   ],
+   "fit": [
+    80,
+    109
+   ]
+  },
+  {
+   "index": 5,
+   "out": "out/nanhua/dir0/nanhua_0005.png",
+   "out_size": [
+    84,
+    111
+   ],
+   "x_off": -32,
+   "y_off": -100,
+   "src": [
+    84,
+    111
+   ],
+   "fit": [
+    82,
+    111
+   ]
+  },
+  {
+   "index": 6,
+   "out": "out/nanhua/dir0/nanhua_0006.png",
+   "out_size": [
+    83,
+    109
+   ],
+   "x_off": -33,
+   "y_off": -98,
+   "src": [
+    83,
+    109
+   ],
+   "fit": [
+    81,
+    109
+   ]
+  }
+ ],
+ "nanhua_d1": [
+  {
+   "index": 7,
+   "out": "out/nanhua/dir1/nanhua_0007.png",
+   "out_size": [
+    77,
+    104
+   ],
+   "x_off": -36,
+   "y_off": -95,
+   "src": [
+    77,
+    104
+   ],
+   "fit": [
+    76,
+    104
+   ]
+  },
+  {
+   "index": 8,
+   "out": "out/nanhua/dir1/nanhua_0008.png",
+   "out_size": [
+    77,
+    104
+   ],
+   "x_off": -36,
+   "y_off": -95,
+   "src": [
+    77,
+    104
+   ],
+   "fit": [
+    75,
+    104
+   ]
+  },
+  {
+   "index": 9,
+   "out": "out/nanhua/dir1/nanhua_0009.png",
+   "out_size": [
+    79,
+    103
+   ],
+   "x_off": -36,
+   "y_off": -94,
+   "src": [
+    79,
+    103
+   ],
+   "fit": [
+    75,
+    103
+   ]
+  },
+  {
+   "index": 10,
+   "out": "out/nanhua/dir1/nanhua_0010.png",
+   "out_size": [
+    78,
+    105
+   ],
+   "x_off": -33,
+   "y_off": -92,
+   "src": [
+    78,
+    105
+   ],
+   "fit": [
+    76,
+    105
+   ]
+  },
+  {
+   "index": 11,
+   "out": "out/nanhua/dir1/nanhua_0011.png",
+   "out_size": [
+    77,
+    103
+   ],
+   "x_off": -36,
+   "y_off": -95,
+   "src": [
+    77,
+    103
+   ],
+   "fit": [
+    74,
+    103
+   ]
+  },
+  {
+   "index": 12,
+   "out": "out/nanhua/dir1/nanhua_0012.png",
+   "out_size": [
+    80,
+    101
+   ],
+   "x_off": -36,
+   "y_off": -94,
+   "src": [
+    80,
+    101
+   ],
+   "fit": [
+    73,
+    101
+   ]
+  },
+  {
+   "index": 13,
+   "out": "out/nanhua/dir1/nanhua_0013.png",
+   "out_size": [
+    76,
+    106
+   ],
+   "x_off": -34,
+   "y_off": -92,
+   "src": [
+    76,
+    106
+   ],
+   "fit": [
+    76,
+    105
+   ]
+  }
+ ],
+ "zuoci_d0": [
+  {
+   "index": 0,
+   "out": "out/zuoci/dir0/zuoci_0000.png",
+   "out_size": [
+    94,
+    128
+   ],
+   "x_off": -57,
+   "y_off": -119,
+   "src": [
+    94,
+    128
+   ],
+   "fit": [
+    82,
+    128
+   ]
+  },
+  {
+   "index": 1,
+   "out": "out/zuoci/dir0/zuoci_0001.png",
+   "out_size": [
+    94,
+    130
+   ],
+   "x_off": -57,
+   "y_off": -120,
+   "src": [
+    94,
+    130
+   ],
+   "fit": [
+    94,
+    111
+   ]
+  },
+  {
+   "index": 2,
+   "out": "out/zuoci/dir0/zuoci_0002.png",
+   "out_size": [
+    98,
+    131
+   ],
+   "x_off": -57,
+   "y_off": -119,
+   "src": [
+    98,
+    131
+   ],
+   "fit": [
+    98,
+    116
+   ]
+  },
+  {
+   "index": 3,
+   "out": "out/zuoci/dir0/zuoci_0003.png",
+   "out_size": [
+    106,
+    131
+   ],
+   "x_off": -61,
+   "y_off": -117,
+   "src": [
+    106,
+    131
+   ],
+   "fit": [
+    106,
+    126
+   ]
+  },
+  {
+   "index": 4,
+   "out": "out/zuoci/dir0/zuoci_0004.png",
+   "out_size": [
+    94,
+    128
+   ],
+   "x_off": -57,
+   "y_off": -120,
+   "src": [
+    94,
+    128
+   ],
+   "fit": [
+    94,
+    112
+   ]
+  },
+  {
+   "index": 5,
+   "out": "out/zuoci/dir0/zuoci_0005.png",
+   "out_size": [
+    96,
+    128
+   ],
+   "x_off": -57,
+   "y_off": -119,
+   "src": [
+    96,
+    128
+   ],
+   "fit": [
+    96,
+    114
+   ]
+  },
+  {
+   "index": 6,
+   "out": "out/zuoci/dir0/zuoci_0006.png",
+   "out_size": [
+    100,
+    129
+   ],
+   "x_off": -61,
+   "y_off": -117,
+   "src": [
+    100,
+    129
+   ],
+   "fit": [
+    100,
+    119
+   ]
+  }
+ ],
+ "zuoci_d1": [
+  {
+   "index": 7,
+   "out": "out/zuoci/dir1/zuoci_0007.png",
+   "out_size": [
+    91,
+    125
+   ],
+   "x_off": -49,
+   "y_off": -117,
+   "src": [
+    91,
+    125
+   ],
+   "fit": [
+    91,
+    125
+   ]
+  },
+  {
+   "index": 8,
+   "out": "out/zuoci/dir1/zuoci_0008.png",
+   "out_size": [
+    89,
+    124
+   ],
+   "x_off": -49,
+   "y_off": -118,
+   "src": [
+    89,
+    124
+   ],
+   "fit": [
+    89,
+    120
+   ]
+  },
+  {
+   "index": 9,
+   "out": "out/zuoci/dir1/zuoci_0009.png",
+   "out_size": [
+    92,
+    123
+   ],
+   "x_off": -49,
+   "y_off": -117,
+   "src": [
+    92,
+    123
+   ],
+   "fit": [
+    89,
+    123
+   ]
+  },
+  {
+   "index": 10,
+   "out": "out/zuoci/dir1/zuoci_0010.png",
+   "out_size": [
+    95,
+    121
+   ],
+   "x_off": -57,
+   "y_off": -115,
+   "src": [
+    95,
+    121
+   ],
+   "fit": [
+    89,
+    121
+   ]
+  },
+  {
+   "index": 11,
+   "out": "out/zuoci/dir1/zuoci_0011.png",
+   "out_size": [
+    89,
+    120
+   ],
+   "x_off": -49,
+   "y_off": -118,
+   "src": [
+    89,
+    120
+   ],
+   "fit": [
+    89,
+    118
+   ]
+  },
+  {
+   "index": 12,
+   "out": "out/zuoci/dir1/zuoci_0012.png",
+   "out_size": [
+    89,
+    118
+   ],
+   "x_off": -49,
+   "y_off": -117,
+   "src": [
+    89,
+    118
+   ],
+   "fit": [
+    87,
+    118
+   ]
+  },
+  {
+   "index": 13,
+   "out": "out/zuoci/dir1/zuoci_0013.png",
+   "out_size": [
+    93,
+    124
+   ],
+   "x_off": -57,
+   "y_off": -115,
+   "src": [
+    93,
+    124
+   ],
+   "fit": [
+    90,
+    124
+   ]
+  }
+ ],
+ "yuji_d0": [
+  {
+   "index": 0,
+   "out": "out/yuji/dir0/yuji_0000.png",
+   "out_size": [
+    80,
+    102
+   ],
+   "x_off": -39,
+   "y_off": -96,
+   "src": [
+    80,
+    102
+   ],
+   "fit": [
+    74,
+    102
+   ]
+  },
+  {
+   "index": 1,
+   "out": "out/yuji/dir0/yuji_0001.png",
+   "out_size": [
+    80,
+    103
+   ],
+   "x_off": -39,
+   "y_off": -97,
+   "src": [
+    80,
+    103
+   ],
+   "fit": [
+    74,
+    103
+   ]
+  },
+  {
+   "index": 2,
+   "out": "out/yuji/dir0/yuji_0002.png",
+   "out_size": [
+    82,
+    101
+   ],
+   "x_off": -39,
+   "y_off": -96,
+   "src": [
+    82,
+    101
+   ],
+   "fit": [
+    73,
+    101
+   ]
+  },
+  {
+   "index": 3,
+   "out": "out/yuji/dir0/yuji_0003.png",
+   "out_size": [
+    90,
+    104
+   ],
+   "x_off": -44,
+   "y_off": -94,
+   "src": [
+    90,
+    104
+   ],
+   "fit": [
+    75,
+    104
+   ]
+  },
+  {
+   "index": 4,
+   "out": "out/yuji/dir0/yuji_0004.png",
+   "out_size": [
+    81,
+    106
+   ],
+   "x_off": -39,
+   "y_off": -97,
+   "src": [
+    81,
+    106
+   ],
+   "fit": [
+    77,
+    106
+   ]
+  },
+  {
+   "index": 5,
+   "out": "out/yuji/dir0/yuji_0005.png",
+   "out_size": [
+    87,
+    108
+   ],
+   "x_off": -39,
+   "y_off": -96,
+   "src": [
+    87,
+    108
+   ],
+   "fit": [
+    78,
+    108
+   ]
+  },
+  {
+   "index": 6,
+   "out": "out/yuji/dir0/yuji_0006.png",
+   "out_size": [
+    91,
+    108
+   ],
+   "x_off": -44,
+   "y_off": -94,
+   "src": [
+    91,
+    108
+   ],
+   "fit": [
+    78,
+    108
+   ]
+  }
+ ],
+ "yuji_d1": [
+  {
+   "index": 7,
+   "out": "out/yuji/dir1/yuji_0007.png",
+   "out_size": [
+    77,
+    102
+   ],
+   "x_off": -35,
+   "y_off": -95,
+   "src": [
+    77,
+    102
+   ],
+   "fit": [
+    77,
+    102
+   ]
+  },
+  {
+   "index": 8,
+   "out": "out/yuji/dir1/yuji_0008.png",
+   "out_size": [
+    77,
+    102
+   ],
+   "x_off": -35,
+   "y_off": -96,
+   "src": [
+    77,
+    102
+   ],
+   "fit": [
+    77,
+    102
+   ]
+  },
+  {
+   "index": 9,
+   "out": "out/yuji/dir1/yuji_0009.png",
+   "out_size": [
+    81,
+    101
+   ],
+   "x_off": -38,
+   "y_off": -95,
+   "src": [
+    81,
+    101
+   ],
+   "fit": [
+    76,
+    101
+   ]
+  },
+  {
+   "index": 10,
+   "out": "out/yuji/dir1/yuji_0010.png",
+   "out_size": [
+    84,
+    101
+   ],
+   "x_off": -39,
+   "y_off": -93,
+   "src": [
+    84,
+    101
+   ],
+   "fit": [
+    76,
+    101
+   ]
+  },
+  {
+   "index": 11,
+   "out": "out/yuji/dir1/yuji_0011.png",
+   "out_size": [
+    77,
+    101
+   ],
+   "x_off": -35,
+   "y_off": -96,
+   "src": [
+    77,
+    101
+   ],
+   "fit": [
+    76,
+    101
+   ]
+  },
+  {
+   "index": 12,
+   "out": "out/yuji/dir1/yuji_0012.png",
+   "out_size": [
+    83,
+    97
+   ],
+   "x_off": -38,
+   "y_off": -95,
+   "src": [
+    83,
+    97
+   ],
+   "fit": [
+    73,
+    97
+   ]
+  },
+  {
+   "index": 13,
+   "out": "out/yuji/dir1/yuji_0013.png",
+   "out_size": [
+    81,
+    103
+   ],
+   "x_off": -39,
+   "y_off": -93,
+   "src": [
+    81,
+    103
+   ],
+   "fit": [
+    77,
+    103
+   ]
+  }
+ ]
+}

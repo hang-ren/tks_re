@@ -1,3 +1,4 @@
+class_name EntityAnimator
 extends Node
 ## 地图实体的帧动画组件：把「原版帧号语义」翻译成 AnimatedSprite2D 的播放指令。
 ##
@@ -17,8 +18,8 @@ const TICK_SECONDS := 0.06
 const FLAG_ANI_LOOP := 0x10000
 
 var animated: AnimatedSprite2D
-var record
-var sequence
+var record: EntityRecord
+var sequence: FrameSequence
 
 var _anim_name := "walk1"
 ## { anim_name: Array[Vector2] }，frame_changed 时按当前 animation 取。
@@ -31,7 +32,7 @@ var _cycle_wait := 0
 var _paused := false
 var _rng := RandomNumberGenerator.new()
 
-func setup(node: AnimatedSprite2D, seq, rec) -> void:
+func setup(node: AnimatedSprite2D, seq: FrameSequence, rec: EntityRecord) -> void:
 	animated = node
 	sequence = seq
 	record = rec
@@ -40,7 +41,8 @@ func setup(node: AnimatedSprite2D, seq, rec) -> void:
 		return
 	# 原版 x_off/y_off 是「帧左上角相对脚底原点」，centered 必须关掉。
 	animated.centered = false
-	animated.frame_changed.connect(_on_frame_changed)
+	if not animated.frame_changed.is_connected(_on_frame_changed):
+		animated.frame_changed.connect(_on_frame_changed)
 
 ## Cha 造型：建 8/4/1 条方向序列，停在 d14 对应的姿态。
 func configure_character() -> bool:

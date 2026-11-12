@@ -27,7 +27,11 @@ func _ready() -> void:
 		get_tree().quit(2)
 		return
 	# 与 AGENTS.md 记录的验收开关一致：临时存档目录 + 关掉随机遇敌。
-	OS.set_environment("SANGUO_SAVE_ROOT", ProjectSettings.globalize_path("res://.tmp_saves"))
+	var save_root := _env_or("SANGUO_SAVE_ROOT", ProjectSettings.globalize_path("res://.tmp_saves"))
+	OS.set_environment("SANGUO_SAVE_ROOT", save_root)
+	# Autoload 的 _init 早于本宿主 _ready；只设置环境变量无法重定向已初始化的服务。
+	GameState.save_root = save_root
+	DirAccess.make_dir_recursive_absolute(save_root)
 	OS.set_environment("SANGUO_NO_ENCOUNTER", _env_or("SANGUO_NO_ENCOUNTER", "1"))
 	# SANGUO_START_SCENE=N：跳过开场剧情直接落在指定场景（回归用，省掉 90s 片头）。
 	# 必须在 add_child 之前设好：Main._ready() 读它决定起始场景，走的就是
@@ -47,7 +51,7 @@ func _ready() -> void:
 	var start_scene := OS.get_environment("SANGUO_SCENE")
 	main = MAIN_SCENE.instantiate()
 	add_child(main)
-	# 关键：启动后再注入脚本，让 _tick_play_script 自己去建驱动。
+	# 启动后注入步骤，Main 会在下一帧初始化场景中的 PlayScript 组件。
 	main.play_spec = spec
 	print("[harness] spec loaded steps=", spec.split(";", false).size(),
 		" start_scene=", start_scene)
@@ -75,7 +79,7 @@ func _process(delta: float) -> void:
 	if main == null:
 		return
 	_elapsed += delta
-	if main.play_driver == null:
+	if not main._play_started:
 		if _elapsed > 30.0:
 			print("[harness] TIMEOUT: play driver never started")
 			get_tree().quit(3)

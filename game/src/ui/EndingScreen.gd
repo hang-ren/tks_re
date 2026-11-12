@@ -13,53 +13,16 @@ const ENDING_GXP := {
 }
 const ENDING_VIDEO := "res://assets/video/TKObj.avi"
 
-var _bg: TextureRect
-var _video: VideoStreamPlayer
-var _button: Button
+@onready var _bg: TextureRect = %Bg
+@onready var _video: VideoStreamPlayer = %Video
+@onready var _button: Button = %Button
 var _ending_id := 0
 var _closing := false
 var _waiting_video := false
 
 func _ready() -> void:
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	mouse_filter = Control.MOUSE_FILTER_STOP
-	process_mode = Node.PROCESS_MODE_ALWAYS
-	_build()
-	hide()
-
-func _build() -> void:
-	_bg = TextureRect.new()
-	_bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	_bg.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	add_child(_bg)
-
-	_video = VideoStreamPlayer.new()
-	_video.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_video.expand = true
-	_video.visible = false
-	add_child(_video)
-
-	_button = Button.new()
-	_button.text = "返 回 标 题"
-	_button.position = Vector2(245, 442)
-	_button.size = Vector2(150, 34)
-	_button.add_theme_font_size_override("font_size", 15)
-	var normal := StyleBoxFlat.new()
-	normal.bg_color = Color(0.08, 0.065, 0.05, 0.85)
-	normal.border_color = Color(0.72, 0.58, 0.34, 0.85)
-	normal.set_border_width_all(1)
-	normal.set_corner_radius_all(3)
-	var hover := normal.duplicate()
-	hover.bg_color = Color(0.16, 0.12, 0.08, 0.95)
-	hover.border_color = Color(0.9, 0.74, 0.42, 1.0)
-	_button.add_theme_stylebox_override("normal", normal)
-	_button.add_theme_stylebox_override("hover", hover)
-	_button.add_theme_stylebox_override("focus", hover)
-	_button.add_theme_stylebox_override("pressed", hover)
 	_button.pressed.connect(_close)
-	add_child(_button)
+	hide()
 
 func _load_texture(path: String) -> Texture2D:
 	return Assets.load_texture(path)

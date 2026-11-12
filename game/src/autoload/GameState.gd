@@ -1,5 +1,6 @@
 extends Node
-## Runtime state shared by map scripts: flags, variables, switches, inventory.
+## 运行时状态与事务入口：保留原有存档及脚本 API。
+## 角色属性与技能规则分别由 CharacterStats / CharacterSkills 执行，容器仍由此处持有。
 
 var flags: Dictionary = {}
 var variables: Dictionary = {}
@@ -18,15 +19,15 @@ var current_scene: int = 2
 ## 绝大多数流程都是 #0（十份原始 sav 全是 0），但化妆后大地图会 SetPlayer(448)、
 ## 三王回归会 SetPlayer(1758)，之后再由脚本 SetPlayer(0) 切回。
 var controlled_entity: int = 0
-var player_pos := Vector2i(367, 415)
+var player_pos: Vector2i = Vector2i(367, 415)
 var player_dir: int = 5
-var play_seconds := 0.0
+var play_seconds: float = 0.0
 var entity_overrides: Dictionary = {}
 var counters: Dictionary = {}
 var scene_music: Dictionary = {}
 var results: Dictionary = {}
-var player_act := true
-var intro_stage := 0
+var player_act: bool = true
+var intro_stage: int = 0
 
 ## 原版全局计数器编号（CheckTeam case 10/11/12/13/14/15 与存档 Block B 字段对位）。
 const COUNTER_QUEST := 10
@@ -39,6 +40,9 @@ const COUNTER_SOULS := 16
 const COUNTER_BEASTS := 17
 ## 重制版解除原版 30000 上限（Block B +0x02 为 u16），上限改为 100 万。
 const MONEY_CAP := 1000000
+
+var _character_skills: CharacterSkills
+var _character_stats: CharacterStats
 
 func reset_new_game() -> void:
 	flags.clear()
@@ -76,240 +80,81 @@ func reset_new_game() -> void:
 		entity_override(0)["enabled"] = true
 
 func make_character(character_id: int) -> Dictionary:
-	var record := GameData.warpc(character_id)
-	var level := maxi(1, int(record.get("level", 1)))
-	var character := {
-		"id": character_id,
-		"level": level,
-		"exp": 0,
-		# 原版 43066C：升级所需经验由 8×Lv²+92 计算，记录里的 100 只是初始占位。
-		"exp_next": 8 * level * level + 92,
-		"base_hp": maxi(1, int(record.get("hp_base", 0)) if int(record.get("hp_base", 0)) > 0 else int(record.get("hp_max", 50))),
-		"base_mp": maxi(0, int(record.get("mp_base", 0)) if int(record.get("mp_base", 0)) > 0 else int(record.get("mp_max", 20))),
-		"max_hp": int(record.get("hp_max", 50)),
-		"hp": int(record.get("hp_max", 50)),
-		"max_mp": int(record.get("mp_max", 20)),
-		"mp": int(record.get("mp_max", 20)),
-		# 原版 *_cur = *_base + 装备加成（42234C），重制版从基础值重新结算，避免装备二次叠加。
-		"base_atk": _base_stat(record, "atk"),
-		"base_def": _base_stat(record, "def"),
-		"base_hit": _base_stat(record, "hit"),
-		"base_eva": _base_stat(record, "eva"),
-		"base_spd": _base_stat(record, "spd"),
-		"base_luk": _base_stat(record, "luk"),
-		"base_mov": maxi(1, int(record.get("mov_base", 0)) if int(record.get("mov_base", 0)) > 0 else int(record.get("mov_cur", 2))),
-		"base_wis": _base_stat(record, "wis"),
-		"wisdom": int(record.get("wisdom", 50)),
-		"benevolence": int(record.get("benevolence", 50)),
-		"courage": int(record.get("courage", 50)),
-		"medicine": int(record.get("medicine", 25)),
-		"atk": _base_stat(record, "atk"),
-		"def": _base_stat(record, "def"),
-		"hit": _base_stat(record, "hit"),
-		"eva": _base_stat(record, "eva"),
-		"spd": _base_stat(record, "spd"),
-		"luk": _base_stat(record, "luk"),
-		"mov": maxi(1, int(record.get("mov_base", 0)) if int(record.get("mov_base", 0)) > 0 else int(record.get("mov_cur", 2))),
-		"wis": _base_stat(record, "wis"),
-		"equipment": [
-			int(record.get("equip_id0", -1)),
-			int(record.get("equip_id1", -1)),
-			int(record.get("equip_id2", -1)),
-			int(record.get("equip_id3", -1)),
-		],
-		"skills": [],
-		"passives": [],
-		"skill_levels": {},
-		"skill_states": {},
-		"skill_slots": [-1, -1, -1, -1, -1, -1],
-		"status": 0,
-		"jp": 0,
-		"growth_early": maxi(1, int(record.get("growth_early", 27))),
-		"growth_mid": maxi(1, int(record.get("growth_mid", 24))),
-		"growth_late": maxi(1, int(record.get("growth_late", 21))),
-		"passive_atk_count": 0,
-		"mp_reduce": 0,
-		"special_flags": 0,
-		"immunity": 0,
-		"magic_def": 0,
-		"exp_bonus": 0,
-		"jp_bonus": 0,
-	}
-	for i in 4:
-		if int(character.equipment[i]) <= 0:
-			character.equipment[i] = -1
-	for slot in [record.get("equip_skill0", -1), record.get("equip_skill1", -1), record.get("equip_skill2", -1), record.get("equip_skill3", -1)]:
-		if int(slot) >= 0:
-			add_character_skill(character, int(slot))
-	for slot in [record.get("passive1", -1), record.get("passive2", -1)]:
-		if int(slot) >= 0:
-			character.passives.append(int(slot))
-	_load_base_skills(character, record)
-	# WarPC[82..85] 装备技能槽与 [86..87] 被动槽以存档/记录为准，槽内技能也计入已学集合。
-	for i in 4:
-		var slot_skill := int(character.skill_slots[i]) if i < character.skill_slots.size() else -1
-		if slot_skill > 0 and not GameData.skill(slot_skill).is_empty():
-			add_character_skill(character, slot_skill)
-	for i in 2:
-		var passive := int(character.skill_slots[4 + i]) if 4 + i < character.skill_slots.size() else -1
-		if passive > 0:
-			while character.passives.size() <= i:
-				character.passives.append(-1)
-			character.passives[i] = passive
-	_apply_equipment_stats(character)
-	character.hp = int(character.max_hp)
-	character.mp = int(character.max_mp)
-	return character
+	_ensure_character_rules()
+	return _character_stats.make_character(character_id)
 
 ## WarPC 的 *_base 才是成长基数（*_cur = base + 装备/被动），空记录回落到 *_cur。
 func _base_stat(record: Dictionary, short_name: String) -> int:
-	var base := int(record.get("%s_base" % short_name, 0))
-	if base > 0:
-		return base
-	return int(record.get("%s_cur" % short_name, 0))
+	_ensure_character_rules()
+	return _character_stats.base_stat(record, short_name)
 
 func _load_base_skills(character: Dictionary, record: Dictionary) -> void:
-	var raw: Array = record.get("_raw16", [])
-	if raw.size() < 260:
-		return
-	for skill_id in 344:
-		var word := int(raw[88 + skill_id / 2])
-		var state := (word >> (8 * (skill_id % 2))) & 0xFF
-		if state != 0:
-			character.skill_states[skill_id] = state
-		if state == 20 or state == 30:
-			add_character_skill(character, skill_id)
-	character.skill_slots = [
-		int(raw[82]), int(raw[83]), int(raw[84]),
-		int(raw[85]), int(raw[86]), int(raw[87]),
-	]
+	_ensure_character_rules()
+	_character_skills.load_base_skills(character, record)
 
 func add_character_skill(character: Dictionary, skill_id: int) -> void:
-	if skill_id < 0 or character.skills.has(skill_id):
-		return
-	character.skills.append(skill_id)
+	_ensure_character_rules()
+	_character_skills.add_character_skill(character, skill_id)
 
 func learn_skill_cost(character_id: int, skill_id: int) -> int:
-	var record := GameData.skill(skill_id)
-	if record.is_empty():
+	if GameData.skill(skill_id).is_empty():
 		return 0
-	var wis := int(character(character_id).get("wis", 0))
-	return maxi(1, int(record.get("jp_cost", 0)) * (250 - wis) / 200)
+	_ensure_character_rules()
+	return _character_skills.learn_skill_cost(character(character_id), skill_id)
 
 func learn_skill(character_id: int, skill_id: int) -> bool:
-	var character := self.character(character_id)
-	var state := int(character.skill_states.get(skill_id, 0))
-	if state < 10 or state >= 20 or character.skills.has(skill_id):
+	_ensure_character_rules()
+	var member := character(character_id)
+	if not _character_skills.learn_skill(member, skill_id):
 		return false
-	if not GameData.skill_tree_ready(character, skill_id):
-		return false
-	var cost := learn_skill_cost(character_id, skill_id)
-	if int(character.get("jp", 0)) < cost:
-		return false
-	character.jp = int(character.jp) - cost
-	# 原版 sub_41E248：先写 20；遍历 8 组 (ref, weight)——ref 处于 1..9 时累加 weight，
-	# 使下游技能进度达到 10（可学）；weight == 20 表示本技能归入该 ref 的技能组，本技能改记 30。
-	var group_member := false
-	for entry in GameData.skill_tree_refs(skill_id):
-		var ref_id := int(entry["ref"])
-		var weight := int(entry["weight"])
-		if weight == 20:
-			group_member = true
-		var ref_state := int(character.skill_states.get(ref_id, 0))
-		if ref_state >= 1 and ref_state < 10 and weight > 0:
-			character.skill_states[ref_id] = mini(255, ref_state + weight)
-	character.skill_states[skill_id] = 30 if group_member else 20
-	add_character_skill(character, skill_id)
-	_apply_equipment_stats(character)
+	_apply_equipment_stats(member)
 	return true
 
 ## 原版 sub_41E40C（物品 use_learn1/2）：只把 1..19 的等待技能提升到 10（可学），不从零传授。
 func item_unlock_skill(character: Dictionary, skill_id: int) -> bool:
-	if skill_id <= 0 or GameData.skill(skill_id).is_empty():
-		return false
-	var state := int(character.skill_states.get(skill_id, 0))
-	if state < 1 or state >= 20:
-		return false
-	character.skill_states[skill_id] = 10
-	return true
+	_ensure_character_rules()
+	return _character_skills.item_unlock_skill(character, skill_id)
 
 ## 原版 sub_42234C（装备 equip_learn）：40 → 20/30 恢复；1..19 → 10。
 func equip_learn_skill(character: Dictionary, skill_id: int) -> bool:
-	if skill_id <= 0 or GameData.skill(skill_id).is_empty():
-		return false
-	var state := int(character.skill_states.get(skill_id, 0))
-	if state == 40:
-		# 原版 42234C：sub_count == -1 → 30（组员）；sub_count == 0 → 20（组头）；其余保持不变。
-		var sub_count := int(GameData.skill(skill_id).get("sub_count", 0))
-		if sub_count == -1:
-			character.skill_states[skill_id] = 30
-		elif sub_count == 0:
-			character.skill_states[skill_id] = 20
-		else:
-			return false
-		add_character_skill(character, skill_id)
-		return true
-	if state >= 1 and state < 20:
-		character.skill_states[skill_id] = 10
-		return true
-	return false
+	_ensure_character_rules()
+	return _character_skills.equip_learn_skill(character, skill_id)
 
 ## 原版 sub_422EF4（卸下装备）：20/30 → 40；10..19 → 1。
 func unequip_learn_skill(character: Dictionary, skill_id: int) -> void:
-	if skill_id <= 0:
-		return
-	var state := int(character.skill_states.get(skill_id, 0))
-	if state == 20 or state == 30:
-		character.skill_states[skill_id] = 40
-		character.skills.erase(skill_id)
-		if character.skill_slots.has(skill_id):
-			for i in character.skill_slots.size():
-				if int(character.skill_slots[i]) == skill_id:
-					character.skill_slots[i] = -1
-	elif state >= 10 and state < 20:
-		character.skill_states[skill_id] = 1
+	_ensure_character_rules()
+	_character_skills.unequip_learn_skill(character, skill_id)
 
 ## 原版 6 槽图标 frame 58/58/59/59/60/61，对应 TKSkill type = 指令0/主动1/被动2/移动3。
 ## 注意：war_pc[82..83]=type0、[84..85]=type1、[86]=type2、[87]=type3；
 ## 其中 [84..87] 为“直接生效的装备技能”，可在技能页装卸，[82..83] 是指令槽。
 func skill_slot_type(slot: int) -> int:
-	return [0, 0, 1, 1, 2, 3][clampi(slot, 0, 5)]
+	_ensure_character_rules()
+	return _character_skills.skill_slot_type(slot)
 
 ## [84..87] 属于装备技能槽（type1/type2/type3），菜单里可自由装卸。
 func user_skill_slot(slot: int) -> bool:
-	return clampi(slot, 0, 5) >= 2
+	_ensure_character_rules()
+	return _character_skills.user_skill_slot(slot)
 
 func assign_skill_slot(character_id: int, slot: int, skill_id: int) -> bool:
-	var character := self.character(character_id)
-	if not character.skills.has(skill_id):
+	_ensure_character_rules()
+	var member := character(character_id)
+	if not _character_skills.assign_skill_slot(member, slot, skill_id):
 		return false
-	if GameData.skill(skill_id).is_empty():
-		return false
-	if int(GameData.skill(skill_id).get("type", 0)) != skill_slot_type(slot):
-		return false
-	var slots: Array = character.skill_slots
-	slots[clampi(slot, 0, 5)] = skill_id
-	character.skill_slots = slots
-	_sync_passives(character)
-	_apply_equipment_stats(character)
+	_apply_equipment_stats(member)
 	return true
 
 func clear_skill_slot(character_id: int, slot: int) -> void:
-	var character := self.character(character_id)
-	var slots: Array = character.skill_slots
-	slots[clampi(slot, 0, 5)] = -1
-	character.skill_slots = slots
-	_sync_passives(character)
-	_apply_equipment_stats(character)
+	_ensure_character_rules()
+	var member := character(character_id)
+	_character_skills.clear_skill_slot(member, slot)
+	_apply_equipment_stats(member)
 
 ## WarPC[86..87] 同时是“被动槽”与技能槽 4/5，两者必须保持一致。
 func _sync_passives(character: Dictionary) -> void:
-	var slots: Array = character.get("skill_slots", [])
-	var passives: Array = [-1, -1]
-	for i in 2:
-		var slot_id := int(slots[4 + i]) if 4 + i < slots.size() else -1
-		passives[i] = slot_id if slot_id > 0 else -1
-	character.passives = passives
+	_ensure_character_rules()
+	_character_skills.sync_passives(character)
 
 func add_character(character_id: int) -> bool:
 	if not characters.has(character_id):
@@ -345,153 +190,31 @@ func character(character_id: int) -> Dictionary:
 	return characters[character_id]
 
 func _apply_equipment_stats(character: Dictionary) -> void:
-	var atk := int(character.base_atk)
-	var defense := int(character.base_def)
-	var hit := int(character.base_hit)
-	var eva := int(character.base_eva)
-	var spd := int(character.base_spd)
-	var luk := int(character.base_luk)
-	var wis := int(character.base_wis)
-	var mov := int(character.base_mov)
-	var max_hp := int(character.base_hp)
-	var max_mp := int(character.base_mp)
-	var pct := {"atk": 0, "def": 0, "hit": 0, "eva": 0, "spd": 0}
-	var move_bonus := 0
-	var hp_pct := 0
-	var mp_pct := 0
-	var extra_atk_count := 0
-	var mp_reduce := 0
-	var special_flags := 0
-	var combat_flags := 0
-	var immunity := 0
-	var magic_def := 0
-	var exp_bonus := 0
-	var jp_bonus := 0
-
-	# 原版 sub_422BBC：装备附加技能与 passive1/2 都按 TKSkill 加成结算
-	var passive_ids: Array = []
-	for item_id in character.equipment:
-		if int(item_id) <= 0:
-			continue
-		var record := GameData.item(int(item_id))
-		if record.is_empty():
-			continue
-		atk += int(record.get("atk", 0))
-		defense += int(record.get("def_", 0))
-		hit += int(record.get("hit", 0))
-		eva += int(record.get("dodge", 0))
-		spd += int(record.get("spd", 0))
-		luk += int(record.get("luk", 0))
-		# 原版 42234C 把 TKItem[0x22] 加到 WarPC wis_base、TKItem[0x24] 加到 mov_base：
-		# 这两个字段在数据里叫 spi / vit，但语义是「悟性」与「移动」，不是体质。
-		wis += int(record.get("spi", 0))
-		mov += int(record.get("vit", 0))
-		# 原版 42234C 还把 TKItem[0x0e]/[0x12] 直接加到 hp_base / mp_base。
-		# 目前全部装备的这两个字段都是 0，仍按原版实现以免将来数据变化丢失加成。
-		max_hp += int(record.get("hp_inc", 0))
-		max_mp += int(record.get("mp_inc", 0))
-		# 原版 42234C：a2[33] |= TKItem[20]，装备的“战斗结算效果”进入 special_flag。
-		combat_flags |= int(record.get("combat_flag", 0))
-		var attach := int(record.get("attach_skill", 0))
-		if attach > 0:
-			passive_ids.append(attach)
-	# WarPC[82..85] 装卸的 type1 主动技能同样参与属性加成（422BBC）。
-	for slot_index in character.get("skill_slots", []):
-		var slot_id := int(slot_index)
-		if slot_id > 0 and int(GameData.skill(slot_id).get("type", 0)) == 1:
-			passive_ids.append(slot_id)
-	for slot_skill in character.get("passives", []):
-		if int(slot_skill) >= 0:
-			passive_ids.append(int(slot_skill))
-	for skill_id in character.get("skills", []):
-		var record := GameData.skill(int(skill_id))
-		# 原版 42234C/422BBC：type2（反应）常驻；type1 只在装备槽 [82..85] 生效，不随已学自动叠加。
-		if int(record.get("type", 0)) == 2:
-			passive_ids.append(int(skill_id))
-
-	var applied: Dictionary = {}
-	for skill_id in passive_ids:
-		if applied.has(skill_id):
-			continue
-		applied[skill_id] = true
-		var bonus := GameData.skill_passive_bonus(skill_id)
-		if bonus.is_empty():
-			continue
-		hp_pct += int(bonus["hp_pct"])
-		mp_pct += int(bonus["mp_pct"])
-		pct.atk += int(bonus["atk_pct"])
-		pct.def += int(bonus["def_pct"])
-		pct.hit += int(bonus["hit_pct"])
-		pct.eva += int(bonus["eva_pct"])
-		pct.spd += int(bonus["spd_pct"])
-		move_bonus += int(bonus["move_up"])
-		extra_atk_count += int(bonus["atk_count"])
-		mp_reduce += int(bonus["mp_reduce"])
-		special_flags |= int(bonus["special_flags"])
-		immunity |= int(bonus["immunity"])
-		magic_def += int(bonus["magic_def"])
-		exp_bonus += int(bonus["exp_bonus"])
-		jp_bonus += int(bonus["jp_bonus"])
-
-	character.atk = int(atk * (100 + int(pct.atk)) / 100.0)
-	character.def = int(defense * (100 + int(pct.def)) / 100.0)
-	character.hit = int(hit * (100 + int(pct.hit)) / 100.0)
-	var float_eva := GameData.character_passive_value(character, "float_move", "eva_pct", 0)
-	character.eva = int(eva * (100 + int(pct.eva) + float_eva) / 100.0)
-	character.spd = mini(100, int(spd * (100 + int(pct.spd)) / 100.0))
-	character.luk = luk
-	character.wis = wis
-	character.mov = clampi(mov + move_bonus, 1, 10)
-	character.max_hp = mini(9999, int(max_hp * (100 + hp_pct) / 100.0))
-	character.max_mp = mini(9999, int(max_mp * (100 + mp_pct) / 100.0))
-	character.hp = mini(int(character.hp), int(character.max_hp))
-	character.mp = mini(int(character.mp), int(character.max_mp))
-	character.passive_atk_count = extra_atk_count
-	character.mp_reduce = mini(100, mp_reduce)
-	character.special_flags = special_flags | combat_flags
-	character.immunity = immunity
-	character.magic_def = mini(100, magic_def)
-	character.exp_bonus = exp_bonus
-	character.jp_bonus = jp_bonus
+	_ensure_character_rules()
+	_character_stats.apply_equipment_stats(character)
 
 func skill_level(character_id: int, skill_id: int) -> int:
-	var character := self.character(character_id)
-	var levels: Dictionary = character.get("skill_levels", {})
-	return int(levels.get(skill_id, 1))
+	_ensure_character_rules()
+	return _character_skills.skill_level(character(character_id), skill_id)
 
 func upgrade_skill_cost(character_id: int, skill_id: int) -> int:
-	return maxi(1, skill_level(character_id, skill_id))
+	_ensure_character_rules()
+	return _character_skills.upgrade_skill_cost(character(character_id), skill_id)
 
 func upgrade_skill(character_id: int, skill_id: int) -> bool:
-	var character := self.character(character_id)
-	if not character.skills.has(skill_id):
-		return false
-	var level := skill_level(character_id, skill_id)
-	if level >= 10:
-		return false
-	var cost := maxi(1, level)
-	if int(character.get("jp", 0)) < cost:
-		return false
-	character.jp = int(character.jp) - cost
-	if not character.skill_levels is Dictionary:
-		character.skill_levels = {}
-	character.skill_levels[skill_id] = level + 1
-	return true
+	_ensure_character_rules()
+	return _character_skills.upgrade_skill(character(character_id), skill_id)
 
 ## 连击段数：装备附加技能 + type2 被动技能 + 被动槽（原版 WarPC[32] atk_count）。
 func combo_extra(character_id: int) -> int:
-	var character := self.character(character_id)
-	var extra := int(character.get("passive_atk_count", 0))
-	return clampi(extra, 0, 6)
+	_ensure_character_rules()
+	return _character_skills.combo_extra(character(character_id))
 
 func skill_mp_cost(character_id: int, skill_id: int) -> int:
-	var record := GameData.skill(skill_id)
-	var base := int(record.get("mp_cost", 0))
-	if base <= 0:
+	if int(GameData.skill(skill_id).get("mp_cost", 0)) <= 0:
 		return 0
-	var character := self.character(character_id)
-	var reduce := clampi(int(character.get("mp_reduce", 0)), 0, 100)
-	return maxi(1, base * (100 - reduce) / 100)
+	_ensure_character_rules()
+	return _character_skills.skill_mp_cost(character(character_id), skill_id)
 
 ## 原版 sub_41928C：WarPC 使用/装备权限位与 TKItem.equip_type 按位与。
 ## 页面 0 药品（WarPC[77] 全 0，原版不限制）、1 道具（bit0 战斗 / bit1 非战斗 / bit2 主角限定）、
@@ -658,45 +381,12 @@ func _item_amount(value: int, maximum: int) -> int:
 ## 原版 sub_43066C：exp_to_next = 8×Lv²+92；六维 stat = stat + stat/divisor + 1；
 ## 速度 +1；上限 60 级、HP/MP 9999。
 func gain_exp(character_id: int, amount: int) -> int:
-	var character := self.character(character_id)
-	character.exp = int(character.exp) + amount
-	var levels := 0
-	while int(character.level) < 60:
-		var exp_next := 8 * int(character.level) * int(character.level) + 92
-		if int(character.exp) < exp_next:
-			break
-		character.exp = int(character.exp) - exp_next
-		_level_up(character)
-		levels += 1
-	if int(character.level) >= 60:
-		character.exp = 0
-	character.exp_next = 8 * int(character.level) * int(character.level) + 92
-	if levels > 0:
-		_apply_equipment_stats(character)
-		character.hp = int(character.max_hp)
-		character.mp = int(character.max_mp)
-	return levels
+	_ensure_character_rules()
+	return _character_stats.gain_exp(character(character_id), amount)
 
 func _level_up(character: Dictionary) -> void:
-	var level := int(character.level)
-	var divisor: int
-	if level < 21:
-		divisor = maxi(1, int(character.get("growth_early", 27)))
-	elif level < 41:
-		divisor = maxi(1, int(character.get("growth_mid", 24)))
-	else:
-		divisor = maxi(1, int(character.get("growth_late", 21)))
-	# 原版 43066C 成长字段 = WarPC [7][9][11][13][15][17]：HP/MP 基础值与六维基础值，
-	# 装备与非基础加成不参与成长，避免 max_hp 反复叠加。
-	character.base_hp = mini(9999, int(character.base_hp) + int(character.base_hp) / divisor + 1)
-	character.base_mp = mini(9999, int(character.base_mp) + int(character.base_mp) / divisor + 1)
-	character.base_atk = int(character.base_atk) + int(character.base_atk) / divisor + 1
-	character.base_def = int(character.base_def) + int(character.base_def) / divisor + 1
-	character.base_hit = int(character.base_hit) + int(character.base_hit) / divisor + 1
-	character.base_eva = int(character.base_eva) + int(character.base_eva) / divisor + 1
-	character.base_spd = mini(100, int(character.base_spd) + 1)
-	character.level = level + 1
-	character.exp_next = 8 * int(character.level) * int(character.level) + 92
+	_ensure_character_rules()
+	_character_stats.level_up(character)
 
 func party_members() -> Array:
 	var result: Array = []
@@ -1031,7 +721,7 @@ func _coerce_values(source: Dictionary) -> Dictionary:
 ## 存档根目录。默认 `user://saves`（原版 9 槽行为不变）。
 ## 验收/CI 用 `SANGUO_SAVE_ROOT=/abs/path` 把存档落到指定目录（例如工程内的临时目录），
 ## 读写仍走同一个 save_game/load_game，不改变任何存档格式或槽位语义。
-var save_root := "user://saves"
+var save_root: String = "user://saves"
 
 func _init() -> void:
 	var override := OS.get_environment("SANGUO_SAVE_ROOT")
@@ -1344,3 +1034,10 @@ func advance_entity_stage(id: int, chain: int, max_stage: int, base_stage: int) 
 		current = 0
 	set_entity_stage(id, chain, current)
 	return current
+## GameData 在 autoload 顺序中先于 GameState 装载；首次使用时绑定纯规则对象。
+## 物品查询使用入口 Callable，保留外部替换 item_records 容器后的即时读取语义。
+func _ensure_character_rules() -> void:
+	if _character_skills != null:
+		return
+	_character_skills = CharacterSkills.new(GameData.skill_catalog)
+	_character_stats = CharacterStats.new(GameData.item, GameData.skill_catalog, _character_skills)

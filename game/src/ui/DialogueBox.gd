@@ -5,235 +5,38 @@ signal advanced
 signal choice_selected(index: int)
 signal name_submitted(name: String)
 
-var _panel: Panel
-var _name_panel: Panel
-var _name_label: Label
-var _text_label: RichTextLabel
-var _portrait_frame: Panel
-var _portrait: TextureRect
-var _hint_label: Label
-var _center_label: Label
-var _choice_panel: Panel
-var _choice_question: Label
-var _choice_scroll: ScrollContainer
-var _choice_list: VBoxContainer
+@onready var _panel: Panel = %Panel
+@onready var _name_panel: Panel = %NamePanel
+@onready var _name_label: Label = %NameLabel
+@onready var _text_label: RichTextLabel = %TextLabel
+@onready var _portrait_frame: Panel = %PortraitFrame
+@onready var _portrait: TextureRect = %Portrait
+@onready var _hint_label: Label = %HintLabel
+@onready var _center_label: Label = %CenterLabel
+@onready var _choice_panel: Panel = %ChoicePanel
+@onready var _choice_question: Label = %ChoiceQuestion
+@onready var _choice_scroll: ScrollContainer = %ChoiceScroll
+@onready var _choice_list: VBoxContainer = %ChoiceList
 var _choice_buttons: Array = []
 var _choice_active := false
 var _choice_index := 0
-var _name_entry_panel: Panel
-var _name_entry_edit: LineEdit
+@onready var _name_entry_panel: Panel = %NameEntryPanel
+@onready var _name_entry_edit: LineEdit = %NameEntryEdit
 var _name_entry_active := false
 
-var _font: SystemFont
+const CHOICE_BUTTON_SCENE: PackedScene = preload("res://src/ui/components/DialogueChoiceButton.tscn")
 var _typing := false
 var _type_progress := 0.0
 var _type_total := 0
 var _blink := 0.0
 var _center_tween: Tween
-var _voice: AudioStreamPlayer
+@onready var _voice: AudioStreamPlayer = $Voice
 
 func _ready() -> void:
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_font = SystemFont.new()
-	_font.font_names = PackedStringArray(["Heiti SC", "Hiragino Sans GB", "PingFang SC", "PingFang TC", "Heiti TC"])
-	_font.font_weight = 400
-	_font.allow_system_fallback = true
-	_font.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_AUTO
-	_font.antialiasing = TextServer.FONT_ANTIALIASING_GRAY
-
-	_panel = Panel.new()
-	_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_panel.position = Vector2(18, 342)
-	_panel.size = Vector2(604, 122)
-	var panel_style := StyleBoxFlat.new()
-	panel_style.bg_color = Color(0.055, 0.062, 0.075, 0.94)
-	panel_style.border_color = Color(0.73, 0.58, 0.32, 0.95)
-	panel_style.set_border_width_all(2)
-	panel_style.set_corner_radius_all(6)
-	panel_style.shadow_color = Color(0, 0, 0, 0.45)
-	panel_style.shadow_size = 6
-	panel_style.content_margin_left = 16
-	_panel.add_theme_stylebox_override("panel", panel_style)
-	add_child(_panel)
-
-	_name_panel = Panel.new()
-	_name_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_name_panel.position = Vector2(30, 321)
-	_name_panel.size = Vector2(126, 30)
-	var name_style := StyleBoxFlat.new()
-	name_style.bg_color = Color(0.12, 0.105, 0.075, 0.98)
-	name_style.border_color = Color(0.82, 0.66, 0.36, 1.0)
-	name_style.set_border_width_all(1)
-	name_style.set_corner_radius_all(4)
-	_name_panel.add_theme_stylebox_override("panel", name_style)
-	add_child(_name_panel)
-
-	_name_label = Label.new()
-	_name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_name_label.position = Vector2(10, 3)
-	_name_label.size = Vector2(110, 24)
-	_name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_name_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_name_label.add_theme_font_override("font", _font)
-	_name_label.add_theme_font_size_override("font_size", 16)
-	_name_label.add_theme_color_override("font_color", Color(0.95, 0.82, 0.52))
-	_name_panel.add_child(_name_label)
-
-	_portrait_frame = Panel.new()
-	_portrait_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_portrait_frame.position = Vector2(14, 13)
-	_portrait_frame.size = Vector2(96, 96)
-	var portrait_style := StyleBoxFlat.new()
-	portrait_style.bg_color = Color(0.09, 0.085, 0.07, 0.95)
-	portrait_style.border_color = Color(0.62, 0.5, 0.3, 0.9)
-	portrait_style.set_border_width_all(1)
-	portrait_style.set_corner_radius_all(4)
-	_portrait_frame.add_theme_stylebox_override("panel", portrait_style)
-	_portrait_frame.visible = false
-	_panel.add_child(_portrait_frame)
-
-	_portrait = TextureRect.new()
-	_portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_portrait.position = Vector2(3, 3)
-	_portrait.size = Vector2(90, 90)
-	_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_portrait.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_portrait_frame.add_child(_portrait)
-
-	_text_label = RichTextLabel.new()
-	_text_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_text_label.position = Vector2(18, 12)
-	_text_label.size = Vector2(568, 96)
-	_text_label.bbcode_enabled = true
-	_text_label.fit_content = false
-	_text_label.scroll_active = false
-	_text_label.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
-	_text_label.add_theme_font_override("normal_font", _font)
-	_text_label.add_theme_font_size_override("normal_font_size", 16)
-	_text_label.add_theme_color_override("default_color", GameData.fcolor(17))
-	_text_label.add_theme_constant_override("line_separation", 6)
-	_text_label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8))
-	_text_label.add_theme_constant_override("shadow_offset_x", 1)
-	_text_label.add_theme_constant_override("shadow_offset_y", 1)
-	_panel.add_child(_text_label)
-
-	_hint_label = Label.new()
-	_hint_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_hint_label.position = Vector2(440, 96)
-	_hint_label.size = Vector2(146, 20)
-	_hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_hint_label.add_theme_font_override("font", _font)
-	_hint_label.add_theme_font_size_override("font_size", 11)
-	_hint_label.add_theme_color_override("font_color", Color(0.78, 0.68, 0.47))
-	_hint_label.text = "左键 / 空格  继续"
-	_panel.add_child(_hint_label)
-
-	_center_label = Label.new()
-	_center_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_center_label.position = Vector2(60, 190)
-	_center_label.size = Vector2(520, 100)
-	_center_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_center_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_center_label.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
-	_center_label.add_theme_font_override("font", _font)
-	_center_label.add_theme_font_size_override("font_size", 18)
-	_center_label.add_theme_color_override("font_color", Color(0.96, 0.9, 0.75))
-	_center_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 1))
-	_center_label.add_theme_constant_override("outline_size", 4)
-	_center_label.visible = false
-	add_child(_center_label)
-
-	_build_choice_panel()
-	_build_name_entry()
-
+	_name_entry_edit.text_submitted.connect(_submit_name)
+	$NameEntryPanel/ConfirmButton.pressed.connect(func(): _submit_name(_name_entry_edit.text))
 	hide()
 	set_process(true)
-
-func _build_choice_panel() -> void:
-	_choice_panel = Panel.new()
-	_choice_panel.position = Vector2(90, 70)
-	_choice_panel.size = Vector2(460, 330)
-	_choice_panel.mouse_filter = Control.MOUSE_FILTER_STOP
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.055, 0.062, 0.075, 0.97)
-	style.border_color = Color(0.82, 0.66, 0.36, 1.0)
-	style.set_border_width_all(2)
-	style.set_corner_radius_all(6)
-	style.shadow_color = Color(0, 0, 0, 0.5)
-	style.shadow_size = 8
-	_choice_panel.add_theme_stylebox_override("panel", style)
-	_choice_panel.visible = false
-	add_child(_choice_panel)
-
-	_choice_question = Label.new()
-	_choice_question.position = Vector2(18, 14)
-	_choice_question.size = Vector2(424, 44)
-	_choice_question.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
-	_choice_question.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-	_choice_question.add_theme_font_override("font", _font)
-	_choice_question.add_theme_font_size_override("font_size", 15)
-	_choice_question.add_theme_color_override("font_color", Color(0.95, 0.89, 0.74))
-	_choice_panel.add_child(_choice_question)
-
-	_choice_scroll = ScrollContainer.new()
-	_choice_scroll.position = Vector2(16, 64)
-	_choice_scroll.size = Vector2(428, 248)
-	_choice_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_choice_panel.add_child(_choice_scroll)
-
-	_choice_list = VBoxContainer.new()
-	_choice_list.custom_minimum_size = Vector2(408, 0)
-	_choice_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_choice_list.add_theme_constant_override("separation", 4)
-	_choice_scroll.add_child(_choice_list)
-
-func _build_name_entry() -> void:
-	_name_entry_panel = Panel.new()
-	_name_entry_panel.position = Vector2(170, 170)
-	_name_entry_panel.size = Vector2(300, 140)
-	_name_entry_panel.mouse_filter = Control.MOUSE_FILTER_STOP
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.055, 0.062, 0.075, 0.98)
-	style.border_color = Color(0.82, 0.66, 0.36, 1.0)
-	style.set_border_width_all(2)
-	style.set_corner_radius_all(6)
-	style.shadow_color = Color(0, 0, 0, 0.5)
-	style.shadow_size = 8
-	_name_entry_panel.add_theme_stylebox_override("panel", style)
-	_name_entry_panel.visible = false
-	add_child(_name_entry_panel)
-
-	var title := Label.new()
-	title.text = "請輸入姓名"
-	title.position = Vector2(0, 16)
-	title.size = Vector2(300, 26)
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_override("font", _font)
-	title.add_theme_font_size_override("font_size", 17)
-	title.add_theme_color_override("font_color", Color(0.95, 0.89, 0.74))
-	_name_entry_panel.add_child(title)
-
-	_name_entry_edit = LineEdit.new()
-	_name_entry_edit.position = Vector2(40, 54)
-	_name_entry_edit.size = Vector2(220, 32)
-	_name_entry_edit.max_length = 8
-	_name_entry_edit.alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_name_entry_edit.add_theme_font_override("font", _font)
-	_name_entry_edit.add_theme_font_size_override("font_size", 17)
-	_name_entry_edit.add_theme_color_override("font_color", Color(0.96, 0.92, 0.82))
-	_name_entry_edit.text_submitted.connect(_submit_name)
-	_name_entry_panel.add_child(_name_entry_edit)
-
-	var ok := Button.new()
-	ok.text = "確定"
-	ok.position = Vector2(110, 96)
-	ok.size = Vector2(80, 30)
-	ok.add_theme_font_override("font", _font)
-	ok.add_theme_font_size_override("font_size", 15)
-	ok.pressed.connect(func(): _submit_name(_name_entry_edit.text))
-	_name_entry_panel.add_child(ok)
 
 func show_name_input(current_name: String) -> String:
 	show()
@@ -318,11 +121,6 @@ func _play_voice(text_id: int) -> void:
 	var stream := AudioStreamWAV.load_from_file(path)
 	if stream == null:
 		return
-	if _voice == null:
-		_voice = AudioStreamPlayer.new()
-		_voice.bus = "Master"
-		_voice.volume_db = -4.0
-		add_child(_voice)
 	_voice.stream = stream
 	_voice.play()
 
@@ -349,16 +147,8 @@ func show_choice(text: String, options: Array) -> int:
 		child.queue_free()
 	_choice_buttons.clear()
 	for i in options.size():
-		var button := Button.new()
+		var button := CHOICE_BUTTON_SCENE.instantiate() as Button
 		button.text = "%d．%s" % [i + 1, String(options[i])]
-		button.custom_minimum_size = Vector2(400, 28)
-		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		button.focus_mode = Control.FOCUS_ALL
-		button.add_theme_font_override("font", _font)
-		button.add_theme_font_size_override("font_size", 15)
-		button.add_theme_color_override("font_color", Color(0.93, 0.9, 0.82))
-		button.add_theme_color_override("font_hover_color", Color(1.0, 0.9, 0.62))
-		button.add_theme_color_override("font_focus_color", Color(1.0, 0.9, 0.62))
 		button.pressed.connect(_choose.bind(i))
 		_choice_list.add_child(button)
 		_choice_buttons.append(button)

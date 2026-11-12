@@ -38,57 +38,22 @@ class Entry:
 	var used := false
 
 var _entries: Array = []
-var _font: SystemFont
 var _frame_accum := 0.0
 
 func _ready() -> void:
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_font = _make_font()
-	for i in MAX_ENTRIES:
-		_entries.append(_build_entry())
+	for child in get_children():
+		_entries.append(_bind_entry(child as Control))
 	hide()
 
-func _make_font() -> SystemFont:
-	var font := SystemFont.new()
-	font.font_names = PackedStringArray([
-		"Heiti SC", "Hiragino Sans GB", "PingFang SC", "PingFang TC", "Heiti TC"])
-	font.font_weight = 400
-	font.allow_system_fallback = true
-	font.antialiasing = TextServer.FONT_ANTIALIASING_GRAY
-	return font
 
-## 一条消息的节点：外层 Control 负责定位，里面是半透明底板 + BBCode 文本。
-func _build_entry() -> Entry:
+
+func _bind_entry(root: Control) -> Entry:
 	var entry := Entry.new()
-	entry.root = Control.new()
-	entry.root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	entry.root.visible = false
-	add_child(entry.root)
-
-	entry.panel = Panel.new()
-	entry.panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var style := StyleBoxFlat.new()
-	# 原版 0x40B7xx 的底板是纯黑 72% 不透明、无边框。
-	style.bg_color = Color(0, 0, 0, 0.72)
-	style.set_corner_radius_all(0)
-	entry.panel.add_theme_stylebox_override("panel", style)
-	entry.root.add_child(entry.panel)
-
-	entry.label = RichTextLabel.new()
-	entry.label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	entry.label.bbcode_enabled = true
-	entry.label.fit_content = true
-	entry.label.scroll_active = false
-	entry.label.autowrap_mode = TextServer.AUTOWRAP_OFF
-	entry.label.add_theme_font_override("normal_font", _font)
-	entry.label.add_theme_font_size_override("normal_font_size", FONT_SIZE)
-	# 去掉 RichTextLabel 默认的内边距，位置完全按原版常量算。
-	entry.label.add_theme_constant_override("outline_size", 0)
-	entry.root.add_child(entry.label)
+	entry.root = root
+	entry.panel = root.get_node("Panel") as Panel
+	entry.label = root.get_node("Label") as RichTextLabel
 	return entry
 
-## text_id 走 TKT 原文（含 FCOLOR / VARTXT 255），base_color 是 SysTalk 的 color 参数。
 func push(text_id: int, base_color: int = 26, frames: int = 40,
 		centered: bool = true, blink: bool = false) -> void:
 	if text_id <= 0:

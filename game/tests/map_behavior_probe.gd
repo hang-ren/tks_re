@@ -26,13 +26,23 @@ func _ready() -> void:
 		tag = FileAccess.get_file_as_string(tag_file).strip_edges()
 		if tag.is_empty():
 			tag = "current"
-	var out_path := ProjectSettings.globalize_path("res://tests/baseline/map_signature_%s.txt" % tag)
+	var out_path := OS.get_environment("SANGUO_MAP_OUTPUT")
+	if out_path.is_empty():
+		out_path = ProjectSettings.globalize_path("res://tests/baseline/map_signature_%s.txt" % tag)
 	DirAccess.make_dir_recursive_absolute(out_path.get_base_dir())
 	var file := FileAccess.open(out_path, FileAccess.WRITE)
 	if file != null:
 		file.store_string(String("\n").join(PackedStringArray(_lines)) + "\n")
 		file.close()
 		print("PROBE wrote ", out_path)
+	var expected := OS.get_environment("SANGUO_MAP_EXPECT")
+	if not expected.is_empty():
+		var signature := String("\n").join(PackedStringArray(_lines)) + "\n"
+		if not FileAccess.file_exists(expected) or FileAccess.get_file_as_string(expected) != signature:
+			push_error("MAP_PROBE signature differs from " + expected)
+			get_tree().quit(1)
+			return
+		print("MAP_PROBE PASS")
 	get_tree().quit()
 
 func _run() -> void:
@@ -126,7 +136,7 @@ func _emit_scene_signature(map, id: int, tag: String = "") -> void:
 		var e = map.entities[entity_id]
 		if int(e.entity_type) != 10 and int(e.entity_type) != 15 and int(e.entity_type) != 16:
 			continue
-		var raw: Array = e.data.get("raw", [])
+		var raw: Array = e.record.raw
 		trig.append("%d:t%d:box=%s:cond=%d:mask=%d:dest=%d,%d,%d&%d" % [
 			entity_id, int(e.entity_type), str(map._trigger_rect(e)),
 			int(raw[50]) if raw.size() > 50 else -1,

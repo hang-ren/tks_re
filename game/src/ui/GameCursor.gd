@@ -33,7 +33,7 @@ var shown := true
 ## 避免标题页出现无指针可用的情况。
 var active := false
 
-var _sprite: Sprite2D
+@onready var _sprite: Sprite2D = %Sprite
 var _tick := 0.0
 var _interval := 3
 var _applied_block := -999
@@ -42,16 +42,8 @@ var _applied_frame := -1
 var _override_screen := Vector2(-1, -1)
 
 func _ready() -> void:
-	layer = 120
-	process_mode = Node.PROCESS_MODE_ALWAYS
-	_sprite = Sprite2D.new()
-	_sprite.centered = false
-	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_sprite.visible = false
-	add_child(_sprite)
 	_apply_mouse_mode()
 
-## 原版 sub_411BA4 的块处理：块号 < 0 不改块；同块不重取帧。
 func set_block(new_block: int, interval: int = 3) -> void:
 	if new_block < 0:
 		return

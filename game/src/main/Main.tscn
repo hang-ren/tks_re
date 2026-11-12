@@ -1,6 +1,74 @@
-[gd_scene format=3 uid="uid://bugxria22y8m6"]
+[gd_scene load_steps=14 format=3 uid="uid://bugxria22y8m6"]
 
 [ext_resource type="Script" uid="uid://dx1i8cmh4qwtv" path="res://src/main/Main.gd" id="1_main"]
+[ext_resource type="PackedScene" path="res://src/ui/GameCursor.tscn" id="scene_GameCursor"]
+[ext_resource type="PackedScene" path="res://src/ui/DialogueBox.tscn" id="scene_Dialogue"]
+[ext_resource type="PackedScene" path="res://src/ui/FloatText.tscn" id="scene_FloatText"]
+[ext_resource type="PackedScene" path="res://src/ui/GameMenu.tscn" id="scene_GameMenu"]
+[ext_resource type="PackedScene" path="res://src/ui/ShopUI.tscn" id="scene_ShopUI"]
+[ext_resource type="PackedScene" path="res://src/battle/BattleScene.tscn" id="scene_Battle"]
+[ext_resource type="PackedScene" path="res://src/ui/MinigameUI.tscn" id="scene_Minigame"]
+[ext_resource type="PackedScene" path="res://src/ui/OpeningCutscene.tscn" id="scene_Opening"]
+[ext_resource type="PackedScene" path="res://src/ui/TitleScreen.tscn" id="scene_Title"]
+[ext_resource type="PackedScene" path="res://src/ui/Fader.tscn" id="scene_Fader"]
+[ext_resource type="PackedScene" path="res://src/ui/EndingScreen.tscn" id="scene_Ending"]
+
+[ext_resource type="PackedScene" path="res://src/main/MainDiagnostics.tscn" id="scene_Diagnostics"]
 
 [node name="Main" type="Node" unique_id=1363631926]
+process_mode = 3
 script = ExtResource("1_main")
+
+[node name="MapHost" type="Node2D" parent="."]
+unique_name_in_owner = true
+
+[node name="GameCursor" parent="." instance=ExtResource("scene_GameCursor")]
+unique_name_in_owner = true
+
+[node name="UILayer" type="CanvasLayer" parent="."]
+unique_name_in_owner = true
+layer = 10
+
+[node name="Dialogue" parent="UILayer" instance=ExtResource("scene_Dialogue")]
+unique_name_in_owner = true
+
+[node name="FloatText" parent="UILayer" instance=ExtResource("scene_FloatText")]
+unique_name_in_owner = true
+
+[node name="GameMenu" parent="UILayer" instance=ExtResource("scene_GameMenu")]
+unique_name_in_owner = true
+
+[node name="ShopUI" parent="UILayer" instance=ExtResource("scene_ShopUI")]
+unique_name_in_owner = true
+
+[node name="Battle" parent="UILayer" instance=ExtResource("scene_Battle")]
+unique_name_in_owner = true
+
+[node name="Minigame" parent="UILayer" instance=ExtResource("scene_Minigame")]
+unique_name_in_owner = true
+
+[node name="Opening" parent="UILayer" instance=ExtResource("scene_Opening")]
+unique_name_in_owner = true
+
+[node name="Title" parent="UILayer" instance=ExtResource("scene_Title")]
+unique_name_in_owner = true
+
+[node name="Fader" parent="UILayer" instance=ExtResource("scene_Fader")]
+unique_name_in_owner = true
+
+[node name="Ending" parent="UILayer" instance=ExtResource("scene_Ending")]
+unique_name_in_owner = true
+
+[node name="Diagnostics" parent="." instance=ExtResource("scene_Diagnostics")]
+unique_name_in_owner = true
+
+[connection signal="load_requested" from="UILayer/GameMenu" to="." method="_on_menu_load_requested"]
+[connection signal="member_dismissed" from="UILayer/GameMenu" to="." method="_on_menu_member_dismissed"]
+[connection signal="new_game_requested" from="UILayer/Title" to="." method="_start_new_game" binds=[false]]
+[connection signal="load_requested" from="UILayer/Title" to="." method="_on_title_load"]
+[connection signal="quit_requested" from="UILayer/Title" to="." method="_on_title_quit"]
+[connection signal="closed" from="UILayer/Ending" to="." method="_on_ending_closed"]
+
+[connection signal="mount_requested" from="Diagnostics" to="." method="_mount_scene"]
+[connection signal="load_requested" from="Diagnostics" to="." method="_on_menu_load_requested"]
+[connection signal="unpaused_frame" from="Diagnostics" to="." method="_on_unpaused_frame"]

@@ -1,6 +1,9 @@
 # 架构二次审查（重构后）
 
 > 目的：按 Godot 官方推荐范式复查重构结果，明确**哪些已经达标、哪些还不够**。
+> 更新：2026-11-12 已完成全工程场景化，架构和逐项验收见 [SCENE_REFACTOR_PLAN.md](SCENE_REFACTOR_PLAN.md) 与 §12。
+> §11 是本次场景化之前的规则/数据重构结果。
+> §1—4、§8—10 保留前轮记录，不代表本次新增验证范围。
 > 审查基准：`godot-best-practices` 技能的 scene-composition / project-structure 两份参考，
 > 以及本工程「保真优先」的硬约束（原版数据即规范，见 AGENTS.md）。
 
@@ -112,38 +115,44 @@ data says (313,332)`，退出码 1）。
 「认领烘焙实体 / 数据漂移报错 / 场景路径查找」这些原来不存在的工作；继续拆成四个
 组件不再是收益最高的一步——真正的结构重复（206 份背景与图层装载）已经被数据驱动掉。
 
-## 5. 未达标：BattleScene 仍是单体
+## 5. 战斗：已拆规则、决策、奖励与呈现场景，编排层仍可继续收敛
 
-3981 行，只抽出了 `BattleUnit`（37 行）。战斗的回合时序、AI、伤害公式、结算页
-仍全在一个 Control 里。这是**全工程质量风险最高的文件**。
+2026-11-12 已将 `BattleScene.gd` 从 3981 行降至 2694 行。固定节点树现在由
+`BattleScene.tscn` 持有，`Main` 实例化 PackedScene；不再直接 `BattleScene.new()`。
 
-由于战斗逻辑已经过大量逆向核对（`43E980` 伤害公式、`4458B0` 技能硬编码分支、
-`43B7FC` 战后奖励），拆分必须以「行为完全不变」为前提，建议下一轮单独做，
-并用 `SANGUO_BATTLE=101 SANGUO_BATTLE_AUTOPLAY=1` 的前后行为对比作为回归。
+| 职责 | 归属 | 边界 |
+|---|---|---|
+| 伤害、成长、状态、时序与技能参数 | `BattleRules` | 23 个静态方法；随机源和天气显式传入，不持有场景 |
+| 目标、技能、移动路径决策 | `BattleAI` | 接收单位/可达格，返回决策；不播放动画、不改节点、不 await |
+| 命中/击杀累计、掉落队列、战后分配与回写 | `BattleRewards` | 一场战斗一份事务；保留 4400DC/43B7FC/43BF20 顺序 |
+| 头像、数值栏、行动名、队伍列 | `BattleHud.tscn` + `BattleHud` | 固定几何可在编辑器查看；只消费显示数据与贴图查询 |
+| 指令菜单 | `BattleCommandMenu.tscn` | 向父级发 `command_selected(StringName)`；父级处理玩法 |
+| 结算面板 | `BattleResultPanel.tscn` | lm.gxp、标题字帧、淡入与确认；不发放奖励 |
+| 地格叠画 | `BattleBoardOverlay` | 原 wm.JVG 帧号/叠画顺序与投影；没有宿主引用 |
+| 回合、输入、动画/技能效果调度 | `BattleScene` | 保留 coroutine 执行时序与原版技能特判 |
 
-## 6. 其它偏离推荐范式之处
+**尚有债务**：编排层仍持有单位字典构造、战斗动画和复杂技能执行，并非所有战斗逻辑
+都已经组件化。本次先稳定规则/呈现边界，未改变原版算法、输入结果或资源映射。
 
-| 项 | 现状 | 推荐 | 优先级 |
-|---|---|---|---|
-| 全局数据 | `GameData` / `GameState` 两个巨型 autoload（1020 + 1345 行） | 按域拆（Items/Party/Flags/…） | 中 |
-| 裸 raw 下标 | `MapScene` 仍有 32 处 `raw[...]` | 经 `EntityRecord` 具名字段 | 中 |
-| 信号 | 大量直接方法调用 | signal up, call down | 低（现有结构可接受） |
-| `class_name` 依赖 | 新文件用 `preload` 常量而非 `class_name` | 统一用 `class_name` + 重建类缓存 | 低 |
-| 类型标注 | 部分 `var x =` 无类型（为了绕开推断连锁） | 补全显式类型 | 中 |
+## 6. 其它偏离推荐范式之处（2026-11-12 更新）
 
-> 关于 `class_name`：本轮曾因 `.godot/global_script_class_cache.cfg` 未包含新类而
-> 编译失败，改用 `preload` 常量规避。正确做法是让 Godot 重新扫描（编辑器打开一次
-> 或删缓存），后续应统一回 `class_name`。
+| 项 | 本次结果 | 后续 |
+|---|---|---|
+| 巨型 autoload | 技能/文本移至 `GameSkillCatalog` / `GameTextParser`；角色规则移至 `CharacterStats` / `CharacterSkills` | `GameData` 714 行、`GameState` 1043 行，物品/世界查询与存档事务仍在兼容入口 |
+| MapScene 裸 raw 下标 | 运行时裸索引已消除；门户/遇敌/拾取/路径线集中到 `EntityRecord` | 原始下标只留在原版记录解码层与独立验证中 |
+| 信号 | 战斗指令采用 signal up；呈现组件没有反向宿主依赖 | 其他已有直接调用按实际职责逐步处理，不做机械替换 |
+| class_name / preload | 新领域类、地图实体组件统一 `class_name`；Main 的地图帧/操作驱动采用类型名 | PackedScene 继续用 `preload`；未改无关 UI 的既有加载方式 |
+| 类型标注 | 地图组件/实体引用、BattleScene 场景节点和 Main 战斗引用补显式类型 | 旧字典模型仍含 Variant，后续可按稳定边界引入类型 |
+| 兼容字段 | 移除 `EntityRoot.data/raw/flags_value`，门户自动操作与地图探针迁移 | Main/ScriptVM 仍用的造型接口保留 |
 
-## 7. 下一轮建议顺序
+## 7. 上轮提出的演进方向（当前场景化范围以 §12 为准）
 
-1. **拆 `BattleScene`**：指令菜单 / 单位 AI / 伤害结算 / 结算页
-   （风险高，需先建行为对比基线；`tests/play_harness.gd` 的「同一脚本跑前后两版」
-   做法可以直接复用）
-2. **拆 `GameData` / `GameState`**（风险中，影响面广）
-3. 统一回 `class_name`，清理兼容字段（`EntityRoot` 里的 `data` / `raw` / `flags_value` 等）
-4. 地图侧的下一步不是继续切文件，而是把 `L1/L2` 也纳入资源管线
-   （见 §4：目前仍是运行时从 `assets/grp/sc/` 读原始图）
+1. 继续收敛 `BattleScene` 的单位构造、动画与技能效果执行，逐步减少单位字典字符串键耦合。
+2. 分离 `GameState` 的背包/队伍/世界状态与存档事务、`GameData` 的物品/世界查询；继续保留
+   现有公共接口与原版存档字节语义。
+3. 技能/物品子菜单、地图 UI 等尚未完成原版视觉核对；结构重构通过不等于保真验收完成。
+4. L1/L2 暂保留原始字节装载。若纳入导入资源管线，必须另做原始碰撞/遮挡逐值与行为比对，
+   不能只把格式换成 Godot 资源就声称等价。
 
 ## 8. 回归证据（本轮）
 
@@ -212,3 +221,118 @@ diff map_signature_before.txt map_signature_after.txt
 | 战斗地格 `_draw`（wm.JVG 精灵按帧号画格） | 帧号语义来自 `sub_43A050`，且范围叠加顺序影响可读性，暂不改成 TileMap |
 | `TKSSaveCodec`（LZSS / BlockA/B/WarPC 手工编解码） | 原版二进制格式，必须逐字节保真，没有引擎替代品 |
 | `ScriptVM`（TKD 脚本解析与执行） | 这是原版脚本引擎本身的复刻对象，不是「Godot 该有的功能」 |
+
+## 11. 2026-11-12：本次整合证据与运行方式
+
+### 实现边界
+
+改动仅涉及 `game/src`、验收脚本与本报告。`source/` 继续作为原工程参考，未写入；
+没有调整原版资源、地图烘焙结果、菜单坐标、技能参数、成长公式、存档字段偏移或默认随机行为。
+
+原版证据继续沿用：
+
+- `tksexe/battle_menu_state_machine.md` 与 `启动器补丁逆向核验进度.md` 的
+  `sub_452658(434,129,136,28*n)`；行数与额外边距保留既有实现。
+- `warpc_editor/战斗经验结算逻辑逆向分析.md`：4400DC 命中/击杀累计、43B7FC 战后分配、
+  43BF20 回写；原整数除法与抽随机数顺序没有改动。
+- `WarPC[525] → TKKon.tkact_id → TKAct type=1 jvg_block` 动作映射，仍经原记录查询。
+- `mat_editor` 的传送点、随机战斗、Type110 特殊机关与场景渲染报告：具名记录沿用原 DWORD 下标。
+- 结算背景仍为 `assets/gxp/lm.png`（原 lm.gxp），标题仍为 wm.JVG 12/13 块逐字帧。
+
+### 行为与数据回归
+
+所有游戏行为走真实 Main/项目场景，未用脱离 autoload 的 `--script` 探针。
+
+| 验证 | 结果 |
+|---|---|
+| GameData/GameState 旧新直接比较 | **549,765 项，0 差异**；14,435 文本、350 技能、143 角色、成长/装备/技能状态/共享容器 |
+| BattleRules 23 方法旧新直接比较 | **52,028 项，0 差异**；143 WarPC、650 TKKon、成长分段、31 状态、天气/HP/参数边界、2,016 伤害随机案例、全部四骰组合 |
+| HUD 节点属性旧新直接比较 | **13,442 项，0 差异**；坐标/尺寸/主题/纹理/鼠标过滤/z/行动框开关/clear |
+| 战斗 101：玩家操作自动驱动 | 两次旧版基线先证明可重复；当前 **51 行签名逐行相同** |
+| 战斗 101：全 AI 驱动 | 同样 **51 行签名逐行相同**，覆盖施法与增益分支 |
+| 战斗固定种子结果 | 44 行动、15 击杀；经验池 630、JP 池 32、金钱池 821；单位/RNG/持久状态/战报/结算文字相同 |
+| 指令信号接线 | 真实 Button.pressed → 子场景信号 → 父级 attack/wait/defend/flee 均通过 |
+| 地图碰撞/深度/触发/门户/寻路 | 12 场景 + reload，**13 行签名逐行相同** |
+| 端到端拾取/走门/存档 | 8099 入包；263/87 格路径与 (536,444)/(504,391) 落点一致；23 条操作语义相同、failures=0 |
+| 原生 sav.1 | char1 Lv36、HP304、装备301/403、技能99/121/270/277/315/333；A/B/C **diff=0** |
+| 场景/脚本完整性 | **26 脚本载入、206 地图、3089 实体通过**；生成器 --check 无漂移 |
+| 真机截图 | 菜单/HUD 已缩图对照；结算前后除系统鼠标位置造成的 GameCursor 区域外，RGB 像素完全相同 |
+
+HUD 场景化曾暴露一个迁移细节：动态 Label 在应用字体前受默认主题最小高度约束，
+直接反序列化短尺寸会产生行高差异。现由默认主题动态取得相同下限，13,442 项比较通过；
+没有写死本机字体高度。整合回归也实际抓到了 Main 自检与 PlayScript 门户操作的旧接口引用，
+已迁到 BattleRules / EntityRecord。
+
+测试宿主现显式设置 `GameState.save_root`，修正“autoload._init 早于宿主._ready，
+只设置环境变量无法隔离存档”的旧问题。首次基线测试覆盖了默认存档目录已有的 `slot_12.json` / `sav.12`，没有运行前备份可恢复；
+后续运行均隔离到
+工程 `.tmp_saves/` 或 `/tmp/sanguo_arch_*_saves`，不应把测试通过理解成旧宿主原本已隔离。
+
+部分基线与当前用例在直接退出时有 ObjectDB 引用警告（包括原有 Audio 多声道播放），
+不将其描述为“全工程零警告”。本次未把退出生命周期作为另一项玩法改动混入。
+
+### 可复跑入口
+
+固定签名已保存在 `tests/baseline/arch_battle_{player,ai}_20261112.txt` 与
+`tests/baseline/arch_map_20261112_before.txt`。先让编辑器扫描新 `class_name`，再运行：
+
+```bash
+GODOT=/Applications/Godot.app/Contents/MacOS/Godot
+"$GODOT" --headless --editor --path game --quit
+SANGUO_PROBE_MODE=player \
+SANGUO_PROBE_EXPECT=res://tests/baseline/arch_battle_player_20261112.txt \
+"$GODOT" --headless --path game tests/battle_behavior_probe.tscn
+SANGUO_PROBE_MODE=ai \
+SANGUO_PROBE_EXPECT=res://tests/baseline/arch_battle_ai_20261112.txt \
+"$GODOT" --headless --path game tests/battle_behavior_probe.tscn
+"$GODOT" --headless --path game tests/map_scenes_check.tscn
+"$GODOT" --headless --path game tests/map_behavior_probe.tscn
+SANGUO_SAVE_ROOT=/tmp/sanguo_arch_replay_saves \
+"$GODOT" --headless --path game tests/play_harness.tscn
+SANGUO_SELFCHECK=1 SANGUO_SCENE=12 SANGUO_NO_ENCOUNTER=1 \
+"$GODOT" --headless --path game
+python3 tools/gen_map_scenes.py --check
+```
+
+运行期旧新直接比较的临时旧类不进入产品；本次日志与源探针保留于本机 `/tmp`：
+`sanguo_services_equivalence.log`、`sanguo_services_probe_sources/`、
+`battle_rules_direct_diff.gd/.log`、`sanguo_hud_equivalence.log`。
+常规回归方法见 `tests/README.md`。
+
+## 12. 2026-11-12：全工程转为场景组合
+
+前轮已有的 `.tscn` 不足以表达完整界面，Main、菜单、对话、小游戏、战斗弹窗/单位HUD、天气与音频仍在 GDScript 中拼树。本次先全面审查全部运行时脚本并建立 `SCENE_REFACTOR_PLAN.md`，再按主场景/菜单/通用UI/战斗/地图/服务逐项实施。
+
+### 最终职责边界
+
+| 模块 | 场景持有 | 脚本负责 |
+|---|---|---|
+| Main | 地图宿主、完整UI层、独立鼠标层、诊断组件；固定UI层序与稳定信号 | 游戏会话、标题/新游戏/加载、地图切换、窗口与真实输入 |
+| GameMenu | 外框、六个页面、存档页 | 控制器处理输入/操作；页面只消费State/Data/Sprites绘制原版字模 |
+| ShopUI | 面板、字段、数量/模式按钮与样式 | 库存和交易；动态商品行/分类按钮实例化专用场景 |
+| 通用UI | 标题/对话/命名/遮幕/指针/片头/结局完整树，浮字10个池槽 | 输入、文本与资源绑定、协程、动画计时；动态选项/存档行/字帧用子场景 |
+| MinigameUI | 公共外框 + 七种独立游戏体，各自棋盘和语义重复组件 | 外框负责切换/关闭；每个游戏体独立控制器，status/finishing/completed信号向上 |
+| Battle | 背景、HUD、指令菜单、结算页、开场、列表弹窗；动态单位状态/队伍槽/按钮/字帧/浮字模板 | BattleScene编排时序；组件只显示或发送用户意图；Rules/AI/Rewards是纯计算 |
+| Map | 206个原数据生成的地图、实体Animator节点、环境微粒、固定天气层 | 原始图层/碰撞/触发/路径；天气首次启用实例化WeatherOverlay场景；ScriptVM会话用场景 |
+| Audio | SFX/BGM两个播放器，32路Polyphonic资源，场景autoload | 原音效/音乐查询与播放/停止/音量入口 |
+
+不是把 `.new()` 换成通用节点工厂：场景各自表达语义和固定树，GDScript 不再构造 Node。`RefCounted` 与 `Resource.new()` 仍适用于 EntityRecord、GameSkillCatalog、CharacterStats/Skills、菜单状态/查询、SpriteFrames、AStarGrid2D、字模、材质和解析器。这些没有需要编辑器组合的节点树，保留纯代码是明确架构选择。
+
+BattleScene 的战斗单位字典和原版技能调度、MapScene 的原始TKMat运行时，以及GameState/Codec存档事务继续承载原算法。它们不是尚未迁移的呈现节点。将所有字典换成资源、将每个公式变Node或重写存档格式不属于本次保行为的场景化目标。原版技能/物品等UI的全面保真审查仍与本轮“迁移前后等价”验收区分。
+
+### 迁移中捕获的行为差异
+
+1. Godot `CPUParticles2D`/`GPUParticles2D` 构造与 `restart()` 会消耗全局随机数。把未启用天气的粒子提前实例化，导致单位初始格子改变，双模式战斗行动/奖励与基线不同。已恢复首次启用天气才实例化组件，并删除首次配置的多余restart；原51行战斗签名恢复，不修改基准。
+2. Label的默认主题最小高度、Control设置size与字体的先后顺序，会让场景序列化后的最终矩形不同。已按实际最小高度/原顺序对齐单位HUD、头像标记、指令按钮和商店固定按钮。
+3. 复用战斗滚动列表必须在每次begin清零scroll，否则与原来每次创建新列表的行为不同。已补重置。
+
+### 验收证据入口
+
+- `tests/scene_architecture_check.tscn`：全脚本真实编译、按基类拒绝Node.new、全部场景实例化、Main固定树/层序/9条信号、Audio场景结构。旧版运行会失败，避免只验证自身实现。
+- `tests/ui_scene_probe.tscn`：40组完整属性/行为的摘要，覆盖19,152叶值；七种小游戏均执行关键操作与胜利关闭。
+- `tests/menu_scene_probe.tscn`：33组菜单/库存/装备/队伍/存取档/交易/信号结果；37张前后截图逐像素相同。
+- `tests/world_battle_scene_probe.tscn`：战斗呈现、列表、状态/队伍/字帧、天气1/2/3/关闭重开及环境重配的属性摘要。
+- 原有206地图完整性、13行地图行为、双模式战斗各51行签名、真实8步拾取/传送/存档、sav.1字段与A/B/C逐字节检查继续执行。
+- 原版菜单坐标、动作资源链、结算lm.gxp、原始地图资源与生成器输出不变。`source/` 未改动，用户默认存档与本轮开始备份逐文件哈希一致。
+
+详细最终数量、命令、日志和警告记录见 `tests/baseline/scene_regression_20261112.md`。

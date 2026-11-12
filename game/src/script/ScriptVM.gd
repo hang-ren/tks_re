@@ -1,5 +1,5 @@
-extends Node
 class_name ScriptVM
+extends Node
 
 signal finished(mode: int)
 

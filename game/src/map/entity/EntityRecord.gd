@@ -1,12 +1,28 @@
+class_name EntityRecord
 extends RefCounted
-## TKMat 一条实体记录的**只读**视图。
+## TKMat 一条实体记录的具名视图；运行时造型与提示状态也由本视图维护。
 ##
 ## 原来这些字段散落在一个 600 行的实体脚本里，且用 `raw[53]` 这类裸下标直接取值，
 ## 读代码时无法判断 53 是「方向组数」还是别的偏移。这里集中一次换算，
 ## 上层只读具名字段。
 ##
-## 字段来源：`warpc_schema` 与 `mat_editor` 的 TKMat 记录布局（DWORD 索引）。
+## 字段来源：`docs/mat_editor/` 的 TKMat 记录布局与各 type 的逆向报告。
 ## 注意 TKMat 的 raw 数组是 **DWORD 索引**（不是字节偏移），与本文件下标一致。
+
+class GateLine extends RefCounted:
+	var marker: int
+	var start: Vector2i
+	var end: Vector2i
+
+class EncounterGroup extends RefCounted:
+	var battle_id: int
+	var threshold: int
+
+class PickupGroup extends RefCounted:
+	var item_min: int
+	var item_max: int
+	var quantity_min: int
+	var quantity_max: int
 
 const TYPE_SCRIPT_OBJECT := 5
 const TYPE_PORTAL := 10
@@ -23,7 +39,7 @@ var x: float = 0.0
 var y: float = 0.0
 var direction: int = 1
 
-## d1 = 方向组数（8/4/1），决定 Cha.JVG 一条块里的分组方式。
+## d53 = 方向组数（8/4/1），决定 Cha.JVG 一条块里的分组方式。
 var dir_mode: int = 0
 ## d51 = Cha.JVG 造型块。
 var cha_block: int = -1
@@ -52,7 +68,7 @@ var cursor_id: int = 0
 ## d15 = 交互距离（曼哈顿，0 = 无限）。
 var interact_distance: int = 0
 ## d18..d21 = 触发/碰撞盒。
-var box := Rect2()
+var box: Rect2 = Rect2()
 
 ## flags 位（原版 d2）。
 var enabled: bool:
@@ -71,14 +87,58 @@ var foreground_layer: bool:
 var skip_occlusion: bool:
 	get: return (flags & 0x4000) != 0
 
-## 原始字典仍保留：脚本命令（SetBlock 的路径线、type 16 的遇敌组等）
-## 需要按裸下标访问，强行字段化反而绕。
-var raw_record: Dictionary = {}
+## 原始 DWORD 数组仅由此解码层与独立回归探针访问。
 var raw: Array = []
 
-static func from_dict(record: Dictionary):
-	var r = new()
-	r.raw_record = record
+## 字段复用依 type 区分，不能把 d51 一律解释成角色造型。
+## 通用字段：场景渲染管线-逆向分析报告.md（405CBC/410B74/412390）。
+var anim_set: int:
+	get: return _at(raw, 9, 0)
+var hint_id: int:
+	get: return _at(raw, 23, 0)
+	set(value):
+		if raw.size() > 23:
+			raw[23] = value
+var sort_layer: int:
+	get: return _at(raw, 29, 0)
+var depth_condition: int:
+	get: return _at(raw, 50, 0)
+var direction_mask: int:
+	get: return _at(raw, 51, 0)
+var has_trigger_conditions: bool:
+	get: return raw.size() > 51
+
+## type 10：传送点字段语义分析.md，4081F8.c:32 的 d52/d53/d54/d56。
+var has_portal_destination: bool:
+	get: return raw.size() > 56
+var portal_scene: int:
+	get: return _at(raw, 52, -1)
+var portal_position: Vector2i:
+	get: return Vector2i(_at(raw, 53, -1), _at(raw, 54, -1))
+var portal_direction: int:
+	get: return _at(raw, 56, -1)
+var has_gate_lines: bool:
+	get: return raw.size() >= 88
+var gate_block_mode: int:
+	get: return _at(raw, 62, 0)
+
+## type 16：随机战斗机制逆向分析.md，4084E0.c 的三组 ID/概率与冷却。
+var has_encounter_data: bool:
+	get: return raw.size() >= 63
+var encounter_initial_cooldown: int:
+	get: return _at(raw, 61, 0)
+var encounter_interval: int:
+	get: return maxi(1, _at(raw, 60, 0))
+var encounter_background: int:
+	get: return _at(raw, 62, 0)
+
+## type 110：Type110特殊机关字段完整逆向分析.md，408B30.c 的三组掉落。
+var pickup_mode: int:
+	get: return _at(raw, 52, 1)
+
+
+static func from_dict(record: Dictionary) -> EntityRecord:
+	var r := EntityRecord.new()
 	r.index = int(record.get("index", -1))
 	r.type = int(record.get("type", 0))
 	r.flags = int(record.get("flags", 0))
@@ -131,3 +191,53 @@ func is_character() -> bool:
 
 func is_pickup() -> bool:
 	return type == TYPE_PICKUP
+
+## type 10：场景渲染管线-逆向分析报告.md §路径线，405CBC.c:101-116。
+## 与原调用方一致：记录缺少五整段时，不绘制任何线。
+func gate_lines() -> Array[GateLine]:
+	var lines: Array[GateLine] = []
+	if raw.size() < 88:
+		return lines
+	for group in 5:
+		var base := 63 + group * 5
+		var line := GateLine.new()
+		line.marker = int(raw[base])
+		line.start = Vector2i(int(raw[base + 1]), int(raw[base + 2]))
+		line.end = Vector2i(int(raw[base + 3]), int(raw[base + 4]))
+		lines.append(line)
+	return lines
+
+func encounter_groups() -> Array[EncounterGroup]:
+	var groups: Array[EncounterGroup] = []
+	for group in 3:
+		var base := 52 + group * 2
+		if raw.size() <= base + 1:
+			continue
+		var entry := EncounterGroup.new()
+		entry.battle_id = int(raw[base])
+		entry.threshold = int(raw[base + 1])
+		groups.append(entry)
+	return groups
+
+func pickup_groups() -> Array[PickupGroup]:
+	var groups: Array[PickupGroup] = []
+	for group in 3:
+		var base := 53 + group * 4
+		if raw.size() <= base + 3:
+			continue
+		var entry := PickupGroup.new()
+		entry.item_min = int(raw[base])
+		entry.item_max = int(raw[base + 1])
+		entry.quantity_min = int(raw[base + 2])
+		entry.quantity_max = int(raw[base + 3])
+		groups.append(entry)
+	return groups
+
+## 场景进入的主角落点：维持原字典与 raw d13 同步的既有语义。
+static func apply_spawn(record: Dictionary, position: Vector2i, direction: int) -> void:
+	record.x = position.x
+	record.y = position.y
+	var values: Array = record.get("raw", [])
+	if values.size() > 13 and direction >= 1 and direction <= 8:
+		values[13] = direction
+	record.dir = direction

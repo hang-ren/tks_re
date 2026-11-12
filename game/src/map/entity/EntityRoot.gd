@@ -1,5 +1,5 @@
-extends Node2D
 class_name EntityRoot
+extends Node2D
 ## 地图实体场景的根：**只做编排**，具体能力在子节点组件里。
 ##
 ## 场景结构（MapEntity.tscn）：
@@ -7,11 +7,11 @@ class_name EntityRoot
 ##     Shadow    (Sprite2D)      ← 原版 d55 阴影帧
 ##     Sprite    (AnimatedSprite2D) ← EntityAnimator 驱动（帧序列 + 逐帧 offset）
 ##     Glint     (Sprite2D)      ← 隐藏物品的拾取高光
+##     Animator  (EntityAnimator) ← 原版 Cha / Ani 帧语义
 ##
 ## 与旧 MapEntity.gd 的区别：不再在这里 new 精灵、不再自己算帧下标、
 ## 不再把遮挡/混合/阴影/拾取混在一个文件里。节点树即结构，编辑器里可见可调。
 
-const EntityAnimatorScript := preload("res://src/map/entity/EntityAnimator.gd")
 const OCCLUSION_SHADER := preload("res://src/map/Occlusion.gdshader")
 const SUBTRACT_SHADER := preload("res://src/map/SubtractBlend.gdshader")
 ## 原版 sub_412BE8 剧情地图主循环节流 0x3C=60ms；实体 tick（d4）以该帧为单位。
@@ -24,9 +24,9 @@ const BLEND_ADD := 2
 const BLEND_SUBTRACT := 3
 const BLEND_FLIP := 5
 
-var map
-var record
-var animator
+var map: MapScene
+var record: EntityRecord
+var animator: EntityAnimator
 
 var direction := 1
 var enabled_state := false
@@ -54,8 +54,9 @@ var _sprite_size := Vector2.ONE
 @onready var shadow: Sprite2D = $Shadow
 @onready var sprite: AnimatedSprite2D = $Sprite
 @onready var glint: Sprite2D = $Glint
+@onready var _animator: EntityAnimator = $Animator
 
-func setup(rec, owner_map: Node, sequence) -> void:
+func setup(rec: EntityRecord, owner_map: MapScene, sequence: FrameSequence) -> void:
 	map = owner_map
 	record = rec
 	entity_id = rec.index
@@ -71,9 +72,8 @@ func setup(rec, owner_map: Node, sequence) -> void:
 	if rec.is_pickup():
 		_setup_glint()
 		return
-	animator = EntityAnimatorScript.new()
-	animator.name = "Animator"
-	add_child(animator)
+	# 拾取物保持 animator == null；角色动画组件的结构由场景声明。
+	animator = _animator
 	animator.setup(sprite, sequence, rec)
 	var ok: bool = animator.configure_character()
 	if not ok:
@@ -88,14 +88,6 @@ func setup(rec, owner_map: Node, sequence) -> void:
 var entity_id: int = -1
 var entity_type: int = 0
 
-## 兼容旧实现：脚本命令按裸下标读写 TKMat 原始字段（SetBlock 的路径线、
-## type 16 的遇敌组、type 10 的传送目标…），字段化反而绕。
-var data: Dictionary:
-	get: return record.raw_record if record != null else {}
-var flags_value: int:
-	get: return record.flags if record != null else 0
-var raw: Array:
-	get: return record.raw if record != null else []
 ## 旧字段名兼容：换装自检与调试打印按 cha_block / ani_block 取造型块。
 var cha_block: int:
 	get: return record.cha_block if record != null else -1
@@ -360,8 +352,7 @@ func set_hint(hint: int, enabled: bool = true) -> void:
 	hint_id = maxi(0, hint)
 	# d23 是 flags 之外的独立字段：原版把提示 id 写在记录里，
 	# 这里同步进 record.raw 让裸下标读的调用方也看到同一个值。
-	if record.raw is Array and record.raw.size() > 23:
-		record.raw[23] = hint_id
+	record.hint_id = hint_id
 	record.flags = (record.flags | 0x8) if enabled else (record.flags & ~0x8)
 
 func set_entity_visible(on: bool) -> void:

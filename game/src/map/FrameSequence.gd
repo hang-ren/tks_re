@@ -1,5 +1,5 @@
-extends Node
 class_name FrameSequence
+extends Node
 ## 把 JVG 拆出来的 PNG 帧组装成 AnimatedSprite2D 用的 SpriteFrames。
 ##
 ## 为什么可以这样做：JVG 解包后每帧就是普通 PNG（`assets/jvg/Cha/b147/f0000.png`

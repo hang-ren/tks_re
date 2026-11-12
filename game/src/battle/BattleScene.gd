@@ -1,11 +1,16 @@
-extends Control
 class_name BattleScene
+extends Control
 
-## 战场单位场景（精灵 + HUD 容器）。
-const BattleUnitScene := preload("res://src/battle/BattleUnit.tscn")
+## 一场战斗的流程编排：持有参战单位与输入状态，调用规则/决策/奖励，驱动子场景。
+## BattleScene.tscn 持有固定节点树；复刻的公式、映射与播放顺序保持原样。
 
 signal finished(result: int)
 signal _unit_turn_done
+
+const BATTLE_UNIT_SCENE: PackedScene = preload("res://src/battle/BattleUnit.tscn")
+const UNIT_HUD_SCENE: PackedScene = preload("res://src/battle/components/BattleUnitHud.tscn")
+const FLOAT_TEXT_SCENE: PackedScene = preload("res://src/battle/components/BattleFloatText.tscn")
+const BATTLE_FONT: Font = preload("res://src/battle/BattleFont.tres")
 
 const GOLD := Color(0.95, 0.84, 0.56)
 const TEXT_COLOR := Color(0.93, 0.9, 0.83)
@@ -13,59 +18,19 @@ const DIM_TEXT := Color(0.72, 0.69, 0.62)
 const RED := Color(0.9, 0.45, 0.4)
 const GREEN := Color(0.52, 0.85, 0.55)
 const BLUE := Color(0.55, 0.72, 0.95)
+const SUMMON_BY_SKILL := {
+	222: [58],           # 虎威震南天 → 祝融夫人
+	251: [96, 98],       # 闪闪生光 → 大鹏金翅鸟 / 五爪金龙
+	224: [104], 225: [100], 226: [93], 227: [99],
+	228: [102], 229: [101], 230: [98], 231: [96],
+}
+
 const DIRS := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
 ## 原版战场画布就是整屏 640×480：左上信息面板是覆盖在战场之上的 HUD，
 ## 角色可以走到面板底下（见 refs/screens/bili1.jpg 中敌人被面板遮住上半身）。
 const BOARD_AREA := Rect2(0, 0, 640, 480)
-const CMD_ROW_H := 28
 
 static var _manifests: Dictionary = {}
-
-class BoardOverlay extends Node2D:
-	var host
-	var reachable: Array = []
-	var targets: Array = []
-	var hover := Vector2i(-1, -1)
-	var active_cell := Vector2i(-1, -1)
-	var show_hover := false
-	var _cell_sprites: Dictionary = {}
-
-	func _draw() -> void:
-		# 原版 sub_43A050 用 wm.JVG 精灵 15+N 画地格（N 见 战场地图坐标体系分析.md §七）：
-		# +8 可达格、+10 攻击范围、+24 当前格、+1 单位/障碍格、+7 路径格。
-		for cell in reachable:
-			_cell_sprite(cell, 8)
-		for cell in targets:
-			_cell_sprite(cell, 10)
-		if active_cell.x >= 0:
-			_cell_sprite(active_cell, 24)
-		if show_hover and hover.x >= 0 and not reachable.has(hover) and not targets.has(hover):
-			_cell_sprite(hover, 7)
-		for trap in host._trap_cells:
-			var center: Vector2 = host.cell_center_px(trap["cell"].x, trap["cell"].y)
-			draw_circle(center, 9.0, Color(0.9, 0.55, 0.3, 0.75))
-		for cell in host._obstacle_cells:
-			_cell_sprite(cell, 22)
-		if host._treasure_revealed:
-			for unit in host.units:
-				if bool(unit["ally"]):
-					continue
-				var center2: Vector2 = host.cell_center_px(unit["cell"].x, unit["cell"].y)
-				draw_circle(center2, 5.0, Color(1.0, 0.85, 0.4, 0.9))
-
-	func _cell_sprite(cell: Vector2i, frame: int) -> bool:
-		var tex: Texture2D = _cell_sprites.get(frame, null)
-		if tex == null:
-			tex = host._wm_texture(15, frame)
-			if tex == null:
-				return false
-			_cell_sprites[frame] = tex
-		var frame_data: Dictionary = host._wm_frame(15, frame)
-		# 与角色精灵同一锚点约定（原版 sub_4544EC：绘制点 + 帧 x_off/y_off），
-		# 地格帧 y_off=-55 使菱形底顶点落在格坐标上；写死居中会让地格整体下移半格。
-		var offset := Vector2(float(frame_data.get("x_off", 0)), float(frame_data.get("y_off", 0)))
-		draw_texture(tex, host.cell_to_px(cell.x, cell.y) + offset)
-		return true
 
 var battle_id := -1
 var battle_data: Dictionary = {}
@@ -75,42 +40,22 @@ var map_width := 1280
 var map_height := 960
 var turn_limit := 0
 
-var stage: Node2D
-var bg_root: Control
-var background: Sprite2D
-var overlay: BoardOverlay
-var unit_layer: Node2D
-var hud_root: Control
-var black_fade: ColorRect
+@onready var stage: Node2D = %Stage
+@onready var background: Sprite2D = %Background
+@onready var overlay: BattleBoardOverlay = %BoardOverlay
+@onready var unit_layer: Node2D = %Units
+@onready var hud_root: Control = %Hud
+@onready var black_fade: ColorRect = %BlackFade
 
-var top_label: RichTextLabel
-var hint_label: Label
-var active_name: Label
-var active_stats: Label
-var portrait: TextureRect
-var info_panel_root: Control
-var name_label: Label
-var level_value: Label
-var hp_bar_bg: ColorRect
-var hp_bar_fill: ColorRect
-var mp_bar_bg: ColorRect
-var mp_bar_fill: ColorRect
-var hp_text: Label
-var mp_text: Label
-## 显示行动名时（移動/攻擊/技能名…）原版收起 Lv/Hp/Mp 整条信息栏，只留头像与行动框。
-var _info_bar_nodes: Array = []
-var party_strip: Control
-var cmd_root: Control
-var popup_panel: Panel
-var popup_box: VBoxContainer
-var result_root: Control
-var result_label: RichTextLabel
-var result_exp: RichTextLabel
-var result_items: RichTextLabel
-var result_title_row: Control
-var result_hint: Label
-var action_frame: Panel
-var action_label: Label
+@onready var battle_hud: BattleHud = %BattleHud
+var hint_label: Label:
+	get:
+		return battle_hud.hint_label
+@onready var cmd_root: BattleCommandMenu = %CommandMenu
+@onready var popup_panel: BattleChoicePopup = %ChoicePopup
+@onready var intro: BattleIntro = %BattleIntro
+@onready var result_root: BattleResultPanel = %ResultPanel
+var _popup_kind: StringName = &""
 
 var units: Array = []
 var allies: Array = []
@@ -118,7 +63,7 @@ var enemies: Array = []
 var active: Dictionary = {}
 var _occupied: Dictionary = {}
 
-var _font: SystemFont
+var _font: Font = BATTLE_FONT
 var _stage_scale := 1.0
 var _state := "idle"
 var _turn_serial := 0
@@ -129,24 +74,14 @@ var _pending_skill: Dictionary = {}
 var _pending_item := -1
 var _moved := false
 var _fleeing := false
-var _result_waiting := false
-var _result_confirmed := false
 var _auto_mode := false
 var _debug_auto := false
 var _debug_autoplay := false
 var _rng := RandomNumberGenerator.new()
+var _rewards := BattleRewards.new()
 var _ally_anchor := Vector2.ZERO
 var _enemy_anchor := Vector2.ZERO
 
-var _exp_pool := 0
-var _jp_pool := 0
-var _gold_pool := 0
-## 原版 dword_9D6F20[]：击杀者个人经验（按单位 id 记录）
-var _personal_exp: Dictionary = {}
-var _drop_lines: Array = []
-## 原版 word_9D6E14/9D6E12：战后统一发放的掉落队列（item_id -> qty）
-var _drop_queue: Dictionary = {}
-var _level_lines: Array = []
 var _battle_log: Array = []
 var _battle_bgm := -1
 var _weather_state := 0
@@ -157,16 +92,12 @@ var _treasure_revealed := false
 var _extra_move_pending := false
 ## 原版 Block B 0x163E 杀敌数：本场击杀累计
 var _kills := 0
+var _debug_speed := 1.0
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	_font = SystemFont.new()
-	_font.font_names = PackedStringArray(["Heiti SC", "Hiragino Sans GB", "PingFang SC", "PingFang TC", "Heiti TC"])
-	_font.font_weight = 400
-	_font.allow_system_fallback = true
-	_font.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_AUTO
 	_rng.randomize()
 	_auto_mode = OS.get_environment("SANGUO_AUTO") == "1"
 	_debug_auto = OS.get_environment("SANGUO_BATTLE_AUTO") == "1"
@@ -174,172 +105,8 @@ func _ready() -> void:
 	var env_speed := OS.get_environment("SANGUO_BATTLE_SPEED")
 	if env_speed.is_valid_float():
 		_debug_speed = clampf(float(env_speed), 1.0, 500.0)
-	_build_ui()
+	_configure_views()
 	hide()
-
-func _build_info_panel() -> void:
-	var panel := Control.new()
-	panel.position = Vector2.ZERO
-	panel.size = Vector2(565, 110)
-	# 直接挂在 BattleScene 上（非 hud_root 子节点）：900 压住单位精灵(≤640)，
-	# 低于命令菜单(950)/弹窗(960)；单位状态图标在 hud_root 内同层且先绘制。
-	panel.z_index = 900
-	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(panel)
-	info_panel_root = panel
-
-	var sheet_tex := _wm_texture(0, 0)
-	if sheet_tex != null:
-		var sheet := TextureRect.new()
-		sheet.texture = sheet_tex
-		sheet.position = Vector2.ZERO
-		sheet.size = Vector2(sheet_tex.get_width(), sheet_tex.get_height())
-		sheet.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		sheet.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		panel.add_child(sheet)
-		_info_bar_nodes.append(sheet)
-	var bars_tex := _wm_texture(1, 0)
-	if bars_tex != null:
-		var bars := TextureRect.new()
-		bars.texture = bars_tex
-		bars.position = Vector2.ZERO
-		bars.size = Vector2(bars_tex.get_width(), bars_tex.get_height())
-		bars.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		bars.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		panel.add_child(bars)
-		_info_bar_nodes.append(bars)
-
-	# wm 块0 的透明挖空区 (0,0)-(93,76) 用来放 70×70 头像
-	var portrait_frame := Control.new()
-	portrait_frame.position = Vector2(0, 0)
-	portrait_frame.size = Vector2(94, 77)
-	portrait_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	panel.add_child(portrait_frame)
-	portrait = TextureRect.new()
-	portrait.position = Vector2(24, 7)
-	portrait.size = Vector2(70, 70)
-	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	portrait.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	portrait_frame.add_child(portrait)
-
-	name_label = _label("", 13, Color(0.62, 0.95, 0.95))
-	name_label.position = Vector2(24, 78)
-	name_label.size = Vector2(70, 20)
-	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	name_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 1))
-	name_label.add_theme_constant_override("outline_size", 3)
-	panel.add_child(name_label)
-
-	active_name = _label("", 20, Color(0.98, 0.95, 0.85))
-	active_name.position = Vector2(216, 12)
-	active_name.size = Vector2(120, 26)
-	active_name.visible = false
-	panel.add_child(active_name)
-
-	active_stats = _label("", 13, Color(0.96, 0.94, 0.86))
-	active_stats.position = Vector2(258, 6)
-	active_stats.size = Vector2(300, 60)
-	active_stats.visible = false
-	panel.add_child(active_stats)
-
-	# 血条：槽位来自 wm 块1（x144..243, y45..55 = Hp；y76..97 = Mp）
-	hp_bar_bg = ColorRect.new()
-	hp_bar_bg.position = Vector2(146, 47)
-	hp_bar_bg.size = Vector2(96, 7)
-	hp_bar_bg.color = Color(0.08, 0.06, 0.1, 0.85)
-	hp_bar_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	panel.add_child(hp_bar_bg)
-	hp_bar_fill = ColorRect.new()
-	hp_bar_fill.position = Vector2(147, 48)
-	hp_bar_fill.size = Vector2(94, 5)
-	hp_bar_fill.color = Color(0.32, 0.86, 0.34, 1.0)
-	hp_bar_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	panel.add_child(hp_bar_fill)
-	mp_bar_bg = ColorRect.new()
-	mp_bar_bg.position = Vector2(146, 78)
-	mp_bar_bg.size = Vector2(96, 17)
-	mp_bar_bg.color = Color(0.08, 0.06, 0.1, 0.85)
-	mp_bar_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	panel.add_child(mp_bar_bg)
-	mp_bar_fill = ColorRect.new()
-	mp_bar_fill.position = Vector2(147, 79)
-	mp_bar_fill.size = Vector2(94, 15)
-	mp_bar_fill.color = Color(0.30, 0.42, 0.92, 1.0)
-	mp_bar_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	panel.add_child(mp_bar_fill)
-	hp_text = _label("", 11, Color(0.98, 0.97, 0.9))
-	hp_text.position = Vector2(148, 46)
-	hp_text.size = Vector2(94, 14)
-	hp_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hp_text.add_theme_color_override("font_outline_color", Color(0, 0, 0, 1))
-	hp_text.add_theme_constant_override("outline_size", 3)
-	panel.add_child(hp_text)
-	mp_text = _label("", 11, Color(0.98, 0.97, 0.9))
-	mp_text.position = Vector2(148, 78)
-	mp_text.size = Vector2(94, 14)
-	mp_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	mp_text.add_theme_color_override("font_outline_color", Color(0, 0, 0, 1))
-	mp_text.add_theme_constant_override("outline_size", 3)
-	panel.add_child(mp_text)
-
-	var level_label := _label("Lv", 16, Color(0.98, 0.95, 0.85))
-	level_label.position = Vector2(112, 20)
-	level_label.size = Vector2(40, 22)
-	level_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 1))
-	level_label.add_theme_constant_override("outline_size", 3)
-	panel.add_child(level_label)
-	level_value = _label("", 18, Color(0.98, 0.95, 0.85))
-	level_value.position = Vector2(170, 18)
-	level_value.size = Vector2(70, 24)
-	level_value.add_theme_color_override("font_outline_color", Color(0, 0, 0, 1))
-	level_value.add_theme_constant_override("outline_size", 3)
-	panel.add_child(level_value)
-
-	# 原版状态/时序浮字区（内力+20% / 时序回馈2 / 聚气 …）
-	top_label = RichTextLabel.new()
-	top_label.bbcode_enabled = true
-	top_label.scroll_active = false
-	top_label.position = Vector2(276, 14)
-	top_label.size = Vector2(288, 90)
-	top_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	top_label.add_theme_font_override("normal_font", _font)
-	top_label.add_theme_font_size_override("normal_font_size", 14)
-	top_label.add_theme_color_override("default_color", Color(0.96, 0.94, 0.86))
-	top_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 1))
-	top_label.add_theme_constant_override("outline_size", 3)
-	panel.add_child(top_label)
-	_info_bar_nodes.append_array([
-		hp_bar_bg, hp_bar_fill, mp_bar_bg, mp_bar_fill,
-		hp_text, mp_text, level_label, level_value, top_label,
-	])
-
-	hint_label = _label("", 11, DIM_TEXT)
-	hint_label.position = Vector2(4, 462)
-	hint_label.size = Vector2(560, 20)
-	add_child(hint_label)
-	# 原版战场没有底部操作提示条，仅在调试时显示。
-	hint_label.visible = OS.get_environment("SANGUO_BATTLE_HINT") == "1"
-
-## 右侧竖排头像列：原版 Fa.JVG 每角色 70×70，槽距 36px 叠压显示，最多 6 人。
-func _build_party_strip() -> void:
-	party_strip = Control.new()
-	# 右侧竖排队伍头像列：与信息条同层(900)，命令菜单(950)覆盖其左侧 4px 叠压。
-	party_strip.z_index = 900
-	party_strip.position = Vector2(566, 2)
-	party_strip.size = Vector2(72, 220)
-	party_strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(party_strip)
-
-func _wm_frame(block: int, frame: int) -> Dictionary:
-	var manifest := _manifest("wm")
-	var blocks: Array = manifest.get("blocks", [])
-	if block < 0 or block >= blocks.size():
-		return {}
-	var frames: Array = blocks[block].get("frames", [])
-	if frame < 0 or frame >= frames.size():
-		return {}
-	return frames[frame]
 
 func _wm_texture(block: int, frame: int) -> Texture2D:
 	var manifest := _manifest("wm")
@@ -351,148 +118,17 @@ func _wm_texture(block: int, frame: int) -> Texture2D:
 		return null
 	return Assets.load_texture("jvg/wm/" + String(frames[frame].get("png", "")))
 
-func _build_ui() -> void:
-	var backdrop := ColorRect.new()
-	backdrop.color = Color(0.02, 0.02, 0.025, 1.0)
-	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(backdrop)
+func _configure_views() -> void:
+	battle_hud.configure(_font, _wm_texture, _portrait_texture)
 
-	bg_root = Control.new()
-	bg_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	bg_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(bg_root)
+	cmd_root.configure(_font)
+	cmd_root.command_selected.connect(_on_command_selected)
 
-	stage = Node2D.new()
-	stage.name = "Stage"
-	add_child(stage)
+	popup_panel.configure(_font)
+	popup_panel.entry_selected.connect(_on_popup_entry_selected)
+	popup_panel.back_requested.connect(_back_to_menu)
 
-	overlay = BoardOverlay.new()
-	overlay.host = self
-	overlay.z_index = 0
-	stage.add_child(overlay)
-
-	unit_layer = Node2D.new()
-	unit_layer.name = "Units"
-	unit_layer.z_index = 0
-	stage.add_child(unit_layer)
-
-	hud_root = Control.new()
-	hud_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	hud_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	# 单位节点的 z_index 最高约 640，HUD 必须更大才不会被角色压住。
-	hud_root.z_index = 900
-	add_child(hud_root)
-
-	# ── 原版战场 HUD 全部取自 wm.JVG ───────────────────────────────
-	# 左上信息面板 = wm 块0（565×110，左侧 94×77 挖空正好嵌 Fa 头像），
-	# Lv/Hp/Mp 标签与两条血条槽 = wm 块1（435×110，条槽 x144..243、y45..55 / 76..97）。
-	_build_info_panel()
-
-	# 原版行动名框：深蓝紫底 + 亮金边，文字为青绿色带金描边（bili2「移動」/bili5「狂風術」）。
-	action_frame = _panel(Rect2(84, 8, 134, 32), Color(0.17, 0.15, 0.24, 0.94), Color(0.88, 0.84, 0.26, 1.0), 2)
-	action_frame.visible = false
-	# 与信息条同层(900)；信息条先创建，行动框后创建即压在其上。
-	# 若留在默认 0，单位精灵(z 20..640) 会盖过行动框。
-	action_frame.z_index = 900
-	add_child(action_frame)
-	action_label = _label("", 20, Color(0.45, 0.95, 0.92))
-	action_label.position = Vector2(0, 2)
-	action_label.size = Vector2(134, 28)
-	action_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	action_label.add_theme_color_override("font_outline_color", Color(0.12, 0.10, 0.03, 1))
-	action_label.add_theme_constant_override("outline_size", 4)
-	action_frame.add_child(action_label)
-
-	# 右侧竖排队伍头像列（原版 Fa.JVG 70×70，蓝框=我方 / 红框=敌方，当前行动者标「1」）
-	_build_party_strip()
-
-	cmd_root = Control.new()
-	cmd_root.position = Vector2.ZERO
-	cmd_root.z_index = 950
-	cmd_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(cmd_root)
-
-	popup_panel = _panel(Rect2(168, 58, 304, 296), Color(0.055, 0.05, 0.045, 0.98), Color(0.68, 0.54, 0.3, 1.0))
-	popup_panel.mouse_filter = Control.MOUSE_FILTER_STOP
-	popup_panel.visible = false
-	# 弹出列表默认 (168,58) 落在信息条(900)范围内，不抬高会被完全遮住。
-	popup_panel.z_index = 960
-	add_child(popup_panel)
-	popup_box = VBoxContainer.new()
-	popup_box.position = Vector2(10, 10)
-	popup_box.size = Vector2(284, 276)
-	popup_box.add_theme_constant_override("separation", 4)
-	popup_panel.add_child(popup_box)
-
-	result_root = Control.new()
-	result_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	result_root.mouse_filter = Control.MOUSE_FILTER_STOP
-	result_root.z_index = 2000
-	result_root.visible = false
-	add_child(result_root)
-	# 原版结算页背景就是 lm.gxp（640x480 的卷轴面板），文字直接画在框内。
-	var lm_tex := Assets.load_texture("gxp/lm.png")
-	if lm_tex != null:
-		var lm_bg := TextureRect.new()
-		lm_bg.texture = lm_tex
-		lm_bg.position = Vector2.ZERO
-		lm_bg.size = Vector2(640, 480)
-		lm_bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		lm_bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		lm_bg.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-		lm_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		result_root.add_child(lm_bg)
-	result_title_row = Control.new()
-	result_title_row.position = Vector2(0, 88)
-	result_title_row.size = Vector2(640, 148)
-	result_title_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	result_root.add_child(result_title_row)
-	result_exp = RichTextLabel.new()
-	result_exp.bbcode_enabled = true
-	result_exp.scroll_active = false
-	result_exp.position = Vector2(58, 238)
-	result_exp.size = Vector2(342, 130)
-	result_exp.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	result_exp.add_theme_font_override("normal_font", _font)
-	result_exp.add_theme_font_size_override("normal_font_size", 15)
-	result_exp.add_theme_color_override("default_color", TEXT_COLOR)
-	result_root.add_child(result_exp)
-	result_items = RichTextLabel.new()
-	result_items.bbcode_enabled = true
-	result_items.scroll_active = false
-	result_items.position = Vector2(448, 238)
-	result_items.size = Vector2(180, 130)
-	result_items.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	result_items.add_theme_font_override("normal_font", _font)
-	result_items.add_theme_font_size_override("normal_font_size", 14)
-	result_items.add_theme_color_override("default_color", TEXT_COLOR)
-	result_root.add_child(result_items)
-	result_label = RichTextLabel.new()
-	result_label.bbcode_enabled = true
-	result_label.scroll_active = false
-	result_label.position = Vector2(30, 384)
-	result_label.size = Vector2(580, 88)
-	result_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	result_label.add_theme_font_override("normal_font", _font)
-	result_label.add_theme_font_size_override("normal_font_size", 13)
-	result_label.add_theme_color_override("default_color", TEXT_COLOR)
-	result_root.add_child(result_label)
-	result_hint = _label("点击继续", 10, Color(0.62, 0.6, 0.56))
-	result_hint.position = Vector2(508, 442)
-	result_hint.size = Vector2(90, 16)
-	result_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	result_root.add_child(result_hint)
-	result_root.gui_input.connect(_on_result_input)
-
-	black_fade = ColorRect.new()
-	black_fade.color = Color(0, 0, 0, 1)
-	black_fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	black_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	black_fade.visible = false
-	# 全场最高层：结局页(2000)之后的收场淡出也要盖住结算页，否则会看到画面先定格再消失。
-	black_fade.z_index = 2200
-	add_child(black_fade)
+	result_root.configure(_font)
 
 func open(id: int) -> int:
 	if visible:
@@ -507,7 +143,6 @@ func open(id: int) -> int:
 	show()
 	_state = "busy"
 	_play_battle_bgm()
-	_apply_battle_camera()
 	_refresh_all_ui()
 	await _fade_to(0.0, 0.25)
 	await _show_intro()
@@ -565,24 +200,18 @@ func _setup_battle(id: int) -> bool:
 				if x < 2 or y < 2 or x > 29 or y > 29:
 					grid[y * 32 + x] = 255
 	turn_limit = int(battle_data.get("battle_turn_limit", 0))
-	_exp_pool = 0
-	_jp_pool = 0
-	_gold_pool = 0
-	_personal_exp.clear()
+	_rewards.reset()
 	_trap_cells.clear()
 	_obstacle_cells.clear()
 	_treasure_revealed = false
 	_weather_state = 0
 	_kills = 0
-	_drop_lines.clear()
-	_drop_queue.clear()
-	_level_lines.clear()
 	_battle_log.clear()
 	_round = 1
 	_turn_serial = 0
 
 	_compute_auto_anchors()
-	_build_background()
+	_configure_background()
 	_create_units()
 	if enemies.is_empty():
 		print("[battle] battle ", id, " has no enemies")
@@ -590,18 +219,18 @@ func _setup_battle(id: int) -> bool:
 	if OS.get_environment("SANGUO_BATTLE_MELEE") == "1":
 		_move_enemies_to_melee()
 	_layout_board()
-	_apply_battle_camera()
 	_state = "busy"
-	_refresh_party_panel()
-	_refresh_active_panel()
+	battle_hud.refresh_party(active, units)
+	battle_hud.refresh_active(active)
 	_refresh_unit_huds()
 	if OS.get_environment("SANGUO_BATTLE_DEBUG") == "1":
 		for unit in units:
 			print("[battle] ", "ally " if bool(unit["ally"]) else "enemy ", unit["name"], " cell=", unit["cell"])
 	return true
 
-func _build_background() -> void:
-	background = null
+func _configure_background() -> void:
+	background.texture = null
+	background.visible = false
 	var info := GameData.battle_map_info(map_id)
 	if info.is_empty():
 		return
@@ -613,16 +242,12 @@ func _build_background() -> void:
 	var texture := Assets.load_texture("grp/wsc/" + image_name)
 	if texture == null:
 		return
-	background = Sprite2D.new()
-	background.centered = false
-	background.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	background.texture = texture
+	background.visible = true
 	var tex_size := Vector2(texture.get_width(), texture.get_height())
 	var cover := maxf(640.0 / tex_size.x, 480.0 / tex_size.y)
 	background.scale = Vector2(cover, cover)
 	background.position = ((Vector2(640, 480) - tex_size * cover) * 0.5).round()
-	background.modulate = Color(0.9, 0.9, 0.9, 1.0)
-	bg_root.add_child(background)
 
 func _create_units() -> void:
 	var ally_xy: Array = battle_data.get("ally_xy", [])
@@ -756,7 +381,7 @@ func _make_party_unit(character_id: int, slot: int) -> Dictionary:
 		"gold_reward": 0,
 		"drops": [],
 	}
-	unit["next_time"] = _action_interval(unit) * (0.9 + slot * 0.07)
+	unit["next_time"] = BattleRules.action_interval(unit) * (0.9 + slot * 0.07)
 	unit["node"] = _make_unit_node(unit)
 	return unit
 
@@ -798,7 +423,7 @@ func _hero_weapon_block(character: Dictionary) -> int:
 func _make_enemy_unit(enemy_id: int, level: int, slot: int, delay: int) -> Dictionary:
 	var warpc_id := enemy_id + 35
 	var record := GameData.warpc(warpc_id)
-	var stats := _scaled_enemy_stats(record, level)
+	var stats := BattleRules.scaled_enemy_stats(record, level)
 	var name := GameData.character_name(warpc_id)
 	if name == "？？？":
 		name = "敌军"
@@ -858,61 +483,18 @@ func _make_enemy_unit(enemy_id: int, level: int, slot: int, delay: int) -> Dicti
 		"gold_reward": int(record.get("gold_reward", 0)),
 		"drops": drops,
 	}
-	unit["next_time"] = _action_interval(unit) * (1.0 + slot * 0.05) + delay * 0.04
+	unit["next_time"] = BattleRules.action_interval(unit) * (1.0 + slot * 0.05) + delay * 0.04
 	unit["node"] = _make_unit_node(unit)
 	return unit
-
-func _scaled_enemy_stats(record: Dictionary, level: int) -> Dictionary:
-	# 原版 4302D8 从 WarPC Lv1 属性起步成长。注意：敌方记录的 *_base 字段为 0，
-	# 只有 *_cur 有值（raw[12]/[14]/[16]/[18]/[20]），必须优先取 cur。
-	var hp := maxi(1, maxi(int(record.get("hp_max", 0)), int(record.get("cur_hp", 0))))
-	var mp := maxi(0, maxi(int(record.get("mp_max", 0)), int(record.get("cur_mp", 0))))
-	var atk := maxi(1, int(record.get("atk_cur", 0)))
-	var defense := maxi(1, int(record.get("def_cur", 0)))
-	var hit := maxi(1, int(record.get("hit_cur", 0)))
-	var eva := maxi(1, int(record.get("eva_cur", 0)))
-	var spd := maxi(1, int(record.get("spd_cur", 0)))
-	var luk := maxi(1, int(record.get("luk_cur", 0)))
-	# 原版 4302D8 的成长循环对 Lv1 单位也至少执行一次基础值还原；
-	# 记录里 Lv1 的 hp_max 有时为 0（只有 cur），此时直接用 cur_hp。
-	if hp <= 1:
-		hp = maxi(1, int(record.get("cur_hp", 1)))
-	var early := maxi(1, int(record.get("growth_early", 27)))
-	var mid := maxi(1, int(record.get("growth_mid", 24)))
-	var late := maxi(1, int(record.get("growth_late", 21)))
-	for i in range(1, clampi(level, 1, 60)):
-		var divisor := early
-		if i >= 41:
-			divisor = late
-		elif i >= 21:
-			divisor = mid
-		hp += hp / divisor + 1
-		mp += mp / divisor + 1
-		atk += atk / divisor + 1
-		defense += defense / divisor + 1
-		hit += hit / divisor + 1
-		eva += eva / divisor + 1
-		spd += 1
-	return {
-		"hp": mini(hp, 20000),
-		"mp": mini(mp, 20000),
-		"atk": mini(atk, 9999),
-		"def": mini(defense, 9999),
-		"hit": mini(hit, 9999),
-		"eva": mini(eva, 9999),
-		"spd": mini(spd, 100),
-		"luk": mini(luk, 9999),
-		"mov": clampi(int(record.get("mov_base", 3)), 1, 10),
-	}
 
 ## 战场上的一名单位现在是**场景**（BattleUnit.tscn）：精灵与头顶 HUD 归它自己管，
 ## 不再由 BattleScene 现搓 Node2D + Sprite2D 再用字典键名互指。
 func _make_unit_node(unit: Dictionary) -> Node2D:
-	var node := BattleUnitScene.instantiate()
+	var node := BATTLE_UNIT_SCENE.instantiate() as BattleUnit
 	node.name = "Unit%d_%d" % [unit["slot"], randi() % 10000]
 	unit_layer.add_child(node)
 	unit["node"] = node
-	unit["sprite"] = node.sprite if node.sprite != null else node.get_node("Sprite")
+	unit["sprite"] = node.sprite
 	return node
 
 func _place_unit(unit: Dictionary, cell: Vector2i, facing: int) -> void:
@@ -1083,13 +665,9 @@ func _layout_board() -> void:
 	if OS.get_environment("SANGUO_BATTLE_DEBUG") == "1":
 		print("[battle] bounds=", bounds, " scale=", _stage_scale, " map=", map_id)
 
-func _apply_battle_camera() -> void:
-	pass
-
 func cell_to_px(gx: int, gy: int) -> Vector2:
-	return Vector2(359.0 + 56.0 * (gx - 10) - 56.0 * (gy - 15), 365.0 + 28.0 * (gx - 10) + 28.0 * (gy - 15))
+	return BattleBoardOverlay.cell_to_px(gx, gy)
 
-## 格子菱形中心（供程序化标记用）：底顶点在 cell_to_px 上，菱形高 56，中心比底顶点高 28。
 func cell_center_px(gx: int, gy: int) -> Vector2:
 	return cell_to_px(gx, gy) + Vector2(0, -28)
 
@@ -1223,45 +801,11 @@ func _unit_hud_root(unit: Dictionary) -> Control:
 	return unit["hud"]["root"]
 
 func _create_unit_hud(unit: Dictionary) -> void:
-	var root := Control.new()
-	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.position = Vector2.ZERO
-	root.size = Vector2(70, 24)
-	# hud_root(900) 内取 -50 → 850：高于单位精灵(≤640)，低于信息条(900)与命令菜单(950)。
-	# 原版单位贴屏幕上沿时，头顶状态图标会被信息条裁掉。
-	root.z_index = -50
+	var root: BattleUnitHud = UNIT_HUD_SCENE.instantiate()
+	# hud_root(900) 内取 -50 → 850：高于单位精灵，低于信息栏与指令菜单。
 	hud_root.add_child(root)
-	var name := _label(String(unit["name"]), 10, GOLD if unit["ally"] else RED)
-	name.position = Vector2(0, 0)
-	name.size = Vector2(70, 13)
-	name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	name.add_theme_color_override("font_outline_color", Color(0, 0, 0, 1))
-	name.add_theme_constant_override("outline_size", 3)
-	# 原版战场单位头顶不画姓名/血条（只有状态图标），头像与数值都在左上信息面板里。
-	name.visible = false
-	root.add_child(name)
-	var bg := ColorRect.new()
-	bg.color = Color(0.05, 0.05, 0.05, 0.75)
-	bg.position = Vector2(13, 14)
-	bg.size = Vector2(44, 5)
-	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bg.visible = false
-	root.add_child(bg)
-	var fill := ColorRect.new()
-	fill.color = Color(0.4, 0.8, 0.45, 0.95)
-	fill.position = Vector2(14, 15)
-	fill.size = Vector2(42, 3)
-	fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	fill.visible = false
-	root.add_child(fill)
-	# 原版 sub_4188D4：最多 8 个状态图标，前 4 个上排、后 4 个下排。
-	var status_row := HBoxContainer.new()
-	status_row.position = Vector2(1, -20)
-	status_row.size = Vector2(68, 18)
-	status_row.add_theme_constant_override("separation", 1)
-	status_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(status_row)
-	unit["hud"] = {"root": root, "name": name, "fill": fill, "bg": bg, "status": status_row}
+	root.configure(unit, _font)
+	unit["hud"] = {"root": root}
 
 func _refresh_unit_huds() -> void:
 	for unit in units:
@@ -1277,67 +821,11 @@ func _refresh_unit_huds() -> void:
 		hud_pos.x = clampf(hud_pos.x, 4.0, 640.0 - 74.0)
 		hud_pos.y = maxf(hud_pos.y, 34.0)
 		root.position = hud_pos
-		var label: Label = unit["hud"]["name"]
-		var fill: ColorRect = unit["hud"]["fill"]
-		var ratio := clampf(float(unit["hp"]) / maxf(1.0, float(unit["max_hp"])), 0.0, 1.0)
-		fill.size = Vector2(42.0 * ratio, 3)
-		fill.color = Color(0.35, 0.78, 0.4, 0.95) if ratio > 0.5 else (Color(0.9, 0.78, 0.32, 0.95) if ratio > 0.22 else Color(0.88, 0.32, 0.28, 0.95))
-		if unit == active and _state != "busy":
-			label.add_theme_color_override("font_color", Color(1, 0.95, 0.7))
-		else:
-			label.add_theme_color_override("font_color", GOLD if unit["ally"] else RED)
-		_refresh_status_icons(unit)
-
-func _refresh_status_icons(unit: Dictionary) -> void:
-	var row: HBoxContainer = unit["hud"].get("status")
-	if row == null:
-		return
-	var bits := int(unit.get("status", 0))
-	var want: Array = []
-	for bit in 31:
-		if bits & (1 << bit) != 0:
-			want.append(bit)
-			if want.size() >= 8:
-				break
-	if row.get_child_count() != want.size():
-		for child in row.get_children():
-			child.queue_free()
-		for bit in want:
-			var icon := TextureRect.new()
-			icon.texture = GameData.status_icon_texture(int(bit))
-			icon.custom_minimum_size = Vector2(16, 16)
-			icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-			icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			icon.tooltip_text = STATUS_NAMES[int(bit)]
-			row.add_child(icon)
+		(root as BattleUnitHud).refresh(unit, unit == active and _state != "busy")
 
 func _show_intro() -> void:
-	# 原版开战标题是 wm.JVG 块11 的 8 帧「战斗开始」动画，逐字扫入后淡出。
-	var banner := Control.new()
-	banner.position = Vector2(196, 200)
-	banner.size = Vector2(618, 88)
-	banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	banner.z_index = 960
-	add_child(banner)
-	var last_tex := _wm_texture(11, 7)
-	if last_tex != null:
-		var sprite := TextureRect.new()
-		sprite.texture = last_tex
-		sprite.position = Vector2.ZERO
-		sprite.size = Vector2(last_tex.get_width(), last_tex.get_height())
-		sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		sprite.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		banner.add_child(sprite)
-	banner.modulate.a = 0.0
-	var tween := create_tween()
-	tween.tween_property(banner, "modulate:a", 1.0, 0.18)
-	await _delay(0.8)
-	tween = create_tween()
-	tween.tween_property(banner, "modulate:a", 0.0, 0.22)
-	await tween.finished
-	banner.queue_free()
+	# 原版开战标题使用 wm.JVG 块11 的第8帧，时序由固定子场景负责。
+	await intro.play(_wm_texture(11, 7))
 
 func _battle_loop() -> int:
 	while true:
@@ -1358,22 +846,22 @@ func _battle_loop() -> int:
 			other["moved_steps"] = 0
 		_turn_serial += 1
 		overlay.active_cell = unit["cell"]
-		overlay.queue_redraw()
-		_refresh_active_panel()
-		_refresh_party_panel()
+		_redraw_board()
+		battle_hud.refresh_active(active)
+		battle_hud.refresh_party(active, units)
 		_begin_turn_effects(unit)
 		if bool(unit["alive"]):
-			if _skip_turn(unit):
+			if BattleRules.skip_turn(unit):
 				_popup(unit, "无法行动", DIM_TEXT)
 				await _delay(0.45)
 			elif bool(unit["ally"]) and not _debug_auto:
 				await _player_turn(unit)
 			else:
 				await _ai_turn(unit)
-		_tick_statuses(unit)
+		BattleRules.tick_statuses(unit)
 		_end_turn_timing(unit)
-		_refresh_party_panel()
-		_refresh_active_panel()
+		battle_hud.refresh_party(active, units)
+		battle_hud.refresh_active(active)
 	return -1
 
 func _pick_next_unit() -> Dictionary:
@@ -1393,36 +881,19 @@ func _pick_next_unit() -> Dictionary:
 
 ## 原版 sub_43292C:52-75：技能对下次行动时序的影响。
 ## 132/133 额外惩罚、79 提前、121/1/117-119 无额外惩罚、其余 +3。
-func _skill_timing_penalty(skill_id: int) -> int:
-	match skill_id:
-		132:
-			return 1          # 天下无敌（吕布）
-		133:
-			return 2          # 愤怒一击（典韦）
-		79:
-			return -2         # 快速射击：提前
-		121, 1:
-			return 0          # 乘时而起 / 七星阵：无惩罚
-		_:
-			if skill_id >= 117 and skill_id <= 119:
-				return 0      # 神并天地 / 腾龙八齐 / 颠动沧溟
-			return 3
-
-func _action_interval(unit: Dictionary) -> float:
-	return 100.0 / maxf(20.0, float(unit["spd"]))
 
 func _end_turn_timing(unit: Dictionary) -> void:
 	if bool(unit["alive"]):
 		var penalty := 0
 		if int(unit.get("last_skill", -1)) >= 0:
-			penalty = _skill_timing_penalty(int(unit["last_skill"]))
+			penalty = BattleRules.skill_timing_penalty(int(unit["last_skill"]))
 			unit["last_skill"] = -1
-		unit["next_time"] = _action_interval(unit) * (1.0 + float(penalty) * 0.5)
+		unit["next_time"] = BattleRules.action_interval(unit) * (1.0 + float(penalty) * 0.5)
 	unit["defending"] = false
 	overlay.reachable = []
 	overlay.targets = []
 	overlay.active_cell = Vector2i(-1, -1)
-	overlay.queue_redraw()
+	_redraw_board()
 	_clear_commands()
 	_close_popup_panel()
 	hint_label.text = ""
@@ -1434,25 +905,25 @@ func _player_turn(unit: Dictionary) -> void:
 	overlay.reachable = cells
 	overlay.targets = []
 	overlay.active_cell = unit["cell"]
-	overlay.queue_redraw()
+	_redraw_board()
 	_state = "select_move"
 	_build_move_commands(unit)
 	hint_label.text = "点击绿色格子移动，或直接选择指令"
 	_refresh_all_ui()
 	if OS.get_environment("SANGUO_BATTLE_DEBUG") == "1":
-		print("[battle] turn ", unit["name"], " cell=", unit["cell"], " mov=", _stat(unit, "mov"), " reachable=", cells.size())
+		print("[battle] turn ", unit["name"], " cell=", unit["cell"], " mov=", BattleRules.stat(unit, "mov"), " reachable=", cells.size())
 	if _debug_autoplay:
 		_debug_play_turn(unit)
 	await _unit_turn_done
 	# 原版 4355C4:73-82：飘击/移动射击施放后附加一次移动；移动技能 335 飙行同样多一次移动
-	if (_extra_move_pending or _has_passive(unit, "extra_move")) and bool(unit["alive"]):
+	if (_extra_move_pending or BattleRules.has_passive(unit, "extra_move")) and bool(unit["alive"]):
 		_extra_move_pending = false
 		_moved = false
 		_reachable = _compute_reachable(unit)
 		overlay.reachable = _reachable.keys()
 		overlay.targets = []
 		overlay.active_cell = unit["cell"]
-		overlay.queue_redraw()
+		_redraw_board()
 		_state = "select_move"
 		_build_move_commands(unit)
 		hint_label.text = "可再移动一次"
@@ -1463,7 +934,7 @@ func _debug_play_turn(unit: Dictionary) -> void:
 	await _delay(0.4)
 	if _state != "select_move":
 		return
-	var foe := _nearest_foe(unit)
+	var foe := BattleAI.nearest_foe(unit, units)
 	if foe.is_empty():
 		_on_wait_pressed()
 		return
@@ -1491,84 +962,33 @@ func _debug_play_turn(unit: Dictionary) -> void:
 	elif _state == "menu" or _state == "select_move":
 		_on_wait_pressed()
 
-func _begin_player_turn(unit: Dictionary) -> void:
-	pass
-
 func _build_move_commands(unit: Dictionary) -> void:
 	_clear_commands()
 	_show_action_name("移 動")
-	_command_panel(Rect2(434, 129, 136, 4 * CMD_ROW_H + 10))
-	_add_command("攻 击", 0, _on_attack_pressed)
-	_add_command("待 机", 1, _on_wait_pressed)
-	_add_command("防 御", 2, _on_defend_pressed)
-	_add_command("撤 退", 3, _on_flee_pressed)
+	cmd_root.show_commands([
+		[&"attack", "攻 击"],
+		[&"wait", "待 机"],
+		[&"defend", "防 御"],
+		[&"flee", "撤 退"],
+	])
 
 func _open_action_menu(unit: Dictionary) -> void:
 	_state = "menu"
 	overlay.reachable = []
 	overlay.targets = []
-	overlay.queue_redraw()
+	_redraw_board()
 	_clear_commands()
 	_show_action_name("")
 	# 原版命令菜单矩形 sub_452658(&dword_9D6DE8, 434, 129, 136, 28*n)
-	_command_panel(Rect2(434, 129, 136, 6 * CMD_ROW_H + 10))
-	_add_command("移 动", 0, _on_move_pressed)
-	_add_command("攻 击", 1, _on_attack_pressed)
-	_add_command("技 能", 2, _on_skill_pressed)
-	_add_command("物 品", 3, _on_item_pressed)
-	_add_command("防 御", 4, _on_defend_pressed)
-	_add_command("待 机", 5, _on_wait_pressed)
+	cmd_root.show_commands([
+		[&"move", "移 动"],
+		[&"attack", "攻 击"],
+		[&"skill", "技 能"],
+		[&"item", "物 品"],
+		[&"defend", "防 御"],
+		[&"wait", "待 机"],
+	])
 	hint_label.text = "选择行动"
-
-func _command_panel(rect: Rect2) -> void:
-	var panel := Panel.new()
-	panel.position = rect.position
-	panel.size = rect.size
-	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.17, 0.16, 0.21, 0.94)
-	style.border_color = Color(0.86, 0.86, 0.30, 1.0)
-	style.set_border_width_all(2)
-	style.shadow_color = Color(0, 0, 0, 0.5)
-	style.shadow_size = 4
-	panel.add_theme_stylebox_override("panel", style)
-	cmd_root.add_child(panel)
-	# 原版金框内还有一圈紫色细线
-	var inner := Panel.new()
-	inner.position = rect.position + Vector2(4, 4)
-	inner.size = rect.size - Vector2(8, 8)
-	inner.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var inner_style := StyleBoxFlat.new()
-	inner_style.bg_color = Color(0, 0, 0, 0)
-	inner_style.border_color = Color(0.42, 0.30, 0.55, 0.95)
-	inner_style.set_border_width_all(1)
-	inner.add_theme_stylebox_override("panel", inner_style)
-	cmd_root.add_child(inner)
-
-func _add_command(text: String, row: int, callback: Callable) -> void:
-	var button := Button.new()
-	button.text = text
-	button.size = Vector2(124, CMD_ROW_H - 2)
-	button.position = Vector2(440, 132 + row * CMD_ROW_H)
-	button.focus_mode = Control.FOCUS_NONE
-	button.add_theme_font_override("font", _font)
-	button.add_theme_font_size_override("font_size", 20)
-	button.add_theme_color_override("font_color", Color(0.96, 0.95, 0.90))
-	button.add_theme_color_override("font_hover_color", Color(1.0, 0.94, 0.42))
-	button.add_theme_color_override("font_pressed_color", Color(1.0, 0.86, 0.25))
-	var flat := StyleBoxEmpty.new()
-	flat.content_margin_left = 6
-	flat.content_margin_right = 6
-	button.add_theme_stylebox_override("normal", flat)
-	var hover := StyleBoxFlat.new()
-	hover.bg_color = Color(0.30, 0.26, 0.34, 0.85)
-	hover.border_color = Color(0.72, 0.62, 0.30, 0.9)
-	hover.set_border_width_all(1)
-	button.add_theme_stylebox_override("hover", hover)
-	button.add_theme_stylebox_override("pressed", hover)
-	button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
-	button.pressed.connect(callback)
-	cmd_root.add_child(button)
 
 func _on_move_pressed() -> void:
 	if _state != "menu":
@@ -1577,25 +997,15 @@ func _on_move_pressed() -> void:
 	_reachable = _compute_reachable(active)
 	overlay.reachable = _reachable.keys()
 	overlay.targets = []
-	overlay.queue_redraw()
+	_redraw_board()
 	_build_move_commands(active)
 	hint_label.text = "点击绿色格子移动"
 
 func _clear_commands() -> void:
-	for child in cmd_root.get_children():
-		child.queue_free()
-	popup_panel.visible = false
+	cmd_root.clear()
 
 func _show_action_name(text: String) -> void:
-	if action_frame == null:
-		return
-	var showing := not text.is_empty()
-	action_frame.visible = showing
-	action_label.text = text
-	# 原版：行动名框出现时，Lv/Hp/Mp 整条数值栏让位收起（bili2 移动、bili5 狂风术均如此）。
-	for node in _info_bar_nodes:
-		if node != null and is_instance_valid(node):
-			node.visible = not showing
+	battle_hud.show_action_name(text)
 
 func _on_attack_pressed() -> void:
 	if _state != "select_move" and _state != "menu":
@@ -1612,43 +1022,27 @@ func _on_attack_pressed() -> void:
 	_state = "select_target"
 	overlay.targets = _target_cells(targets)
 	overlay.reachable = []
-	overlay.queue_redraw()
+	_redraw_board()
 	hint_label.text = "点击敌人发动攻击"
 
 func _on_skill_pressed() -> void:
 	if _state != "menu":
 		return
 	# 原版 438AFC:58：禁制(18) 清空指令类技能；封印(21) 封禁仙/方/异三系法术。
-	if _has_status(active, 18) and _has_status(active, 21):
+	if BattleRules.has_status(active, 18) and BattleRules.has_status(active, 21):
 		hint_label.text = "受禁制与封印影响，无法使用技能"
 		return
 	# 原版 4458B0:78：破咒(94) 不受诅咒的 50% 失败率影响
-	if _has_status(active, 20) and not active.get("skills", []).has(94) and _rng.randi_range(1, 100) <= 50:
+	if BattleRules.has_status(active, 20) and not active.get("skills", []).has(94) and _rng.randi_range(1, 100) <= 50:
 		hint_label.text = "诅咒发作，施展失败"
 		_end_player_turn()
 		return
-	var skills: Array = _usable_skills(active)
+	var skills: Array = BattleRules.usable_skills(active)
 	if skills.is_empty():
 		hint_label.text = "尚未习得武功" if active.get("skills", []).is_empty() else "当前状态无法施展任何技能"
 		return
 	_open_skill_menu()
 	_state = "menu"
-
-## 禁制(18) 禁指令技(type0)；封印(21) 禁仙术/方术/异术三页。
-func _usable_skills(unit: Dictionary) -> Array:
-	var sealed := _has_status(unit, 21)
-	var forbidden := _has_status(unit, 18)
-	var result: Array = []
-	for skill_id in unit.get("skills", []):
-		var record := GameData.skill(int(skill_id))
-		if record.is_empty() or int(skill_id) in [98, 99]:
-			continue
-		if forbidden and int(record.get("type", 0)) == 0:
-			continue
-		if sealed and GameData.skill_page(int(skill_id)) in [1, 2, 3]:
-			continue
-		result.append(skill_id)
-	return result
 
 ## 原版 TKSkill 78-82：技能除内力外还可消耗金钱/兽元/灵魂，不足时不可施展。
 func _resources_available(skill_id: int) -> bool:
@@ -1663,36 +1057,27 @@ func _resources_available(skill_id: int) -> bool:
 
 func _open_skill_menu() -> void:
 	_clear_commands()
-	popup_panel.visible = true
-	for child in popup_box.get_children():
-		child.queue_free()
-	var title := _label("选择武功", 15, GOLD)
-	title.size = Vector2(280, 24)
-	popup_box.add_child(title)
-	var scroll := ScrollContainer.new()
-	scroll.size = Vector2(280, 196)
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	popup_box.add_child(scroll)
-	var list := VBoxContainer.new()
-	list.custom_minimum_size = Vector2(260, 0)
-	list.add_theme_constant_override("separation", 3)
-	scroll.add_child(list)
-	for skill_id in _usable_skills(active):
+	_popup_kind = &"skill"
+	popup_panel.begin("选择武功", 196)
+	for skill_id in BattleRules.usable_skills(active):
 		var name := GameData.skill_name(int(skill_id))
 		var cost := int(_skill_cost_for(int(skill_id))["mp"])
-		var button := _button("%s   内力 %d" % [name, cost], _choose_skill.bind(int(skill_id)), 260, 30)
-		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		button.tooltip_text = GameData.skill_description(int(skill_id))
+		var text := "%s   内力 %d" % [name, cost]
+		var disabled := false
 		if int(active["mp"]) < cost:
-			button.disabled = true
-			button.text += "  (不足)"
+			disabled = true
+			text += "  (不足)"
 		elif not _resources_available(int(skill_id)):
 			# 原版 4389B0 结算技能消耗时同时检查金钱/兽元/灵魂。
-			button.disabled = true
-			button.text += "  (资源不足)"
-		list.add_child(button)
-	var back := _button("返回", _back_to_menu, 88, 28)
-	popup_box.add_child(back)
+			disabled = true
+			text += "  (资源不足)"
+		popup_panel.add_entry(int(skill_id), text, disabled, GameData.skill_description(int(skill_id)))
+
+func _on_popup_entry_selected(entry_id: int) -> void:
+	if _popup_kind == &"skill":
+		_choose_skill(entry_id)
+	elif _popup_kind == &"item":
+		_choose_battle_item(entry_id)
 
 func _choose_skill(skill_id: int) -> void:
 	var record := GameData.skill(skill_id)
@@ -1706,19 +1091,19 @@ func _choose_skill(skill_id: int) -> void:
 	var shape := GameData.skill_kon_shape(int(active["id"]), skill_id)
 	var heal := int(shape.get("hp_restore", 0)) > 0 or int(shape.get("mp_restore", 0)) > 0
 	if shape.is_empty():
-		heal = _desc_has_any(desc, ["恢复", "治疗", "回复"]) and not _desc_has_any(desc, ["恢复体力", "恢复内力"])
+		heal = BattleRules.desc_has_any(desc, ["恢复", "治疗", "回复"]) and not BattleRules.desc_has_any(desc, ["恢复体力", "恢复内力"])
 	var aoe := int(shape.get("aoe_radius", 0)) > 0 or bool(shape.get("whole_field", false))
 	if shape.is_empty():
-		aoe = _desc_has_any(desc, ["全体", "全部", "我方全员", "敌方全体"])
+		aoe = BattleRules.desc_has_any(desc, ["全体", "全部", "我方全员", "敌方全体"])
 	var range_value := 1
 	if not shape.is_empty():
 		range_value = maxi(1, int(shape.get("range", 0)))
 	else:
-		range_value = 1 if _desc_has_any(desc, ["近身", "邻近", "自身"]) else 3
-	var damage := not heal and not _desc_has_any(desc, ["提升", "增加", "上升"])
+		range_value = 1 if BattleRules.desc_has_any(desc, ["近身", "邻近", "自身"]) else 3
+	var damage := not heal and not BattleRules.desc_has_any(desc, ["提升", "增加", "上升"])
 	var status_bits := int(shape.get("inflict", 0))
 	if status_bits == 0:
-		status_bits = _skill_status_bits(desc)
+		status_bits = BattleRules.skill_status_bits(desc)
 	_pending_skill = {
 		"id": skill_id,
 		"name": name,
@@ -1747,7 +1132,7 @@ func _choose_skill(skill_id: int) -> void:
 	_state = "select_target"
 	overlay.targets = _target_cells(targets)
 	overlay.reachable = []
-	overlay.queue_redraw()
+	_redraw_board()
 	hint_label.text = "选择目标施展「%s」" % name
 
 func _skill_cost_for(skill_id: int) -> Dictionary:
@@ -1760,64 +1145,6 @@ func _skill_cost_for(skill_id: int) -> Dictionary:
 		mp = maxi(1, mp * (100 - reduce) / 100)
 	base["mp"] = mp
 	return base
-
-func _desc_has_any(desc: String, words: Array) -> bool:
-	for word in words:
-		if desc.contains(String(word)):
-			return true
-	return false
-
-func _skill_status_bits(desc: String) -> int:
-	var bits := 0
-	if desc.contains("中毒"):
-		bits |= 1 << 27
-	if desc.contains("燃烧") or desc.contains("着火"):
-		bits |= 1 << 22
-	if desc.contains("冰冻") or desc.contains("冻结"):
-		bits |= 1 << 23
-	if desc.contains("沉眠") or desc.contains("睡眠"):
-		bits |= 1 << 26
-	if desc.contains("定身"):
-		bits |= 1 << 19
-	if desc.contains("麻痹"):
-		bits |= 1 << 25
-	if desc.contains("昏眩"):
-		bits |= 1 << 2
-	if desc.contains("混乱"):
-		bits |= 1 << 17
-	if desc.contains("封印"):
-		bits |= 1 << 21
-	if desc.contains("诅咒"):
-		bits |= 1 << 20
-	if desc.contains("禁制"):
-		bits |= 1 << 18
-	if desc.contains("虚弱"):
-		bits |= 1 << 24
-	if desc.contains("迷恋"):
-		bits |= 1 << 28
-	if desc.contains("明镜"):
-		bits |= 1 << 29
-	if desc.contains("针灸"):
-		bits |= 1 << 30
-	if desc.contains("死战"):
-		bits |= 1 << 13
-	if desc.contains("连计"):
-		bits |= 1 << 14
-	if desc.contains("攻击力") and _desc_has_any(desc, ["提升", "增加"]):
-		bits |= 1 << 5
-	if desc.contains("防御力") and _desc_has_any(desc, ["提升", "增加"]):
-		bits |= 1 << 6
-	if desc.contains("命中") and _desc_has_any(desc, ["提升", "增加"]):
-		bits |= 1 << 7
-	if desc.contains("回避") and _desc_has_any(desc, ["提升", "增加"]):
-		bits |= 1 << 8
-	if desc.contains("速度") and _desc_has_any(desc, ["提升", "增加"]):
-		bits |= 1 << 9
-	if desc.contains("减") and desc.contains("攻击力"):
-		bits |= 1 << 0
-	if desc.contains("减") and desc.contains("防御力"):
-		bits |= 1 << 1
-	return bits
 
 func _on_item_pressed() -> void:
 	if _state != "menu":
@@ -1837,30 +1164,13 @@ func _on_item_pressed() -> void:
 		hint_label.text = "没有可用的物品"
 		return
 	_clear_commands()
-	popup_panel.visible = true
-	for child in popup_box.get_children():
-		child.queue_free()
-	var title := _label("使用物品", 15, GOLD)
-	title.size = Vector2(280, 24)
-	popup_box.add_child(title)
-	var scroll := ScrollContainer.new()
-	scroll.size = Vector2(280, 210)
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	popup_box.add_child(scroll)
-	var list := VBoxContainer.new()
-	list.custom_minimum_size = Vector2(260, 0)
-	list.add_theme_constant_override("separation", 3)
-	scroll.add_child(list)
+	_popup_kind = &"item"
+	popup_panel.begin("使用物品", 210)
 	for item_id in entries:
 		var item_name := GameData.item_name(item_id)
 		var count := GameState.item_count(item_id)
-		var button := _button("%s ×%d" % [item_name, count], _choose_battle_item.bind(item_id), 260, 30)
-		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		if _item_is_offensive(item_id) and _foes_in_range(active, 3).is_empty():
-			button.disabled = true
-		list.add_child(button)
-	var back := _button("返回", _back_to_menu, 88, 28)
-	popup_box.add_child(back)
+		var disabled := _item_is_offensive(item_id) and _foes_in_range(active, 3).is_empty()
+		popup_panel.add_entry(item_id, "%s ×%d" % [item_name, count], disabled)
 
 func _item_is_offensive(item_id: int) -> bool:
 	var record := GameData.item(item_id)
@@ -1888,7 +1198,7 @@ func _choose_battle_item(item_id: int) -> void:
 	_close_popup_panel()
 	overlay.targets = _target_cells(targets)
 	overlay.reachable = []
-	overlay.queue_redraw()
+	_redraw_board()
 	hint_label.text = "选择使用目标"
 
 func _back_to_menu() -> void:
@@ -1934,8 +1244,8 @@ func _use_battle_item_on(item_id: int, unit: Dictionary) -> void:
 		unit["status"] = int(unit["status"]) & ~cure
 	var cause := (int(record.get("cause_mask1", 0)) & 0xFFFF) | ((int(record.get("cause_mask2", 0)) & 0xFFFF) << 16)
 	if cause != 0 and bool(unit["alive"]):
-		_add_status(unit, cause, 3)
-		_popup(unit, _status_label(cause), Color(0.78, 0.55, 0.95))
+		BattleRules.add_status(unit, cause, 3)
+		_popup(unit, BattleRules.status_label(cause), Color(0.78, 0.55, 0.95))
 	GameState.add_item(item_id, -1)
 	_close_popup_panel()
 	hint_label.text = "对%s使用了%s" % [String(unit["name"]), GameData.item_name(item_id)]
@@ -1962,7 +1272,7 @@ func _end_player_turn() -> void:
 	_close_popup_panel()
 	overlay.reachable = []
 	overlay.targets = []
-	overlay.queue_redraw()
+	_redraw_board()
 	if not active.is_empty():
 		_set_anim(active, "idle")
 	_unit_turn_done.emit()
@@ -2001,7 +1311,7 @@ func _on_board_click(cell: Vector2i) -> void:
 				_clear_commands()
 				overlay.targets = []
 				overlay.reachable = []
-				overlay.queue_redraw()
+				_redraw_board()
 				_show_action_name(String(GameData.item_name(item_id)))
 				await _delay(0.25)
 				_use_battle_item_on(item_id, target)
@@ -2017,7 +1327,7 @@ func _execute_attack(target: Dictionary) -> void:
 	_clear_commands()
 	overlay.reachable = []
 	overlay.targets = []
-	overlay.queue_redraw()
+	_redraw_board()
 	hint_label.text = ""
 	await _attack(active, target)
 	await _delay(0.15)
@@ -2030,7 +1340,7 @@ func _execute_skill(target: Dictionary) -> void:
 	_clear_commands()
 	overlay.reachable = []
 	overlay.targets = []
-	overlay.queue_redraw()
+	_redraw_board()
 	# 原版 4355C4:73-82：飘击(52)/移动射击(82) 施放后仍可再移动一次
 	_extra_move_pending = int(skill.get("id", -1)) in [52, 82]
 	var caster := active
@@ -2078,14 +1388,14 @@ func _execute_skill(target: Dictionary) -> void:
 	for unit in targets:
 		if bool(skill.get("heal", false)):
 			# TKKon hp_restore/mp_restore：1..1000 固定值；>1000 为目标上限的 (值-1000)%。
-			var amount := _kon_resource_amount(int(shape.get("hp_restore", 0)), int(unit["max_hp"]))
+			var amount := BattleRules.kon_resource_amount(int(shape.get("hp_restore", 0)), int(unit["max_hp"]))
 			if amount <= 0:
 				amount = 30 + int(caster["level"]) * 4 + int(caster["atk"]) / 2
 			var before := int(unit["hp"])
 			unit["hp"] = mini(int(unit["max_hp"]), before + amount)
 			if int(unit["hp"]) > before:
 				_popup(unit, "+%d" % (int(unit["hp"]) - before), GREEN)
-			var mp_amount := _kon_resource_amount(int(shape.get("mp_restore", 0)), int(unit["max_mp"]))
+			var mp_amount := BattleRules.kon_resource_amount(int(shape.get("mp_restore", 0)), int(unit["max_mp"]))
 			if mp_amount > 0:
 				var before_mp := int(unit["mp"])
 				unit["mp"] = mini(int(unit["max_mp"]), before_mp + mp_amount)
@@ -2102,29 +1412,29 @@ func _execute_skill(target: Dictionary) -> void:
 			# 通用攻击力伤害流程，表现为「NPC 攻击自己或队友」。
 			var is_damaging := int(shape.get("hp_damage", 0)) != 0
 			var multiplier := (1.55 + float(caster["atk"]) / 600.0) * (1.0 + 0.08 * float(skill_level - 1))
-			multiplier *= _weather_skill_multiplier(skill_id)
-			multiplier *= _skill_scale(skill_id)
-			var flat_bonus := _skill_flat_damage(caster, unit, skill_id)
+			multiplier *= BattleRules.weather_skill_multiplier(skill_id, _weather_state)
+			multiplier *= BattleRules.skill_scale(skill_id)
+			var flat_bonus := BattleRules.skill_flat_damage(caster, unit, skill_id, _weather_state)
 			# TKKon hp_damage：-1=取攻击力，1..1000=固定基础值，1001..2000=目标当前血百分比，
 			# 2001..3000=攻击力+差值，>3000=攻击力×(1+(值-3000)%)。属于“基础值”，仍走命中/防御公式。
-			var kon_multiplier := _kon_hp_damage_multiplier(int(shape.get("hp_damage", 0)), caster, unit, skill_id)
-			var extra_hits := int(SKILL_EXTRA_HITS.get(skill_id, 1)) if is_damaging else 0
+			var kon_multiplier := BattleRules.kon_hp_damage_multiplier(int(shape.get("hp_damage", 0)), caster, unit, skill_id)
+			var extra_hits := int(BattleRules.SKILL_EXTRA_HITS.get(skill_id, 1)) if is_damaging else 0
 			if extra_hits > 1:
 				_popup(caster, "%d 段" % extra_hits, Color(1.0, 0.86, 0.5))
 			for hit_index in extra_hits:
 				if not bool(unit["alive"]):
 					break
-				var damage := _roll_damage(caster, unit, multiplier * kon_multiplier)
+				var damage := BattleRules.roll_damage(caster, unit, multiplier * kon_multiplier, _rng)
 				if damage >= 0:
 					damage += flat_bonus
 					if int(skill.get("atk_type", 0)) >= 10:
-						damage = _reduce_magic_damage(unit, damage)
+						damage = BattleRules.reduce_magic_damage(unit, damage)
 				if damage < 0:
 					if hit_index == 0:
 						_popup(unit, "MISS", DIM_TEXT)
 				else:
 					# 被动 310 法术反弹：受到法术时按几率反弹给施术者
-					var reflect_chance := _passive_chance(unit, "spell_reflect")
+					var reflect_chance := BattleRules.passive_chance(unit, "spell_reflect")
 					if reflect_chance > 0 and _rng.randi_range(1, 100) <= reflect_chance:
 						_popup(unit, "反弹", Color(0.75, 0.85, 1.0))
 						_log_battle("  %s 将法术反弹" % String(unit["name"]))
@@ -2135,8 +1445,8 @@ func _execute_skill(target: Dictionary) -> void:
 					await _delay(0.1)
 		var bits := int(skill.get("status", 0))
 		if bits != 0 and bool(unit["alive"]):
-			_add_status(unit, bits, 3)
-			_popup(unit, _status_label(bits), Color(0.78, 0.55, 0.95))
+			BattleRules.add_status(unit, bits, 3)
+			_popup(unit, BattleRules.status_label(bits), Color(0.78, 0.55, 0.95))
 		var cure := int(shape.get("cure", 0))
 		if cure != 0 and bool(unit["alive"]):
 			unit["status"] = int(unit["status"]) & ~cure
@@ -2232,8 +1542,8 @@ func _attack(attacker: Dictionary, target: Dictionary) -> void:
 	_log_battle("%s 攻击 %s" % [String(attacker["name"]), String(target["name"])])
 	_show_action_name("攻 擊")
 	# 被动 314 先发制人：被近身攻击前抢攻一次（反应组 4）。
-	if _has_passive(target, "first_strike") and _grid_dist(attacker["cell"], target["cell"]) <= _passive_value(target, "first_strike", "range", 6):
-		var preempt := _roll_damage(target, attacker, 0.8)
+	if BattleRules.has_passive(target, "first_strike") and _grid_dist(attacker["cell"], target["cell"]) <= BattleRules.passive_value(target, "first_strike", "range", 6):
+		var preempt := BattleRules.roll_damage(target, attacker, 0.8, _rng)
 		if preempt > 0:
 			_popup(target, "先发制人", Color(1.0, 0.9, 0.55))
 			_log_battle("  %s 先发制人" % String(target["name"]))
@@ -2244,9 +1554,9 @@ func _attack(attacker: Dictionary, target: Dictionary) -> void:
 	var distance := _grid_dist(attacker["cell"], target["cell"])
 	if distance > 1:
 		# 被动 307/308 远程反击（反应组 2）
-		var ranged_chance := _passive_chance(target, "ranged_counter")
+		var ranged_chance := BattleRules.passive_chance(target, "ranged_counter")
 		if ranged_chance > 0 and _rng.randi_range(1, 100) <= ranged_chance:
-			var shot := _roll_damage(target, attacker, 0.8)
+			var shot := BattleRules.roll_damage(target, attacker, 0.8, _rng)
 			if shot > 0:
 				_popup(target, "远程反击", Color(1.0, 0.85, 0.4))
 				_log_battle("  %s 远程反击" % String(target["name"]))
@@ -2263,7 +1573,7 @@ func _attack(attacker: Dictionary, target: Dictionary) -> void:
 	for hit in hits:
 		if not bool(target["alive"]):
 			break
-		var damage := _roll_damage(attacker, target, 1.0)
+		var damage := BattleRules.roll_damage(attacker, target, 1.0, _rng)
 		if damage < 0:
 			_popup(target, "MISS", DIM_TEXT)
 			_log_battle("  %s 闪避了攻击" % String(target["name"]))
@@ -2277,9 +1587,9 @@ func _attack(attacker: Dictionary, target: Dictionary) -> void:
 			print("[battle] ", attacker["name"], " -> ", target["name"], " -", damage, " hp=", target["hp"], "/", target["max_hp"])
 		# 被动 303-305 近战反击：受近身攻击时按几率反击
 		if bool(target["alive"]) and _grid_dist(attacker["cell"], target["cell"]) <= 1:
-			var chance := _passive_chance(target, "melee_counter")
+			var chance := BattleRules.passive_chance(target, "melee_counter")
 			if chance > 0 and _rng.randi_range(1, 100) <= chance:
-				var counter := _roll_damage(target, attacker, 0.8)
+				var counter := BattleRules.roll_damage(target, attacker, 0.8, _rng)
 				if counter > 0:
 					_popup(target, "反击", Color(1.0, 0.85, 0.4))
 					_log_battle("  %s 近战反击" % String(target["name"]))
@@ -2287,86 +1597,7 @@ func _attack(attacker: Dictionary, target: Dictionary) -> void:
 		if hit + 1 < hits and bool(target["alive"]):
 			await _delay(0.12)
 
-func _passive_chance(unit: Dictionary, kind: String) -> int:
-	var character: Dictionary = unit.get("character", {})
-	if character.is_empty():
-		return 0
-	return GameData.character_passive_value(character, kind, "chance", 0)
-
-func _passive_value(unit: Dictionary, kind: String, field: String, fallback: int = 0) -> int:
-	var character: Dictionary = unit.get("character", {})
-	if character.is_empty():
-		return fallback
-	return GameData.character_passive_value(character, kind, field, fallback)
-
-func _has_passive(unit: Dictionary, kind: String) -> bool:
-	var character: Dictionary = unit.get("character", {})
-	if character.is_empty():
-		return false
-	return GameData.character_has_passive(character, kind)
-
-## 原版 sub_42A690：四骰算点。出现一对 → 取另一对之和；两对 → 取较大的一对之和；
-## 无对 → 四骰散点之和；三/四条 → 按对子规则取剩余两骰。
-func _eighteen_score(dice: Array) -> int:
-	var counts := {}
-	for value in dice:
-		var key := int(value)
-		counts[key] = int(counts.get(key, 0)) + 1
-	var pairs: Array = []
-	for key in counts.keys():
-		if int(counts[key]) >= 2:
-			pairs.append(int(key))
-	pairs.sort()
-	if pairs.size() == 2:
-		return pairs[0] * 2 + pairs[1] * 2
-	if pairs.size() == 1:
-		var rest := 0
-		var used := 0
-		for value in dice:
-			if int(value) == pairs[0] and used < 2:
-				used += 1
-				continue
-			rest += int(value)
-		return rest
-	var total := 0
-	for value in dice:
-		total += int(value)
-	return total
-
-func _roll_damage(attacker: Dictionary, target: Dictionary, multiplier: float) -> int:
-	var hit_chance := clampi(50 + _stat(attacker, "hit") - _stat(target, "eva"), 10, 95)
-	if _rng.randi_range(1, 100) > hit_chance:
-		return -1
-	var atk := float(maxi(1, _stat(attacker, "atk")))
-	var defense := float(maxi(1, _stat(target, "def")))
-	if bool(target.get("defending", false)):
-		defense *= 1.6
-	var low := atk * atk / (atk + 3.0 * defense)
-	var high := atk * atk / (atk + 2.0 * defense)
-	var damage := int(low) + _rng.randi_range(0, maxi(1, int(high - low) + 1))
-	damage = maxi(1, int(float(damage) * multiplier))
-	if _has_status(target, 22):
-		damage *= 2
-	return damage
-
-## 原版 4400DC asm 1372-1567：术法类伤害按目标 magic_def 减免（type>=2 或 TKKon 非法执行标志）。
-func _reduce_magic_damage(target: Dictionary, damage: int) -> int:
-	var reduce := clampi(int(target.get("magic_def", 0)), 0, 100)
-	if reduce <= 0:
-		return damage
-	return maxi(1, damage * (100 - reduce) / 100)
-
-# 43E980 §3.3：天变状态使对应元素技能伤害翻倍
-const WEATHER_BOOST := {
-	1: [70, 33, 41, 136],   # 烈阳变：火箭/火焰术/熔岩术/修罗刀
-	2: [42, 34],            # 暴雨变：海啸术/洪水术
-	4: [37, 40],            # 冰雪/毒气
-}
-
-func _weather_skill_multiplier(skill_id: int) -> float:
-	var boosted: Array = WEATHER_BOOST.get(_weather_state, [])
-	return 2.0 if boosted.has(skill_id) else 1.0
-
+## 天候切换仍由战场编排，元素倍率由 BattleRules 计算。
 func _apply_weather_skill(skill_id: int) -> void:
 	var state := GameData.weather_state_for_skill(skill_id)
 	if state > 0:
@@ -2379,19 +1610,19 @@ func _apply_damage(target: Dictionary, damage: int, attacker: Dictionary = {}) -
 	_popup(target, "-%d" % damage, RED)
 	_flash_unit(target, Color(1, 0.4, 0.35))
 	# 沈睡：受伤害即解除
-	if _has_status(target, 26):
+	if BattleRules.has_status(target, 26):
 		target["status"] = int(target["status"]) & ~(1 << 26)
 		target["status_turns"].erase(26)
 	# 被动 316 时序回馈：受伤时按几率获得额外行动时序
-	var timing_chance := _passive_chance(target, "timing_gain")
+	var timing_chance := BattleRules.passive_chance(target, "timing_gain")
 	if timing_chance > 0 and _rng.randi_range(1, 100) <= timing_chance:
-		target["next_time"] = maxf(0.0, float(target["next_time"]) - _action_interval(target) * 0.5)
+		target["next_time"] = maxf(0.0, float(target["next_time"]) - BattleRules.action_interval(target) * 0.5)
 		_popup(target, "时序+", Color(0.75, 0.95, 0.7))
 	if int(target["hp"]) <= 0:
 		target["_hp_before_death"] = hp_before
 		_kill_unit(target, attacker)
 	elif not attacker.is_empty():
-		_hit_exp(attacker, target, damage)
+		_rewards.hit_exp(attacker, target, damage)
 
 func _log_battle(text: String) -> void:
 	_battle_log.append(text)
@@ -2418,69 +1649,10 @@ func _kill_unit(unit: Dictionary, killer: Dictionary = {}) -> void:
 	_popup(unit, "击破", GOLD)
 	_log_battle("  %s 被击破" % String(unit["name"]))
 	if not bool(unit["ally"]):
-		_accumulate_enemy_reward(unit, killer)
+		_rewards.accumulate_enemy_reward(unit, killer, _rng)
 		_kills += 1
 	var tween := create_tween()
 	tween.tween_property(unit["node"], "modulate:a", 0.0, 0.55)
-
-## 原版 sub_4400DC：击杀时
-##   击杀者个人经验 += 敌人剩余 HP × (等级+3) / 2
-##   经验池   += 敌人剩余 HP × (等级+3)
-##   JP 池    += jp_reward × (等级+3) / 3
-##   金钱池   += 2 × gold_reward × (等级+3) / 3
-## 非击杀伤害另计经验池 += 2 × 伤害 × (等级+3) / 3，见 _hit_exp。
-## 掉落在击杀时只入队列，战后由 sub_43B7FC 统一 GetItem（数量钳 99）。
-func _accumulate_enemy_reward(enemy: Dictionary, killer: Dictionary = {}) -> void:
-	var hp := int(enemy.get("_hp_before_death", enemy["max_hp"]))
-	var level := maxi(1, int(enemy["level"]))
-	var base := hp * (level + 3)
-	if not killer.is_empty() and bool(killer.get("ally", false)):
-		var killer_id := int(killer.get("id", -1))
-		_personal_exp[killer_id] = int(_personal_exp.get(killer_id, 0)) + base / 2
-	_exp_pool += base
-	var jp_base := int(enemy["jp_reward"])
-	_jp_pool += jp_base * (level + 3) / 3
-	var gold_base := int(enemy["gold_reward"])
-	_gold_pool += 2 * gold_base * (level + 3) / 3
-	var drops: Array = enemy["drops"]
-	if drops.size() > 0 and int(drops[0]) > 0:
-		_queue_drop(int(drops[0]), 1)
-	if drops.size() > 1 and int(drops[1]) > 0 and _rng.randi_range(1, 1000) < 200:
-		_queue_drop(int(drops[1]), 1)
-	if drops.size() > 2 and int(drops[2]) > 0 and _rng.randi_range(1, 1000) < 50:
-		_queue_drop(int(drops[2]), 1)
-
-## 原版 4400DC：对敌人造成伤害（未击杀）时经验池 += 2 × 伤害 × (等级+3) / 3。
-func _hit_exp(attacker: Dictionary, target: Dictionary, damage: int) -> void:
-	if bool(attacker["ally"]) == bool(target["ally"]):
-		return
-	if not bool(attacker["ally"]):
-		return
-	var level := maxi(1, int(target["level"]))
-	_exp_pool += 2 * damage * (level + 3) / 3
-
-func _add_drop(item_id: int, count: int) -> void:
-	GameState.add_item(item_id, count)
-	_note_drop(item_id, count)
-
-## 原版 43B7FC 第五节：掉落先进队列，战后统一 GetItem，数量钳 99。
-func _queue_drop(item_id: int, count: int) -> void:
-	var current := int(_drop_queue.get(item_id, 0))
-	_drop_queue[item_id] = mini(99, current + count)
-
-func _flush_drops() -> void:
-	for item_id in _drop_queue.keys():
-		var count := mini(99, int(_drop_queue[item_id]))
-		if count <= 0:
-			continue
-		GameState.add_item(int(item_id), count)
-		_note_drop(int(item_id), count)
-	_drop_queue.clear()
-
-func _note_drop(item_id: int, count: int) -> void:
-	var line := "获得 %s ×%d" % [GameData.item_name(item_id), count]
-	if not _drop_lines.has(line):
-		_drop_lines.append(line)
 
 func _ai_turn(unit: Dictionary) -> void:
 	_state = "busy"
@@ -2490,7 +1662,7 @@ func _ai_turn(unit: Dictionary) -> void:
 	if not bool(unit["alive"]):
 		_unit_turn_done.emit()
 		return
-	var target := _nearest_foe(unit)
+	var target := BattleAI.nearest_foe(unit, units)
 	if target.is_empty():
 		_end_ai_turn()
 		return
@@ -2503,25 +1675,10 @@ func _ai_turn(unit: Dictionary) -> void:
 		return
 	var reachable := _compute_reachable(unit)
 	var field := _distance_field(target["cell"])
-	var best_cell := Vector2i(-1, -1)
-	var best_path: Array = []
-	var best_dist := 99999
-	var current_dist := int(field.get(unit["cell"], 99999))
-	# 施法型单位优先进到技能射程内，其次才是最近距离
-	var skill_reach := _ai_skill_reach(unit)
-	for cell in reachable.keys():
-		var path: Array = reachable[cell]
-		var dist := int(field.get(cell, 99999))
-		var in_reach := dist <= skill_reach
-		if in_reach:
-			dist = -1
-		if dist < best_dist or (dist == best_dist and path.size() < best_path.size()):
-			best_cell = cell
-			best_path = path
-			best_dist = dist
-	if best_cell != Vector2i(-1, -1) and best_path.size() > 1:
+	var best_path := BattleAI.movement_path(reachable, field, BattleAI.skill_reach(unit))
+	if best_path.size() > 1:
 		if OS.get_environment("SANGUO_BATTLE_DEBUG") == "1":
-			print("[battle] ", unit["name"], " target=", target["cell"], " move to=", best_cell, " steps=", best_path.size() - 1)
+			print("[battle] ", unit["name"], " target=", target["cell"], " move to=", best_path.back(), " steps=", best_path.size() - 1)
 		await _move_unit_along(unit, best_path)
 		await _delay(0.12)
 		# 移动后再判定一次：此时可能已进入技能射程
@@ -2560,16 +1717,16 @@ func _special_skill(caster: Dictionary, target: Dictionary, skill_id: int) -> bo
 			return true
 		140:
 			# 泼风刀：破坏敌方武器
-			_add_status(target, 1 << 0, 5)
+			BattleRules.add_status(target, 1 << 0, 5)
 			_popup(target, "破兵", Color(0.85, 0.6, 0.95))
 			_log_battle("  %s 的武器被破坏" % String(target["name"]))
 			return false
 		194:
-			_add_status(target, 1 << 4, 5)
+			BattleRules.add_status(target, 1 << 4, 5)
 			_popup(target, "锁足", Color(0.85, 0.7, 0.9))
 			return false
 		195:
-			_add_status(caster, 1 << 9, 5)
+			BattleRules.add_status(caster, 1 << 9, 5)
 			_popup(caster, "缩地", Color(0.7, 0.9, 1.0))
 			return false
 		200, 219:
@@ -2642,7 +1799,7 @@ func _special_skill(caster: Dictionary, target: Dictionary, skill_id: int) -> bo
 			return true
 		125:
 			# 逆势而行：当前单位行动时序取反（提前/延后）
-			var interval := _action_interval(caster)
+			var interval := BattleRules.action_interval(caster)
 			caster["next_time"] = maxf(0.0, interval - float(caster["next_time"]))
 			_popup(caster, "逆势", Color(0.7, 0.9, 1.0))
 			return true
@@ -2658,9 +1815,9 @@ func _special_skill(caster: Dictionary, target: Dictionary, skill_id: int) -> bo
 			var dice: Array = []
 			for i in 4:
 				dice.append(_rng.randi_range(1, 6))
-			var pip := _eighteen_score(dice)
+			var pip := BattleRules.eighteen_score(dice)
 			var multiplier := float(pip) / 14.0
-			var damage_roll := _roll_damage(caster, target, multiplier)
+			var damage_roll := BattleRules.roll_damage(caster, target, multiplier, _rng)
 			_popup(caster, "%d %d %d %d" % dice, GOLD)
 			if damage_roll > 0:
 				_apply_damage(target, damage_roll)
@@ -2673,7 +1830,7 @@ func _special_skill(caster: Dictionary, target: Dictionary, skill_id: int) -> bo
 			var chance := clampi(base, 10, 90)
 			_popup(caster, "%d%%" % chance, Color(0.85, 0.85, 0.6))
 			if _rng.randi_range(1, 100) <= chance:
-				_add_status(target, 1 << 16, 2)
+				BattleRules.add_status(target, 1 << 16, 2)
 				_log_battle("  辩才奏效，%s 动摇" % String(target["name"]))
 			else:
 				_log_battle("  辩才被识破")
@@ -2693,7 +1850,7 @@ func _joint_attack(caster: Dictionary, target: Dictionary, adjacent_only: bool) 
 	for partner in partners:
 		if not bool(target["alive"]):
 			break
-		var damage := _roll_damage(partner, target, 1.0)
+		var damage := BattleRules.roll_damage(partner, target, 1.0, _rng)
 		if damage > 0:
 			_apply_damage(target, damage)
 			_log_battle("  %s 合击 %d" % [String(partner["name"]), damage])
@@ -2702,18 +1859,18 @@ func _joint_attack(caster: Dictionary, target: Dictionary, adjacent_only: bool) 
 ## 浴血奋战(130)：双方轮流攻击直到一方倒下。
 func _death_match(caster: Dictionary, target: Dictionary) -> void:
 	_popup(caster, "殊死战", Color(1.0, 0.5, 0.4))
-	_add_status(caster, 1 << 13, 3)
-	_add_status(target, 1 << 13, 3)
+	BattleRules.add_status(caster, 1 << 13, 3)
+	BattleRules.add_status(target, 1 << 13, 3)
 	for round_index in 6:
 		if not bool(caster["alive"]) or not bool(target["alive"]):
 			break
-		var damage := _roll_damage(caster, target, 1.2)
+		var damage := BattleRules.roll_damage(caster, target, 1.2, _rng)
 		if damage > 0:
 			_apply_damage(target, damage)
 		await _delay(0.15)
 		if not bool(target["alive"]):
 			break
-		var back := _roll_damage(target, caster, 1.2)
+		var back := BattleRules.roll_damage(target, caster, 1.2, _rng)
 		if back > 0:
 			_apply_damage(caster, back)
 		await _delay(0.15)
@@ -2736,17 +1893,17 @@ func _treasure_dig(caster: Dictionary) -> void:
 		pool = [8037, 8038]
 	for i in count:
 		var item_id := int(pool[_rng.randi_range(0, pool.size() - 1)])
-		_add_drop(item_id, 1)
+		_rewards.add_drop(item_id, 1)
 		_popup(caster, "得 " + GameData.item_name(item_id), GOLD)
 		await _delay(0.2)
 	_log_battle("  探宝获得 %d 件" % count)
 
 func _reveal_traps() -> void:
-	overlay.queue_redraw()
+	_redraw_board()
 
 func _reveal_treasures() -> void:
 	_treasure_revealed = true
-	overlay.queue_redraw()
+	_redraw_board()
 
 ## 单位走到陷阱格时触发：伤害 = 陷阱类型 × 固定基数。
 ## 移动技能 334 飘浮免疫陷阱，337 解除陷阱会直接拆除。
@@ -2757,16 +1914,16 @@ func _check_trap(unit: Dictionary) -> void:
 			continue
 		if bool(trap["ally"]) == bool(unit["ally"]):
 			continue
-		if _has_passive(unit, "float_move"):
+		if BattleRules.has_passive(unit, "float_move"):
 			_log_battle("  %s 飘浮避开陷阱" % String(unit["name"]))
 			continue
-		if _has_passive(unit, "disarm_trap"):
+		if BattleRules.has_passive(unit, "disarm_trap"):
 			_trap_cells.remove_at(i)
 			_popup(unit, "解陷", Color(0.7, 0.95, 0.75))
 			_log_battle("  %s 解除了陷阱" % String(unit["name"]))
-			overlay.queue_redraw()
+			_redraw_board()
 			continue
-		if _has_status(unit, 12):
+		if BattleRules.has_status(unit, 12):
 			_log_battle("  %s 御风避开陷阱" % String(unit["name"]))
 			_trap_cells.remove_at(i)
 			continue
@@ -2774,17 +1931,17 @@ func _check_trap(unit: Dictionary) -> void:
 		_apply_damage(unit, damage)
 		_popup(unit, "陷阱 %d" % damage, Color(0.9, 0.5, 0.4))
 		_trap_cells.remove_at(i)
-		overlay.queue_redraw()
+		_redraw_board()
 		return
 
 ## 移动技能 338-340 自愈 / 341-342 回气：每移动 1 格恢复上限的百分比。
 func _apply_move_regen(unit: Dictionary) -> void:
 	if bool(unit["ally"]):
-		var heal_pct := _passive_value(unit, "move_heal", "pct", 0)
+		var heal_pct := BattleRules.passive_value(unit, "move_heal", "pct", 0)
 		if heal_pct > 0 and int(unit["hp"]) < int(unit["max_hp"]):
 			var amount := maxi(1, int(int(unit["max_hp"]) * heal_pct / 100.0))
 			unit["hp"] = mini(int(unit["max_hp"]), int(unit["hp"]) + amount)
-		var mp_pct := _passive_value(unit, "move_mp", "pct", 0)
+		var mp_pct := BattleRules.passive_value(unit, "move_mp", "pct", 0)
 		if mp_pct > 0 and int(unit["mp"]) < int(unit["max_mp"]):
 			var mp_amount := maxi(1, int(int(unit["max_mp"]) * mp_pct / 100.0))
 			unit["mp"] = mini(int(unit["max_mp"]), int(unit["mp"]) + mp_amount)
@@ -2795,89 +1952,7 @@ func _move_unit_to_cell(unit: Dictionary, cell: Vector2i) -> void:
 	unit["node"].z_index = (cell.x + cell.y) * 10 + 20
 	_update_occupied()
 
-# 43E980 / 4458B0：按技能索引硬编码的连击基数与专属伤害倍率
-const SKILL_EXTRA_HITS := {50: 2, 81: 3, 126: 4}   # 连击 / 连续射击 / 龙战于野
-const SKILL_DAMAGE_SCALE := {
-	101: 1.0, 102: 4.0, 103: 7.0, 104: 10.0, 105: 13.0, 106: 16.0,
-	113: 3.0, 114: 10.0, 56: 3.0,
-	136: 1.5,             # 修罗刀：43E980:277 "额外 50% 伤害"
-}
-# 43E980 §3.1：固定/等级型附加伤害（在通用公式结果上叠加）
-const SKILL_FLAT_DAMAGE := {118: 3000}
-
-func _skill_scale(skill_id: int) -> float:
-	return float(SKILL_DAMAGE_SCALE.get(skill_id, 1.0))
-
-## TKKon hp_damage 参数（kon_editor KON_FIELDS[4]）换算成对“攻击力基础值”的倍率。
-func _kon_hp_damage_multiplier(value: int, caster: Dictionary, target: Dictionary, skill_id: int) -> float:
-	if value == 0:
-		return 1.0
-	var atk := maxf(1.0, float(caster.get("atk", 1)))
-	if value == -1:
-		return 1.0
-	if value <= 1000:
-		return maxf(0.05, float(value) / atk)
-	if value <= 2000:
-		return maxf(0.05, float(int(target["hp"]) * (value - 1000) / 100) / atk)
-	if value <= 3000:
-		return maxf(0.05, (atk + float(value - 2000)) / atk)
-	return 1.0 + float(value - 3000) / 100.0
-
-## TKKon hp_restore/mp_restore：1..1000 固定值；>1000 为目标上限的 (值-1000)%。
-func _kon_resource_amount(value: int, maximum: int) -> int:
-	if value <= 0:
-		return 0
-	if value > 1000:
-		return maxi(1, maximum * (value - 1000) / 100)
-	return value
-
-## 43E980 §3.1：固定值与等级相关特判。返回叠加在通用伤害上的固定值。
-func _skill_flat_damage(caster: Dictionary, target: Dictionary, skill_id: int) -> int:
-	var flat := int(SKILL_FLAT_DAMAGE.get(skill_id, 0))
-	var level := int(caster.get("level", 1))
-	match skill_id:
-		128:
-			# 断头斩：(等级+1)/2 × 攻击
-			flat += (level + 1) / 2 * int(caster.get("atk", 0))
-		58:
-			# 五禽功：等级 + 等级²/10
-			flat += level + level * level / 10
-		45:
-			# 逆袭：按施法者已损失生命比例追加 2×基础值×损失比（43E980 §3.2）
-			var lost := int(caster["max_hp"]) - int(caster["hp"])
-			flat += 2 * int(caster.get("atk", 0)) * lost / maxi(1, int(caster["max_hp"]))
-		70, 137:
-			# 枭雄刀/掌：目标 HP 未满时追加 2×基础值×(maxHP-HP)/maxHP，烈阳变再翻倍（43E980）
-			if int(target["hp"]) < int(target["max_hp"]):
-				var target_lost := int(target["max_hp"]) - int(target["hp"])
-				var extra := 2 * int(caster.get("atk", 0)) * target_lost / maxi(1, int(target["max_hp"]))
-				if _weather_state == 1:
-					extra *= 2
-				flat += extra
-		49:
-			# 背击：从背后命中 +100（facing 相差 2 视为背向）
-			if absi(int(caster.get("facing", 0)) - int(target.get("facing", 0))) == 2:
-				flat += 100
-		53:
-			# 冲锋：按本次移动距离增加（_moved_this_turn 记录）
-			flat += 40 * int(caster.get("moved_steps", 0))
-		50:
-			flat += 10
-	return flat
-
-func _end_ai_turn() -> void:
-	_state = "busy"
-	_set_anim(active, "idle")
-	_unit_turn_done.emit()
-
-# 原版 sub_444BB0 的召唤映射（硬编码在 exe）：224-231 查表，222/251 特例
-const SUMMON_BY_SKILL := {
-	222: [58],           # 虎威震南天 → 祝融夫人
-	251: [96, 98],       # 闪闪生光 → 大鹏金翅鸟 / 五爪金龙
-	224: [104], 225: [100], 226: [93], 227: [99],
-	228: [102], 229: [101], 230: [98], 231: [96],
-}
-
+## 原版 sub_444BB0 召唤分发（映射见 SUMMON_BY_SKILL）。
 func _summon_skill_id(skill_id: int) -> bool:
 	return SUMMON_BY_SKILL.has(skill_id)
 
@@ -2914,7 +1989,7 @@ func _summon_cell(origin: Vector2i) -> Vector2i:
 
 func _make_summon_unit(warpc_id: int, level: int) -> Dictionary:
 	var record := GameData.warpc(warpc_id)
-	var stats := _scaled_enemy_stats(record, level)
+	var stats := BattleRules.scaled_enemy_stats(record, level)
 	var name := GameData.character_name(warpc_id)
 	if name == "？？？":
 		name = "召唤兽"
@@ -2972,141 +2047,9 @@ func _make_summon_unit(warpc_id: int, level: int) -> Dictionary:
 	unit["node"] = _make_unit_node(unit)
 	return unit
 
-## AI 能用的最远技能射程，用于移动寻路时优先靠近到可施法位置。
-func _ai_skill_reach(unit: Dictionary) -> int:
-	var reach := 0
-	for skill_id in unit.get("skills", []):
-		var record := GameData.skill(int(skill_id))
-		if record.is_empty():
-			continue
-		if int(record.get("mp_cost", 0)) <= 0 or int(unit["mp"]) < int(record.get("mp_cost", 0)):
-			continue
-		var desc := GameData.skill_description(int(skill_id))
-		if _desc_has_any(desc, ["恢复", "治疗", "回复"]):
-			continue
-		var r := 1 if _desc_has_any(desc, ["近身", "邻近"]) else 3
-		reach = maxi(reach, r)
-	return reach
-
-## AI 治疗目标：原版 sub_43E980 对同阵营目标给正值，选最需要治疗的同阵营单位
-## （含自己）。写死治疗自己会让会治疗的单位只顾自保，与 43D8B0 faction=1 的范围不符。
-func _ai_heal_target(unit: Dictionary) -> Dictionary:
-	var best: Dictionary = unit
-	var best_ratio := 1.0
-	for other in _side_of_caster(unit, true):
-		var max_hp := maxi(1, int(other["max_hp"]))
-		var ratio := float(int(other["hp"])) / float(max_hp)
-		if ratio < best_ratio:
-			best_ratio = ratio
-			best = other
-	return best
-
-## AI 施法：优先使用消耗得起、且在射程内的技能。
-func _ai_try_skill(unit: Dictionary, target: Dictionary) -> bool:
-	if _has_status(unit, 19) or _has_status(unit, 23) or _has_status(unit, 26):
-		return false
-	if _has_status(unit, 20) and _rng.randi_range(1, 100) <= 50:
-		return false
-	var candidates: Array = []
-	for skill_id in _usable_skills(unit):
-		var record := GameData.skill(int(skill_id))
-		var cost := int(record.get("mp_cost", 0))
-		if cost <= 0 or int(unit["mp"]) < cost:
-			continue
-		var desc := GameData.skill_description(int(skill_id))
-		var shape := GameData.skill_kon_shape(int(unit["id"]), int(skill_id))
-		var heal := int(shape.get("hp_restore", 0)) > 0
-		if shape.is_empty():
-			heal = _desc_has_any(desc, ["恢复", "治疗", "回复"]) and not _desc_has_any(desc, ["恢复体力", "恢复内力"])
-		var range_value := 1
-		if not shape.is_empty():
-			range_value = maxi(1, int(shape.get("range", 0)))
-		else:
-			range_value = 1 if _desc_has_any(desc, ["近身", "邻近", "自身"]) else 3
-		if heal:
-			# 原版 43D8B0 faction=1：治疗作用域是施法者的同阵营，目标为其中伤势最重者。
-			# 只看施法者自身 HP 会让会治疗的单位永远不去救残血队友。
-			var wounded := _ai_heal_target(unit)
-			if wounded.is_empty():
-				continue
-			if int(wounded["hp"]) * 10 >= int(wounded["max_hp"]) * 6:
-				continue
-			candidates.append([int(skill_id), 100 - int(wounded["hp"]) * 100 / maxi(1, int(wounded["max_hp"]))])
-		else:
-			# 原版 TKKon：hp_damage==0 且 faction==1 的纯增益（集中/刚体/云身…）不是攻击，
-			# 不能拿敌方距离做射程判定，也不能当敌对目标去选。修前它们与普通攻击同样处理。
-			var is_buff := int(shape.get("hp_damage", -1)) == 0 and int(shape.get("faction", -1)) == 1
-			if is_buff:
-				candidates.append([int(skill_id), 40])
-				continue
-			if _grid_dist(unit["cell"], target["cell"]) > range_value:
-				continue
-			candidates.append([int(skill_id), int(record.get("atk_pct", 0)) + 50])
-	if candidates.is_empty():
-		return false
-	candidates.sort_custom(func(a, b): return int(a[1]) > int(b[1]))
-	var pick := int(candidates[0][0])
-	var record := GameData.skill(pick)
-	var desc := GameData.skill_description(pick)
-	var shape := GameData.skill_kon_shape(int(unit["id"]), pick)
-	var heal_pick := int(shape.get("hp_restore", 0)) > 0 or int(shape.get("mp_restore", 0)) > 0
-	if shape.is_empty():
-		heal_pick = _desc_has_any(desc, ["恢复", "治疗", "回复"]) and not _desc_has_any(desc, ["恢复体力", "恢复内力"])
-	var aoe_pick := int(shape.get("aoe_radius", 0)) > 0 or bool(shape.get("whole_field", false))
-	if shape.is_empty():
-		aoe_pick = _desc_has_any(desc, ["全体", "全部", "我方全员", "敌方全体"])
-	var buff_pick := int(shape.get("hp_damage", -1)) == 0 and int(shape.get("faction", -1)) == 1
-	if shape.is_empty():
-		buff_pick = false
-	_pending_skill = {
-		"id": pick,
-		"name": GameData.skill_name(pick),
-		"cost": int(record.get("mp_cost", 0)),
-		"heal": heal_pick,
-		"damage": not heal_pick,
-		"aoe": aoe_pick,
-		"range": maxi(1, int(shape.get("range", 0))) if not shape.is_empty() else (1 if _desc_has_any(desc, ["近身", "邻近", "自身"]) else 3),
-		"status": int(shape.get("inflict", 0)) if int(shape.get("inflict", 0)) != 0 else _skill_status_bits(desc),
-		"shape": shape,
-		"atk_type": int(record.get("atk_type", 0)),
-	}
-	var victim := unit
-	if heal_pick or buff_pick:
-		# 治疗/增益的作用域都是施法者同阵营（TKKon faction=1），绝不能指向敌方。
-		victim = _ai_heal_target(unit) if heal_pick else unit
-	else:
-		# 原版 43E980 §5.3：对自身/同阵营目标评分为负（-命中-伤害），AI 绝不会打自己或队友。
-		# 修复前这里无条件 victim = unit，导致敌方施法时把自己当成施法目标。
-		var hostile := target
-		if hostile.is_empty() or not bool(hostile.get("alive", false)) or bool(hostile["ally"]) == bool(unit["ally"]):
-			hostile = _nearest_foe(unit)
-		if hostile.is_empty():
-			return false
-		victim = hostile
-	_pending_skill["caster"] = unit
-	var old_active := active
-	active = unit
-	await _execute_skill(victim)
-	active = old_active
-	return true
-
-func _nearest_foe(unit: Dictionary) -> Dictionary:
-	var best: Dictionary = {}
-	var best_dist := 99999
-	for other in units:
-		if not bool(other["alive"]):
-			continue
-		if bool(other["ally"]) == bool(unit["ally"]):
-			continue
-		var dist := _grid_dist(unit["cell"], other["cell"])
-		if dist < best_dist:
-			best_dist = dist
-			best = other
-	return best
-
 func _compute_reachable(unit: Dictionary) -> Dictionary:
 	var start: Vector2i = unit["cell"]
-	var move_points := _stat(unit, "mov")
+	var move_points := BattleRules.stat(unit, "mov")
 	var paths := {start: [start]}
 	var costs := {start: 0}
 	var frontier: Array = [start]
@@ -3138,7 +2081,7 @@ func _move_active_to(path: Array) -> void:
 	_close_popup_panel()
 	overlay.reachable = []
 	overlay.targets = []
-	overlay.queue_redraw()
+	_redraw_board()
 	hint_label.text = ""
 	await _move_unit_along(active, path)
 	_state = "menu"
@@ -3161,7 +2104,7 @@ func _move_unit_along(unit: Dictionary, path: Array) -> void:
 		_update_occupied()
 		if unit == active:
 			overlay.active_cell = next
-			overlay.queue_redraw()
+			_redraw_board()
 		_check_trap(unit)
 		if not bool(unit["alive"]):
 			break
@@ -3239,88 +2182,11 @@ func _target_cells(targets: Array) -> Array:
 func _grid_dist(a: Vector2i, b: Vector2i) -> int:
 	return absi(a.x - b.x) + absi(a.y - b.y)
 
-func _stat(unit: Dictionary, key: String) -> int:
-	var value := int(unit.get(key, 1))
-	var status := int(unit.get("status", 0))
-	# 状态效果表见 状态系统逆向分析与效果说明.md §2.2
-	match key:
-		"atk":
-			if status & (1 << 0):
-				value = int(value * 0.7)     # 破兵 -30%
-			if status & (1 << 5):
-				value = int(value * 1.3)     # 蓄力 +30%
-			if status & (1 << 24):
-				value = int(value * 0.7)     # 虚弱 -30%
-			if status & (1 << 28):
-				value = int(value * 1.3)     # 迷恋解除后 +30%
-		"def":
-			if status & (1 << 1):
-				value = int(value * 0.7)     # 碎甲 -30%
-			if status & (1 << 6):
-				value = int(value * 1.3)     # 刚体 +30%
-			if status & (1 << 24):
-				value = int(value * 0.7)     # 虚弱 -30%
-			if status & (1 << 28):
-				value = int(value * 1.4)     # 迷恋 +40%
-		"hit":
-			if status & (1 << 2):
-				value = int(value * 0.5)     # 昏眩 -50%
-			if status & (1 << 7):
-				value = int(value * 1.5)     # 集中 +50%
-			if status & (1 << 25):
-				value = int(value * 0.7)     # 麻痹 -30%
-		"eva":
-			if status & (1 << 3):
-				value = int(value * 0.5)     # 封锁 -50%
-			if status & (1 << 8):
-				value = int(value * 1.5)     # 云身 +50%
-			if status & (1 << 12):
-				value = int(value * 1.1)     # 御风 +10%
-			if status & (1 << 25):
-				value = int(value * 0.7)     # 麻痹 -30%
-		"mov":
-			if status & (1 << 4):
-				value -= 2                    # 羁绊 -2
-			if status & (1 << 9):
-				value += 2                    # 神行 +2
-	return maxi(1, value)
-
-func _has_status(unit: Dictionary, bit: int) -> bool:
-	return (int(unit["status"]) & (1 << bit)) != 0
-
-func _add_status(unit: Dictionary, bits: int, turns: int) -> void:
-	if _has_status(unit, 29):
-		return
-	# TKSkill [34]/[35] 状态抗性掩码：对应 bit 的角色免疫该状态（422BBC）。
-	var immunity := int(unit.get("immunity", 0))
-	if immunity != 0:
-		bits &= ~immunity
-		if bits == 0:
-			return
-	unit["status"] = int(unit["status"]) | bits
-	for bit in 31:
-		if bits & (1 << bit):
-			unit["status_turns"][bit] = turns
-
-# 原版 31 种状态（索引=bit）: 状态系统逆向分析与效果说明.md §2.1
-const STATUS_NAMES := [
-	"破兵", "碎甲", "昏眩", "封锁", "羁绊", "蓄力", "刚体", "集中",
-	"云身", "神行", "无视", "伪装", "御风", "死战", "连计", "连计",
-	"误导", "混乱", "禁制", "定身", "诅咒", "封印", "燃烧", "冰冻",
-	"虚弱", "麻痹", "沈睡", "中毒", "迷恋", "明镜", "针灸",
-]
-
-func _status_label(bits: int) -> String:
-	for bit in 31:
-		if bits & (1 << bit) != 0:
-			return STATUS_NAMES[bit]
-	return "状态"
-
 func _begin_turn_effects(unit: Dictionary) -> void:
 	if not bool(unit["alive"]):
 		return
 	# 中毒：生命与内力各 -15%
-	if _has_status(unit, 27):
+	if BattleRules.has_status(unit, 27):
 		var poison_hp := maxi(1, int(int(unit["max_hp"]) * 0.15))
 		var poison_mp := maxi(1, int(int(unit["max_mp"]) * 0.15))
 		unit["hp"] = maxi(0, int(unit["hp"]) - poison_hp)
@@ -3330,7 +2196,7 @@ func _begin_turn_effects(unit: Dictionary) -> void:
 			_kill_unit(unit)
 			return
 	# 燃烧：生命 -15%（期间受到伤害加倍在 _roll_damage 中处理）
-	if _has_status(unit, 22):
+	if BattleRules.has_status(unit, 22):
 		var burn := maxi(1, int(int(unit["max_hp"]) * 0.15))
 		unit["hp"] = maxi(0, int(unit["hp"]) - burn)
 		_popup(unit, "燃 -%d" % burn, Color(0.95, 0.55, 0.3))
@@ -3338,7 +2204,7 @@ func _begin_turn_effects(unit: Dictionary) -> void:
 			_kill_unit(unit)
 			return
 	# 封印 / 冰冻：流失内力与生命
-	if _has_status(unit, 21):
+	if BattleRules.has_status(unit, 21):
 		var seal_hp := maxi(1, int(int(unit["max_hp"]) * 0.10))
 		var seal_mp := maxi(1, int(int(unit["max_mp"]) * 0.10))
 		unit["hp"] = maxi(0, int(unit["hp"]) - seal_hp)
@@ -3347,12 +2213,12 @@ func _begin_turn_effects(unit: Dictionary) -> void:
 		if int(unit["hp"]) <= 0:
 			_kill_unit(unit)
 			return
-	if _has_status(unit, 23):
+	if BattleRules.has_status(unit, 23):
 		var ice_mp := maxi(1, int(int(unit["max_mp"]) * 0.25))
 		unit["mp"] = maxi(0, int(unit["mp"]) - ice_mp)
 		_popup(unit, "冰 -%d" % ice_mp, Color(0.6, 0.8, 1.0))
 	# 针灸：每次行动回复已失去生命/内力的 50%
-	if _has_status(unit, 30):
+	if BattleRules.has_status(unit, 30):
 		var lost_hp := int(unit["max_hp"]) - int(unit["hp"])
 		var lost_mp := int(unit["max_mp"]) - int(unit["mp"])
 		if lost_hp > 0:
@@ -3361,23 +2227,6 @@ func _begin_turn_effects(unit: Dictionary) -> void:
 		if lost_mp > 0:
 			unit["mp"] = mini(int(unit["max_mp"]), int(unit["mp"]) + int(lost_mp * 0.5))
 
-func _skip_turn(unit: Dictionary) -> bool:
-	# 定身 19 / 冰冻 23 / 沈睡 26 完全无法行动
-	return _has_status(unit, 19) or _has_status(unit, 23) or _has_status(unit, 26)
-
-func _tick_statuses(unit: Dictionary) -> void:
-	if not bool(unit["alive"]):
-		return
-	var turns: Dictionary = unit["status_turns"]
-	var expired: Array = []
-	for bit in turns.keys():
-		turns[bit] = int(turns[bit]) - 1
-		if int(turns[bit]) <= 0:
-			expired.append(bit)
-	for bit in expired:
-		turns.erase(bit)
-		unit["status"] = int(unit["status"]) & ~(1 << int(bit))
-
 func _team_dead(team: Array) -> bool:
 	for unit in team:
 		if bool(unit["alive"]):
@@ -3385,150 +2234,9 @@ func _team_dead(team: Array) -> bool:
 	return true
 
 func _refresh_all_ui() -> void:
-	_refresh_party_panel()
-	_refresh_active_panel()
+	battle_hud.refresh_party(active, units)
+	battle_hud.refresh_active(active)
 	_refresh_unit_huds()
-
-func _turn_preview(count: int) -> Array:
-	var pool: Array = []
-	for unit in units:
-		if bool(unit["alive"]):
-			pool.append({"unit": unit, "time": float(unit["next_time"])})
-	var result: Array = []
-	for i in count:
-		if pool.is_empty():
-			break
-		pool.sort_custom(func(a, b): return float(a["time"]) < float(b["time"]))
-		var entry: Dictionary = pool[0]
-		result.append(entry["unit"])
-		entry["time"] = float(entry["time"]) + _action_interval(entry["unit"])
-	return result
-
-## 右侧头像列：原版按行动顺序竖排，蓝框为我方、红框为敌方，当前行动者叠「1」标记。
-func _refresh_party_panel() -> void:
-	if party_strip == null:
-		return
-	for child in party_strip.get_children():
-		party_strip.remove_child(child)
-		child.queue_free()
-	var layout := [
-		{"block": 12, "color": Color(0.10, 0.16, 0.85, 1.0)},
-		{"block": 13, "color": Color(0.72, 0.08, 0.10, 1.0)},
-	]
-	var y := 0
-	for i in mini(units.size(), 6):
-		var unit: Dictionary = units[i]
-		var frame := Panel.new()
-		frame.position = Vector2(0, y)
-		frame.size = Vector2(64, 34)
-		frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var style := StyleBoxFlat.new()
-		style.bg_color = Color(0.04, 0.05, 0.12, 0.95)
-		style.border_color = Color(0.10, 0.16, 0.85, 1.0) if bool(unit["ally"]) else Color(0.72, 0.08, 0.10, 1.0)
-		style.set_border_width_all(2)
-		frame.add_theme_stylebox_override("panel", style)
-		party_strip.add_child(frame)
-		var face := TextureRect.new()
-		face.position = Vector2(2, 2)
-		face.size = Vector2(60, 30)
-		face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		face.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		face.texture = _portrait_texture(int(unit["portrait"]))
-		frame.add_child(face)
-		if not bool(unit["alive"]):
-			frame.modulate = Color(0.35, 0.3, 0.3, 0.9)
-		if unit == active:
-			var marker := _label("1", 14, Color(1.0, 0.95, 0.6))
-			marker.position = Vector2(46, 6)
-			marker.size = Vector2(18, 22)
-			marker.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			marker.add_theme_color_override("font_outline_color", Color(0, 0, 0, 1))
-			marker.add_theme_constant_override("outline_size", 3)
-			frame.add_child(marker)
-		y += 36
-
-func _refresh_active_panel() -> void:
-	if active.is_empty():
-		active_name.text = ""
-		active_stats.text = ""
-		if name_label != null:
-			name_label.text = ""
-		if level_value != null:
-			level_value.text = ""
-		if hp_text != null:
-			hp_text.text = ""
-		if mp_text != null:
-			mp_text.text = ""
-		if portrait != null:
-			portrait.texture = null
-		if hp_bar_fill != null:
-			hp_bar_fill.size.x = 0
-		if mp_bar_fill != null:
-			mp_bar_fill.size.x = 0
-		return
-	active_name.text = ""
-	active_stats.text = ""
-	if name_label != null:
-		name_label.text = String(active["name"])
-	if level_value != null:
-		level_value.text = str(int(active["level"]))
-	var hp_ratio := clampf(float(active["hp"]) / maxf(1.0, float(active["max_hp"])), 0.0, 1.0)
-	var mp_ratio := clampf(float(active["mp"]) / maxf(1.0, float(active["max_mp"])), 0.0, 1.0)
-	if hp_bar_fill != null:
-		hp_bar_fill.size = Vector2(94.0 * hp_ratio, 5)
-		hp_bar_fill.color = Color(0.32, 0.86, 0.34) if hp_ratio > 0.3 else Color(0.9, 0.3, 0.28)
-	if mp_bar_fill != null:
-		mp_bar_fill.size = Vector2(94.0 * mp_ratio, 15)
-	if hp_text != null:
-		hp_text.text = "%d/%d" % [int(active["hp"]), int(active["max_hp"])]
-	if mp_text != null:
-		mp_text.text = "%d/%d" % [int(active["mp"]), int(active["max_mp"])]
-	portrait.texture = _portrait_texture(int(active["portrait"]))
-	_refresh_status_floats()
-
-## 原版面板右半区：状态/时序浮字（内力+20%、时序回馈2、聚气 …）。
-func _refresh_status_floats() -> void:
-	if top_label == null or active.is_empty():
-		return
-	var lines: Array = []
-	var bits := int(active.get("status", 0))
-	for bit in 31:
-		if bits & (1 << bit):
-			lines.append(String(STATUS_NAMES[bit]))
-	var text := ""
-	for line in lines:
-		text += line + "\n"
-	top_label.text = text
-
-## 原版胜负标题是 wm.JVG 块12「获得胜利」/ 块13「战败」逐字 4 帧，
-## 每帧一个字，按基线对齐横排居中（不是一张整图）。
-func _place_result_title(block: int) -> void:
-	for child in result_title_row.get_children():
-		result_title_row.remove_child(child)
-		child.queue_free()
-	var glyphs: Array = []
-	var max_h := 0
-	for i in 4:
-		var tex := _wm_texture(block, i)
-		if tex == null:
-			continue
-		glyphs.append(tex)
-		max_h = maxi(max_h, tex.get_height())
-	var total := 0
-	for tex in glyphs:
-		total += tex.get_width()
-	var x := roundf(320.0 - total * 0.5)
-	for tex in glyphs:
-		var sprite := TextureRect.new()
-		sprite.texture = tex
-		sprite.position = Vector2(x, max_h - tex.get_height())
-		sprite.size = Vector2(tex.get_width(), tex.get_height())
-		sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		sprite.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		result_title_row.add_child(sprite)
-		x += tex.get_width()
-	result_title_row.position = Vector2(0, 88)
 
 func _portrait_texture(portrait_id: int) -> Texture2D:
 	# 原版 Fa.JVG 每角色两块：2*id = 70×70 大头像、2*id+1 = 35×35 小头像。
@@ -3551,94 +2259,46 @@ func _portrait_texture(portrait_id: int) -> Texture2D:
 func _popup(unit: Dictionary, text: String, color: Color) -> void:
 	if unit.is_empty() or not bool(unit["alive"]):
 		return
-	var label := _label(text, 14, color)
-	label.position = Vector2(-40, -16)
-	label.size = Vector2(80, 22)
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 1))
-	label.add_theme_constant_override("outline_size", 4)
+	var label: BattleFloatText = FLOAT_TEXT_SCENE.instantiate()
 	hud_root.add_child(label)
 	var foot: Vector2 = unit["node"].get_global_transform().origin
-	label.position = foot + Vector2(-40, -108.0 * _stage_scale - 24)
-	var tween := create_tween()
-	tween.set_parallel(true)
-	tween.tween_property(label, "position:y", label.position.y - 26.0, 0.7)
-	tween.tween_property(label, "modulate:a", 0.0, 0.7).set_delay(0.25)
-	tween.chain().tween_callback(label.queue_free)
+	label.play(_font, text, color, foot + Vector2(-40, -108.0 * _stage_scale - 24))
 
 func _show_result(result: int) -> void:
-	result_root.visible = true
-	_result_confirmed = false
-	_result_waiting = true
-	for child in result_title_row.get_children():
-		result_title_row.remove_child(child)
-		child.queue_free()
-	result_exp.text = ""
-	result_items.text = ""
-	result_exp.modulate.a = 1.0
-	result_items.modulate.a = 1.0
-	result_label.modulate.a = 1.0
-	var banner_line := ""
-	var result_sprite := -1
+	result_root.begin_result()
+	var result_sprite := 13
 	var log_lines: Array = []
+	var exp_lines: Array = []
 	if result == 1:
-		result_sprite = 12      # wm 块12「获得胜利」
+		result_sprite = 12
 		var living := _living_allies()
 		var share := maxi(1, living.size())
-		var exp_share := int(ceil(float(_exp_pool) / float(share)))
-		var jp_share := maxi(0, int(_jp_pool / share))
-		var exp_lines: Array = []
+		var exp_share := int(ceil(float(_rewards.exp_pool) / float(share)))
+		var jp_share := maxi(0, int(_rewards.jp_pool / share))
 		exp_lines.append("[color=#8ff0f0]获得 Exp[/color]  [color=#ffe066]%d[/color]" % exp_share)
 		exp_lines.append("[color=#8ff0f0]获得 JP [/color]  [color=#ffe066]%d[/color]" % jp_share)
-		if _gold_pool > 0:
-			exp_lines.append("[color=#8ff0f0]获得金钱[/color]  [color=#ffe066]%d[/color]" % _gold_pool)
-		_grant_rewards()
-		for line in _level_lines:
+		if _rewards.gold_pool > 0:
+			exp_lines.append("[color=#8ff0f0]获得金钱[/color]  [color=#ffe066]%d[/color]" % _rewards.gold_pool)
+		_rewards.grant_rewards(living, _rng)
+		for line in _rewards.level_lines:
 			exp_lines.append("[color=#9fd6ff]%s[/color]" % String(line))
-		result_exp.text = "\n".join(exp_lines)
-		var item_lines: Array = []
-		for drop in _drop_lines:
-			item_lines.append("[color=#dfe6c0]%s[/color]" % String(drop))
-		result_items.text = "\n".join(item_lines)
-		# 原版下半栏是战斗记录（動作/伤害/经验逐行滚出），这里按同序回放战斗日志。
 		log_lines = _battle_log.duplicate()
 		if log_lines.is_empty():
 			log_lines.append("敌军已被击退。")
 	elif result == 2:
-		result_sprite = 13      # wm 块13「战败」
 		log_lines.append("超过回合限制，被迫撤退。")
 	elif result == -1:
-		result_sprite = 13
 		log_lines.append("队伍脱离了战斗。")
 	else:
-		result_sprite = 13
 		log_lines.append("队伍败下阵来……")
-	if log_lines.size() > 3:
-		log_lines = log_lines.slice(log_lines.size() - 3)
-	var body: Array = []
-	if result_sprite >= 0:
-		_place_result_title(result_sprite)
-		banner_line = ""
-	body.append_array(log_lines)
-	result_label.text = "\n".join(body)
-	# 原版先让胜负标题入场，再逐行滚出经验/物品/战况；这里按同序分阶段显示。
-	if result_sprite >= 0:
-		result_exp.modulate.a = 0.0
-		result_items.modulate.a = 0.0
-		result_label.modulate.a = 0.0
-		await _delay(1.0)
-		if not _result_confirmed:
-			var t1 := create_tween()
-			t1.tween_property(result_exp, "modulate:a", 1.0, 0.25)
-			t1.tween_property(result_items, "modulate:a", 1.0, 0.25)
-			t1.tween_property(result_label, "modulate:a", 1.0, 0.25)
-	_write_back_party()
+	# 失败时不显示上一场的掉落；奖励事务仍只在胜利时提交。
+	await result_root.show_lines(result_sprite, exp_lines, _rewards.drop_lines if result == 1 else [], log_lines)
+	_rewards.write_back_party(allies)
 	hint_label.text = ""
 	_clear_commands()
-	refresh_unit_huds_after_result()
+	_refresh_unit_huds()
 	if OS.get_environment("SANGUO_BATTLE_DEBUG") == "1":
-		print("[battle] result=", result, " exp=", _exp_pool, " jp=", _jp_pool, " gold=", _gold_pool, " drops=", _drop_lines)
-	# 结算页取证：等文字淡入结束后抓一张，再把窗口截图落盘。
+		print("[battle] result=", result, " exp=", _rewards.exp_pool, " jp=", _rewards.jp_pool, " gold=", _rewards.gold_pool, " drops=", _rewards.drop_lines)
 	var result_shot := OS.get_environment("SANGUO_RESULT_SHOT")
 	if not result_shot.is_empty():
 		await _delay(1.4)
@@ -3649,171 +2309,21 @@ func _show_result(result: int) -> void:
 	var wait_limit := 1.2 if (_auto_mode or _debug_auto) else 3.0
 	if OS.get_environment("SANGUO_BATTLE_HOLD_RESULT") == "1":
 		wait_limit = 60.0
-	var waited := 0.0
-	while not _result_confirmed and waited < wait_limit:
-		await get_tree().process_frame
-		waited += get_process_delta_time()
-	_result_waiting = false
-	result_root.visible = false
-
-func _on_result_input(event: InputEvent) -> void:
-	if not _result_waiting:
-		return
-	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		_result_confirmed = true
-		accept_event()
-
-func refresh_unit_huds_after_result() -> void:
-	_refresh_unit_huds()
-
-func _grant_rewards() -> void:
-	var living := _living_allies()
-	if living.is_empty():
-		return
-	# 原版 43B7FC 第一阶段：special_flag 特判
-	var full_restore := false
-	var exp_double := -1
-	var exp_solo := -1
-	for unit in living:
-		var character: Dictionary = unit["character"]
-		var flags := int(character.get("special_flags", 0))
-		if flags & 0x02:
-			full_restore = true
-		if flags & 0x04:
-			exp_double = int(unit["id"])
-		if flags & 0x08:
-			exp_solo = int(unit["id"])
-	# 第二阶段：经验池重分配
-	var share := maxi(1, living.size())
-	var pool := _exp_pool
-	if exp_double >= 0 and share > 1:
-		var share_exp := int(ceil(float(pool) / float(share)))
-		pool -= share_exp
-		var boosted := int(_personal_exp.get(exp_double, 0)) + share_exp
-		boosted = 30000 if boosted > 15000 else boosted * 2
-		pool += boosted
-		_personal_exp[exp_double] = 0
-		pool = int(ceil(float(pool) / float(share - 1)))
-	elif exp_solo < 0:
-		pool = int(ceil(float(pool) / float(share)))
-	else:
-		pool = 0
-	var jp_share := maxi(0, int(_jp_pool / share))
-	for unit in living:
-		var character: Dictionary = unit["character"]
-		var character_id := int(unit["id"])
-		var gain := pool + int(_personal_exp.get(character_id, 0))
-		if exp_solo >= 0 and exp_solo != character_id:
-			gain = 0
-		# 鬼才：战后经验增加% （43B7FC:103）
-		var exp_bonus := int(character.get("exp_bonus", 0))
-		if exp_bonus > 0:
-			gain += int(ceil(float(gain) * float(exp_bonus) / 100.0))
-		gain = mini(gain, 30000)
-		var jp_gain := jp_share
-		# 天才：战后技点增加% （43B7FC:106）
-		var jp_bonus := int(character.get("jp_bonus", 0))
-		if jp_bonus > 0:
-			jp_gain += int(ceil(float(jp_gain) * float(jp_bonus) / 100.0))
-		# 無方戒：JP ×2~3（43B7FC 第五阶段）
-		if int(character.get("special_flags", 0)) & 0x01:
-			jp_gain *= _rng.randi_range(2, 3)
-		var levels := GameState.gain_exp(character_id, gain)
-		character.jp = mini(30000, int(character.get("jp", 0)) + jp_gain)
-		if full_restore or levels > 0:
-			character.hp = int(character.max_hp)
-			character.mp = int(character.max_mp)
-			if full_restore:
-				character.status = 0
-		if levels > 0:
-			unit["level"] = int(character.level)
-			unit["max_hp"] = int(character.max_hp)
-			unit["max_mp"] = int(character.max_mp)
-			unit["hp"] = int(character.max_hp)
-			unit["mp"] = int(character.max_mp)
-			unit["atk"] = int(character.atk)
-			unit["def"] = int(character.def)
-			unit["hit"] = int(character.hit)
-			unit["eva"] = int(character.eva)
-			unit["spd"] = int(character.spd)
-			_level_lines.append("%s 升到了 Lv%d！" % [String(unit["name"]), int(character.level)])
-	if _gold_pool > 0:
-		GameState.add_money(_gold_pool)
-	_flush_drops()
-
-func _write_back_party() -> void:
-	for unit in allies:
-		var character: Dictionary = unit["character"]
-		if character.is_empty():
-			continue
-		character.hp = 1 if int(unit["hp"]) <= 0 else int(unit["hp"])
-		character.mp = maxi(0, int(unit["mp"]))
-
-func _button(text: String, callback: Callable, width := 84, height := 32) -> Button:
-	var button := Button.new()
-	button.text = text
-	button.size = Vector2(width, height)
-	button.focus_mode = Control.FOCUS_NONE
-	button.add_theme_font_override("font", _font)
-	button.add_theme_font_size_override("font_size", 13)
-	button.add_theme_color_override("font_color", TEXT_COLOR)
-	button.add_theme_color_override("font_hover_color", Color(1, 0.95, 0.78))
-	button.add_theme_color_override("font_pressed_color", GOLD)
-	button.add_theme_color_override("font_disabled_color", Color(0.45, 0.43, 0.4))
-	var normal := StyleBoxFlat.new()
-	normal.bg_color = Color(0.1, 0.09, 0.075, 0.95)
-	normal.border_color = Color(0.48, 0.4, 0.26, 1.0)
-	normal.set_border_width_all(1)
-	normal.set_corner_radius_all(3)
-	var hover := normal.duplicate()
-	hover.bg_color = Color(0.2, 0.17, 0.1, 0.98)
-	hover.border_color = GOLD
-	var pressed := normal.duplicate()
-	pressed.bg_color = Color(0.3, 0.24, 0.12, 1.0)
-	button.add_theme_stylebox_override("normal", normal)
-	button.add_theme_stylebox_override("hover", hover)
-	button.add_theme_stylebox_override("pressed", pressed)
-	button.add_theme_stylebox_override("disabled", normal)
-	button.pressed.connect(callback)
-	return button
-
-func _label(text: String, size: int, color: Color) -> Label:
-	var label := Label.new()
-	label.text = text
-	label.add_theme_font_override("font", _font)
-	label.add_theme_font_size_override("font_size", size)
-	label.add_theme_color_override("font_color", color)
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return label
-
-func _panel(rect: Rect2, color: Color, border := Color(0.45, 0.38, 0.24, 0.85), border_width := 1) -> Panel:
-	var panel := Panel.new()
-	panel.position = rect.position
-	panel.size = rect.size
-	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var style := StyleBoxFlat.new()
-	style.bg_color = color
-	style.border_color = border
-	style.set_border_width_all(border_width)
-	style.set_corner_radius_all(4)
-	style.shadow_color = Color(0, 0, 0, 0.45)
-	style.shadow_size = 6
-	panel.add_theme_stylebox_override("panel", style)
-	return panel
+	await result_root.wait_for_confirmation(wait_limit)
 
 func _gui_input(event: InputEvent) -> void:
 	if not visible:
 		return
-	if _result_waiting:
+	if result_root.waiting:
 		if event is InputEventMouseButton and event.pressed:
-			_result_confirmed = true
+			result_root.confirmed = true
 			accept_event()
 		return
 	if event is InputEventMouseMotion:
 		var cell := cell_from_screen(event.position)
 		overlay.hover = cell
 		overlay.show_hover = _state == "select_move" or _state == "select_target"
-		overlay.queue_redraw()
+		_redraw_board()
 		return
 	if event is InputEventMouseButton:
 		var mouse := event as InputEventMouseButton
@@ -3833,9 +2343,9 @@ func _gui_input(event: InputEvent) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not visible:
 		return
-	if _result_waiting:
+	if result_root.waiting:
 		if event is InputEventKey and event.pressed and (event.keycode == KEY_ENTER or event.keycode == KEY_SPACE or event.keycode == KEY_ESCAPE):
-			_result_confirmed = true
+			result_root.confirmed = true
 			get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed("ui_cancel") or (event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE):
@@ -3849,7 +2359,7 @@ func _on_cancel() -> void:
 		_pending_skill = {}
 		overlay.targets = []
 		overlay.reachable = _compute_reachable(active).keys()
-		overlay.queue_redraw()
+		_redraw_board()
 		_open_action_menu(active)
 	elif popup_panel.visible:
 		_close_popup_panel()
@@ -3858,7 +2368,7 @@ func _on_cancel() -> void:
 		_state = "select_move"
 		_reachable = _compute_reachable(active)
 		overlay.reachable = _reachable.keys()
-		overlay.queue_redraw()
+		_redraw_board()
 		_build_move_commands(active)
 
 func _fade_to(alpha: float, duration: float) -> void:
@@ -3872,8 +2382,6 @@ func _fade_to(alpha: float, duration: float) -> void:
 ## 调试用时间倍速：战斗期间把 Engine.time_scale 抬到 N（默认 1 = 原速）。
 ## 只压缩播放时长，不改变回合顺序、伤害、命中与奖励。一局 5 回合的普通战斗原速
 ## 约 2 分钟，整条主线几十场战斗无法在验收里跑完。
-var _debug_speed := 1.0
-
 func _start_speed_scale() -> void:
 	if _debug_speed > 1.0:
 		Engine.time_scale = _debug_speed
@@ -3933,24 +2441,21 @@ func _cleanup() -> void:
 	_targets.clear()
 	_pending_skill = {}
 	_pending_item = -1
-	if background != null and is_instance_valid(background):
-		background.queue_free()
-		background = null
+	background.texture = null
+	background.visible = false
 	if overlay != null:
 		overlay.reachable = []
 		overlay.targets = []
 		overlay.active_cell = Vector2i(-1, -1)
-		overlay.queue_redraw()
+		_redraw_board()
 	if hud_root != null:
 		for child in hud_root.get_children():
 			child.queue_free()
 	if cmd_root != null:
-		for child in cmd_root.get_children():
-			child.queue_free()
-	if popup_box != null:
-		for child in popup_box.get_children():
-			child.queue_free()
+		cmd_root.clear()
+	popup_panel.clear()
 	popup_panel.visible = false
+	_popup_kind = &""
 	result_root.visible = false
 	black_fade.visible = false
 	# 行动名框在战斗结束路径上不会回到 _open_action_menu，必须显式复位，
@@ -3959,23 +2464,38 @@ func _cleanup() -> void:
 	_restore_scene_bgm()
 	_state = "idle"
 	_fleeing = false
-	_result_waiting = false
-	hint_label.text = ""
-	if party_strip != null:
-		for child in party_strip.get_children():
-			party_strip.remove_child(child)
-			child.queue_free()
-	if top_label != null:
-		top_label.text = ""
-	active_name.text = ""
-	active_stats.text = ""
-	if portrait != null:
-		portrait.texture = null
-	if name_label != null:
-		name_label.text = ""
-	if level_value != null:
-		level_value.text = ""
-	if hp_text != null:
-		hp_text.text = ""
-	if mp_text != null:
-		mp_text.text = ""
+	result_root.waiting = false
+	battle_hud.clear()
+
+func _ai_try_skill(unit: Dictionary, target: Dictionary) -> bool:
+	var decision := BattleAI.choose_skill(unit, target, units, _rng)
+	if decision.is_empty():
+		return false
+	_pending_skill = decision["skill"]
+	var victim: Dictionary = decision["victim"]
+	if victim.is_empty():
+		return false
+	var old_active := active
+	active = unit
+	await _execute_skill(victim)
+	active = old_active
+	return true
+
+func _on_command_selected(command: StringName) -> void:
+	match command:
+		&"move": _on_move_pressed()
+		&"attack": _on_attack_pressed()
+		&"skill": _on_skill_pressed()
+		&"item": _on_item_pressed()
+		&"defend": _on_defend_pressed()
+		&"wait": _on_wait_pressed()
+		&"flee": _on_flee_pressed()
+
+func _redraw_board() -> void:
+	overlay.update_markers(_trap_cells, _obstacle_cells, units, _treasure_revealed)
+	overlay.queue_redraw()
+
+func _end_ai_turn() -> void:
+	_state = "busy"
+	_set_anim(active, "idle")
+	_unit_turn_done.emit()

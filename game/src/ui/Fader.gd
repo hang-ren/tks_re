@@ -1,17 +1,10 @@
 extends Control
 class_name ScreenFader
 
-var _rect: ColorRect
+@onready var _rect: ColorRect = %Rect
 var _tween: Tween
 
-func _ready() -> void:
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_rect = ColorRect.new()
-	_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_rect.color = Color(0, 0, 0, 0)
-	add_child(_rect)
+
 
 func fade_out(color: Color, seconds: float) -> void:
 	await _fade_to(color, 1.0, seconds)

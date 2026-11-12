@@ -1,3 +1,4 @@
+class_name WeatherOverlay
 extends Node2D
 ## 地图天气（原版 sub_405744 / sub_40D2A0 的粒子绘制）。
 ##
@@ -42,27 +43,11 @@ const KINDS := {
 
 var kind := 0
 
-var _particles: GPUParticles2D
-var _material: ParticleProcessMaterial
+@onready var _particles: GPUParticles2D = $Particles
+@onready var _material: ParticleProcessMaterial = _particles.process_material
 
 func _ready() -> void:
-	_material = ParticleProcessMaterial.new()
-	_material.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
-	# 原版生成矩形 = 940×560 缓冲带；Box 形状的 extents 是半宽半高。
-	_material.emission_box_extents = Vector3(AREA_W, AREA_H, 1.0) * 0.5
-	_material.particle_flag_align_y = false
-	_material.gravity = Vector3.ZERO
-	_material.scale_min = 1.0
-	_material.scale_max = 1.0
-
-	_particles = GPUParticles2D.new()
-	_particles.position = ORIGIN + Vector2(AREA_W, AREA_H) * 0.5
-	_particles.emitting = false
-	_particles.local_coords = false
-	_particles.process_material = _material
 	_particles.texture = _dot_texture()
-	_particles.z_index = 1
-	add_child(_particles)
 	_apply(0)
 
 func configure(type: int) -> void:

@@ -22,7 +22,7 @@ Assets="*res://src/autoload/Assets.gd"
 GameData="*res://src/autoload/GameData.gd"
 GameState="*res://src/autoload/GameState.gd"
 TKSSaveCodec="*res://src/autoload/TKSSaveCodec.gd"
-Audio="*res://src/autoload/Audio.gd"
+Audio="*res://src/autoload/Audio.tscn"
 
 [debug]
 

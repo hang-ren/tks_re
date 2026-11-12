@@ -23,6 +23,8 @@ extends Node2D
 	$ActionLayers/Layer7,
 ]
 
+var _blend_materials: Dictionary = {}
+
 ## 把精灵换成图集中的某一帧。原版战斗帧按 (block, frame) 取 Awt/Awk/Aa。
 func set_frame_texture(texture: Texture2D, offset: Vector2 = Vector2.ZERO) -> void:
 	if sprite == null:
@@ -54,7 +56,26 @@ func set_action_visuals(visuals: Array, show_base: bool) -> void:
 		layer_sprite.position = visual.get("position", Vector2.ZERO)
 		layer_sprite.modulate = visual.get("modulate", Color.WHITE)
 		layer_sprite.flip_h = bool(visual.get("flip_h", false))
+		layer_sprite.material = _blend_material(int(visual.get("blend_mode", 0)))
 		layer_sprite.visible = layer_sprite.texture != null
+
+func _blend_material(mode: int) -> CanvasItemMaterial:
+	# TKAct 的 2/3/4 分别是加法、减法、亮度/乘法融合；普通与染色模式
+	# 保持默认混合。材质按模式缓存，避免每帧为 8 个 Sprite2D 重建对象。
+	if mode != 2 and mode != 3 and mode != 4:
+		return null
+	if _blend_materials.has(mode):
+		return _blend_materials[mode] as CanvasItemMaterial
+	var material := CanvasItemMaterial.new()
+	match mode:
+		2:
+			material.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		3:
+			material.blend_mode = CanvasItemMaterial.BLEND_MODE_SUB
+		4:
+			material.blend_mode = CanvasItemMaterial.BLEND_MODE_MUL
+	_blend_materials[mode] = material
+	return material
 
 func clear_action_visuals() -> void:
 	for layer_sprite in action_sprites:

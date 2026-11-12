@@ -80,6 +80,9 @@ func tkact_action(tkact_id: int) -> Dictionary:
 			"loop_behavior": int(raw[19]),
 			"tick_interval": maxi(1, int(raw[21])) if raw.size() > 21 else 1,
 			"start_delay": maxi(0, int(raw[22])) if raw.size() > 22 else 0,
+			# sub_4434BC 在每次达到 tick_interval 后按该方向推进值更新帧。
+			# 文件字段 24 是运行时方向槽，原始记录通常为 0，需按首/末帧推导。
+			"frame_direction": int(raw[24]) if raw.size() > 24 else 0,
 			"move_mode": int(raw[25]) if raw.size() > 25 else 0,
 			"step_value": int(raw[26]) if raw.size() > 26 else 0,
 			"step_delta": int(raw[27]) if raw.size() > 27 else 0,

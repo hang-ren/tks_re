@@ -54,7 +54,7 @@
 | C6 | 属性列表（含悟性/仁德/勇气/医术） | `warpc_tail_fields_map.md` | 全部属性可显示并可被 Attribute 修改 | PASS |
 | C7 | 装备四槽（武器/防具/饰品×2） | `warpc_editor/` | 四槽可穿可脱，属性即时结算 | PASS |
 | C8 | 立绘（Fa.jvg / 战斗头像） | `warpc[526]` 说明 | 对话、战斗、菜单三处头像正确 | PASS |
-| C9 | 战斗精灵映射（Awt/Awk/Aa/TKAct） | `tkact_record_structure.md` + `animation_sprite_binding.md` | 待机/行走/普通攻击/技能动作按原版层级与方向播放；受击/死亡另验 | **PARTIAL**：已接入 TKAct 方向表、Aa/Af 多层节点与技能动作链；受击/死亡与逐帧视觉核对待完成 |
+| C9 | 战斗精灵映射（Awt/Awk/Aa/TKAct） | `tkact_record_structure.md` + `animation_sprite_binding.md` | 待机/行走/普通攻击/技能动作按原版层级与方向播放；受击/死亡另验 | **PARTIAL**：已接入 TKAct 方向表、Aa/Af 多层节点、技能动作链、start_delay/tick_interval/循环/方向步幅、2/3/4 混合与 mode2 位移；受击/死亡、事件帧驱动效果与逐帧原版截图核对待完成 |
 | C10 | JP 与技能学习状态机 | `编辑器逆向逻辑核验进度.md §5.4` | 0/10/20/30/40 状态迁移正确 | PASS |
 | C11 | 技能槽 6 格（2 武技/2 仙术/1 方术/1 异术） | `skill_slots raw[82..87]` | 装配受类别限制 | PASS |
 

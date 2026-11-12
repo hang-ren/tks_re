@@ -834,17 +834,36 @@ func _action_visuals(action: Dictionary, group: int, action_frame: int) -> Array
 		var layer_type := int(layer.get("type", 0))
 		if layer_type != 1 and layer_type != 2 and layer_type != 3:
 			continue
-		var local_frame := action_frame - int(layer.get("start_delay", 0))
+		var start_delay := maxi(0, int(layer.get("start_delay", 0)))
+		var tick_interval := maxi(1, int(layer.get("tick_interval", 1)))
+		# sub_4434BC 保留首帧等待 start_delay，再按 tick_interval 推进图层帧。
+		# 延迟期间仍绘制 first_frame；这是运行时 countdown 而非隐藏标记。
+		var local_frame := int(floor(float(maxi(0, action_frame - start_delay)) / float(tick_interval)))
 		var first_frame := int(layer.get("first_frame", 0))
 		var last_frame := int(layer.get("last_frame", -1))
-		if local_frame < first_frame:
-			continue
-		if last_frame >= first_frame and local_frame > last_frame:
-			if int(layer.get("loop_behavior", -2)) == -1:
+		var frame_direction := int(layer.get("frame_direction", 0))
+		if frame_direction == 0:
+			frame_direction = 1 if last_frame >= first_frame else -1
+		var progressed := first_frame + local_frame * frame_direction
+		if last_frame >= first_frame and progressed > last_frame:
+			var loop_behavior := int(layer.get("loop_behavior", -2))
+			if loop_behavior == -1:
 				var span := maxi(1, last_frame - first_frame + 1)
-				local_frame = first_frame + posmod(local_frame - first_frame, span)
+				progressed = first_frame + posmod(progressed - first_frame, span)
+			elif loop_behavior == -2:
+				progressed = last_frame
 			else:
-				local_frame = last_frame
+				progressed = loop_behavior
+		elif last_frame < first_frame and progressed < last_frame:
+			var reverse_loop := int(layer.get("loop_behavior", -2))
+			if reverse_loop == -1:
+				var reverse_span := maxi(1, first_frame - last_frame + 1)
+				progressed = first_frame - posmod(first_frame - progressed, reverse_span)
+			elif reverse_loop == -2:
+				progressed = last_frame
+			else:
+				progressed = reverse_loop
+		local_frame = progressed
 		var jvg_kind := "Aa" if layer_type == 1 else "Af"
 		var block := int(layer.get("block", -1))
 		var info := _block_info(jvg_kind, block)
@@ -855,9 +874,12 @@ func _action_visuals(action: Dictionary, group: int, action_frame: int) -> Array
 			continue
 		var direction_mode := int(layer.get("direction_mode", 0))
 		var frame_index := clampi(local_frame, 0, frames.size() - 1)
-		if jvg_kind == "Aa" and direction_mode == 4 and frames.size() >= 4:
+		if direction_mode == 4 and frames.size() >= 4:
 			var per_dir := maxi(1, frames.size() / 4)
-			frame_index = clampi(group, 0, 3) * per_dir + clampi(local_frame, 0, per_dir - 1)
+			var direction_stride := int(layer.get("dir_frame_offset", 0))
+			if direction_stride <= 0 or direction_stride * 4 > frames.size():
+				direction_stride = per_dir
+			frame_index = clampi(group, 0, 3) * direction_stride + clampi(local_frame, 0, per_dir - 1)
 			frame_index = clampi(frame_index, 0, frames.size() - 1)
 		var frame: Dictionary = frames[frame_index]
 		var png := String(frame.get("png", ""))
@@ -868,9 +890,28 @@ func _action_visuals(action: Dictionary, group: int, action_frame: int) -> Array
 		var offset_index := clampi(group, 0, 3) if direction_mode == 4 else 0
 		var x_offset := int(x_offsets[offset_index]) if offset_index < x_offsets.size() else 0
 		var y_offset := int(y_offsets[offset_index]) if offset_index < y_offsets.size() else 0
+		var move_mode := int(layer.get("move_mode", 0))
+		if move_mode == 1 or move_mode == 2:
+			# sub_4434BC 的动作步进发生在每个 tick_interval 边界；
+			# mode 2 按方向表做斜向往返，mode 1 由上层注入位移增量。
+			var advance_count := maxi(0, local_frame - int(layer.get("first_frame", 0)))
+			var step_value := int(layer.get("step_value", 0))
+			var step_delta := int(layer.get("step_delta", 0))
+			if step_delta != 0:
+				step_value = step_value * advance_count + step_delta * advance_count * maxi(0, advance_count - 1) / 2
+			if move_mode == 2:
+				if group == 0 or group == 1:
+					x_offset += step_value * 2
+				else:
+					x_offset -= step_value * 2
+				if group == 0 or group == 3:
+					y_offset -= step_value
+				else:
+					y_offset += step_value
 		visuals.append({
 			"texture": Assets.load_texture("jvg/%s/%s" % [jvg_kind, png]),
 			"position": Vector2(float(frame.get("x_off", 0)) + x_offset, float(frame.get("y_off", 0)) + y_offset),
+			"blend_mode": int(layer.get("blend_mode", 0)),
 		})
 	return visuals
 
@@ -1612,7 +1653,7 @@ func _play_attack_anim(attacker: Dictionary, target: Dictionary, skill_id: int =
 		if not info.is_empty():
 			per_dir = int(info["per_dir"])
 		duration = clampf(float(per_dir) * 0.065, 0.18, 0.65)
-	_play_anim_sounds(attacker, duration, skill_id)
+	_play_anim_sounds(attacker, duration, skill_id, int(action.get("total_frames", 0)) if not action.is_empty() else 0)
 	_set_unit_frame(target, true)
 	if not action.is_empty():
 		var total := _action_total_frames(action)
@@ -1633,7 +1674,7 @@ func _play_attack_anim(attacker: Dictionary, target: Dictionary, skill_id: int =
 		_set_anim(attacker, "idle")
 
 ## 原版 TKAct 末尾事件队列：按触发帧播放 SWS 战斗音效（敌我皆播放）。
-func _play_anim_sounds(attacker: Dictionary, duration: float, skill_id: int = -1) -> void:
+func _play_anim_sounds(attacker: Dictionary, duration: float, skill_id: int = -1, frame_count: int = 0) -> void:
 	var events: Array = []
 	if skill_id >= 0:
 		events = GameData.skill_sound_events(int(attacker["id"]), skill_id)
@@ -1641,8 +1682,9 @@ func _play_anim_sounds(attacker: Dictionary, duration: float, skill_id: int = -1
 		events = GameData.attack_sound_events(int(attacker["id"]))
 	if events.is_empty():
 		return
+	var timeline := maxi(1, frame_count)
 	for event in events:
-		var delay_time := duration * clampf(float(event["frame"]) / 16.0, 0.0, 1.0)
+		var delay_time := duration * clampf(float(event["frame"]) / float(timeline), 0.0, 1.0)
 		_play_sfx_delayed(int(event["sound"]), delay_time)
 
 func _play_sfx_delayed(sound_id: int, delay_seconds: float) -> void:

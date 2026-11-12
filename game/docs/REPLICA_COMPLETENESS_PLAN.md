@@ -65,6 +65,8 @@
 
 补充证据（2026-11-13）：R01 的普通攻击主块绑定已接通，但对当前发行数据中 567 个被技能引用的 TKAct，561 个含至少两个有效图层；复刻目前只播放单个 Aa `Sprite2D`，技能与普通攻击共用同一动作入口，受击/死亡也只有闪烁与淡出。该实现缺口已记录在 `evidence/original_tks_r01_tkact_gap_20261113.md`，不能把 R01 记为全量完成。
 
+补充进展（2026-11-13）：依据 `evidence/original_tks_rea/headless/game-004434bc.json` 的 `sub_4434BC` 伪代码，将 TKAct 图层推进改为原版时序：首帧保留 `start_delay`，达到 `tick_interval` 后按 `first_frame/last_frame/frame_direction/loop_behavior` 更新；方向感知图层使用 `dir_frame_offset`，`move_mode=2` 按方向表、`step_value/step_delta` 推进，混合模式 2/3/4 映射到 Godot CanvasItemMaterial，TKAct 尾部音效按实际总帧归一触发。`TKACT_ACTION`、`SCENE_ARCH`、战斗 player/AI/world 回归和真实窗口战斗采样均通过。C9 仍为 partial：事件帧驱动的伤害/受击/死亡动作和逐帧原版截图尚未完成。
+
 补充证据（2026-11-13）：R04 剩余 #492/#1074/#4339 三条传送落点已完成静态字段核对，三条均无 `d60/d61` 备用坐标，且当前边界扫描存在可脱离方向；是否为原版可接受的边缘落点仍需发行版切图后首拍输入复核，记录见 `evidence/runtime_review/r04_portal_edge_audit_20261113.md`，暂不改坐标。
 
 上面的历史统计行保留当时的待查快照；当前有效统计以本条和 `evidence/runtime_review/r04_portal_landing_20261113.json` 为准：389 条实际落点中 3 条真实碰撞异常，另有 2 条孤立原始记录。

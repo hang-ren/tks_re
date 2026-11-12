@@ -180,3 +180,35 @@ diff map_signature_before.txt map_signature_after.txt
 | 生成器幂等 | `python3 tools/gen_map_scenes.py --check` 退出码 0 |
 | 漂移检测有效性（反向验证） | 手改一格坐标 → `FAIL ... data says (313,332)`，退出码 1 |
 | 画面（邺城市集 12） | 高清背景/NPC/主角遮挡层序正确（真机截图核对） |
+
+## 9. 引擎组件替换（本轮）
+
+方向：**复刻的是玩法，不是原版代码结构。** 凡是 Godot 原生组件能做到的，就不再手写。
+判断标准是「换掉之后玩法/数值/时序不变」，并用同一套签名与端到端脚本证明。
+
+| 位置 | 原来手写的 | 现在用 | 为什么等价 |
+|---|---|---|---|
+| `autoload/Audio.gd` | 8 个 `AudioStreamPlayer` + 轮转下标 + 按 id 逐个 stop | **`AudioStreamPolyphonic`**（一个实例多 voice，`play_stream`/`stop_stream`） | 原版 `StopSound(id)` 全库仅 4 处、只涉 2 个 id；叠加与停止语义不变 |
+| `map/WeatherOverlay.gd` | `_drops` 数组 + 每帧 `+= v*delta` + `draw_line/draw_circle` 循环 | **`GPUParticles2D` + `ParticleProcessMaterial`**（生成区/速度/重力/角度全用导出属性） | 生成矩形仍是原版 940×560 缓冲带；雨丝按原版 `draw_line(-4.5,+19)` 的倾角与线长还原 |
+| `ui/FloatText.gd` | `_draw` 里 `draw_rect` 底板 + 逐段 `draw_string` 累加游标 | **`Panel` + `RichTextLabel`（BBCode 分段着色）** 节点池 | 布局常量不变（步长 17、框高 24、内缩 12、居中 260 / 左对齐 460）；计时仍按 60Hz 帧，闪烁仍按 `timer & 3` |
+| `map/MapScene.gd` 相机 | 每帧 `pos = lerp(pos, target, delta*9)` + 手算 weight 的滑镜 | **`Camera2D.position_smoothing`** + **`Tween`** | 平滑速度仍取 9.0（与原时间常数一致）；`SetCameraPos` 用 `reset_smoothing()` 保持瞬时定位语义 |
+
+顺带修掉的真实缺陷：
+
+- **`EntityRoot` 缺 `set_hint`**：`SetHint`（脚本命令 6，`sub_40B650`）与地图悬停
+  `sub_4070E0` 两条路径都在调它，实际运行时报 `Nonexistent function 'set_hint'`
+  （上一轮已存在，本轮补上：写 d23 并置/清 flags bit3）。
+- **校验器假通过**：`map_scenes_check` 曾在依赖脚本编译失败时仍打印 OK 并返回 0
+  （Godot 对 compile error 不改退出码）。现在先 `load()` 13 个关键脚本并检查
+  `can_instantiate()`，失败直接退出 1。**本轮它立刻抓出了 FloatText 的类型推断错误。**
+
+## 10. 尚未替换（有意保留手写）
+
+不是漏掉，而是换掉会破坏保真或得不偿失：
+
+| 位置 | 保留原因 |
+|---|---|
+| `MenuFont`（位图字体图集 → `draw_string` 手绘） | 原版 `FONT9696` 字模逐字宽高与间距都是数据，换 `Font` 资源需先证明度量一致 |
+| 战斗地格 `_draw`（wm.JVG 精灵按帧号画格） | 帧号语义来自 `sub_43A050`，且范围叠加顺序影响可读性，暂不改成 TileMap |
+| `TKSSaveCodec`（LZSS / BlockA/B/WarPC 手工编解码） | 原版二进制格式，必须逐字节保真，没有引擎替代品 |
+| `ScriptVM`（TKD 脚本解析与执行） | 这是原版脚本引擎本身的复刻对象，不是「Godot 该有的功能」 |

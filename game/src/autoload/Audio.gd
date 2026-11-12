@@ -1,57 +1,69 @@
 extends Node
-## Plays the original sound effects and music extracted from SSF/SWS/SMG/BGM.
+## 原版音效与音乐播放。
+##
+## 用引擎组件而不是手写池：
+##   · 一次性音效 → `AudioStreamPolyphonic`（一个播放实例可叠加任意多路，
+##     自带 voice 管理），不再自己维护 8 个 AudioStreamPlayer 与轮转下标。
+##   · 停止指定音效 → 只停「该 sound_id 的 voice」。原版 `StopSound(id)`（全库仅 4 处、
+##     只涉及 2 个 ID）语义就是「停掉这个音效」，所以按 id 记 voice 就够。
+##   · 背景音乐 → 单路 `AudioStreamPlayer`（本来就只播一首），音量走 AudioServer 总线。
+##
+## 保真依据：原版 sub_451C38 按调用来源选包——菜单/剧情 = SSF、战斗 = SWS。
+## 菜单点击固定 SSF 轨 0（见逆向指南 §四.3/§六）。
 
-## 原版 sub_451C38 按调用来源选包：菜单/剧情 = SSF，战斗 = SWS。
-## 菜单点击固定 SSF 轨 0（游戏菜单界面1比1复刻逆向指南 §4.3/§六）。
 const SFX_BANKS := ["SSF", "SWS", "SMG"]
 const MENU_SFX := 0
+## 原版同一音效可叠加；Polyphonic 的最大同时发声数，够覆盖一屏特效。
+const MAX_VOICES := 32
 
-var _players: Array[AudioStreamPlayer] = []
-var _player_sounds: Array[int] = []
-var _next_player := 0
+var _sfx: AudioStreamPlayer
+var _sfx_playback: AudioStreamPlaybackPolyphonic
 var _bgm: AudioStreamPlayer
+## voice id → sound_id，用于 StopSound 精确停某一路。
+var _voice_sounds: Dictionary = {}
 var _sfx_muted := false
 var _sfx_volume := 4
+var _bgm_volume := 5
 
 func _ready() -> void:
-	for i in 8:
-		var player := AudioStreamPlayer.new()
-		player.bus = "Master"
-		player.volume_db = -6.0
-		add_child(player)
-		_players.append(player)
-		_player_sounds.append(-1)
+	_sfx = AudioStreamPlayer.new()
+	_sfx.stream = AudioStreamPolyphonic.new()
+	_sfx.stream.polyphony = MAX_VOICES
+	add_child(_sfx)
+	_sfx.play()
+	_sfx_playback = _sfx.get_stream_playback() as AudioStreamPlaybackPolyphonic
+
 	_bgm = AudioStreamPlayer.new()
-	_bgm.volume_db = -12.0
 	add_child(_bgm)
 
-## 菜单点击音：原版所有菜单交互都用 SSF 轨 0（指南 §六）。
+## 菜单点击音：原版所有菜单交互都用 SSF 轨 0。
 func play_menu_sfx() -> void:
 	play_sfx(MENU_SFX)
 
 func play_sfx(sound_id: int) -> void:
-	if _sfx_muted or _players.is_empty():
+	if _sfx_muted or _sfx_playback == null:
 		return
 	var stream := _find_sfx(sound_id)
 	if stream == null:
 		return
-	var player := _players[_next_player]
-	_player_sounds[_next_player] = sound_id
-	_next_player = (_next_player + 1) % _players.size()
-	player.stream = stream
-	player.play()
+	var voice := _sfx_playback.play_stream(stream)
+	if voice >= 0:
+		_voice_sounds[voice] = sound_id
 
+## 原版 StopSound(id)：停掉该音效当前所有在播的 voice。
 func stop_sfx(sound_id: int) -> void:
-	for i in _players.size():
-		if _player_sounds[i] == sound_id:
-			_players[i].stop()
-			_player_sounds[i] = -1
+	if _sfx_playback == null:
+		return
+	for voice in _voice_sounds.keys():
+		if int(_voice_sounds[voice]) != sound_id:
+			continue
+		_sfx_playback.stop_stream(voice)
+		_voice_sounds.erase(voice)
 
 func _find_sfx(sound_id: int) -> AudioStream:
 	var file_name := "%03d.wav" % sound_id
 	for bank in SFX_BANKS:
-		var rel := "audio/wav/%s/%s" % [bank, file_name]
-		var stream := Assets.load_wav(rel)
+		var stream := Assets.load_wav("audio/wav/%s/%s" % [bank, file_name])
 		if stream != null:
 			return stream
 	return null
@@ -73,10 +85,14 @@ func stop_bgm() -> void:
 func set_sfx_muted(muted: bool) -> void:
 	_sfx_muted = muted
 
+## 原版音量档位 1..5（存档 var 1/2），每档 3dB。
 func set_sfx_volume(volume: int) -> void:
 	_sfx_volume = clampi(volume, 1, 5)
-	for player in _players:
-		player.volume_db = -3.0 * (5 - _sfx_volume)
+	_apply_volume(_sfx, _sfx_volume)
 
 func set_bgm_volume(volume: int) -> void:
-	_bgm.volume_db = -3.0 * (5 - clampi(volume, 1, 5))
+	_bgm_volume = clampi(volume, 1, 5)
+	_apply_volume(_bgm, _bgm_volume)
+
+func _apply_volume(player: AudioStreamPlayer, volume: int) -> void:
+	player.volume_db = -3.0 * (5 - volume)

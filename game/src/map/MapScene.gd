@@ -90,7 +90,12 @@ var _move_tick_accum := 0.0
 var click_target := Vector2.ZERO
 var pending_click_entity := -1
 var camera_target: Node2D = null
-var camera_slide: Dictionary = {}
+## 滑镜补间器（Tween）；非空且有效期间暂停跟随。
+var camera_tween: Tween = null
+var camera_sliding := false
+## 相机跟随的平滑速度（引擎 Camera2D.position_smoothing_speed 的参数）。
+## 取 9.0 与原版逐帧 `lerp(pos, target, delta*9)` 的时间常数一致。
+const CAMERA_SMOOTHING_SPEED := 9.0
 var player_act := true
 var state_timer := 0.0
 
@@ -157,7 +162,7 @@ func enter(spawn_pos: Vector2i = Vector2i(-1, -1), spawn_dir: int = 0) -> void:
 	move_target_active = false
 	script_timer = 0.0
 	camera_target = null
-	camera_slide.clear()
+	_cancel_camera_slide()
 	player_act = GameState.player_act
 
 	_setup_background()
@@ -356,14 +361,17 @@ func _arm_triggers() -> void:
 			encounter_cooldowns[entity.entity_id] = float(frames) / 60.0
 
 func _setup_camera() -> void:
-	camera.position = player.position
 	camera.limit_left = 0
 	camera.limit_top = 0
 	camera.limit_right = int(map_size.x)
 	camera.limit_bottom = int(map_size.y)
-	camera.position_smoothing_enabled = false
+	# 跟随用引擎平滑；进入地图的第一帧直接贴住玩家，不要从上一个场景的位置滑过来。
+	camera.position_smoothing_enabled = true
+	camera.position_smoothing_speed = CAMERA_SMOOTHING_SPEED
 	camera.process_callback = Camera2D.CAMERA2D_PROCESS_IDLE
+	camera.global_position = player.global_position
 	camera.make_current()
+	camera.reset_smoothing()
 
 func _log_entity_budget() -> void:
 	if OS.get_environment("SANGUO_MAP_DEBUG") != "1":
@@ -671,26 +679,23 @@ func _entity_box_rect(entity) -> Rect2:
 		return Rect2(entity.position - Vector2(16, 14), Vector2(32, 28))
 	return Rect2(float(bx), float(by), float(bw), float(bh))
 
-func _update_camera(delta: float) -> void:
-	if camera == null:
-		return
-	if not camera_slide.is_empty():
-		var elapsed := float(camera_slide["elapsed"]) + delta
-		var duration := maxf(0.01, float(camera_slide["duration"]))
-		var weight := clampf(elapsed / duration, 0.0, 1.0)
-		var from: Vector2 = camera_slide["from"]
-		var to: Vector2 = camera_slide["to"]
-		camera.position = from.lerp(to, weight)
-		camera_slide["elapsed"] = elapsed
-		if weight >= 1.0:
-			camera_slide.clear()
+## 相机跟随用 Camera2D 自带的平滑（`position_smoothing_enabled`），
+## 不再每帧手算 `lerp(pos, target, delta*9)`。
+##
+## 做法：相机不是自己追坐标，而是被放在**跟随目标节点的位置**上——
+## 每帧把 `camera.global_position` 设成目标的当前位置，由引擎在两次赋值之间做平滑。
+## 这样「跟随玩家」与「脚本 SetCameraTarget 跟随别的实体」是同一套代码，
+## 且平滑速度是引擎参数（`position_smoothing_speed`）而不是埋在业务逻辑里的魔数。
+##
+## 脚本 `SetCameraPos` 要瞬时定位，所以那种情况调用 `reset_smoothing()` 复位；
+## `SlideCamera` 则用 Tween 显式补间，期间暂停跟随，二者互不叠加。
+func _update_camera(_delta: float) -> void:
+	if camera == null or camera_sliding:
 		return
 	var target_node: Node2D = camera_target if camera_target != null and is_instance_valid(camera_target) else player
 	if target_node == null:
 		return
-	var target := target_node.position
-	var weight := clampf(delta * 9.0, 0.0, 1.0)
-	camera.position = camera.position.lerp(target, weight)
+	camera.global_position = target_node.global_position
 
 func set_camera_target(entity_id: int) -> void:
 	if entity_id <= 0:
@@ -698,24 +703,35 @@ func set_camera_target(entity_id: int) -> void:
 		return
 	camera_target = entities.get(entity_id)
 
+## 原版 SetCameraPos：瞬时定位，取消正在进行的滑镜。
 func set_camera_position(x: float, y: float) -> void:
 	if camera == null:
 		return
-	camera_slide.clear()
-	camera.position = Vector2(x, y)
+	_cancel_camera_slide()
+	camera.global_position = Vector2(x, y)
+	# 原版 SetCameraPos 是瞬时定位：不要让内置平滑把这一步变成滑动。
+	camera.reset_smoothing()
 
+## 原版 SlideCamera(x, y, frames)：按原版帧数补间到目标点。
+## 用 Tween（引擎补间器）代替手写 weight 累加。
 func slide_camera(x: float, y: float, frames: int) -> void:
 	if camera == null:
 		return
+	_cancel_camera_slide()
 	var duration := maxf(0.05, float(maxi(1, frames)) / 60.0)
-	camera_slide = {
-		"from": camera.position,
-		"to": Vector2(x, y),
-		"duration": duration,
-		"elapsed": 0.0,
-	}
-	await get_tree().create_timer(duration).timeout
-	camera_slide.clear()
+	camera_sliding = true
+	camera_tween = create_tween()
+	camera_tween.tween_property(camera, "global_position", Vector2(x, y), duration)
+	await camera_tween.finished
+	camera_sliding = false
+	# 补间把相机带到了目标点；复位平滑，避免下一帧跟随又从头插值一次。
+	camera.reset_smoothing()
+
+func _cancel_camera_slide() -> void:
+	camera_sliding = false
+	if camera_tween != null and camera_tween.is_valid():
+		camera_tween.kill()
+	camera_tween = null
 
 ## 原版 sub_40C7CC：实参必须 < 6000 且该实体 type==200，否则报 Species error 直接返回。
 ## 写入 dword_755B5C 后在场景切换/存档间保持，直到脚本再 SetPlayer 回去。
@@ -732,25 +748,24 @@ func set_player_entity(entity_id: int) -> void:
 	GameState.controlled_entity = entity_id
 	move_target_active = false
 	if camera_target == null:
-		camera.position = player.position
+		camera.global_position = player.global_position
+		camera.reset_smoothing()
 
+## 原版 sub_40D2A0 SetWeather(type, on)。粒子本身由 WeatherOverlay 的
+## GPUParticles2D 负责，这里只管「有没有这层」与「切哪种形态」。
 func set_weather(kind: int, enabled: bool) -> void:
-	if weather_overlay != null:
-		weather_overlay.kind = kind if enabled else 0
-		weather_overlay.configure(kind if enabled else 0)
-	if kind <= 0 or not enabled:
-		if weather_layer != null:
-			weather_layer.visible = false
-		return
-	if weather_layer == null:
+	var active_kind := kind if enabled else 0
+	if active_kind > 0 and weather_layer == null:
 		weather_layer = CanvasLayer.new()
 		weather_layer.name = "Weather"
 		weather_layer.layer = 5
 		add_child(weather_layer)
 		weather_overlay = WeatherOverlayScript.new()
 		weather_layer.add_child(weather_overlay)
-	weather_layer.visible = true
-	weather_overlay.configure(kind)
+	if weather_layer == null:
+		return
+	weather_layer.visible = active_kind > 0
+	weather_overlay.configure(active_kind)
 
 func set_entity_block(entity_id: int, blocked: bool) -> void:
 	_invalidate_astar()

@@ -41,6 +41,8 @@ var entity_depth := 1.0
 
 var pickup_taken := false
 var glint_phase := 0.0
+## 原版 d23：鼠标悬停提示 id（0 = 无提示）。由 set_hint 维护。
+var hint_id: int = 0
 
 var _anim_timer := 0.0
 var _ani_local := 0
@@ -343,6 +345,24 @@ func set_direction_value(dir: int) -> void:
 	direction = dir
 	if animator != null and not moving:
 		animator.rest(direction)
+
+## 原版 sub_40B650 SetHint(entity, hint, flag)：写 d23（悬停提示 id），
+## 并把 flags 的 bit3 置位/清除（bit3 = 该实体参与「鼠标悬停显示提示」）。
+##
+## 两条调用路径都走这里：
+##   · 脚本 `SetHint(id, hint, flag)`（script_command_mapping 第 6 条）
+##   · 地图指针悬停 `sub_4070E0`（MapScene._hover_hint → set_hint）
+## 提示文字的绘制在原版是 sub_4070E0 画在鼠标上方；重制版还没做那层渲染，
+## 这里先只维护状态，保证脚本与悬停判定拿到的值与原版一致（不会再报错）。
+func set_hint(hint: int, enabled: bool = true) -> void:
+	if record == null:
+		return
+	hint_id = maxi(0, hint)
+	# d23 是 flags 之外的独立字段：原版把提示 id 写在记录里，
+	# 这里同步进 record.raw 让裸下标读的调用方也看到同一个值。
+	if record.raw is Array and record.raw.size() > 23:
+		record.raw[23] = hint_id
+	record.flags = (record.flags | 0x8) if enabled else (record.flags & ~0x8)
 
 func set_entity_visible(on: bool) -> void:
 	visible_state = on

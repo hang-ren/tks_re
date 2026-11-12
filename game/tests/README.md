@@ -30,3 +30,19 @@ diff tests/baseline/map_signature_before.txt tests/baseline/map_signature_after.
 
 `play_harness` 同理：同一份 `play_spec.txt` 在改动前后各跑一次，逐行对比
 `path cells=`、落点坐标、`failures=`。
+
+## 校验器必须能失败
+
+`map_scenes_check` 会先 `load()` 13 个关键脚本并检查 `can_instantiate()`，
+失败直接退出 1。**加这条是因为踩过坑**：Godot 对脚本编译错误不改变进程退出码，
+曾经出现依赖脚本编译失败、校验器照样打印 OK 并返回 0 的假通过
+（那次是 `FloatText` 的类型推断错误）。
+
+反向验证过一次：手改 `map_012.tscn` 里一个实体的坐标 →
+`FAIL scene 12: entity 903 at (999,332), data says (313,332)`，退出码 1。
+
+## 引擎组件替换怎么验
+
+换 Godot 原生组件（Audio/粒子/FloatText/相机）同样用上面两套：
+签名 `diff` 必须为空 + `play_harness` 逐行一致，另外对「渲染类」改动补一次
+真机截图（雨景、浮动文字）做视觉核对——因为签名覆盖不到像素。

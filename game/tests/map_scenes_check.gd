@@ -20,11 +20,50 @@ var _errors: Array = []
 var _warnings: Array = []
 
 func _ready() -> void:
+	# 防「假通过」：曾出现 MapScene 依赖的脚本编译失败、本检查器却仍打印 OK
+	# 并返回 0 的情况（Godot 对 compile error 不改变进程退出码）。
+	# 所以先确认关键脚本真的能编译加载，否则直接失败。
+	if not _check_scripts_load():
+		_report()
+		get_tree().quit(1)
+		return
 	_check_manifest_coverage()
 	_check_scene_contents()
 	_check_script_targets()
 	_report()
 	get_tree().quit(0 if _errors.is_empty() else 1)
+
+## 逐个 load 关键脚本；返回 false 表示有脚本编译失败。
+func _check_scripts_load() -> bool:
+	var paths := [
+		"res://src/map/MapScene.gd",
+		"res://src/map/WeatherOverlay.gd",
+		"res://src/map/entity/EntityRoot.gd",
+		"res://src/map/entity/EntityAnimator.gd",
+		"res://src/map/entity/EntityRecord.gd",
+		"res://src/map/FrameSequence.gd",
+		"res://src/autoload/Audio.gd",
+		"res://src/autoload/GameData.gd",
+		"res://src/autoload/GameState.gd",
+		"res://src/script/ScriptVM.gd",
+		"res://src/ui/FloatText.gd",
+		"res://src/main/Main.gd",
+		"res://src/main/PlayScript.gd",
+	]
+	var bad: Array = []
+	for path in paths:
+		var script = load(path)
+		if script == null or not (script is GDScript):
+			bad.append(path)
+			continue
+		# can_instantiate() 为 false 通常意味着编译失败。
+		if not (script as GDScript).can_instantiate():
+			bad.append(path)
+	if not bad.is_empty():
+		_fail("scripts failed to compile: %s" % str(bad))
+		return false
+	print("[maps] scripts load OK (%d checked)" % paths.size())
+	return true
 
 func _fail(message: String) -> void:
 	_errors.append(message)

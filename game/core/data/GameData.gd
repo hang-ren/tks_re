@@ -573,6 +573,14 @@ func skill_record(skill_id: int) -> Dictionary:
 func tkact_action(tkact_id: int) -> Dictionary:
 	return skill_catalog.tkact_action(tkact_id)
 
+## 当前 TKAct 的原版有效事件帧（用于伤害/状态视觉分段）。
+func action_event_frames(action: Dictionary) -> Array:
+	return skill_catalog.action_event_frames(action)
+
+## 当前一次实际结算值按原版规则拆成视觉分段；不改变结算本身。
+func split_action_damage(total_damage: int, segment_count: int) -> Array:
+	return skill_catalog.split_action_damage(total_damage, segment_count)
+
 ## 原版普通攻击动作：WarPC[525] -> TKKon[tkact_id] -> TKAct。
 func attack_anim(character_id: int) -> Dictionary:
 	return skill_catalog.attack_anim(character_id)

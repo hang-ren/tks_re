@@ -96,6 +96,39 @@ func tkact_action(tkact_id: int) -> Dictionary:
 		"layers": layers,
 	}
 
+## 原版 sub_4434BC 对 TKAct[4..11] 的事件帧统计。
+## 只有严格递增、且小于动作总帧数的有效前缀会计入分段数。
+func action_event_frames(action: Dictionary) -> Array:
+	var total_frames := int(action.get("total_frames", 0))
+	if total_frames <= 0:
+		return []
+	var raw_events: Array = action.get("event_frames", [])
+	var events: Array = []
+	var previous := -1
+	for raw_value in raw_events:
+		if events.size() >= 8:
+			break
+		var tick := int(raw_value)
+		if tick < 0 or tick >= total_frames or tick <= previous:
+			break
+		events.append(tick)
+		previous = tick
+	return events
+
+## 复刻 4400DC 的剩余伤害分段算法：当前段按剩余值与剩余段数向上取整，
+## 再从剩余值中扣除。40/3 会得到 14、13、13，41/3 会得到 14、14、13。
+func split_action_damage(total_damage: int, segment_count: int) -> Array:
+	if segment_count <= 1:
+		return [total_damage]
+	var parts: Array = []
+	var remaining := total_damage
+	for index in segment_count:
+		var remaining_segments := segment_count - index
+		var part := int(ceil(float(remaining) / float(remaining_segments)))
+		parts.append(part)
+		remaining -= part
+	return parts
+
 ## 原版普通攻击动作：WarPC[525] -> TKKon[tkact_id] -> TKAct。
 ## 保留兼容字段 block/dir_mode，旧调用方可继续读取首个 type=1 层。
 func attack_anim(character_id: int) -> Dictionary:

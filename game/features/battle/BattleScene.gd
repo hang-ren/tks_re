@@ -908,10 +908,30 @@ func _action_visuals(action: Dictionary, group: int, action_frame: int) -> Array
 					y_offset -= step_value
 				else:
 					y_offset += step_value
+			elif move_mode == 1:
+				# 原版 mode=1 使用动作级直线位移增量。这里把该增量
+				# 注入到 action 运行时副本，避免移动战斗单位本身的格子位置。
+				var total_frames := maxi(1, int(action.get("runtime_total_frames", 1)))
+				var progress := clampf(float(action_frame) / float(total_frames), 0.0, 1.0)
+				var move_delta: Vector2 = action.get("move_mode1_delta", Vector2.ZERO)
+				x_offset += int(round(move_delta.x * progress))
+				y_offset += int(round(move_delta.y * progress))
+		var blend_mode := int(layer.get("blend_mode", 0))
+		var blend_value := int(layer.get("blend_param", 255))
+		var blend_step := int(layer.get("blend_param_step", 0))
+		if blend_step != 0:
+			blend_value += blend_step * maxi(0, local_frame - int(layer.get("first_frame", 0)))
+		blend_value = clampi(blend_value, 0, 255)
+		var modulate := Color.WHITE
+		if blend_mode == 1 or blend_mode == 4:
+			# mode=1 是普通 alpha；mode=4 是原版亮度 alpha，先保留
+			# alpha 语义，避免误用乘法导致特效整体变暗。
+			modulate.a = float(blend_value) / 255.0
 		visuals.append({
 			"texture": Assets.load_texture("jvg/%s/%s" % [jvg_kind, png]),
 			"position": Vector2(float(frame.get("x_off", 0)) + x_offset, float(frame.get("y_off", 0)) + y_offset),
-			"blend_mode": int(layer.get("blend_mode", 0)),
+			"blend_mode": blend_mode,
+			"modulate": modulate,
 		})
 	return visuals
 
@@ -1496,20 +1516,30 @@ func _execute_skill(target: Dictionary) -> void:
 	var skill_id_now := int(skill.get("id", -1))
 	active["last_skill"] = skill_id_now
 	_apply_weather_skill(skill_id_now)
-	await _play_attack_anim(caster, target, skill_id_now)
 	if _summon_skill_id(skill_id_now):
+		await _play_attack_anim(caster, target, skill_id_now)
 		_summon_units(caster, skill_id_now)
 		await _delay(0.3)
 		_unit_turn_done.emit()
 		return
 	if await _special_skill(caster, target, skill_id_now):
+		await _play_attack_anim(caster, target, skill_id_now)
 		await _delay(0.3)
 		_unit_turn_done.emit()
 		return
+	var action_events: Array = []
+	var apply_effects := func(resolved_action: Dictionary) -> void:
+		_resolve_skill_effects(caster, target, skill, resolved_action, action_events)
+	await _play_attack_anim(caster, target, skill_id_now, apply_effects, action_events)
+	await _delay(0.2)
+	_unit_turn_done.emit()
+
+## 原版 4434BC 在进入 TKAct 帧循环前先调用 4400DC；这里同步完成一次技能事务，
+## 视觉浮字/闪烁再由同一动作的事件帧队列触发，避免重复结算或改变 RNG 顺序。
+func _resolve_skill_effects(caster: Dictionary, target: Dictionary, skill: Dictionary, action: Dictionary, action_events: Array) -> void:
 	var targets: Array = []
 	var shape: Dictionary = skill.get("shape", {})
 	if bool(skill.get("aoe", false)) and not bool(shape.get("whole_field", false)) and int(shape.get("aoe_radius", 0)) <= 0:
-		# 全场群体效果同样相对施法者取阵营，否则敌方施法会打自己人。
 		if bool(skill.get("heal", false)):
 			targets = _side_of_caster(caster, true)
 		else:
@@ -1518,40 +1548,33 @@ func _execute_skill(target: Dictionary) -> void:
 		targets = _skill_effect_targets(caster, target, shape, bool(skill.get("heal", false)))
 	for unit in targets:
 		if bool(skill.get("heal", false)):
-			# TKKon hp_restore/mp_restore：1..1000 固定值；>1000 为目标上限的 (值-1000)%。
 			var amount := BattleRules.kon_resource_amount(int(shape.get("hp_restore", 0)), int(unit["max_hp"]))
 			if amount <= 0:
 				amount = 30 + int(caster["level"]) * 4 + int(caster["atk"]) / 2
 			var before := int(unit["hp"])
 			unit["hp"] = mini(int(unit["max_hp"]), before + amount)
 			if int(unit["hp"]) > before:
-				_popup(unit, "+%d" % (int(unit["hp"]) - before), GREEN)
+				_queue_popup_event(action_events, action, unit, "+%d" % (int(unit["hp"]) - before), GREEN)
 			var mp_amount := BattleRules.kon_resource_amount(int(shape.get("mp_restore", 0)), int(unit["max_mp"]))
 			if mp_amount > 0:
 				var before_mp := int(unit["mp"])
 				unit["mp"] = mini(int(unit["max_mp"]), before_mp + mp_amount)
 				if int(unit["mp"]) > before_mp:
-					_popup(unit, "+%d 内力" % (int(unit["mp"]) - before_mp), BLUE)
+					_queue_popup_event(action_events, action, unit, "+%d 内力" % (int(unit["mp"]) - before_mp), BLUE)
 		else:
 			var skill_level := 1
 			if bool(caster["ally"]):
 				skill_level = GameState.skill_level(int(caster["id"]), int(skill.get("id", -1)))
 			var skill_id := int(skill.get("id", -1))
-			# 原版 TKKon hp_damage==0 表示「本技能不造成气血伤害」：16..20、84..88、97、160
-			# 这批 faction=1 的纯增益（集中/刚体/无视/云身等）只有状态位、没有伤害值。
-			# 修前 hp_damage==0 被 _kon_hp_damage_multiplier 当成 1.0 倍，于是增益技能也走
-			# 通用攻击力伤害流程，表现为「NPC 攻击自己或队友」。
 			var is_damaging := int(shape.get("hp_damage", 0)) != 0
 			var multiplier := (1.55 + float(caster["atk"]) / 600.0) * (1.0 + 0.08 * float(skill_level - 1))
 			multiplier *= BattleRules.weather_skill_multiplier(skill_id, _weather_state)
 			multiplier *= BattleRules.skill_scale(skill_id)
 			var flat_bonus := BattleRules.skill_flat_damage(caster, unit, skill_id, _weather_state)
-			# TKKon hp_damage：-1=取攻击力，1..1000=固定基础值，1001..2000=目标当前血百分比，
-			# 2001..3000=攻击力+差值，>3000=攻击力×(1+(值-3000)%)。属于“基础值”，仍走命中/防御公式。
 			var kon_multiplier := BattleRules.kon_hp_damage_multiplier(int(shape.get("hp_damage", 0)), caster, unit, skill_id)
 			var extra_hits := int(BattleRules.SKILL_EXTRA_HITS.get(skill_id, 1)) if is_damaging else 0
 			if extra_hits > 1:
-				_popup(caster, "%d 段" % extra_hits, Color(1.0, 0.86, 0.5))
+				_queue_popup_event(action_events, action, caster, "%d 段" % extra_hits, Color(1.0, 0.86, 0.5))
 			for hit_index in extra_hits:
 				if not bool(unit["alive"]):
 					break
@@ -1562,34 +1585,28 @@ func _execute_skill(target: Dictionary) -> void:
 						damage = BattleRules.reduce_magic_damage(unit, damage)
 				if damage < 0:
 					if hit_index == 0:
-						_popup(unit, "MISS", DIM_TEXT)
+						_queue_popup_event(action_events, action, unit, "MISS", DIM_TEXT)
 				else:
-					# 被动 310 法术反弹：受到法术时按几率反弹给施术者
 					var reflect_chance := BattleRules.passive_chance(unit, "spell_reflect")
 					if reflect_chance > 0 and _rng.randi_range(1, 100) <= reflect_chance:
-						_popup(unit, "反弹", Color(0.75, 0.85, 1.0))
+						_queue_popup_event(action_events, action, unit, "反弹", Color(0.75, 0.85, 1.0))
 						_log_battle("  %s 将法术反弹" % String(unit["name"]))
-						_apply_damage(caster, damage, unit)
+						_apply_damage(caster, damage, unit, action, false, action_events)
 					else:
-						_apply_damage(unit, damage, caster)
-				if extra_hits > 1 and bool(unit["alive"]):
-					await _delay(0.1)
+						_apply_damage(unit, damage, caster, action, false, action_events)
 		var bits := int(skill.get("status", 0))
 		if bits != 0 and bool(unit["alive"]):
 			BattleRules.add_status(unit, bits, 3)
-			_popup(unit, BattleRules.status_label(bits), Color(0.78, 0.55, 0.95))
+			_queue_popup_event(action_events, action, unit, BattleRules.status_label(bits), Color(0.78, 0.55, 0.95))
 		var cure := int(shape.get("cure", 0))
 		if cure != 0 and bool(unit["alive"]):
 			unit["status"] = int(unit["status"]) & ~cure
 			for bit in 31:
 				if cure & (1 << bit):
 					unit["status_turns"].erase(bit)
-			_popup(unit, "解除", Color(0.6, 0.9, 1.0))
-		hint_label.text = "施展「%s」" % String(skill.get("name", ""))
-		_show_action_name(String(skill.get("name", "")))
-		await _delay(0.12)
-	await _delay(0.2)
-	_unit_turn_done.emit()
+			_queue_popup_event(action_events, action, unit, "解除", Color(0.6, 0.9, 1.0))
+	hint_label.text = "施展「%s」" % String(skill.get("name", ""))
+	_show_action_name(String(skill.get("name", "")))
 
 ## 原版 sub_43D8B0：效果区 = 目标格向四周按 aoe_radius 扩散的菱形，
 ## 并受 target_filter 的格子类型/阵营过滤；radius<0 表示全场。
@@ -1630,15 +1647,27 @@ func _skill_shape_for(skill_id: int) -> Dictionary:
 		return {}
 	return GameData.skill_kon_shape(int(active["id"]), skill_id)
 
-func _play_attack_anim(attacker: Dictionary, target: Dictionary, skill_id: int = -1) -> void:
+func _play_attack_anim(
+		attacker: Dictionary,
+		target: Dictionary,
+		skill_id: int = -1,
+		on_started: Callable = Callable(),
+		action_events: Array = []
+	) -> Dictionary:
 	# 原版 sub_449F84：出手前按 target-current 的 delta 定朝向；同格（治疗自己等）保持原朝向。
 	_face_unit(attacker, _facing_toward(attacker["cell"], target["cell"]))
 	# 被攻击者在出手瞬间就转向攻击者，而不是等受伤动画播完才转。
 	_face_unit(target, _facing_toward(target["cell"], attacker["cell"]))
 	var action: Dictionary = GameData.skill_anim(int(attacker.get("warpc_id", attacker["id"])), skill_id) if skill_id >= 0 else GameData.attack_anim(int(attacker.get("warpc_id", attacker["id"])))
+	if not action.is_empty():
+		# GameData 返回的是数据目录中的字典，运行时字段必须写入深拷贝，
+		# 否则同一个 TKAct 被下一次出手复用时会残留位移状态。
+		action = action.duplicate(true)
 	var duration := 0.0
 	if not action.is_empty():
 		var total_frames := _action_total_frames(action)
+		action["runtime_total_frames"] = total_frames
+		action["move_mode1_delta"] = target["node"].position - attacker["node"].position
 		duration = maxf(ACTION_TICK_SECONDS, float(total_frames) * ACTION_TICK_SECONDS)
 		attacker["action_active"] = true
 		attacker["action_record"] = action
@@ -1655,6 +1684,9 @@ func _play_attack_anim(attacker: Dictionary, target: Dictionary, skill_id: int =
 		duration = clampf(float(per_dir) * 0.065, 0.18, 0.65)
 	_play_anim_sounds(attacker, duration, skill_id, int(action.get("total_frames", 0)) if not action.is_empty() else 0)
 	_set_unit_frame(target, true)
+	if on_started.is_valid():
+		on_started.call(action)
+	_fire_action_events(action_events, 0)
 	if not action.is_empty():
 		var total := _action_total_frames(action)
 		for frame_index in range(1, total):
@@ -1663,7 +1695,9 @@ func _play_attack_anim(attacker: Dictionary, target: Dictionary, skill_id: int =
 				break
 			attacker["action_frame"] = frame_index
 			_render_action_frame(attacker)
+			_fire_action_events(action_events, frame_index)
 		await _delay(ACTION_TICK_SECONDS)
+		_fire_action_events(action_events, total, true)
 		attacker["action_active"] = false
 		attacker["action_record"] = {}
 		attacker["action_frame"] = 0
@@ -1671,7 +1705,48 @@ func _play_attack_anim(attacker: Dictionary, target: Dictionary, skill_id: int =
 		_set_anim(attacker, "idle")
 	else:
 		await _delay(duration)
+		_fire_action_events(action_events, 1, true)
 		_set_anim(attacker, "idle")
+	return action
+
+func _queue_popup_event(
+		action_events: Array,
+		action: Dictionary,
+		unit: Dictionary,
+		text: String,
+		color: Color,
+		allow_dead: bool = false,
+		frame_hint: int = -1
+	) -> void:
+	var event_frames := GameData.action_event_frames(action)
+	var trigger_frame := 0
+	if frame_hint >= 0:
+		trigger_frame = frame_hint
+	elif not event_frames.is_empty():
+		trigger_frame = int(event_frames[action_events.size() % event_frames.size()])
+	action_events.append({
+		"trigger_frame": trigger_frame,
+		"unit": unit,
+		"text": text,
+		"color": color,
+		"allow_dead": allow_dead,
+		"fired": false,
+	})
+
+func _fire_action_events(action_events: Array, frame: int, flush: bool = false) -> void:
+	for event in action_events:
+		if bool(event.get("fired", false)):
+			continue
+		if not flush and int(event.get("trigger_frame", 0)) > frame:
+			continue
+		event["fired"] = true
+		_popup(
+			event.get("unit", {}),
+			String(event.get("text", "")),
+			event.get("color", Color.WHITE),
+			0.0,
+			bool(event.get("allow_dead", false))
+		)
 
 ## 原版 TKAct 末尾事件队列：按触发帧播放 SWS 战斗音效（敌我皆播放）。
 func _play_anim_sounds(attacker: Dictionary, duration: float, skill_id: int = -1, frame_count: int = 0) -> void:
@@ -1706,7 +1781,7 @@ func _attack(attacker: Dictionary, target: Dictionary) -> void:
 			_apply_damage(attacker, preempt, target)
 			if not bool(attacker["alive"]):
 				return
-	await _play_attack_anim(attacker, target)
+	var action: Dictionary = await _play_attack_anim(attacker, target)
 	var distance := _grid_dist(attacker["cell"], target["cell"])
 	if distance > 1:
 		# 被动 307/308 远程反击（反应组 2）
@@ -1737,7 +1812,7 @@ func _attack(attacker: Dictionary, target: Dictionary) -> void:
 				print("[battle] ", attacker["name"], " -> ", target["name"], " MISS")
 			continue
 		landed += 1
-		_apply_damage(target, damage, attacker)
+		_apply_damage(target, damage, attacker, action)
 		_log_battle("  %s 受到 %d 点伤害" % [String(target["name"]), damage])
 		if OS.get_environment("SANGUO_BATTLE_DEBUG") == "1":
 			print("[battle] ", attacker["name"], " -> ", target["name"], " -", damage, " hp=", target["hp"], "/", target["max_hp"])
@@ -1760,10 +1835,20 @@ func _apply_weather_skill(skill_id: int) -> void:
 		_weather_state = state
 		hint_label.text = "天候改变"
 
-func _apply_damage(target: Dictionary, damage: int, attacker: Dictionary = {}) -> void:
+func _apply_damage(
+		target: Dictionary,
+		damage: int,
+		attacker: Dictionary = {},
+		action: Dictionary = {},
+		emit_visual: bool = true,
+		action_events: Array = []
+	) -> void:
 	var hp_before := int(target["hp"])
 	target["hp"] = maxi(0, int(target["hp"]) - damage)
-	_popup(target, "-%d" % damage, RED)
+	if emit_visual:
+		_popup_damage(target, damage, action)
+	else:
+		_queue_damage_events(action_events, action, target, damage)
 	_flash_unit(target, Color(1, 0.4, 0.35))
 	# 沈睡：受伤害即解除
 	if BattleRules.has_status(target, 26):
@@ -1779,6 +1864,30 @@ func _apply_damage(target: Dictionary, damage: int, attacker: Dictionary = {}) -
 		_kill_unit(target, attacker)
 	elif not attacker.is_empty():
 		_rewards.hit_exp(attacker, target, damage)
+
+## 事件帧分段只影响飘字数量；HP、状态、击杀和奖励仍由上面的单次结算完成。
+## 伤害是在动作结束后的既有结算点确定，避免预滚动改变原版 RNG 顺序；
+## 后续再把同一事件表接到受击/状态动作的逐帧时序。
+func _popup_damage(target: Dictionary, damage: int, action: Dictionary) -> void:
+	var segment_count := GameData.action_event_frames(action).size() if not action.is_empty() else 1
+	var parts: Array = GameData.split_action_damage(damage, segment_count)
+	if parts.size() <= 1:
+		_popup(target, "-%d" % damage, RED)
+		return
+	# 多条记录在同一结算点生成，使用轻微竖向错位保持每段可见；
+	# 实际结算仍只发生一次，后续逐帧时序接入时会移除该错位。
+	for index in parts.size():
+		_popup(target, "-%d" % int(parts[index]), RED, -float(index) * 16.0)
+
+func _queue_damage_events(action_events: Array, action: Dictionary, target: Dictionary, damage: int) -> void:
+	var event_frames := GameData.action_event_frames(action)
+	var segment_count := maxi(1, event_frames.size())
+	var parts: Array = GameData.split_action_damage(damage, segment_count)
+	if parts.size() <= 1:
+		_queue_popup_event(action_events, action, target, "-%d" % damage, RED, true, 0)
+		return
+	for index in parts.size():
+		_queue_popup_event(action_events, action, target, "-%d" % int(parts[index]), RED, true, int(event_frames[index]))
 
 func _battle_finished() -> bool:
 	return _team_dead(enemies) or _team_dead(allies)
@@ -1821,13 +1930,15 @@ func _kill_unit(unit: Dictionary, killer: Dictionary = {}) -> void:
 func _remove_unit(unit: Dictionary) -> void:
 	if not bool(unit["alive"]):
 		return
+	# 原版击破提示在死亡清理前入队；先显示浮字，再隐藏 HUD/标记死亡，
+	# 避免 _popup 的存活过滤把最后一条“击破”吞掉。
+	_popup(unit, "击破", GOLD, 0.0, true)
 	unit["alive"] = false
 	unit["hp"] = 0
 	_update_occupied()
 	var hud: Control = _unit_hud_root(unit)
 	if hud != null:
 		hud.visible = false
-	_popup(unit, "击破", GOLD)
 	_log_battle("  %s 被击破" % String(unit["name"]))
 	if not bool(unit["ally"]):
 		_kills += 1
@@ -2448,13 +2559,19 @@ func _portrait_texture(portrait_id: int) -> Texture2D:
 		return null
 	return Assets.load_texture("jvg/Fa/" + png)
 
-func _popup(unit: Dictionary, text: String, color: Color) -> void:
-	if unit.is_empty() or not bool(unit["alive"]):
+func _popup(
+		unit: Dictionary,
+		text: String,
+		color: Color,
+		vertical_offset: float = 0.0,
+		allow_dead: bool = false
+	) -> void:
+	if unit.is_empty() or (not allow_dead and not bool(unit["alive"])):
 		return
 	var label: BattleFloatText = FLOAT_TEXT_SCENE.instantiate()
 	hud_root.add_child(label)
 	var foot: Vector2 = unit["node"].get_global_transform().origin
-	label.play(_font, text, color, foot + Vector2(-40, -108.0 * _stage_scale - 24))
+	label.play(_font, text, color, foot + Vector2(-40, -108.0 * _stage_scale - 24 + vertical_offset))
 
 func _show_result(result: int) -> void:
 	result_root.begin_result()

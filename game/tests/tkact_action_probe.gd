@@ -21,6 +21,12 @@ func _ready() -> void:
 	var moving := GameData.tkact_action(5)
 	_check(int(moving.get("layers", [])[1].get("move_mode", 0)) == 2, "TKAct 5 directional movement")
 	_check(int(moving.get("layers", [])[1].get("step_delta", 0)) == 1, "TKAct 5 movement acceleration")
+	_check(GameData.action_event_frames(GameData.tkact_action(28)) == [4, 12], "TKAct 28 event frames")
+	_check(GameData.action_event_frames(GameData.tkact_action(29)) == [4, 8, 12], "TKAct 29 event frames")
+	_check(GameData.action_event_frames({"total_frames": 10, "event_frames": [2, 5, 5, 8]}) == [2, 5], "strict event prefix")
+	_check(GameData.split_action_damage(40, 3) == [14, 13, 13], "damage split 40/3")
+	_check(GameData.split_action_damage(41, 3) == [14, 14, 13], "damage split 41/3")
+	_check(GameData.split_action_damage(120, 2) == [60, 60], "damage split 120/2")
 	var blended := GameData.tkact_action(349)
 	_check(int(blended.get("layers", [])[1].get("blend_mode", 0)) == 2, "TKAct 349 additive blend")
 

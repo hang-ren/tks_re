@@ -59,21 +59,26 @@ func set_action_visuals(visuals: Array, show_base: bool) -> void:
 		layer_sprite.material = _blend_material(int(visual.get("blend_mode", 0)))
 		layer_sprite.visible = layer_sprite.texture != null
 
-func _blend_material(mode: int) -> CanvasItemMaterial:
-	# TKAct 的 2/3/4 分别是加法、减法、亮度/乘法融合；普通与染色模式
-	# 保持默认混合。材质按模式缓存，避免每帧为 8 个 Sprite2D 重建对象。
-	if mode != 2 and mode != 3 and mode != 4:
+func _blend_material(mode: int) -> Material:
+	# TKAct 的 2/3 是加法、减法；4 是亮度 alpha，不能误映射为 MUL，
+	# 其 alpha 由 BattleScene 按 blend_param 写入 modulate。5 是灰度写入，
+	# 用轻量 CanvasItem shader 保留原版的单色特效语义。
+	if mode != 2 and mode != 3 and mode != 5:
 		return null
 	if _blend_materials.has(mode):
-		return _blend_materials[mode] as CanvasItemMaterial
-	var material := CanvasItemMaterial.new()
+		return _blend_materials[mode] as Material
+	var material: Material
 	match mode:
-		2:
-			material.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
-		3:
-			material.blend_mode = CanvasItemMaterial.BLEND_MODE_SUB
-		4:
-			material.blend_mode = CanvasItemMaterial.BLEND_MODE_MUL
+		2, 3:
+			var canvas_material := CanvasItemMaterial.new()
+			canvas_material.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD if mode == 2 else CanvasItemMaterial.BLEND_MODE_SUB
+			material = canvas_material
+		5:
+			var shader := Shader.new()
+			shader.code = "shader_type canvas_item;\nvoid fragment() {\n    vec4 tex = texture(TEXTURE, UV);\n    float luminance = dot(tex.rgb, vec3(0.299, 0.587, 0.114));\n    COLOR = vec4(vec3(luminance), tex.a);\n}"
+			var shader_material := ShaderMaterial.new()
+			shader_material.shader = shader
+			material = shader_material
 	_blend_materials[mode] = material
 	return material
 

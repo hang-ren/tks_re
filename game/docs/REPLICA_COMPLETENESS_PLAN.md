@@ -78,3 +78,9 @@
 `_apply_gate_lines()` 和 `AStarGrid2D` revision 均通过 501 项断言；这只覆盖 #822
 脚本本体，不把 #888/#1026/#2429 的动态门剧情触发标为完成。下一批继续优先执行
 这些原版 DEFINE，再处理 `script_PC` 逐字节续播与 `SetNowDef` 阶段回退隔离存档。
+
+补充进展（2026-11-13）：场景 75 实体 #1981 的原版 B 链 DEFINE `129827072`
+已通过真实 Main 探针。`MiniGame(2)` 自动成功后，#888/#475 block override、
+#888/#1981/#490 显隐、旗标 #140、L2 门线、AStar revision 及重挂载恢复共 3077
+项断言通过。证据见 `evidence/runtime_review/r04_story_gate_888_probe_20261113.txt`；
+该结果只覆盖 #888 脚本本体，#1026/#2429 仍待运行核对。

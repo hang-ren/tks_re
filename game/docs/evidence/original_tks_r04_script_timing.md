@@ -101,3 +101,27 @@ DYNAMIC_GATE_SCRIPT PASS checks=501 errors=0
 证据日志：`evidence/runtime_review/r04_dynamic_gate_script_probe_20261113.txt`。
 本项只确认 #822 的跨场景脚本执行、阶段推进与门线缓存恢复；#888/#1026 及
 #2429 的剧情触发条件仍需分别跑真实链路，不能由本样本外推为全量通过。
+
+## 2026-11-13 场景 75 #888 八阵图开门链
+
+新增 `tests/story_gate_888_probe.tscn`，从真实 `Main.tscn` 挂载场景 75，执行原版
+实体 #1981 的 B 链 DEFINE `129827072`。探针启用 `SANGUO_MG_AUTO=1` 让
+`MiniGame(2,1,1)` 自动成功，但小游戏、对话、棋子移动、`SetBlock` 与实体显隐仍
+由真实 `ScriptVM → MinigameUI → MapScene` 链完成。
+
+通过项：
+
+- `MiniGame(2)` 成功后，#888 与 #475 的全局 block override 均变为开放；
+- #888、#1981 被禁用，#490 被启用，八阵图成功旗标 #140 写为 2；
+- #888/#475 的所有原始门线 marker 恢复到 L2，AStar revision 与 L2 revision 同步；
+- 重挂载场景 75 后，上述 block、显隐和门线状态全部恢复。
+
+真实运行结果：
+
+```text
+STORY_GATE_888 PASS checks=3077 errors=0
+```
+
+证据日志：`evidence/runtime_review/r04_story_gate_888_probe_20261113.txt`。
+该项只确认 #888 的脚本本体与跨场景缓存恢复；#1026、#2429 的剧情触发链仍待分别
+核对。

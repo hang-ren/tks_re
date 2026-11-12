@@ -237,14 +237,16 @@ static func weather_skill_multiplier(skill_id: int, weather_state: int) -> float
 	var boosted: Array = WEATHER_BOOST.get(weather_state, [])
 	return 2.0 if boosted.has(skill_id) else 1.0
 
-## 原始 TKT #9668：戰場上生命值最少的人物立即死亡，不按阵营筛选。
+## 原版 4458B0：最低值从30000起，严格小于才替换；units保留参战/召唤追加顺序。
 static func lowest_hp_unit(units: Array) -> Dictionary:
 	var lowest: Dictionary = {}
+	var lowest_hp := 30000
 	for unit: Dictionary in units:
 		if not bool(unit.get("alive", false)):
 			continue
-		if lowest.is_empty() or int(unit["hp"]) < int(lowest["hp"]):
+		if int(unit["hp"]) < lowest_hp:
 			lowest = unit
+			lowest_hp = int(unit["hp"])
 	return lowest
 
 static func skill_scale(skill_id: int) -> float:

@@ -271,6 +271,7 @@ func _create_units() -> void:
 
 	var enemy_ids: Array = battle_data.get("enemy_ids", [])
 	var enemy_levels: Array = battle_data.get("enemy_lv", [])
+	var enemy_powers: Array = battle_data.get("enemy_power", [])
 	var level_ranges: Array = battle_data.get("enemy_lv_range", [])
 	var delays: Array = battle_data.get("enemy_delay", [])
 	var valid_enemy_indices: Array = []
@@ -299,7 +300,8 @@ func _create_units() -> void:
 			level = _rng.randi_range(maxi(1, lo), maxi(1, hi))
 		if OS.get_environment("SANGUO_BATTLE_LEVEL") != "":
 			level = maxi(1, int(OS.get_environment("SANGUO_BATTLE_LEVEL")))
-		var unit := _make_enemy_unit(enemy_id, level, placed, int(delays[i]) if i < delays.size() else 0)
+		var power := int(enemy_powers[i]) if i < enemy_powers.size() else 0
+		var unit := _make_enemy_unit(enemy_id, level, placed, int(delays[i]) if i < delays.size() else 0, power)
 		var cell := _resolve_place_req(enemy_xy, i)
 		if not _can_place(cell):
 			cell = _auto_enemy_cell(placed)
@@ -342,6 +344,7 @@ func _make_party_unit(character_id: int, slot: int) -> Dictionary:
 		"slot": slot,
 		"name": name,
 		"level": level,
+		"enemy_power": 0,
 		"hp": maxi(1, int(character.get("hp", 1))),
 		"max_hp": maxi(1, int(character.get("max_hp", 1))),
 		"mp": maxi(0, int(character.get("mp", 0))),
@@ -420,7 +423,7 @@ func _hero_weapon_block(character: Dictionary) -> int:
 		_:
 			return 1
 
-func _make_enemy_unit(enemy_id: int, level: int, slot: int, delay: int) -> Dictionary:
+func _make_enemy_unit(enemy_id: int, level: int, slot: int, delay: int, power: int = 0) -> Dictionary:
 	var warpc_id := enemy_id + 35
 	var record := GameData.warpc(warpc_id)
 	var stats := BattleRules.scaled_enemy_stats(record, level)
@@ -444,6 +447,8 @@ func _make_enemy_unit(enemy_id: int, level: int, slot: int, delay: int) -> Dicti
 		"slot": slot,
 		"name": name,
 		"level": level,
+		# 原版 4307CC：WarData+58 的原始字节，不是人物等级。
+		"enemy_power": power & 0xff,
 		"hp": stats["hp"],
 		"max_hp": stats["hp"],
 		"mp": stats["mp"],
@@ -1640,6 +1645,14 @@ func _flash_unit(unit: Dictionary, color: Color) -> void:
 func _kill_unit(unit: Dictionary, killer: Dictionary = {}) -> void:
 	if not bool(unit["alive"]):
 		return
+	if not bool(unit["ally"]):
+		_rewards.accumulate_enemy_reward(unit, killer, _rng)
+	_remove_unit(unit)
+
+## 原版 43C988/43C734：死亡清理与杀敌计数，不负责普通攻击的奖励累积。
+func _remove_unit(unit: Dictionary) -> void:
+	if not bool(unit["alive"]):
+		return
 	unit["alive"] = false
 	unit["hp"] = 0
 	_update_occupied()
@@ -1649,7 +1662,6 @@ func _kill_unit(unit: Dictionary, killer: Dictionary = {}) -> void:
 	_popup(unit, "击破", GOLD)
 	_log_battle("  %s 被击破" % String(unit["name"]))
 	if not bool(unit["ally"]):
-		_rewards.accumulate_enemy_reward(unit, killer, _rng)
 		_kills += 1
 	var tween := create_tween()
 	tween.tween_property(unit["node"], "modulate:a", 0.0, 0.55)
@@ -1704,13 +1716,21 @@ func _special_skill(caster: Dictionary, target: Dictionary, skill_id: int) -> bo
 			_log_battle("  与%s交换了位置" % String(target["name"]))
 			return true
 		167:
-			# 原始 TKT #9668：战场上生命值最少的人物立即死亡，包含己方。
+			# 当前发行样本 4458B0：按活跃参战顺序选最低 HP；强化阶级>2只减半。
 			var lowest := BattleRules.lowest_hp_unit(units)
 			if lowest.is_empty():
-				return false
+				return true
 			_popup(lowest, "陌上桑", Color(0.95, 0.62, 0.9))
-			_log_battle("  陌上桑抹去了 %s" % String(lowest["name"]))
-			_apply_damage(lowest, int(lowest["hp"]))
+			var power := int(lowest.get("enemy_power", 0)) & 0xff
+			# 447122 使用 MOVSX byte；128..255 按负数比较。
+			if power > 2 and power < 128:
+				var lost_hp := int(lowest["hp"]) / 2
+				lowest["hp"] = int(lowest["hp"]) - lost_hp
+				_popup(lowest, "-%d" % lost_hp, RED)
+				_log_battle("  陌上桑使 %s 的生命减半" % String(lowest["name"]))
+			else:
+				_log_battle("  陌上桑抹去了 %s" % String(lowest["name"]))
+				_remove_unit(lowest)
 			return true
 		140:
 			# 泼风刀：破坏敌方武器
@@ -2014,6 +2034,7 @@ func _make_summon_unit(warpc_id: int, level: int) -> Dictionary:
 		"slot": allies.size(),
 		"name": name,
 		"level": level,
+		"enemy_power": 0,
 		"hp": stats["hp"],
 		"max_hp": stats["hp"],
 		"mp": stats["mp"],

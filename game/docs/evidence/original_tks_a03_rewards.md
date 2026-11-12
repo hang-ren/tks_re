@@ -43,3 +43,5 @@
 边界：未重放原版 Windows 进程；JP累加的signed-word溢出、战斗中的个人JP来源、通用状态持久化与原版奖励画面的逐像素布局没有在本项完成。已保留原版无道/无心戒的文本与字段冲突；无嗔文案写×2～3，但当前函数实际固定×2，复刻按代码处理。
 
 开窗验证：`SANGUO_RESULT_SHOT=/tmp/sanguo_a03_result_20261112.png` 驱动真实工程的battle_behavior_probe，日志中 `BATTLE_PROBE PASS`；截图确认Exp210、JP32、银两821。缩放截图随证据保存为 `a03_result_20261112.png`（相对original_tks_rea目录）。胜利标题仍有重影/叠字，登记为后续呈现缺陷，本项不声称结算画面完全保真。验证报告、79条断言与开窗战斗签名归档于 `original_tks_rea/validation/`。
+
+后续字段更正（2026-11-12）：A10核验4307CC/436BD4确认 `9DF781` 为WarData的enemy_power，部分旧TKSSuite奖励文档将其误称为人物等级。当前复刻普通命中/击杀累积仍用人物等级；本项已通过的分配/饰品测试不覆盖这个差异。原始引用和后续入口见 [A10记录](original_tks_a10_mulberry.md)，须核4400DC的完整取整、阵营门控和奖励来源后另批修复。

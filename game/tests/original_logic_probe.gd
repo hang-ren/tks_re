@@ -1,5 +1,5 @@
 extends Node
-## Checks selected replica behavior against original TKT text; it does not replay the original executable.
+## Checks replica behavior against archived original data and restored code; does not execute the original.
 
 const BATTLE_SCENE: PackedScene = preload("res://features/battle/BattleScene.tscn")
 const FIXED_SEED := 426
@@ -326,22 +326,139 @@ func _test_original_rewards() -> void:
 
 
 func _test_mulberry(battle: BattleScene) -> void:
-	for unit: Dictionary in battle.units:
-		unit.hp = 500
-		unit.alive = true
-		unit.boss_rank = 0
+	var powers: Array = []
+	for unit: Dictionary in battle.enemies:
+		powers.append(int(unit.get("enemy_power", -1)))
+	_check("mulberry_original_battle_101_power_bytes", powers, [0, 0, 1, 0, 0, 3, 0, 0, 2, 0, 0, 3, 0, 0, 0])
+	var ally_powers: Array = []
+	for unit: Dictionary in battle.allies:
+		ally_powers.append(int(unit.get("enemy_power", -1)))
+	_check("mulberry_party_power_zero", ally_powers, [0, 0, 0])
+	_reset_mulberry_units(battle)
 	var ally: Dictionary = battle.allies[0]
+	var caster: Dictionary = battle.allies[1]
 	var enemy: Dictionary = battle.enemies[0]
 	var dead_enemy: Dictionary = battle.enemies[1]
 	dead_enemy.alive = false
 	dead_enemy.hp = 1
 	ally.hp = 40
 	enemy.hp = 60
-	await battle._special_skill(battle.allies[1], enemy, 167)
+	await battle._special_skill(caster, enemy, 167)
 	_check("mulberry_kills_lowest_living_hp_across_sides", [ally.alive, ally.hp, enemy.alive, enemy.hp, dead_enemy.alive, dead_enemy.hp], [false, 0, true, 60, false, 1])
+	# 447122 的 signed byte >2；等级99不保护power2，等级1也不取消power3保护。
+	for power in [0, 2, 3, 127, 128, 255]:
+		for hp in [30, 31]:
+			_reset_mulberry_units(battle)
+			enemy.enemy_power = power
+			enemy.level = 99 if power == 2 else 1
+			enemy.hp = hp
+			var expected_hp: int = (hp + 1) / 2 if power > 2 and power < 128 else 0
+			await battle._special_skill(caster, ally, 167)
+			_check("mulberry_power_%d_hp_%d" % [power, hp], [enemy.hp, enemy.alive], [expected_hp, expected_hp > 0])
+	_reset_mulberry_units(battle)
+	var strong_enemy: Dictionary = battle.enemies[5]
+	strong_enemy.enemy_power = 3
+	strong_enemy.hp = 1
+	await battle._special_skill(caster, ally, 167)
+	_check("mulberry_halving_one_hp_stays_alive", [strong_enemy.hp, strong_enemy.alive], [1, true])
+	# 参战顺序不由下次行动时间重排；删除首个目标后轮到下一个。
+	_reset_mulberry_units(battle)
+	ally.hp = 40
+	enemy.hp = 40
+	ally.next_time = 100.0
+	enemy.next_time = 0.0
+	_check("mulberry_fixture_enemy_acts_first", battle._pick_next_unit() == enemy, true)
+	await battle._special_skill(caster, enemy, 167)
+	_check("mulberry_equal_hp_uses_entry_order", [ally.alive, enemy.alive], [false, true])
+	await battle._special_skill(caster, ally, 167)
+	_check("mulberry_skips_removed_first_target", [ally.alive, enemy.alive], [false, false])
+	# 两个分支都不调用普通伤害：不解除睡眠、不掷时序回馈、不累计奖励。
+	for power in [2, 3]:
+		_reset_mulberry_units(battle)
+		enemy.enemy_power = power
+		enemy.hp = 31
+		enemy.status = 1 << 26
+		enemy.status_turns = {26: 4}
+		enemy.character = {"passives": [316]}
+		enemy.next_time = 100.0
+		enemy.jp_reward = 10
+		enemy.gold_reward = 20
+		enemy.drops = [6001, 6002, 6003]
+		battle._rewards.exp_pool = 123
+		battle._rewards.jp_pool = 5
+		battle._rewards.gold_pool = 11
+		battle._rewards.personal_exp = {int(caster.id): 7}
+		battle._rewards.drop_queue = {6001: 1}
+		var rewards_before := _mulberry_reward_state(battle)
+		var kills_before := battle._kills
+		battle._rng.seed = FIXED_SEED
+		var rng_before := battle._rng.state
+		_check("mulberry_power_%d_timing_passive_fixture" % power, BattleRules.passive_chance(enemy, "timing_gain"), 35)
+		await battle._special_skill(caster, enemy, 167)
+		_check("mulberry_power_%d_preserves_damage_status" % power, [enemy.status, enemy.status_turns, enemy.next_time], [1 << 26, {26: 4}, 100.0])
+		_check("mulberry_power_%d_preserves_reward_pools" % power, _mulberry_reward_state(battle), rewards_before)
+		_check("mulberry_power_%d_preserves_combat_rng" % power, battle._rng.state, rng_before)
+		_check("mulberry_power_%d_kill_counter" % power, battle._kills - kills_before, 1 if power == 2 else 0)
+		enemy.character = {}
+	# 真实召唤入口追加的单位power=0，既参与选取也不抢并列的较早参战者。
+	_reset_mulberry_units(battle)
+	var units_before := battle.units.size()
+	battle._summon_units(caster, 224)
+	_check("mulberry_summon_added", battle.units.size(), units_before + 1)
+	if battle.units.size() == units_before + 1:
+		var summon: Dictionary = battle.units.back()
+		_check("mulberry_summon_power_zero", int(summon.get("enemy_power", -1)), 0)
+		enemy.hp = 20
+		summon.hp = 20
+		await battle._special_skill(caster, summon, 167)
+		_check("mulberry_summon_tie_keeps_earlier_enemy", [enemy.alive, summon.alive], [false, true])
+		await battle._special_skill(caster, enemy, 167)
+		_check("mulberry_selects_lowest_summon", [summon.alive, summon.hp], [false, 0])
+	# 原版从30000起且没有无候选保护；复刻避免无效索引并阻止回落到通用伤害。
+	_reset_mulberry_units(battle)
 	for unit: Dictionary in battle.units:
-		unit.alive = true
+		unit.hp = 30000
+	var handled: bool = await battle._special_skill(caster, enemy, 167)
+	_check("mulberry_no_candidate_is_handled", [handled, enemy.hp, ally.hp], [true, 30000, 30000])
+	_reset_mulberry_units(battle)
+	strong_enemy.enemy_power = 3
+	strong_enemy.hp = 31
+	await battle._special_skill(caster, enemy, 167)
+	await _capture_mulberry(battle, strong_enemy)
+	_reset_mulberry_units(battle)
+
+
+func _reset_mulberry_units(battle: BattleScene) -> void:
+	for unit: Dictionary in battle.units:
 		unit.hp = 500
+		unit.max_hp = 500
+		unit.alive = true
+		unit.enemy_power = 0
+		unit.status = 0
+		unit.status_turns = {}
+		unit.next_time = 100.0
+	battle._update_occupied()
+
+
+func _mulberry_reward_state(battle: BattleScene) -> Array:
+	var rewards := battle._rewards
+	return [rewards.exp_pool, rewards.jp_pool, rewards.gold_pool,
+		rewards.personal_exp.duplicate(), rewards.drop_queue.duplicate()]
+
+
+func _capture_mulberry(battle: BattleScene, selected: Dictionary) -> void:
+	var path := OS.get_environment("SANGUO_MULBERRY_SHOT")
+	if path.is_empty():
+		return
+	battle.show()
+	battle.active = selected
+	battle.battle_hud.refresh_party(selected, battle.units)
+	battle.battle_hud.refresh_active(selected)
+	battle._refresh_unit_huds()
+	battle.hint_label.text = "陌上桑：强化阶级3，生命31 → 16"
+	await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	_check("mulberry_window_capture", get_viewport().get_texture().get_image().save_png(path), OK)
 
 
 func _seed_for_die_value(value: int) -> int:

@@ -29,8 +29,8 @@
   ],
   "record_count": 39,
   "unique_rea_evidence_count": 38,
-  "headless_function_count": 45,
-  "headless_completed_function_count": 37,
+  "headless_function_count": 61,
+  "headless_completed_function_count": 53,
   "headless_incomplete_function_count": 8,
   "records": [
     {
@@ -725,6 +725,32 @@
       "evidence_id": null
     },
     {
+      "file": "headless/game-004302d8.json",
+      "record_sha256": "75bb8976f8848fd5bbb0542eaa0b849169f5ccb8fa56bfd93efb74245a45b7cd",
+      "provider": "Ghidra headless 12.1.4",
+      "operation": "exact_function_decompile",
+      "target_name": "game_restored.exe",
+      "target_sha256": "56e2bd4f12230feff3f93a5abc8fb88111e1809b4436c9e0cb0333fc19250d23",
+      "requested_address": "0x004302d8",
+      "function_entry": "0x004302d8",
+      "function_name": "FUN_004302d8",
+      "status": "complete",
+      "evidence_id": null
+    },
+    {
+      "file": "headless/game-00430578.json",
+      "record_sha256": "e509a11ff87f6669545cf3d8266cfc66aa3451b837d12f28f4cec0470d695569",
+      "provider": "Ghidra headless 12.1.4",
+      "operation": "exact_function_decompile",
+      "target_name": "game_restored.exe",
+      "target_sha256": "56e2bd4f12230feff3f93a5abc8fb88111e1809b4436c9e0cb0333fc19250d23",
+      "requested_address": "0x00430578",
+      "function_entry": "0x00430578",
+      "function_name": "FUN_00430578",
+      "status": "complete",
+      "evidence_id": null
+    },
+    {
       "file": "headless/game-0043066c.json",
       "record_sha256": "9447e036edb07cde44b366c2adf2518b188485c31e4e757d6da3ba190d2d93f2",
       "provider": "Ghidra headless 12.1.4",
@@ -734,6 +760,71 @@
       "requested_address": "0x0043066c",
       "function_entry": "0x0043066c",
       "function_name": "FUN_0043066c",
+      "status": "complete",
+      "evidence_id": null
+    },
+    {
+      "file": "headless/game-004307cc.json",
+      "record_sha256": "a354726fafb4ae68ec0fc31e15b4cedb4dc604ae880b7d31b8eb9ad3599b3aad",
+      "provider": "Ghidra headless 12.1.4",
+      "operation": "exact_function_decompile",
+      "target_name": "game_restored.exe",
+      "target_sha256": "56e2bd4f12230feff3f93a5abc8fb88111e1809b4436c9e0cb0333fc19250d23",
+      "requested_address": "0x004307cc",
+      "function_entry": "0x004307cc",
+      "function_name": "FUN_004307cc",
+      "status": "complete",
+      "evidence_id": null
+    },
+    {
+      "file": "headless/game-00431094.json",
+      "record_sha256": "a00ec29da5050883092794a9c9d5ef8ca70e16d96147f4a47d7d654ecd7e12be",
+      "provider": "Ghidra headless 12.1.4",
+      "operation": "exact_function_decompile",
+      "target_name": "game_restored.exe",
+      "target_sha256": "56e2bd4f12230feff3f93a5abc8fb88111e1809b4436c9e0cb0333fc19250d23",
+      "requested_address": "0x00431094",
+      "function_entry": "0x00431094",
+      "function_name": "FUN_00431094",
+      "status": "complete",
+      "evidence_id": null
+    },
+    {
+      "file": "headless/game-00431e70.json",
+      "record_sha256": "6dd930b13b016802932f805ebd6cb7a1e0ef0191b95b1507e0af4f8eedd5bc8c",
+      "provider": "Ghidra headless 12.1.4",
+      "operation": "exact_function_decompile",
+      "target_name": "game_restored.exe",
+      "target_sha256": "56e2bd4f12230feff3f93a5abc8fb88111e1809b4436c9e0cb0333fc19250d23",
+      "requested_address": "0x00431e70",
+      "function_entry": "0x00431e70",
+      "function_name": "FUN_00431e70",
+      "status": "complete",
+      "evidence_id": null
+    },
+    {
+      "file": "headless/game-0043207c.json",
+      "record_sha256": "1ca46182bd288f54fb61df9b62be9ca3b767802aa906dba23e81af116e15f24c",
+      "provider": "Ghidra headless 12.1.4",
+      "operation": "exact_function_decompile",
+      "target_name": "game_restored.exe",
+      "target_sha256": "56e2bd4f12230feff3f93a5abc8fb88111e1809b4436c9e0cb0333fc19250d23",
+      "requested_address": "0x0043207c",
+      "function_entry": "0x0043207c",
+      "function_name": "FUN_0043207c",
+      "status": "complete",
+      "evidence_id": null
+    },
+    {
+      "file": "headless/game-00432314.json",
+      "record_sha256": "910032ccfd0cd494902b5b3f7c168b4e4c4a66ba08fc9ca9844d3428cf92bb19",
+      "provider": "Ghidra headless 12.1.4",
+      "operation": "exact_function_decompile",
+      "target_name": "game_restored.exe",
+      "target_sha256": "56e2bd4f12230feff3f93a5abc8fb88111e1809b4436c9e0cb0333fc19250d23",
+      "requested_address": "0x00432314",
+      "function_entry": "0x00432314",
+      "function_name": "FUN_00432314",
       "status": "complete",
       "evidence_id": null
     },
@@ -760,6 +851,45 @@
       "requested_address": "0x004328bc",
       "function_entry": "0x004328bc",
       "function_name": "FUN_004328bc",
+      "status": "complete",
+      "evidence_id": null
+    },
+    {
+      "file": "headless/game-0043292c.json",
+      "record_sha256": "713ed6a846ae91f265049eb844031ffe64739834d0ea7a51afa74a0e3dede677",
+      "provider": "Ghidra headless 12.1.4",
+      "operation": "exact_function_decompile",
+      "target_name": "game_restored.exe",
+      "target_sha256": "56e2bd4f12230feff3f93a5abc8fb88111e1809b4436c9e0cb0333fc19250d23",
+      "requested_address": "0x0043292c",
+      "function_entry": "0x0043292c",
+      "function_name": "FUN_0043292c",
+      "status": "complete",
+      "evidence_id": null
+    },
+    {
+      "file": "headless/game-0043339c.json",
+      "record_sha256": "b987b219063e7784a9a4b035f43b08de7c8fb719bb72f68491fd7371af0a731d",
+      "provider": "Ghidra headless 12.1.4",
+      "operation": "exact_function_decompile",
+      "target_name": "game_restored.exe",
+      "target_sha256": "56e2bd4f12230feff3f93a5abc8fb88111e1809b4436c9e0cb0333fc19250d23",
+      "requested_address": "0x0043339c",
+      "function_entry": "0x0043339c",
+      "function_name": "FUN_0043339c",
+      "status": "complete",
+      "evidence_id": null
+    },
+    {
+      "file": "headless/game-00436bd4.json",
+      "record_sha256": "fcbd7b0f069f318a4c3e2e3306e067ccb809af9a85b67d4575c1a312eaf1b237",
+      "provider": "Ghidra headless 12.1.4",
+      "operation": "exact_function_decompile",
+      "target_name": "game_restored.exe",
+      "target_sha256": "56e2bd4f12230feff3f93a5abc8fb88111e1809b4436c9e0cb0333fc19250d23",
+      "requested_address": "0x00436bd4",
+      "function_entry": "0x00436bd4",
+      "function_name": "FUN_00436bd4",
       "status": "complete",
       "evidence_id": null
     },
@@ -803,6 +933,58 @@
       "evidence_id": null
     },
     {
+      "file": "headless/game-0043c340.json",
+      "record_sha256": "6dd5177040ce2d02871e4442c61cd8e939765eb33eec62e88ad6c5bfc7503abe",
+      "provider": "Ghidra headless 12.1.4",
+      "operation": "exact_function_decompile",
+      "target_name": "game_restored.exe",
+      "target_sha256": "56e2bd4f12230feff3f93a5abc8fb88111e1809b4436c9e0cb0333fc19250d23",
+      "requested_address": "0x0043c340",
+      "function_entry": "0x0043c340",
+      "function_name": "FUN_0043c340",
+      "status": "complete",
+      "evidence_id": null
+    },
+    {
+      "file": "headless/game-0043c734.json",
+      "record_sha256": "9376b4f473080d3e3b887af18ad114a2ad6be929adc64161235166e631a170bf",
+      "provider": "Ghidra headless 12.1.4",
+      "operation": "exact_function_decompile",
+      "target_name": "game_restored.exe",
+      "target_sha256": "56e2bd4f12230feff3f93a5abc8fb88111e1809b4436c9e0cb0333fc19250d23",
+      "requested_address": "0x0043c734",
+      "function_entry": "0x0043c734",
+      "function_name": "FUN_0043c734",
+      "status": "complete",
+      "evidence_id": null
+    },
+    {
+      "file": "headless/game-0043c96c.json",
+      "record_sha256": "417245b64d9b3d7ebf5eacdfaf41c2c73d71845ba1f004f943bc37bb355c1f1b",
+      "provider": "Ghidra headless 12.1.4",
+      "operation": "exact_function_decompile",
+      "target_name": "game_restored.exe",
+      "target_sha256": "56e2bd4f12230feff3f93a5abc8fb88111e1809b4436c9e0cb0333fc19250d23",
+      "requested_address": "0x0043c96c",
+      "function_entry": "0x0043c96c",
+      "function_name": "FUN_0043c96c",
+      "status": "complete",
+      "evidence_id": null
+    },
+    {
+      "file": "headless/game-0043c988.json",
+      "record_sha256": "f68108fd1824048d575d8b9f1d1d0d9d07c0e161ad52560df4611d9e85eefee6",
+      "provider": "Ghidra headless 12.1.4",
+      "operation": "exact_function_decompile",
+      "target_name": "game_restored.exe",
+      "target_sha256": "56e2bd4f12230feff3f93a5abc8fb88111e1809b4436c9e0cb0333fc19250d23",
+      "requested_address": "0x0043c988",
+      "function_entry": "0x0043c988",
+      "function_name": "FUN_0043c988",
+      "status": "complete",
+      "evidence_id": null
+    },
+    {
       "file": "headless/game-0043ca64.json",
       "record_sha256": "e560b291eaa81980009ec33628a30ead68269f22d8353ae08f88b054c55558fb",
       "provider": "Ghidra headless 12.1.4",
@@ -816,6 +998,19 @@
       "evidence_id": null
     },
     {
+      "file": "headless/game-0043ce30.json",
+      "record_sha256": "99844143b660ad68365c6df9bc432c51b2067de80a1347f3d621a0320a40f2da",
+      "provider": "Ghidra headless 12.1.4",
+      "operation": "exact_function_decompile",
+      "target_name": "game_restored.exe",
+      "target_sha256": "56e2bd4f12230feff3f93a5abc8fb88111e1809b4436c9e0cb0333fc19250d23",
+      "requested_address": "0x0043ce30",
+      "function_entry": "0x0043ce30",
+      "function_name": "FUN_0043ce30",
+      "status": "complete",
+      "evidence_id": null
+    },
+    {
       "file": "headless/game-0043e980.json",
       "record_sha256": "2af116aaf9b3a670ea7d21704cc9124d1e9e7a30f4d09726124af06efd9a144a",
       "provider": "Ghidra headless 12.1.4",
@@ -825,6 +1020,19 @@
       "requested_address": "0x0043e980",
       "function_entry": "0x0043e980",
       "function_name": "FUN_0043e980",
+      "status": "complete",
+      "evidence_id": null
+    },
+    {
+      "file": "headless/game-00444fd4.json",
+      "record_sha256": "1865461221eae7b8f4bdf07738e516949b58edcc177b8009734f6398ea1e6311",
+      "provider": "Ghidra headless 12.1.4",
+      "operation": "exact_function_decompile",
+      "target_name": "game_restored.exe",
+      "target_sha256": "56e2bd4f12230feff3f93a5abc8fb88111e1809b4436c9e0cb0333fc19250d23",
+      "requested_address": "0x00444fd4",
+      "function_entry": "0x00444fd4",
+      "function_name": "FUN_00444fd4",
       "status": "complete",
       "evidence_id": null
     },
@@ -1255,6 +1463,16 @@
       "target_sha256": "56e2bd4f12230feff3f93a5abc8fb88111e1809b4436c9e0cb0333fc19250d23",
       "start": "0x43b819",
       "end_exclusive": "0x43bdc4"
+    },
+    {
+      "file": "headless/game-a10-references.json",
+      "record_sha256": "3832093556472b8c5613dce2aeefab1b6b20fc8aad6f0a4f9abae45093e5e47e",
+      "kind": "global_references_with_instruction_context",
+      "target_sha256": "56e2bd4f12230feff3f93a5abc8fb88111e1809b4436c9e0cb0333fc19250d23",
+      "addresses": [
+        "0x009d705a",
+        "0x009df781"
+      ]
     },
     {
       "file": "headless/game-global-references.json",

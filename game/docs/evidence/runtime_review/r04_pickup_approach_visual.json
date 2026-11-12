@@ -1,0 +1,46 @@
+[
+	{
+		"after_count": 1,
+		"before_count": 0,
+		"entity": 921,
+		"final": [
+			142.125839233398,
+			510.172485351562
+		],
+		"item": 8080,
+		"manual_moving": false,
+		"move_active": false,
+		"player_visible": true,
+		"portal": 2007,
+		"scene": 6,
+		"spawn": [
+			441,
+			361
+		],
+		"target_enabled": false,
+		"target_visible": false,
+		"ticks": 62
+	},
+	{
+		"after_count": 1,
+		"before_count": 0,
+		"entity": 903,
+		"final": [
+			268.607238769531,
+			433.060516357422
+		],
+		"item": 8099,
+		"manual_moving": false,
+		"move_active": false,
+		"player_visible": true,
+		"portal": 4314,
+		"scene": 12,
+		"spawn": [
+			168,
+			447
+		],
+		"target_enabled": false,
+		"target_visible": false,
+		"ticks": 13
+	}
+]

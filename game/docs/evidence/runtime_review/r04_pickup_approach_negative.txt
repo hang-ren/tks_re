@@ -1,0 +1,14 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+Assets: /Users/tianzuoxin/Desktop/sanguo/game/assets
+MAP_PICKUP_APPROACH FAIL rows=1 results={"walk_active_in_range":1}
+ERROR: scene6 pickup921 entered range without grant from portal2007
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/map_pickup_approach_probe.gd:95)
+ERROR: pickup approach 6:921:2007 grant=false expected=true
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/map_pickup_approach_probe.gd:95)
+WARNING: 1 ObjectDB instance was leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)

@@ -817,33 +817,44 @@ func _handle_player_movement(delta: float) -> void:
 		return
 
 	if move_target_active:
+		# 原版4099B0每拍在推进后检查40818C：进入目标d15范围即停止接近，
+		# 不要求走到目标实体脚底（物品常在水面/墙内）。
+		if _pending_click_in_range():
+			_stop_click_walk()
+			return
 		var to := click_target - player.position
 		if to.length() <= 4.0:
-			move_target_active = false
-			player.set_manual_motion(Vector2.ZERO)
-			_finish_click_walk()
+			_stop_click_walk()
 			return
 		var step := to.normalized() * player.speed * tick
 		if step.length() > to.length():
 			step = to
 		var before := player.position
 		_move_player(step)
-		if player.position.distance_to(before) < 0.2:
-			move_target_active = false
-			player.set_manual_motion(Vector2.ZERO)
-			_finish_click_walk()
+		if _pending_click_in_range() or player.position.distance_to(before) < 0.2:
+			_stop_click_walk()
 		else:
 			player.set_manual_motion(to, tick)
 		return
 
 	player.set_manual_motion(Vector2.ZERO)
 
+func _pending_click_in_range() -> bool:
+	var target: EntityRoot = entities.get(pending_click_entity)
+	return is_instance_valid(target) and target.enabled_state and target.visible_state \
+		and not target.pickup_taken and within_interact_range(target)
+
+func _stop_click_walk() -> void:
+	move_target_active = false
+	player.set_manual_motion(Vector2.ZERO)
+	_finish_click_walk()
+
 func _finish_click_walk() -> void:
 	var target = entities.get(pending_click_entity)
 	pending_click_entity = -1
 	if target == null or not is_instance_valid(target):
 		return
-	if target.pickup_taken or not target.visible:
+	if target.pickup_taken or not target.visible_state or not target.enabled_state:
 		return
 	if not within_interact_range(target):
 		return
@@ -1003,6 +1014,9 @@ func handle_world_click(click_world: Vector2) -> void:
 	var target_entity = entity_at(click_world)
 	if target_entity != null and target_entity != player:
 		if within_interact_range(target_entity):
+			move_target_active = false
+			pending_click_entity = -1
+			player.set_manual_motion(Vector2.ZERO)
 			player.set_direction_value(dir_from_vector(Vector2(target_entity.position) - Vector2(player.position)))
 			_interact_with(target_entity)
 			return

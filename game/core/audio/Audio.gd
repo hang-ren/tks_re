@@ -25,9 +25,13 @@ var _sfx_muted := false
 var _sfx_volume := 4
 var _bgm_volume := 5
 
-func _ready() -> void:
-	_sfx.play()
-	_sfx_playback = _sfx.get_stream_playback() as AudioStreamPlaybackPolyphonic
+func _exit_tree() -> void:
+	# The polyphonic playback is held both by the player and this service.
+	# Stop voices and release our reference before AudioServer shuts down.
+	_sfx.stop()
+	_bgm.stop()
+	_voice_sounds.clear()
+	_sfx_playback = null
 
 
 ## 菜单点击音：原版所有菜单交互都用 SSF 轨 0。
@@ -35,10 +39,16 @@ func play_menu_sfx() -> void:
 	play_sfx(MENU_SFX)
 
 func play_sfx(sound_id: int) -> void:
-	if _sfx_muted or _sfx_playback == null:
+	if _sfx_muted:
 		return
 	var stream := _find_sfx(sound_id)
 	if stream == null:
+		return
+	# Start the polyphonic mixer when its first voice is actually needed.
+	if not _sfx.playing:
+		_sfx.play()
+		_sfx_playback = _sfx.get_stream_playback() as AudioStreamPlaybackPolyphonic
+	if _sfx_playback == null:
 		return
 	var voice := _sfx_playback.play_stream(stream)
 	if voice >= 0:

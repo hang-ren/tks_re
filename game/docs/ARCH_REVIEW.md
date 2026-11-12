@@ -271,6 +271,13 @@ HUD 场景化曾暴露一个迁移细节：动态 Label 在应用字体前受默
 部分基线与当前用例在直接退出时有 ObjectDB 引用警告（包括原有 Audio 多声道播放），
 不将其描述为“全工程零警告”。本次未把退出生命周期作为另一项玩法改动混入。
 
+2026-11-13单独处理Audio生命周期：verbose确认常见的1实例告警为
+`AudioStreamPlaybackPolyphonic`。音效混音器改为首次有效音效播放时启动，退出时停止
+SFX/BGM、清voice记录并释放服务引用。地图/架构/原版逻辑等7项复查通过，原来的
+地图与原版逻辑单实例告警消失；实际音轨的首次播放、StopSound与再次播放检查通过。
+记录见`evidence/runtime_review/audio_lifecycle_20261113.txt`。序列用例仍有另外2实例，
+战斗等其他退出告警不在这里宣称全部修复。
+
 ### 可复跑入口
 
 固定签名已保存在 `tests/baseline/arch_battle_{player,ai}_20261112.txt` 与

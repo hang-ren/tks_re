@@ -125,3 +125,26 @@ STORY_GATE_888 PASS checks=3077 errors=0
 证据日志：`evidence/runtime_review/r04_story_gate_888_probe_20261113.txt`。
 该项只确认 #888 的脚本本体与跨场景缓存恢复；#1026、#2429 的剧情触发链仍待分别
 核对。
+
+## 2026-11-13 场景 122 #1026 劫狱开门链
+
+新增 `tests/story_gate_1026_probe.tscn`，从真实 `Main.tscn` 挂载场景 122，执行原版
+实体 #1033 的 A 链 DEFINE `67698688`。对话由探针逐帧确认，玩家与 #4016 的走位、
+等待、收尾仍由真实 `ScriptVM → MapScene` 执行。
+
+通过项：
+
+- `SetBlock(1026,0)` 写入全局开放状态，#1026 被禁用，#1024 被启用，#4016 按脚本退场；
+- 旗标 #1011/#1002 均写为 1，Note #13 写为 0；
+- `End(1)` 将 #1033 的 A 阶段清零，跨场景的 #4007 B 阶段=4、#4008 B 阶段=3；
+- #1026 原始门线 marker 恢复到 L2，AStar revision 与 L2 revision 同步；
+- 重挂载场景 122 后，block、显隐、门线和 AStar 状态全部恢复。
+
+真实运行结果：
+
+```text
+STORY_GATE_1026 PASS checks=1252 errors=0
+```
+
+证据日志：`evidence/runtime_review/r04_story_gate_1026_probe_20261113.txt`。
+该项只确认 #1026 的脚本本体与跨场景缓存恢复；#2429 的动态门阶段脚本仍待核对。

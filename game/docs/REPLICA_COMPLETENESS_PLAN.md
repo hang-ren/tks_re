@@ -102,3 +102,5 @@ AStar revision 及重挂载恢复共 1252 项断言通过。证据见
 `STORY_GATE_2429 PASS checks=85 errors=0`。证据见
 `evidence/runtime_review/r04_story_gate_2429_probe_20261113.txt`；这项确认了 #2429
 剧情链本体，但不替代原版 `wait/tick/script_PC` 逐字节续播与 `SetNowDef` 阶段回退复核。
+
+补充修复（2026-11-13）：`SetNowDef` 阶段语义已按原版 `40B520.c:39-43` 对齐。`GameState.set_entity_stage()` 现在允许全局实体 `#0` 写入 `cur_A/B/C`；`ScriptVM._set_now_def()` 在阶段小于 0、链长度为 0 或超过最大阶段时归零，合法阶段原样保留。四项原版逻辑断言、场景回归和动态门脚本回归通过。证据见 `evidence/runtime_review/r04_setnowdef_semantics_20261113.md`。该修复只覆盖阶段值语义；原版 `script_PC` 16 位字偏移、`wait`/tick 门控和逐字节续播仍未接入，当前不把 G5 记为完整通过。

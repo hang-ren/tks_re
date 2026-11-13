@@ -708,6 +708,9 @@ func _set_now_def(args: Array) -> void:
 	var chain := clampi(_arg(args, 1, 1) - 1, 0, 2)
 	var stage := _arg(args, 2, 0)
 	var max_stage := GameData.entity_max_stage(target_id, chain)
-	if max_stage > 0:
-		stage = clampi(stage, 0, max_stage)
+	# 原版 sub_40B520 不是钳位，而是写入后按 max_A/B/C 做环绕：
+	# cur > max 时直接归零；max==0 的链也必须落到 0。
+	# 这影响动态门/剧情脚本把阶段切到“结束态”的语义。
+	if stage < 0 or max_stage <= 0 or stage > max_stage:
+		stage = 0
 	GameState.set_entity_stage(target_id, chain, stage)

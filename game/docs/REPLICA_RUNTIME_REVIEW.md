@@ -52,3 +52,9 @@
 2. 用同一脚底世界坐标对照L2通行值、L1遮挡深度、sprite原始x_off/y_off，验证遮挡shader采样原点。
 3. 保存墙边、门洞、树后/桥下、不同深度、贴图缩放、NPC交错等样例的叠图与开窗路径。
 4. 分别修复通行/路径和视觉遮挡偏差，再回归动态门及剧情可达性。
+
+## R04 补充：`SetNowDef` 阶段语义
+
+2026-11-13：已按原版 `40B520.c:39-43` 修正 `SetNowDef`。阶段值写入目标实体的 `cur_A/B/C`；小于 0、链长度为 0 或超过对应最大阶段时归零，不再钳制到最大阶段。实体 `#0` 是 `scene=-1` 的全局实体，DEFINE `65601536` 的 `SetNowDef(0,2,1)` 现在可以正确写入。新增原版逻辑探针覆盖全局实体、零长度链、越界和合法阶段四种情况；`Scene regression 3/3`、`original_logic` 和动态门脚本 501 项回归通过。证据见 `evidence/runtime_review/r04_setnowdef_semantics_20261113.md`。
+
+这项修复不等于完整恢复原版脚本调度。`game/docs/evidence/original_tks_rea/headless/game-00409618.json` 中的 `script_PC` 仍是 16 位字偏移，当前 `MapScene._run_auto_scripts()` 仍从 DEFINE AST 入口执行，`wait`/tick/PC 的逐字节续播待下一阶段实现和验证。

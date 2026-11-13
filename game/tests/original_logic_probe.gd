@@ -36,6 +36,7 @@ func _run() -> void:
 	_test_a22_equip_slot_guards()
 	_test_original_rewards()
 	_test_reward_accumulation()
+	_test_set_now_def_semantics()
 	GameState.reset_new_game()
 	GameState.add_team_member(1)
 	GameState.add_team_member(11)
@@ -63,6 +64,25 @@ func _run() -> void:
 
 func _check(name: String, actual: Variant, expected: Variant) -> void:
 	_report(name, actual == expected, "actual=%s expected=%s" % [str(actual), str(expected)])
+
+
+func _test_set_now_def_semantics() -> void:
+	# 原版 40B520：SetNowDef 写 cur_A/B/C；超过 max 后归零。
+	# 同时覆盖 scene=-1 的全局实体 #0，避免只验证普通地图实体。
+	GameState.reset_new_game()
+	for entity_id in [0, 1341, 2104, 305]:
+		GameState.entity_overrides.erase(entity_id)
+	var vm: ScriptVM = preload("res://features/story/script_runtime/ScriptVM.tscn").instantiate()
+	add_child(vm)
+	vm._set_now_def([0, 2, 1])
+	_check("setnowdef_global_entity_stage", GameState.get_entity_stage(0, 1, -1), 1)
+	vm._set_now_def([1341, 1, 2])
+	_check("setnowdef_zero_length_chain_wraps", GameState.get_entity_stage(1341, 0, -1), 0)
+	vm._set_now_def([2104, 2, 4])
+	_check("setnowdef_over_max_wraps", GameState.get_entity_stage(2104, 1, -1), 0)
+	vm._set_now_def([305, 2, 4])
+	_check("setnowdef_valid_stage_kept", GameState.get_entity_stage(305, 1, -1), 4)
+	vm.queue_free()
 
 
 func _test_original_text() -> void:

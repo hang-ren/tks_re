@@ -1021,8 +1021,9 @@ func get_entity_stage(id: int, chain: int, fallback: int) -> int:
 	return int(override.get(key, fallback))
 
 func set_entity_stage(id: int, chain: int, value: int) -> void:
-	if id == 0:
-		return
+	# 原版 #0 是 scene=-1 的全局实体，SetNowDef(0,...) 同样会改写
+	# cur_A/B/C；它不能沿用旧的“跳过 #0”保护，否则桃源乡结尾
+	# DEFINE 65601536 的 SetNowDef(0,2,1) 会被静默丢弃。
 	var key := "cur_" + str(["a", "b", "c"][clampi(chain, 0, 2)])
 	entity_override(id)[key] = value
 

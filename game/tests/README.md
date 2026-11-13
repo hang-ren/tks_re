@@ -20,6 +20,7 @@
 | `original_logic_probe.tscn` | 原版文本/字段、A22装备防御、陌上桑/单双文义、A03当前样本奖励，当前188条断言 | `python3 tools/verify_scene_refactor.py --only original_logic` |
 | `script_pc_probe.tscn` | AST WORD 游标、等待命令保存下一条 PC、条件分支按保存路径续播；明确不冒充原始字节码恢复 | `SANGUO_SAVE_ROOT=/tmp/script_pc_saves godot --headless --path game tests/script_pc_probe.tscn` |
 | `dynamic_gate_script_probe.tscn` | 真实 `Main.tscn` 执行 #822 开门/关门脚本、跨场景门线和 AStar revision | `SANGUO_SAVE_ROOT=/tmp/gate_saves godot --headless --path game tests/dynamic_gate_script_probe.tscn` |
+| `setnowdef_stage_probe.tscn` | 真实 `Main.tscn` 核验 #1431/#1694/#1704 的 `SetNowDef(-2,1,0)` 阶段回退、PC/DefUnit 清理、下一拍不重启与重挂载持久化 | `SANGUO_SAVE_ROOT=/tmp/setnowdef_saves godot --headless --path game tests/setnowdef_stage_probe.tscn` |
 
 ## 为什么需要 `play_harness`
 

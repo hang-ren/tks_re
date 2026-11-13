@@ -134,7 +134,7 @@
 | G2 | G. 剧情与脚本 | 空实现命令 | implemented_pending_verification | legacy_audit_only | 同上 |
 | G3 | G. 剧情与脚本 | 条件分支 + Else | implemented_pending_verification | legacy_audit_only | `dword_755AAC` |
 | G4 | G. 剧情与脚本 | Flag/Var/Switch/Note/Result 数组与上限 | implemented_pending_verification | legacy_audit_only | `40CB08/755E80/755E10/40DBF4` |
-| G5 | G. 剧情与脚本 | DefUnit 链推进（SetNowDef） | partial | known_gap_or_incomplete_runtime_evidence | `4066F0`; `evidence/runtime_review/r04_script_pc_resume_20261113.md` |
+| G5 | G. 剧情与脚本 | DefUnit 链推进（SetNowDef） | partial | known_gap_or_incomplete_runtime_evidence | `4066F0`; `evidence/runtime_review/r04_setnowdef_semantics_20261113.md`; `evidence/runtime_review/r04_script_pc_resume_20261113.md` |
 | G6 | G. 剧情与脚本 | 文本格式化标签 | implemented_pending_verification | legacy_audit_only | `text_formatting_engine.md` |
 | G7 | G. 剧情与脚本 | 全量脚本可跑通 | implemented_pending_verification | legacy_audit_only | `validate all scripts` |
 | H1 | H. 音频 / 存档 / 输入 | BGM 播放与循环 | implemented_pending_verification | legacy_audit_only | `ui_menu_world_flow.md` |

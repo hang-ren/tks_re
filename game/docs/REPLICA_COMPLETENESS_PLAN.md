@@ -104,3 +104,8 @@ AStar revision 及重挂载恢复共 1252 项断言通过。证据见
 剧情链本体，但不替代原版 `wait/tick/script_PC` 逐字节续播与 `SetNowDef` 阶段回退复核。
 
 补充修复（2026-11-13）：`SetNowDef` 阶段语义已按原版 `40B520.c:39-43` 对齐。`GameState.set_entity_stage()` 现在允许全局实体 `#0` 写入 `cur_A/B/C`；`ScriptVM._set_now_def()` 在阶段小于 0、链长度为 0 或超过最大阶段时归零，合法阶段原样保留。四项原版逻辑断言、场景回归和动态门脚本回归通过。证据见 `evidence/runtime_review/r04_setnowdef_semantics_20261113.md`。该修复只覆盖阶段值语义；原版 `script_PC` 16 位字偏移、`wait`/tick 门控和逐字节续播仍未接入，当前不把 G5 记为完整通过。
+
+阶段回退复核（2026-11-13）：真实 Main 运行 #1431/#1694/#1704 的 `SetNowDef(-2,1,0)`
+样本，`SETNOWDEF_STAGE PASS checks=48 errors=0`。已确认 A 阶段清零、旧 PC/DefUnit/DEFINE
+清理、后续逻辑拍不重启旧 DEFINE，以及重挂载后的阶段持久化。T2/T3 的阶段回退隔离边界
+已通过；剩余 G5 仅保留原始 SCE `script_PC` 逐字节恢复与更细的 wait/tick 时序对照。

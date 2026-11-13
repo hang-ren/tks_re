@@ -60,3 +60,9 @@
 这项修复不等于完整恢复原版脚本调度。`game/docs/evidence/original_tks_rea/headless/game-00409618.json` 中的 `script_PC` 仍是 16 位字偏移，当前 `MapScene._run_auto_scripts()` 仍从 DEFINE AST 入口执行，`wait`/tick/PC 的逐字节续播待下一阶段实现和验证。
 
 补充进展（2026-11-13）：`ScriptVM` 已依据 `script_command_mapping.md` 为 AST 节点生成稳定 WORD 游标，`Nop`/`SetWait`/`WaitWalk` 在让出执行权前保存下一条 PC，`MapScene` 同步 `raw[42]`/`raw[43]` 并按保存游标恢复条件分支路径。启动时同时校验原版 `raw[44]` DefUnit 索引和复刻端 `script_define_id`，防止 `SetNowDef`、读档或外部阶段改变后误用旧 DEFINE 的 PC。该实现是可核对的 AST 续播适配，尚非原始 SCE 字节码逐字节恢复；证据见 `evidence/runtime_review/r04_script_pc_resume_20261113.md`。
+
+阶段回退补充（2026-11-13）：真实 Main 探针依次执行 #1431/#1694/#1704 的原版 A 链
+`SetNowDef(-2,1,0)` 样本，48 项断言全部通过。三个实体均在脚本结束后清零 A 阶段，
+清除 `raw[42]`/`raw[43]`/`raw[44]` 与运行时 DEFINE，后续逻辑拍不重启旧脚本，重挂载后
+状态仍为 A=0。证据见 `evidence/runtime_review/r04_setnowdef_semantics_20261113.md`
+和 `evidence/original_tks_r04_script_timing.md`；G5 仍因原始字节码 PC 逐字节恢复未完成而保持 PART。

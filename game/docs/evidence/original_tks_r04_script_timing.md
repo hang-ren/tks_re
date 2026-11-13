@@ -67,6 +67,22 @@
 
 以上日志为 `/tmp/r04_script_context_357c.log`、`/tmp/r04_script_context_357.log`、`/tmp/r04_script_context_372.log`、`/tmp/r04_script_context_507.log`、`/tmp/r04_script_context_783.log`、`/tmp/r04_script_context_367_end0.log`；临时日志未作为工程输入。编辑器编译、`map_interaction_probe`、`map_behavior_probe`、`scene_architecture_check` 均通过。
 
+## 2026-11-13 `SetNowDef` 阶段回退隔离复核
+
+新增 `tests/setnowdef_stage_probe.tscn`，使用真实 `Main.tscn` 依次运行原版 A 链：
+
+- #1431 / 场景 145 / DEFINE `93782016`
+- #1694 / 场景 210 / DEFINE `111017984`
+- #1704 / 场景 211 / DEFINE `111673344`
+
+三条脚本都实际经过 `SetNowDef(-2,1,0)`。探针同时关闭同图其它 type-5 自动链，
+并将 War 分支交给已有的“无战斗 UI 自动胜利”路径，只隔离运行时状态边界，不改变游戏代码。
+三个样本均满足：A 阶段清零；VM 正常结束；`raw[42]`/`raw[43]`/`raw[44]` 和运行时
+`script_define_id` 清除；后续 1.2 秒逻辑拍未重启旧 DEFINE；重挂载后 A 阶段仍为 0。
+
+结果：`SETNOWDEF_STAGE PASS checks=48 errors=0`。因此 T2/T3 中“阶段回退后旧 PC
+误续播/旧 DEFINE 重启”的复刻端风险已用真实 Main 排除；原始字节码 PC 的逐字节对齐仍待完成。
+
 仍未完成的部分：原版 `sub_409618` 的 wait/tick/script_PC 门控与当前“结束后重新实例化 VM”之间的逐 tick 时序尚未逐条对齐；原始字节码 `script_PC` 仍未逐字节恢复（当前已接入基于命令 WORD 长度的稳定 AST 游标适配）；`#507` 的 `SetNowDef` 分支、T2/T3/T6 阶段回退与原版实机截图仍需隔离存档复核。因此本修正记录为“运行已证实的链记账修复与受限续播适配”，不把 C0/R04 标记为全部完成。
 
 ## 2026-11-13 逻辑拍门控复核

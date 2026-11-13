@@ -18,7 +18,7 @@
 | `battle_behavior_probe.tscn` | 固定双随机种子，采样真实战斗逐回合单位/RNG、奖励、状态和战报 | 见下文，支持 `player` / `ai` |
 | `play_harness.tscn` | 像玩家一样跑 `SANGUO_PLAY` 步骤（寻路 + 传送 + 拾取 + 存档） | 改 `play_spec.txt` / `start_scene.txt` 后跑 |
 | `original_logic_probe.tscn` | 原版文本/字段、A22装备防御、陌上桑/单双文义、A03当前样本奖励，当前188条断言 | `python3 tools/verify_scene_refactor.py --only original_logic` |
-| `script_pc_probe.tscn` | AST WORD 游标、等待命令保存下一条 PC、条件分支按保存路径续播；明确不冒充原始字节码恢复 | `SANGUO_SAVE_ROOT=/tmp/script_pc_saves godot --headless --path game tests/script_pc_probe.tscn` |
+| `script_pc_probe.tscn` | AST WORD 游标、SetWait 按实体逻辑计数完成、等待命令保存下一条 PC、条件分支按保存路径续播；明确不冒充原始字节码恢复 | `SANGUO_SAVE_ROOT=/tmp/script_pc_saves godot --headless --path game tests/script_pc_probe.tscn` |
 | `dynamic_gate_script_probe.tscn` | 真实 `Main.tscn` 执行 #822 开门/关门脚本、跨场景门线和 AStar revision | `SANGUO_SAVE_ROOT=/tmp/gate_saves godot --headless --path game tests/dynamic_gate_script_probe.tscn` |
 | `setnowdef_stage_probe.tscn` | 真实 `Main.tscn` 核验 #1431/#1694/#1704 的 `SetNowDef(-2,1,0)` 阶段回退、PC/DefUnit 清理、下一拍不重启与重挂载持久化 | `SANGUO_SAVE_ROOT=/tmp/setnowdef_saves godot --headless --path game tests/setnowdef_stage_probe.tscn` |
 | `end_mode_semantics_probe.tscn` | 原版 `End(-1/-4)` 的 16 位无符号编码、ScriptVM 解码，以及 #21/#34/#43 的 A/C 阶段边界 | `SANGUO_SAVE_ROOT=/tmp/end_mode_saves godot --headless --path game tests/end_mode_semantics_probe.tscn` |

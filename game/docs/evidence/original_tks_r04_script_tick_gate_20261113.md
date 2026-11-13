@@ -18,6 +18,8 @@
 4. A/B/C 启动上下文分开记录。`End(0)` 不受 `completed_auto` 一次性记账抑制，B/C 链结束不会污染 A 链诊断记录。
 5. `ScriptVM._wait_ticks()` 将 `SetWait` 的目标实体、随机 tick 数写回 `MapScene.set_script_wait()`；结束或中止时清零，保留 `EntityRecord` 作为统一运行态。
 
+补充（2026-11-13）：`ScriptVM._wait_ticks()` 的完成条件已改为读取 `MapScene.script_wait_remaining()`，由实体 d[3] 的逻辑拍递减驱动；没有 MapScene 宿主的探针才使用墙钟回退。这样输入锁或模态界面期间不会提前消耗 SetWait。
+
 当前仍保留一个明确边界：复刻端 ScriptVM 以异步 AST 续行代替原版字节码 PC，因此 `script_PC` 尚未实现逐字节保存/恢复；实体级 VM 并发门控和 `End(0)` 重入语义已经接入。
 
 ## 运行证据

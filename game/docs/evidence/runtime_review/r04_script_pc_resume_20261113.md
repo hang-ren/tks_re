@@ -17,6 +17,7 @@
 3. `game/features/world/map/MapScene.gd` 通过 `set_script_pc()` 同步 `EntityRecord.script_pc`、`script_saved_pc` 与 `raw[42]`/`raw[43]`，并在下一次实体脚本启动时从保存游标进入。
 4. 从保存游标进入条件节点时，按游标所在正文/Else 范围恢复原先路径，不重新执行已完成的条件副作用。
 5. 复刻端保留原版 `raw[44]` 的 DefUnit 索引语义，并另加运行时 `EntityRecord.script_define_id`。脚本启动时同时检查当前阶段解析出的 DefUnit 索引和 DEFINE ID；脚本被中止后只有在当前实体仍指向启动时同一 DEFINE 时才保留 PC。`SetNowDef`、读档或外部阶段切换导致索引/DEFINE 改变时清除旧 PC，避免将旧 AST 游标套到新阶段。
+6. `SetWait` 现在读取 `MapScene.script_wait_remaining()`，以实体 d[3] 被 60ms 逻辑拍递减到 0 作为完成条件；没有 MapScene 宿主时才回退到墙钟等待。输入锁或模态界面暂停逻辑拍时，脚本等待也保持暂停。
 
 ## 明确边界
 
@@ -25,7 +26,7 @@
 ## 验证记录
 
 ```text
-SCRIPT_PC_PROBE PASS checks=9 errors=0
+SCRIPT_PC_PROBE PASS checks=12 errors=0
 ORIGINAL_LOGIC PASS assertions=188
 DYNAMIC_GATE_SCRIPT PASS checks=501 errors=0
 Scene regression: 7/7 passed
@@ -38,4 +39,4 @@ git diff --check: pass
 - #822 关门 A 链 `DEFINE 78970880`：从 `pc=0` 启动并正常结束；跨场景重挂载后门线和 AStar revision 与当前状态一致。
 - 场景自动链的 `End(0)` 实体仍可在后续逻辑拍重新启动，正常结束会清除 PC；中止恢复路径由 DEFINE 一致性守卫控制。
 
-动态门完整输出仍归档在 `evidence/runtime_review/r04_dynamic_gate_script_probe_20261113.txt`；本阶段新增的 PC 断言入口为 `game/tests/script_pc_probe.tscn`。
+动态门完整输出仍归档在 `evidence/runtime_review/r04_dynamic_gate_script_probe_20261113.txt`；本阶段新增的 PC/逻辑等待断言入口为 `game/tests/script_pc_probe.tscn`。该改动仍是 AST 游标适配，不宣称原始 SCE 字节码逐字节恢复。

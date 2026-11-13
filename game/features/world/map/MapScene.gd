@@ -1342,6 +1342,14 @@ func set_script_wait(entity_id: int, ticks: int) -> void:
 	entity.record.script_wait_ticks = maxi(0, ticks)
 	entity.record.script_tick_count = 0
 
+## 返回原版 d[3] 等待计数；-1 表示目标实体已不存在。
+## ScriptVM 以此作为 SetWait 的完成条件，避免用渲染墙钟越过输入锁或模态暂停。
+func script_wait_remaining(entity_id: int) -> int:
+	var entity: EntityRoot = entities.get(entity_id)
+	if entity == null or entity.record == null:
+		return -1
+	return maxi(0, entity.record.script_wait_ticks)
+
 ## 原版 raw[42]/raw[43] 是脚本 PC 与 saved PC（WORD 偏移）。
 ## 复刻端运行时字段与 raw 镜像同步，便于读档/诊断沿用同一份实体状态；
 ## 不复用 raw[3]/raw[5]，避免和 EntityAnimator 的动画时钟互相污染。

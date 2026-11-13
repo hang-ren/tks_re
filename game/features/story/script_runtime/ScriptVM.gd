@@ -763,10 +763,20 @@ func _wait_ticks(min_ticks: int, max_ticks: int, wait_entity_id: int = -2) -> vo
 		_yield_to_next_pc()
 	if map != null and map.has_method("set_script_wait"):
 		map.set_script_wait(target_id, ticks)
-	var remaining := maxf(0.0, float(ticks) * TICK_SECONDS)
-	while remaining > 0.0 and not _aborted:
-		await get_tree().process_frame
-		remaining -= get_process_delta_time()
+	if ticks > 0 and map != null and map.has_method("script_wait_remaining"):
+		# 原版 SetWait 的完成条件是实体 d[3] 被 sub_409618 按逻辑拍递减到 0，
+		# 不是经过多少渲染秒数。这样输入锁/模态期间逻辑拍暂停时，脚本也不会追赶。
+		while not _aborted:
+			var remaining := int(map.script_wait_remaining(target_id))
+			if remaining <= 0:
+				break
+			await get_tree().process_frame
+	elif ticks > 0:
+		# 仅保留无 MapScene 宿主时的单元测试/工具脚本回退路径。
+		var remaining := maxf(0.0, float(ticks) * TICK_SECONDS)
+		while remaining > 0.0 and not _aborted:
+			await get_tree().process_frame
+			remaining -= get_process_delta_time()
 	if map != null and map.has_method("set_script_wait"):
 		map.set_script_wait(target_id, 0)
 

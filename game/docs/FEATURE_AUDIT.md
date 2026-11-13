@@ -131,7 +131,7 @@
 | G2 | 空实现命令 | 同上 | SetHint/SetCursor/SetScene/Switch/Fix/Nop | PASS（SetCursor 接 Cur.JVG；Fix/Nop 原版即空） |
 | G3 | 条件分支 + Else | `dword_755AAC` | Check* 嵌套与 Else 正确 | PASS |
 | G4 | Flag/Var/Switch/Note/Result 数组与上限 | `40CB08/755E80/755E10/40DBF4` | 容量与钳制符合原版 | PASS |
-| G5 | DefUnit 链推进（SetNowDef） | `4066F0`、`40B520.c:39-43` | 阶段切换、越界归零、脚本 PC 与跨存档运行态恢复 | PART（阶段写入、越界归零、稳定 AST PC 续播、DEFINE 一致性守卫及 #1431/#1694/#1704 阶段回退隔离已通过真实 Main；原生/JSON 存档现已保存和恢复 TKMat runtime_raw，覆盖 wait/tick/PC/saved_PC/DefUnit；原始 SCE 字节码逐字节恢复仍未完成，见 `evidence/runtime_review/r04_setnowdef_semantics_20261113.md`、`evidence/runtime_review/r04_script_pc_resume_20261113.md`、`evidence/runtime_review/r05_runtime_raw_roundtrip_20261113.md`） |
+| G5 | DefUnit 链推进（SetNowDef） | `4066F0`、`40B520.c:39-43` | 阶段切换、越界归零、脚本 PC 与跨存档运行态恢复 | PART（阶段写入、越界归零、稳定 AST PC 续播、DEFINE 一致性守卫、#1431/#1694/#1704 阶段回退隔离及真实 Main 的 SetWait 跨存档续播已通过；原生/JSON 存档现已保存和恢复 TKMat runtime_raw，覆盖 wait/tick/PC/saved_PC/DefUnit；原始 SCE 字节码逐字节恢复仍未完成，见 `evidence/runtime_review/r04_setnowdef_semantics_20261113.md`、`evidence/runtime_review/r04_script_pc_resume_20261113.md`、`evidence/runtime_review/r05_runtime_raw_roundtrip_20261113.md`、`evidence/runtime_review/r05_setwait_save_load_20261113.md`） |
 | G6 | 文本格式化标签 | `text_formatting_engine.md` | 颜色/换行/变量替换 | PASS |
 | G7 | 全量脚本可跑通 | `validate all scripts` | 全地图实体脚本 0 未知命令 | PASS（静态扫描 58/58 已实现） |
 

@@ -509,6 +509,10 @@ func _exec_cmd(name: String, args: Array) -> void:
 			# 执行器按 1/4 解释。只解码已知的 1..6 区间，未知负值仍保留
 			# 原值，避免把非法模式静默变成另一种合法模式。
 			end_mode = _decode_end_mode(_arg(args, 0))
+			# 原版 LABEL_16：无论结束模式为何，先从 d43 恢复 d42，
+			# 再清空 saved_PC。A 链通常恢复到 -1；B/C 链则返回
+			# 启动交互链前保存的 A/B 上下文。
+			_restore_saved_pc()
 			_ended = true
 		"TheEnd":
 			await _show_ending(_arg(args, 0, 0))
@@ -784,6 +788,13 @@ func _yield_to_next_pc() -> void:
 	## 原版等待类命令在返回主循环前保存“下一条命令”的 WORD PC。
 	_yielded_command = true
 	_set_script_pc(_active_next_pc)
+
+func _restore_saved_pc() -> void:
+	var restored_pc := script_saved_pc
+	script_pc = restored_pc
+	script_saved_pc = -1
+	if map != null and map.has_method("set_script_pc"):
+		map.set_script_pc(owner_entity_id, script_pc, script_saved_pc)
 
 func _set_script_pc(value: int) -> void:
 	script_pc = value

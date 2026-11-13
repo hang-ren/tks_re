@@ -1428,26 +1428,31 @@ func _start_script(define_id: int, entity_id: int, chain: int = 0) -> void:
 		var current_stage := _current_stage(entity_id, chain) if chain >= 0 else 0
 		var current_defunit_idx := GameData.entity_stage_defunit_index(entity_id, chain, current_stage) \
 			if chain >= 0 else -1
-		start_pc = owner.record.script_pc
-		saved_pc = owner.record.script_saved_pc
-		# PC 属于启动时的 DEFINE；阶段切换后不能把旧 AST 游标套到新脚本。
-		# script_define_id 是复刻端运行时校验字段，不改变原版 raw[44] 的语义。
-		if start_pc >= 0 and owner.record.script_define_id > 0 \
-			and owner.record.script_define_id != define_id:
-			start_pc = -1
-			saved_pc = -1
-		# 读档后 script_define_id 这个复刻端运行时字段可能尚未恢复，
-		# 因而再用原版 d44/DefUnit 索引做一次持久状态校验。
-		if start_pc >= 0 and owner.record.script_defunit_idx >= 0 \
-			and current_defunit_idx >= 0 \
-			and owner.record.script_defunit_idx != current_defunit_idx:
-			start_pc = -1
-			saved_pc = -1
-		if start_pc < 0:
+		if chain > 0:
+			# 原版 B/C 链启动前先把当前链的 PC 放进 d43，再从新链
+			# 的 0 号 WORD 开始。这里不能套用 A 链 DEFINE/DefUnit
+			# 校验，否则旧 A 链上下文会把合法的门/事件脚本拒绝掉。
 			start_pc = 0
-			saved_pc = -1
-		elif saved_pc < 0:
-			saved_pc = start_pc
+			saved_pc = owner.record.script_pc
+		else:
+			start_pc = owner.record.script_pc
+			saved_pc = owner.record.script_saved_pc
+			# PC 属于启动时的 DEFINE；阶段切换后不能把旧 AST 游标套到新脚本。
+			# script_define_id 是复刻端运行时校验字段，不改变原版 raw[44] 的语义。
+			if start_pc >= 0 and owner.record.script_define_id > 0 \
+				and owner.record.script_define_id != define_id:
+				start_pc = -1
+				saved_pc = -1
+			# 读档后 script_define_id 这个复刻端运行时字段可能尚未恢复，
+			# 因而再用原版 d44/DefUnit 索引做一次持久状态校验。
+			if start_pc >= 0 and owner.record.script_defunit_idx >= 0 \
+				and current_defunit_idx >= 0 \
+				and owner.record.script_defunit_idx != current_defunit_idx:
+				start_pc = -1
+				saved_pc = -1
+			if start_pc < 0:
+				start_pc = 0
+				saved_pc = -1
 		owner.record.script_define_id = define_id
 		owner.record.script_defunit_idx = current_defunit_idx
 		if owner.record.raw.size() > 44:
@@ -1491,11 +1496,17 @@ func _on_script_finished(mode: int, entity_id: int) -> void:
 	if is_instance_valid(vm):
 		vm.queue_free()
 	if entity != null and entity.record != null and not preserve_resume:
-		set_script_pc(entity_id, -1, -1)
-		entity.record.script_define_id = -1
-		entity.record.script_defunit_idx = -1
-		if entity.record.raw.size() > 44:
-			entity.record.raw[44] = -1
+		if entity.record.script_pc >= 0:
+			# End(0) 已把 d43 恢复到 d42。B/C 链返回时必须保留这个
+			# A/B 上下文，不能像普通结束一样清掉 PC；阶段推进后再按
+			# 当前 A 链重算复刻端的 DEFINE/DefUnit 运行态。
+			set_script_pc(entity_id, entity.record.script_pc, -1)
+		else:
+			set_script_pc(entity_id, -1, -1)
+			entity.record.script_define_id = -1
+			entity.record.script_defunit_idx = -1
+			if entity.record.raw.size() > 44:
+				entity.record.raw[44] = -1
 	# 只把启动时确实来自 A 链的上下文用于诊断；A 链 End(0) 不消费阶段，
 	# 因而不写“一次性完成”标记。B/C 链也绝不能污染 A 链记账。
 	if int(context.get("chain", -1)) == 0 and mode != 0:
@@ -1509,6 +1520,17 @@ func _on_script_finished(mode: int, entity_id: int) -> void:
 			" stageA=", _current_stage(entity_id, 0), " stageB=", _current_stage(entity_id, 1),
 			" completed=", completed_auto.has("%d:%d" % [entity_id, int(context.get("define_id", -1))]))
 	_advance_script_stage(entity, entity_id, mode)
+	if entity != null and entity.record != null and not preserve_resume \
+		and entity.record.script_pc >= 0:
+		# B/C 返回 A 链后，SetNowDef/End(mode) 可能已经改变阶段；
+		# 恢复态必须指向结束后的当前 A 链，而不是启动 B/C 时的旧值。
+		var resume_stage := _current_stage(entity_id, 0)
+		var resume_define := _current_define_for_chain(entity_id, 0)
+		var resume_defunit := GameData.entity_stage_defunit_index(entity_id, 0, resume_stage)
+		entity.record.script_define_id = resume_define
+		entity.record.script_defunit_idx = resume_defunit
+		if entity.record.raw.size() > 44:
+			entity.record.raw[44] = resume_defunit
 	if pending_portals.erase(entity_id) and entity != null:
 		_request_portal_change(entity)
 	if player != null:

@@ -26,12 +26,28 @@
 ## 验证记录
 
 ```text
-SCRIPT_PC_PROBE PASS checks=12 errors=0
-ORIGINAL_LOGIC PASS assertions=188
+SCRIPT_PC_PROBE PASS checks=25 errors=0
 DYNAMIC_GATE_SCRIPT PASS checks=501 errors=0
-Scene regression: 7/7 passed
+STORY_GATE_888 PASS checks=3077 errors=0
+STORY_GATE_1026 PASS checks=1252 errors=0
+STORY_GATE_2429 PASS checks=85 errors=0
+Scene regression: 24/24 passed
 git diff --check: pass
 ```
+
+### #1026 入口门控补充
+
+场景 122 的原始 `tkmat` 记录显示 #1033 为 type-5 自动剧情实体，初始
+`flags=0`、`cur_A=1`、`DEFINE=67698688`。原版劫狱战斗结束分支先执行
+`Enable(1033)`，再由实体主循环调度 A 链；因此探针不能只调用
+`MapScene._start_script()`，必须先恢复同一启用状态。直接启动时首个
+`Redraw(10)` 将等待写入 #1033 的 `d[3]`，但未启用实体不会进入
+`sub_409618` 的逻辑拍递减，表现为 VM 永久停在 `vms=[1033]`。补上原版
+入口门控后，#1033 的走位、对话、门线、旗标、阶段和重挂载核对全部通过。
+
+该结论来自 `game/assets/data/tkmat.json` 的 #1033 原始记录、
+`game/assets/text/tkd_sc.txt` 中 `DEFINE 263258372` 的
+`Enable(1033)` 以及 `DEFINE 67698688` 本体；没有使用 2013 强化版代码。
 
 真实 `Main.tscn` 动态门上下文（`SANGUO_SCRIPT_CONTEXT_DEBUG=1`）确认：
 

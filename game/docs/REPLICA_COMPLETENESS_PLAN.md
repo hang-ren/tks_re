@@ -111,3 +111,11 @@ AStar revision 及重挂载恢复共 1252 项断言通过。证据见
 样本，`SETNOWDEF_STAGE PASS checks=48 errors=0`。已确认 A 阶段清零、旧 PC/DefUnit/DEFINE
 清理、后续逻辑拍不重启旧 DEFINE，以及重挂载后的阶段持久化。T2/T3 的阶段回退隔离边界
 已通过；剩余 G5 仅保留原始 SCE `script_PC` 逐字节恢复与更细的 wait/tick 时序对照。
+
+补充进展（2026-11-13）：G5 原始 `script_PC/saved_PC` 逐 tick 语义核对继续推进。
+`SCRIPT_PC_PROBE` 已覆盖 End(0) 恢复、A/B/C 链 PC 隔离、条件分支续播、逻辑拍
+`SetWait` 以及地图宿主回写，共 25 项断言；动态门与三条剧情门专项分别通过
+501、3077、1252、85 项断言。场景 122 #1033 的首个 `Redraw(10)` 卡死已定位为
+原版入口缺失：战斗结束脚本先 `Enable(1033)`，type-5 实体才参与 `sub_409618`
+逻辑拍递减；探针现已恢复该门控。G5 仍只标记 PARTIAL，剩余边界是原始 SCE
+字节级 PC 偏移及异常中断点的完全等价证明。

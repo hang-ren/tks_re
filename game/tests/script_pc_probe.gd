@@ -5,6 +5,10 @@ extends Node
 ## 逻辑计数完成、Nop/SetWait 保存下一条 PC、从保存 PC 进入条件分支时不重新执行条件。它不把 AST 游标
 ## 冒充原版字节码恢复；原版依据仍记录在 evidence/original_tks_r04_script_timing.md。
 
+const MAP_SCENE: PackedScene = preload("res://features/world/map/MapScene.tscn")
+const ENTITY_SCENE: PackedScene = preload("res://features/world/map/entity/MapEntity.tscn")
+const TEST_DEFINE_ID := 2147000000
+
 class ScriptMapStub extends Node:
 	var pcs: Array[int] = []
 	var waits: Array[int] = []
@@ -39,9 +43,11 @@ func _ready() -> void:
 	call_deferred("_run")
 
 func _run() -> void:
+	await _test_end_restore()
 	await _test_linear_resume()
 	await _test_branch_resume()
 	await _test_logic_wait_resume()
+	await _test_map_chain_resume()
 	print("SCRIPT_PC_PROBE ", "PASS" if errors.is_empty() else "FAIL",
 		" checks=", checks, " errors=", errors.size())
 	for error in errors:
@@ -83,6 +89,88 @@ func _test_linear_resume() -> void:
 	_check("linear_resume_hits_wait_pc", resume_map.pcs.has(int(ast[1].pc)), true)
 	resume_vm.queue_free()
 	resume_map.queue_free()
+
+func _test_end_restore() -> void:
+	var map := ScriptMapStub.new()
+	add_child(map)
+	var vm: ScriptVM = preload("res://features/story/script_runtime/ScriptVM.tscn").instantiate()
+	add_child(vm)
+	vm.setup(map, null, null)
+	vm.owner_entity_id = 11
+	vm.script_pc = 42
+	vm.script_saved_pc = 7
+	await vm._exec_cmd("End", [0])
+	_check("end_zero_restores_pc", vm.script_pc, 7)
+	_check("end_zero_clears_saved_pc", vm.script_saved_pc, -1)
+	_check("end_zero_mirrors_restored_pc", map.pcs[-1], 7)
+	vm.queue_free()
+	map.queue_free()
+
+func _test_map_chain_resume() -> void:
+	var map: MapScene = MAP_SCENE.instantiate()
+	add_child(map)
+	var entity: EntityRoot = ENTITY_SCENE.instantiate()
+	var record_data: Dictionary = GameData.entity(305).duplicate(true)
+	var record := EntityRecord.from_dict(record_data)
+	entity.record = record
+	entity.entity_id = record.index
+	entity.entity_type = record.type
+	map.entities[record.index] = entity
+
+	# A 链从空闲态启动时，saved_PC 必须保持 -1；End(0) 不能把 0
+	# 伪造成可续播的旧上下文。
+	_set_record_pc(record, -1, -1)
+	_set_test_define("Nop\nEnd(0)")
+	map._start_script(TEST_DEFINE_ID, 305, 0)
+	await _wait_map_vm(map)
+	_check("a_chain_end_zero_clears_pc", record.script_pc, -1)
+	_check("a_chain_end_zero_clears_saved_pc", record.script_saved_pc, -1)
+
+	# B 链保存当前 A PC，但自身从 0 号 WORD 执行。Nop 会让出一帧，
+	# 让探针同时检查启动游标和保存游标，而不是只看最终阶段。
+	_set_record_pc(record, 7, -1)
+	GameState.set_entity_stage(305, 1, 2)
+	_set_test_define("Nop\nEnd(2)")
+	map._start_script(TEST_DEFINE_ID, 305, 1)
+	var context: Dictionary = map.vm_contexts.get(305, {})
+	_check("b_chain_starts_at_zero", int(context.get("start_pc", -1)), 0)
+	_check("b_chain_saves_a_pc", record.script_saved_pc, 7)
+	await _wait_map_vm(map)
+	_check("b_chain_end_restores_a_pc", record.script_pc, 7)
+	_check("b_chain_end_clears_saved_pc", record.script_saved_pc, -1)
+	_check("b_chain_end_advances_stage", GameState.get_entity_stage(305, 1, -1), 3)
+
+	# B 链的重置模式同样要先恢复 A PC，再清空 B 阶段。
+	_set_record_pc(record, 9, -1)
+	GameState.set_entity_stage(305, 1, 2)
+	_set_test_define("Nop\nEnd(5)")
+	map._start_script(TEST_DEFINE_ID, 305, 1)
+	await _wait_map_vm(map)
+	_check("b_chain_reset_restores_a_pc", record.script_pc, 9)
+	_check("b_chain_reset_clears_saved_pc", record.script_saved_pc, -1)
+	_check("b_chain_reset_clears_stage", GameState.get_entity_stage(305, 1, -1), 0)
+
+	GameData.defines.erase(TEST_DEFINE_ID)
+	ScriptVM._ast_cache.erase(TEST_DEFINE_ID)
+	map.queue_free()
+
+func _set_record_pc(record: EntityRecord, pc: int, saved_pc: int) -> void:
+	record.script_pc = pc
+	record.script_saved_pc = saved_pc
+	if record.raw.size() > 43:
+		record.raw[42] = pc
+		record.raw[43] = saved_pc
+
+func _set_test_define(body: String) -> void:
+	GameData.defines[TEST_DEFINE_ID] = {"id": TEST_DEFINE_ID, "body": body}
+	ScriptVM._ast_cache.erase(TEST_DEFINE_ID)
+
+func _wait_map_vm(map: MapScene) -> void:
+	for _frame in range(30):
+		if map.vm_scripts.is_empty():
+			return
+		await get_tree().process_frame
+	_check("map_vm_finishes", map.vm_scripts.is_empty(), true)
 
 func _test_logic_wait_resume() -> void:
 	var map := ScriptMapStub.new()

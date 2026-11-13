@@ -116,6 +116,10 @@ func _begin_close_script(map: MapScene) -> void:
 	# 实际挂载发生在 deferred/await 之后，下一帧在新 MapScene 上隔离开场链。
 	_abort_other_vms(map, [])
 	_disable_entity(map, 34)
+	# #1205 的原始 TKMat flags=2（仅可见，未启用）。真实 A 链进入
+	# 前由事件入口把该实体置为可调度；否则 SetWait 写入 d[3] 后，
+	# 原版 sub_409618 也不会递减它，脚本会按原语义保持等待。
+	_enable_entity(map, 1205)
 	GameState.player_act = true
 	map.player_act = true
 	map._start_script(78970880, 1205, 0)
@@ -156,6 +160,12 @@ func _disable_entity(map: MapScene, entity_id: int) -> void:
 	var entity: EntityRoot = map.entities.get(entity_id)
 	if entity != null:
 		entity.set_entity_enabled(false)
+
+func _enable_entity(map: MapScene, entity_id: int) -> void:
+	GameState.set_entity_state(entity_id, "enabled", true)
+	var entity: EntityRoot = map.entities.get(entity_id)
+	if entity != null:
+		entity.set_entity_enabled(true)
 
 func _expect_gate_markers(map: MapScene, gate_id: int, blocked: bool, label: String) -> void:
 	var entity: EntityRoot = map.entities.get(gate_id)

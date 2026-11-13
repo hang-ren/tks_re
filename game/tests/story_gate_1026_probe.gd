@@ -56,6 +56,11 @@ func _begin_script(map: MapScene) -> void:
 	_abort_other_vms(map)
 	GameState.player_act = true
 	map.player_act = true
+	# 原版劫狱战斗结束链先执行 Enable(1033)，再由 sub_409618
+	# 调度这个 type-5 自动剧情实体。#1033 原始 flags=0，若直接
+	# 手工启动而不恢复该入口状态，Redraw/SetWait 写入的 d[3]
+	# 不会被实体逻辑拍递减，探针会永远停在第一段等待。
+	map.enable_entity(1033)
 	# #1033 的原始 A 链 cur_A=1，DEFINE=67698688。
 	GameState.set_entity_stage(1033, 0, 1)
 	map.set_entity_block(1026, true)

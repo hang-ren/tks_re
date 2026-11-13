@@ -18,6 +18,10 @@
 
 补充进展（2026-11-13）：真实 `Main.tscn` 在 `SetWait` 已写入实体 d[3]、下一条 WORD PC 已保存时执行菜单保存，再分别通过 JSON 和 native-only 读档。两条路径均恢复 wait=6、PC=4，并在 60ms 逻辑拍清零后从下一条 `SetFlag` 继续，未重放 `SetWait`；`MAIN_SETWAIT_SAVE_LOAD_PROBE PASS checks=31`。证据见 `evidence/runtime_review/r05_setwait_save_load_20261113.md`。这只证明复刻端当前 AST 游标与实体逻辑拍宿主的存档边界，原始 SCE 字节码逐字节恢复仍未完成。
 
+补充进展（2026-11-13）：真实 Main 存档读档探针扩展到场景 0、6、75、122、139、179，
+每张图的 JSON/native-only 往返均通过 75 项断言，共 450 项。场景 179 覆盖
+#761/#762 所在地图；矩阵结果见 `evidence/runtime_review/r05_main_save_load_matrix_20261113.md`。
+
 ## R00 已定位范围
 
 - `features/world/map/MapScene.gd`：`_build_astar/_find_grid_path`使用Godot `AStarGrid2D`；`debug_walk_towards`、`SANGUO_BFS_DEBUG`及`app/diagnostics/PlayScript.gd`有旧BFS措辞。名字残留不是算法残留。

@@ -134,3 +134,9 @@ wait/tick、`script_PC/saved_PC/DefUnit`。`MAIN_SAVE_LOAD_PROBE PASS checks=75`
 加上 R05 原有 55 项为 130 项存档/读档断言。证据见
 `evidence/runtime_review/r05_main_save_load_20261113.md`；H4/H5 仍保留 PART，
 后续还需全地图和发行版动态脚本覆盖。
+
+补充进展（2026-11-13）：将真实 Main 菜单存档探针扩展到场景 0、6、75、122、139、179，
+每张地图 JSON/native-only 两条路径均通过 75 项断言，共 450 项；其中场景 179 是
+#761/#762 孤立原始记录所在地图。该矩阵确认保存/读档与地图重挂载不依赖单一地图实现，
+但 H4/H5 仍保留 PART，206 张地图全量运行和发行版动态脚本逐拍覆盖待后续推进。
+证据见 `evidence/runtime_review/r05_main_save_load_matrix_20261113.md`。

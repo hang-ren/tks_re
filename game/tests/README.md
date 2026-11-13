@@ -13,6 +13,7 @@
 | `map_pickup_approach_probe.tscn` | 原版50件隐藏物品、101组传送落点，逐tick真实点击发放与停步；内核固定140组方向、24组Bresenham路径、312组碰撞侧移断言；33组距离外另查Godot AStar可达性 | `python3 tools/verify_scene_refactor.py --only map_pickup_approach` |
 | `map6_p0_reachability_probe.tscn` | 场景6开场落点到隐藏物品交互范围及南门入口的脚底碰撞/AStar可达性 | `python3 tools/verify_scene_refactor.py --only map6_p0_reachability` |
 | `map_portal_landing_probe.tscn` | 遍历原版全部传送落点，在目标地图检查玩家脚底碰撞并输出具体异常门记录 | `python3 tools/verify_scene_refactor.py --only map_portal_landing` |
+| `map_portal_edge_probe.tscn` | 对 #492/#1074/#4339 做真实 MapScene 首帧、无输入稳定性和逐方向脱离核对 | `godot --headless --path game tests/map_portal_edge_probe.tscn` |
 | `runtime_pickup_approach_visual_probe.tscn` | 真实Main从原版入口远处点击#921/#903，保存四张截图和背包/停步字段 | `SANGUO_SAVE_ROOT=/tmp/map_saves SANGUO_PICKUP_APPROACH_SHOTS=/tmp/pickup_shots godot --path game tests/runtime_pickup_approach_visual_probe.tscn` |
 | `battle_behavior_probe.tscn` | 固定双随机种子，采样真实战斗逐回合单位/RNG、奖励、状态和战报 | 见下文，支持 `player` / `ai` |
 | `play_harness.tscn` | 像玩家一样跑 `SANGUO_PLAY` 步骤（寻路 + 传送 + 拾取 + 存档） | 改 `play_spec.txt` / `start_scene.txt` 后跑 |

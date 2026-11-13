@@ -1,0 +1,20 @@
+R04 portal edge probe (replica runtime, 2026-11-13)
+Source command:
+  /Applications/Godot.app/Contents/MacOS/Godot --headless --path game tests/map_portal_edge_probe.tscn
+
+Evidence boundary:
+  This is a real MapScene mount and movement probe in the replica.
+  It does not claim original-release runtime observation.
+
+PORTAL_EDGE portal=492 target=0 spawn=(1445, 2311) first=(1445, 2311) dir=8 edges=0x11 escape=[2, 3, 5, 6]
+PORTAL_EDGE portal=1074 target=0 spawn=(1826, 2146) first=(1826, 2146) dir=8 edges=0x1001 escape=[8]
+PORTAL_EDGE portal=4339 target=51 spawn=(57, 525) first=(57, 525) dir=8 edges=0x11 escape=[1, 2, 3, 4, 5, 6, 7]
+
+Result:
+  PORTAL_EDGE PASS checks=27 cases=3
+
+Interpretation:
+  All three original target coordinates remain unchanged. The replica preserves the
+  first-frame position, does not drift on a zero input step, and allows the static
+  407AA8-compatible escape directions. No replica-side extra deadlock or coordinate
+  correction was observed. Original-release first-frame behavior remains unknown.

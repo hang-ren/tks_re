@@ -1342,6 +1342,21 @@ func set_script_wait(entity_id: int, ticks: int) -> void:
 	entity.record.script_wait_ticks = maxi(0, ticks)
 	entity.record.script_tick_count = 0
 
+## 原版 raw[42]/raw[43] 是脚本 PC 与 saved PC（WORD 偏移）。
+## 复刻端运行时字段与 raw 镜像同步，便于读档/诊断沿用同一份实体状态；
+## 不复用 raw[3]/raw[5]，避免和 EntityAnimator 的动画时钟互相污染。
+func set_script_pc(entity_id: int, pc: int, saved_pc: int = -2) -> void:
+	var entity: EntityRoot = entities.get(entity_id)
+	if entity == null or entity.record == null:
+		return
+	entity.record.script_pc = pc
+	if entity.record.raw.size() > 42:
+		entity.record.raw[42] = pc
+	if saved_pc != -2:
+		entity.record.script_saved_pc = saved_pc
+		if entity.record.raw.size() > 43:
+			entity.record.raw[43] = saved_pc
+
 ## 原版 sub_409618：以 60ms 逻辑拍遍历实体，并先执行每个实体自己的
 ## wait/tick/PC 门控，再进入类型分支和 A 链脚本。这里的调度状态独立于
 ## EntityAnimator 的 Ani 播放时钟；两者不能共用 raw[3]/raw[5] 的运行态。
@@ -1378,11 +1393,9 @@ func _run_auto_script_tick() -> void:
 		record.script_tick_count = 0
 		if vm_scripts.has(entity.entity_id):
 			continue
-		# 原版 script_PC == -1 时先初始化 PC；非 -1 则从保存位置继续。
-		# 复刻端的 VM 是按 DEFINE 异步执行的，实体级并发由 vm_scripts 门控，
-		# 因而不能把非 -1 的原始 PC 当作“永久跳过”条件，否则读档/重进场景
-		# 会丢掉尚未完成的 A 链。当前实现仍从 DEFINE 入口恢复，resume PC
-		# 的逐字节续播留在后续脚本 VM 对齐项。
+		# 原版 script_PC == -1 时初始化 PC；非 -1 则由 VM 从保存的 WORD 游标续播。
+		# 当前 VM 以稳定 AST 游标承接这一语义；条件分支的路径由游标所在范围
+		# 选择，避免从根节点重新产生已经执行过的副作用。
 		var define_id := _current_define_for_chain(entity.entity_id, 0)
 		if OS.get_environment("SANGUO_WALK_DEBUG") == "1":
 			print("[auto] check entity=", entity.entity_id, " type=", entity.entity_type,
@@ -1401,35 +1414,80 @@ func _run_auto_script_tick() -> void:
 
 func _start_script(define_id: int, entity_id: int, chain: int = 0) -> void:
 	var owner: EntityRoot = entities.get(entity_id)
+	var start_pc := -1
+	var saved_pc := -1
 	if owner != null and owner.record != null:
-		owner.record.script_saved_pc = owner.record.script_pc
-		if owner.record.script_pc == -1:
-			owner.record.script_pc = 0
+		var current_stage := _current_stage(entity_id, chain) if chain >= 0 else 0
+		var current_defunit_idx := GameData.entity_stage_defunit_index(entity_id, chain, current_stage) \
+			if chain >= 0 else -1
+		start_pc = owner.record.script_pc
+		saved_pc = owner.record.script_saved_pc
+		# PC 属于启动时的 DEFINE；阶段切换后不能把旧 AST 游标套到新脚本。
+		# script_define_id 是复刻端运行时校验字段，不改变原版 raw[44] 的语义。
+		if start_pc >= 0 and owner.record.script_define_id > 0 \
+			and owner.record.script_define_id != define_id:
+			start_pc = -1
+			saved_pc = -1
+		# 读档后 script_define_id 这个复刻端运行时字段可能尚未恢复，
+		# 因而再用原版 d44/DefUnit 索引做一次持久状态校验。
+		if start_pc >= 0 and owner.record.script_defunit_idx >= 0 \
+			and current_defunit_idx >= 0 \
+			and owner.record.script_defunit_idx != current_defunit_idx:
+			start_pc = -1
+			saved_pc = -1
+		if start_pc < 0:
+			start_pc = 0
+			saved_pc = -1
+		elif saved_pc < 0:
+			saved_pc = start_pc
+		owner.record.script_define_id = define_id
+		owner.record.script_defunit_idx = current_defunit_idx
+		if owner.record.raw.size() > 44:
+			owner.record.raw[44] = current_defunit_idx
+		set_script_pc(entity_id, start_pc, saved_pc)
 	var vm: ScriptVM = SCRIPT_VM_SCENE.instantiate()
 	vm.name = "Script%d" % entity_id
 	add_child(vm)
 	vm.setup(self, dialogue, fader, shop_ui, battle_ui, minigame_ui, ending_ui)
 	vm.float_text = float_text
 	vm_scripts[entity_id] = vm
-	vm_contexts[entity_id] = {"define_id": define_id, "chain": chain}
+	vm_contexts[entity_id] = {
+		"define_id": define_id,
+		"chain": chain,
+		"start_pc": start_pc,
+		"saved_pc": saved_pc,
+	}
 	if OS.get_environment("SANGUO_SCRIPT_CONTEXT_DEBUG") == "1":
 		print("[script-context] start entity=", entity_id, " chain=", chain,
 			" define=", define_id, " stage=", _current_stage(entity_id, chain),
+			" pc=", start_pc, " saved_pc=", saved_pc,
 			" auto_done=", completed_auto.has("%d:%d" % [entity_id, define_id]))
 	vm.finished.connect(_on_script_finished.bind(entity_id))
-	vm.run(define_id, entity_id)
+	vm.run(define_id, entity_id, start_pc, saved_pc)
 
 func _on_script_finished(mode: int, entity_id: int) -> void:
 	var vm = vm_scripts.get(entity_id)
 	vm_scripts.erase(entity_id)
 	var context: Dictionary = vm_contexts.get(entity_id, {})
 	vm_contexts.erase(entity_id)
+	var entity: EntityRoot = entities.get(entity_id)
+	var preserve_resume: bool = false
+	if is_instance_valid(vm):
+		preserve_resume = vm.is_aborted()
+		if preserve_resume and entity != null and entity.record != null:
+			var chain := int(context.get("chain", -1))
+			var current_define := _current_define_for_chain(entity_id, chain) \
+				if chain >= 0 else -1
+			if current_define != int(context.get("define_id", -1)):
+				preserve_resume = false
 	if is_instance_valid(vm):
 		vm.queue_free()
-	var entity: EntityRoot = entities.get(entity_id)
-	if entity != null and entity.record != null:
-		entity.record.script_pc = -1
-		entity.record.script_saved_pc = -1
+	if entity != null and entity.record != null and not preserve_resume:
+		set_script_pc(entity_id, -1, -1)
+		entity.record.script_define_id = -1
+		entity.record.script_defunit_idx = -1
+		if entity.record.raw.size() > 44:
+			entity.record.raw[44] = -1
 	# 只把启动时确实来自 A 链的上下文用于诊断；A 链 End(0) 不消费阶段，
 	# 因而不写“一次性完成”标记。B/C 链也绝不能污染 A 链记账。
 	if int(context.get("chain", -1)) == 0 and mode != 0:
@@ -1439,6 +1497,7 @@ func _on_script_finished(mode: int, entity_id: int) -> void:
 	if OS.get_environment("SANGUO_SCRIPT_CONTEXT_DEBUG") == "1":
 		print("[script-context] finish entity=", entity_id, " chain=", context.get("chain", -1),
 			" define=", context.get("define_id", -1), " mode=", mode,
+			" pc=", entity.record.script_pc if entity != null and entity.record != null else -1,
 			" stageA=", _current_stage(entity_id, 0), " stageB=", _current_stage(entity_id, 1),
 			" completed=", completed_auto.has("%d:%d" % [entity_id, int(context.get("define_id", -1))]))
 	_advance_script_stage(entity, entity_id, mode)

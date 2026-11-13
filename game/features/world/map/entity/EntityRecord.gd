@@ -64,6 +64,11 @@ var script_wait_ticks: int = 0
 var script_tick_count: int = 0
 var script_pc: int = -1
 var script_saved_pc: int = -1
+## 原版 d44：当前链阶段解析出的 TKDefUnit 索引。
+var script_defunit_idx: int = -1
+## 当前运行中的复刻 VM 对应的 DEFINE。原版 d44 是 DefUnit 索引；这里单独
+## 保存 DEFINE ID，只用于检测阶段切换后不能误用旧 AST PC，不写入原始 raw。
+var script_define_id: int = -1
 ## d66 = 循环停顿（>0 时随机停留）。
 var cycle_wait: int = 0
 ## d69 = 非 0 时停在末帧。
@@ -181,6 +186,7 @@ static func from_dict(record: Dictionary) -> EntityRecord:
 	r.script_tick_count = maxi(0, r._at(raw, 5, 0))
 	r.script_pc = r._at(raw, 42, -1)
 	r.script_saved_pc = r._at(raw, 43, -1)
+	r.script_defunit_idx = r._at(raw, 44, -1)
 	r.cycle_wait = r._at(raw, 66, 0)
 	r.hold_last = r._at(raw, 69, 0) != 0
 	r.shadow_id = r._at(raw, 55, 0)

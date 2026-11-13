@@ -17,7 +17,9 @@
 | `runtime_pickup_approach_visual_probe.tscn` | 真实Main从原版入口远处点击#921/#903，保存四张截图和背包/停步字段 | `SANGUO_SAVE_ROOT=/tmp/map_saves SANGUO_PICKUP_APPROACH_SHOTS=/tmp/pickup_shots godot --path game tests/runtime_pickup_approach_visual_probe.tscn` |
 | `battle_behavior_probe.tscn` | 固定双随机种子，采样真实战斗逐回合单位/RNG、奖励、状态和战报 | 见下文，支持 `player` / `ai` |
 | `play_harness.tscn` | 像玩家一样跑 `SANGUO_PLAY` 步骤（寻路 + 传送 + 拾取 + 存档） | 改 `play_spec.txt` / `start_scene.txt` 后跑 |
-| `original_logic_probe.tscn` | 原版文本/字段、A22装备防御、陌上桑/单双文义、A03当前样本奖励，79条断言 | `python3 tools/verify_scene_refactor.py --only original_logic` |
+| `original_logic_probe.tscn` | 原版文本/字段、A22装备防御、陌上桑/单双文义、A03当前样本奖励，当前188条断言 | `python3 tools/verify_scene_refactor.py --only original_logic` |
+| `script_pc_probe.tscn` | AST WORD 游标、等待命令保存下一条 PC、条件分支按保存路径续播；明确不冒充原始字节码恢复 | `SANGUO_SAVE_ROOT=/tmp/script_pc_saves godot --headless --path game tests/script_pc_probe.tscn` |
+| `dynamic_gate_script_probe.tscn` | 真实 `Main.tscn` 执行 #822 开门/关门脚本、跨场景门线和 AStar revision | `SANGUO_SAVE_ROOT=/tmp/gate_saves godot --headless --path game tests/dynamic_gate_script_probe.tscn` |
 
 ## 为什么需要 `play_harness`
 

@@ -134,7 +134,7 @@
 | G2 | G. 剧情与脚本 | 空实现命令 | implemented_pending_verification | legacy_audit_only | 同上 |
 | G3 | G. 剧情与脚本 | 条件分支 + Else | implemented_pending_verification | legacy_audit_only | `dword_755AAC` |
 | G4 | G. 剧情与脚本 | Flag/Var/Switch/Note/Result 数组与上限 | implemented_pending_verification | legacy_audit_only | `40CB08/755E80/755E10/40DBF4` |
-| G5 | G. 剧情与脚本 | DefUnit 链推进（SetNowDef） | partial | known_gap_or_incomplete_runtime_evidence | `4066F0` |
+| G5 | G. 剧情与脚本 | DefUnit 链推进（SetNowDef） | partial | known_gap_or_incomplete_runtime_evidence | `4066F0`; `evidence/runtime_review/r04_script_pc_resume_20261113.md` |
 | G6 | G. 剧情与脚本 | 文本格式化标签 | implemented_pending_verification | legacy_audit_only | `text_formatting_engine.md` |
 | G7 | G. 剧情与脚本 | 全量脚本可跑通 | implemented_pending_verification | legacy_audit_only | `validate all scripts` |
 | H1 | H. 音频 / 存档 / 输入 | BGM 播放与循环 | implemented_pending_verification | legacy_audit_only | `ui_menu_world_flow.md` |
@@ -203,7 +203,7 @@
 
 1. `M13` 十八啦：现有战斗实现与原版 42A690 赌博小游戏链路混用，按 `evidence/original_tks_a11_dice.md` 重新拆分。
 2. `C9` 战斗动作：已接入 TKAct 方向表、Aa/Af 多层动作层和技能动作链；567 个被技能引用记录中的多层动作已进入运行时骨架，受击/死亡层级、blend/位移事件与逐帧视觉核对仍需继续。
-3. `G5`、`P2`、`P6` 与 `R04-SCRIPT-CONTEXT`：继续补齐字节码 script_PC 续播、SetWait 实体运行态同步、SetNowDef 阶段回退和重进场景持久化。
+3. `G5`、`P2`、`P6` 与 `R04-SCRIPT-CONTEXT`：继续补齐原始字节码 script_PC 逐字节续播、SetNowDef 阶段回退和重进场景持久化；当前复刻已先接入稳定 AST 游标和 SetWait 实体运行态镜像，边界见 `evidence/runtime_review/r04_script_pc_resume_20261113.md`。
 4. `A12`、`O3`、`O6`、`O7`：天气精灵、Logo 过场、小游戏规则、天气资源运行时证据不足或存在已知缺口。
 5. 对 `implemented_pending_verification` 项按系统补充真实 Main 入口探针；旧 PASS 不作为最终完成声明。
 

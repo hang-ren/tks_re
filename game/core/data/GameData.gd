@@ -246,6 +246,15 @@ func entity_chain_head(id: int, chain: int) -> int:
 	return entity_raw_value(id, 39 + chain)
 
 func chain_define_id(head_index: int, stage: int) -> int:
+	var index := chain_defunit_index(head_index, stage)
+	if index < 0:
+		return -1
+	var target: Dictionary = defunits.get(index, {})
+	return int(target.get("define_id", -1))
+
+## 原版 sub_4066F0 的 DefUnit 链定位结果，对应 TKMat.raw[44]。
+## 与 DEFINE ID 分开保存，供 script_PC 恢复时检查阶段是否已经改变。
+func chain_defunit_index(head_index: int, stage: int) -> int:
 	if head_index <= 0 or stage <= 0 or not defunits.has(head_index):
 		return -1
 	var index := head_index
@@ -257,8 +266,7 @@ func chain_define_id(head_index: int, stage: int) -> int:
 			return -1
 		index = next_index
 		step += 1
-	var target: Dictionary = defunits.get(index, {})
-	return int(target.get("define_id", -1))
+	return index
 
 ## 重制版对原版脚本的数值补丁（资产文件本身不改，只改内存里的脚本文本）。
 ## 94109954 = 司礼监交回蜀国回信的结算段：原版仅 GetItem(10000,300)。
@@ -285,6 +293,9 @@ func entity_stage_define(id: int, chain: int, stage: int) -> int:
 	if head <= 0:
 		return -1
 	return chain_define_id(head, stage)
+
+func entity_stage_defunit_index(id: int, chain: int, stage: int) -> int:
+	return chain_defunit_index(entity_chain_head(id, chain), stage)
 
 func define_body(define_id: int) -> String:
 	var record: Dictionary = defines.get(define_id, {})

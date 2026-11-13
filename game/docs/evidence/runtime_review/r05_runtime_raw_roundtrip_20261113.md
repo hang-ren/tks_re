@@ -32,7 +32,7 @@ SANGUO_SAVE_ROOT=/tmp/script_pc_saves \
 结果：
 
 ```text
-SCRIPT_PC_PROBE PASS checks=50 errors=0
+SCRIPT_PC_PROBE PASS checks=55 errors=0
 ```
 
 新增断言覆盖：
@@ -41,6 +41,7 @@ SCRIPT_PC_PROBE PASS checks=50 errors=0
 - wait=9、tick=2、PC=123、saved_PC=50、DefUnit=8；
 - 坐标 `(321,456)`、方向 `7`、控制实体位置一致；
 - JSON save/load 保留 runtime_raw 与 PC。
+- 使用不同于静态表的 Cha 块保存后，真实 `MapScene`/`EntityRoot` 重挂载保留 PC、wait、位置和当前造型帧，避免重复 `SetChaPic` 将帧重置到 0。
 
 同时通过：
 

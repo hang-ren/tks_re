@@ -335,29 +335,40 @@ func _apply_hero_override(entity: EntityRoot, spawn_pos: Vector2i = Vector2i(-1,
 	if not GameState.entity_overrides.has(0):
 		return
 	var hero_override: Dictionary = GameState.entity_overrides[0]
-	_apply_runtime_override(entity, hero_override)
+	var restored_runtime := _apply_runtime_override(entity, hero_override, true)
 	# #0 是全局实体，但进入地图时原版 SetPlayer/传送落点优先于上
 	# 一张地图留下的坐标；运行态快照只恢复脚本/动画/显隐等其余字段。
 	if spawn_pos.x >= 0:
 		entity.set_map_position(spawn_pos)
 	if spawn_dir >= 1 and spawn_dir <= 8:
 		entity.set_direction_value(spawn_dir)
-	if hero_override.has("cha_pic"):
+	if hero_override.has("cha_pic") \
+		and not _runtime_cha_pic_matches(hero_override, restored_runtime):
 		entity.set_cha_pic(int(hero_override["cha_pic"]))
 	if hero_override.has("visible"):
 		entity.set_entity_visible(bool(hero_override["visible"]))
 	if hero_override.has("enabled"):
 		entity.set_entity_enabled(bool(hero_override["enabled"]))
 
-func _apply_runtime_override(entity: EntityRoot, override: Dictionary) -> void:
+func _apply_runtime_override(entity: EntityRoot, override: Dictionary,
+		allow_other_scene: bool = false) -> bool:
 	if not override.has("runtime_raw"):
-		return
+		return false
 	var runtime_scene := int(override.get("runtime_scene", -1))
-	if entity.entity_id != 0 and runtime_scene >= 0 and runtime_scene != scene_id:
-		return
+	if not allow_other_scene and runtime_scene >= 0 and runtime_scene != scene_id:
+		return false
 	var values = override.get("runtime_raw", [])
 	if values is Array and values.size() >= 96:
 		entity.apply_runtime_raw(values)
+		return true
+	return false
+
+func _runtime_cha_pic_matches(override: Dictionary, restored_runtime: bool) -> bool:
+	if not restored_runtime:
+		return false
+	var values = override.get("runtime_raw", [])
+	return values is Array and values.size() > 51 \
+		and int(values[51]) == int(override.get("cha_pic", -1))
 
 func _debug_dump_pickups() -> void:
 	if OS.get_environment("SANGUO_MAP_DEBUG") != "1":
@@ -1794,7 +1805,7 @@ func _apply_entity_override(entity: EntityRoot) -> void:
 	var override: Dictionary = GameState.entity_overrides.get(entity.entity_id, {})
 	if override.is_empty():
 		return
-	_apply_runtime_override(entity, override)
+	var restored_runtime := _apply_runtime_override(entity, override)
 	if override.has("enabled"):
 		entity.set_entity_enabled(bool(override.enabled))
 	if override.has("visible"):
@@ -1803,7 +1814,7 @@ func _apply_entity_override(entity: EntityRoot) -> void:
 		entity.set_map_position(Vector2(float(override.x), float(override.y)))
 	if override.has("dir"):
 		entity.set_direction_value(int(override.dir))
-	if override.has("cha_pic"):
+	if override.has("cha_pic") and not _runtime_cha_pic_matches(override, restored_runtime):
 		# 原版 SetChaPic 是永久改 TKMat 表项，切场景后造型仍然保留。
 		entity.set_cha_pic(int(override["cha_pic"]))
 	if override.has("block"):

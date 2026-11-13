@@ -142,7 +142,7 @@
 | H1 | BGM 播放与循环 | `ui_menu_world_flow.md` | 场景/战斗音乐正确切换 | PASS |
 | H2 | 音效库与播放 | `451C38` | 音效 id 全覆盖 | PASS |
 | H3 | BGM/SFX 音量设置 | 系统页 | 音量滑杆实时生效 | PASS |
-| H4 | 存档内容完整性 | `save_system_runtime.md` | 游戏与 TKMat 运行态跨格式持久化 | PART（Frame1 运行态与 JSON/native 往返已有50项探针；原版全部字段和发行版完整流程仍未穷尽，见 `evidence/runtime_review/r05_runtime_raw_roundtrip_20261113.md`） |
+| H4 | 存档内容完整性 | `save_system_runtime.md` | 游戏与 TKMat 运行态跨格式持久化 | PART（Frame1 运行态、JSON/native 往返及地图重挂载已有55项探针；原版全部字段和发行版完整流程仍未穷尽，见 `evidence/runtime_review/r05_runtime_raw_roundtrip_20261113.md`） |
 | H5 | 读档恢复场景与位置 | `41103C` | 读档回到存档点并恢复实体运行态 | PART（当前场景、控制实体坐标/方向及 TKMat 差异记录已恢复；完整真实 Main 存档菜单往返截图和所有场景覆盖仍待验收） |
 | H6 | 键盘/鼠标输入 | `40B2D0` | 行走、菜单、对话均可用 | PASS |
 | H7 | 全屏切换 | — | 可切换窗口/全屏 | PASS |

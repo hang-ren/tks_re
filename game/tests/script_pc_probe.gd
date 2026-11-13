@@ -201,6 +201,10 @@ func _test_runtime_save_roundtrip() -> void:
 	entity.record.script_saved_pc = 50
 	entity.record.script_defunit_idx = 8
 	entity.record.tick_frames = 4
+	entity.record.cha_block = 1
+	entity.record.raw[51] = 1
+	entity.record.frame_global = GameData.cha_block_base(1) + 2
+	GameState.entity_override(305)["cha_pic"] = 1
 	entity.position = Vector2(321, 456)
 	map.add_child(entity)
 	map.player = entity
@@ -223,7 +227,23 @@ func _test_runtime_save_roundtrip() -> void:
 	_check("native_runtime_x", native_override.get("x", -1), 321)
 	_check("native_runtime_y", native_override.get("y", -1), 456)
 	_check("native_runtime_direction", native_override.get("dir", -1), 7)
+	_check("native_runtime_cha_pic", native_override.get("cha_pic", -1), 1)
 	_check("native_controlled_position", GameState.player_pos, Vector2i(321, 456))
+	var restored_map: MapScene = MAP_SCENE.instantiate()
+	add_child(restored_map)
+	restored_map.scene_id = int(native_override.get("runtime_scene", -1))
+	var restored_entity: EntityRoot = ENTITY_SCENE.instantiate()
+	restored_map.entity_layer.add_child(restored_entity)
+	restored_entity.setup(EntityRecord.from_dict(GameData.entity(305)),
+		restored_map, restored_map.frame_sequence)
+	restored_map.entities[305] = restored_entity
+	restored_map._apply_entity_override(restored_entity)
+	_check("remount_runtime_pc", restored_entity.record.script_pc, 123)
+	_check("remount_runtime_wait", restored_entity.record.script_wait_ticks, 9)
+	_check("remount_runtime_position", restored_entity.position, Vector2(321, 456))
+	_check("remount_cha_pic_preserves_frame", restored_entity.record.frame_global,
+		int(native_override.runtime_raw[14]))
+	restored_map.queue_free()
 	GameState.set_active_map(map)
 	var json_save_ok := GameState.save_game(92)
 	_check("runtime_json_save", json_save_ok, true)

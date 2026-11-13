@@ -40,6 +40,25 @@ class TickEntityStub extends Node:
 	var entity_type: int = 200
 	var enabled_state: bool = true
 	var record: EntityRecord
+	var visible_state: bool = true
+	var pickup_taken: bool = false
+
+class RuntimeMapStub extends Node:
+	var scene_id: int = 9
+	var player: RuntimeEntityStub
+	var runtime_entities: Array = []
+
+	func get_runtime_entities() -> Array:
+		return runtime_entities
+
+class RuntimeEntityStub extends Node2D:
+	var entity_id: int = -1
+	var entity_type: int = 200
+	var direction: int = 5
+	var enabled_state: bool = true
+	var visible_state: bool = true
+	var pickup_taken: bool = false
+	var record: EntityRecord
 
 var checks := 0
 var errors: Array[String] = []
@@ -55,6 +74,7 @@ func _run() -> void:
 	await _test_logic_wait_resume()
 	await _test_busy_tick_gate_order()
 	await _test_map_chain_resume()
+	_test_runtime_save_roundtrip()
 	print("SCRIPT_PC_PROBE ", "PASS" if errors.is_empty() else "FAIL",
 		" checks=", checks, " errors=", errors.size())
 	for error in errors:
@@ -159,6 +179,61 @@ func _test_map_chain_resume() -> void:
 
 	GameData.defines.erase(TEST_DEFINE_ID)
 	ScriptVM._ast_cache.erase(TEST_DEFINE_ID)
+	map.queue_free()
+
+func _test_runtime_save_roundtrip() -> void:
+	var save_root := OS.get_environment("SANGUO_SAVE_ROOT")
+	if save_root.is_empty():
+		_check("runtime_save_root_required", false, true)
+		return
+	GameState.reset_new_game()
+	var map := RuntimeMapStub.new()
+	add_child(map)
+	var entity := RuntimeEntityStub.new()
+	entity.entity_id = 305
+	entity.record = EntityRecord.from_dict(GameData.entity(305))
+	entity.record.move_to(Vector2(321, 456))
+	entity.record.direction = 7
+	entity.direction = 7
+	entity.record.script_wait_ticks = 9
+	entity.record.script_tick_count = 2
+	entity.record.script_pc = 123
+	entity.record.script_saved_pc = 50
+	entity.record.script_defunit_idx = 8
+	entity.record.tick_frames = 4
+	entity.position = Vector2(321, 456)
+	map.add_child(entity)
+	map.player = entity
+	map.runtime_entities.append(entity)
+	GameState.controlled_entity = 305
+	GameState.set_active_map(map)
+	GameState.capture_active_map_runtime()
+	var save_ok := GameState.save_native(91)
+	_check("runtime_native_save", save_ok, true)
+	GameState.entity_overrides.clear()
+	var native_load_ok := GameState.load_native(91)
+	_check("runtime_native_load", native_load_ok, true)
+	var native_override: Dictionary = GameState.entity_overrides.get(305, {})
+	_check("native_runtime_raw_present", native_override.get("runtime_raw", []).size(), 96)
+	_check("native_runtime_wait", native_override.get("wait", -1), 9)
+	_check("native_runtime_tick", native_override.get("tick", -1), 2)
+	_check("native_runtime_pc", native_override.get("pc", -1), 123)
+	_check("native_runtime_saved_pc", native_override.get("saved_pc", -1), 50)
+	_check("native_runtime_defunit", native_override.get("defunit", -1), 8)
+	_check("native_runtime_x", native_override.get("x", -1), 321)
+	_check("native_runtime_y", native_override.get("y", -1), 456)
+	_check("native_runtime_direction", native_override.get("dir", -1), 7)
+	_check("native_controlled_position", GameState.player_pos, Vector2i(321, 456))
+	GameState.set_active_map(map)
+	var json_save_ok := GameState.save_game(92)
+	_check("runtime_json_save", json_save_ok, true)
+	GameState.entity_overrides.clear()
+	var json_load_ok := GameState.load_game(92)
+	_check("runtime_json_load", json_load_ok, true)
+	var json_override: Dictionary = GameState.entity_overrides.get(305, {})
+	_check("json_runtime_raw_present", json_override.get("runtime_raw", []).size(), 96)
+	_check("json_runtime_pc", json_override.get("pc", -1), 123)
+	GameState.set_active_map(null)
 	map.queue_free()
 
 func _set_record_pc(record: EntityRecord, pc: int, saved_pc: int) -> void:

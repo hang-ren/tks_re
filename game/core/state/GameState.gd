@@ -29,6 +29,10 @@ var results: Dictionary = {}
 var player_act: bool = true
 var intro_stage: int = 0
 
+## 当前挂载的地图实例。存档前由 Main/地图卸载边界捕获 TKMat 运行态；
+## GameState 只持有弱语义的 Node 引用，不让存档层反向依赖场景树路径。
+var _active_map: Node = null
+
 ## 原版全局计数器编号（CheckTeam case 10/11/12/13/14/15 与存档 Block B 字段对位）。
 const COUNTER_QUEST := 10
 const COUNTER_SPECIAL := 11
@@ -64,6 +68,7 @@ func reset_new_game() -> void:
 	player_pos = Vector2i(367, 415)
 	player_dir = 5
 	play_seconds = 0.0
+	_active_map = null
 	add_character(0)
 	items[8037] = 3
 	items[8038] = 2
@@ -406,6 +411,7 @@ func party_members() -> Array:
 	return result
 
 func save_game(slot: int) -> bool:
+	capture_active_map_runtime()
 	var data := {
 		"version": 1,
 		"flags": flags,
@@ -422,7 +428,7 @@ func save_game(slot: int) -> bool:
 		"player_pos": [player_pos.x, player_pos.y],
 		"player_dir": player_dir,
 		"play_seconds": play_seconds,
-		"entity_overrides": entity_overrides,
+		"entity_overrides": entity_overrides.duplicate(true),
 		"counters": counters,
 		"scene_music": scene_music,
 		"results": results,
@@ -436,6 +442,7 @@ func save_game(slot: int) -> bool:
 
 ## 原版 sav.N（LZSS + BlockA/B/WarPC）：与 JSON 同时写，便于与原版存档互通。
 func save_native(slot: int) -> bool:
+	capture_active_map_runtime()
 	var base := native_save_path(slot)
 	var existing := TKSSaveCodec.load_sav(base)
 	var block_a := PackedByteArray()
@@ -451,6 +458,7 @@ func save_native(slot: int) -> bool:
 		block_a.resize(TKSSaveCodec.SEG1_SIZE)
 		block_b.resize(TKSSaveCodec.SEG2_SIZE)
 		warpc.resize(TKSSaveCodec.WARPC_REC * TKSSaveCodec.WARPC_COUNT)
+		tkmats = _build_static_tkmats()
 		# Block A 的 BGM 表来自原始数据，原版读档据此恢复场景音乐
 		for i in mini(GameData.scene_bgm_table.size(), 250):
 			TKSSaveCodec.write_u16(block_a, TKSSaveCodec.A_BGM_TABLE + i * 2, int(GameData.scene_bgm_table[i]))
@@ -463,6 +471,9 @@ func save_native(slot: int) -> bool:
 	var built := TKSSaveCodec.from_state(state, block_a, block_b, warpc)
 	# 造型只活在 TKMat 帧（原版 SetChaPic 直接改实体表）。不写回的话，
 	# 原版存档里的造型会停在换装前的值，读档后就退回现代装束。
+	if tkmats.size() < TKSSaveCodec.TKMAT_SIZE or _is_zero_tkmats(tkmats):
+		tkmats = _build_static_tkmats()
+	tkmats = _apply_runtime_to_tkmats(tkmats)
 	tkmats = _apply_cha_pics_to_tkmats(tkmats)
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(_save_dir()))
 	return TKSSaveCodec.save_sav(base, built["block_a"], built["block_b"], built["warpc"], tkmats)
@@ -477,6 +488,168 @@ const TKMAT_D16_OFFSET := 64
 const TKMAT_D17_OFFSET := 68
 const TKMAT_D52_OFFSET := 208
 const TKMAT_D53_OFFSET := 212
+
+## 将 GameData 中的静态 TKMat 记录铺成原版 Frame1。
+## 新存档不能再写全零 Frame1，否则实体的位置、脚本门控和造型都会在
+## 原生读档后丢失；缺失的尾部记录保持 0，和原版 6000 条表等长。
+func _build_static_tkmats() -> PackedByteArray:
+	var out := PackedByteArray()
+	out.resize(TKSSaveCodec.TKMAT_SIZE)
+	for key in GameData.entities.keys():
+		var entity_id := int(key)
+		var offset := entity_id * TKMAT_RECORD_SIZE
+		if entity_id < 0 or offset + TKMAT_RECORD_SIZE > out.size():
+			continue
+		var values: Array = GameData.entity(entity_id).get("raw", [])
+		for word in mini(values.size(), 96):
+			out.encode_s32(offset + word * 4, int(values[word]))
+	return out
+
+func _is_zero_tkmats(values: PackedByteArray) -> bool:
+	if values.size() < TKSSaveCodec.TKMAT_SIZE:
+		return true
+	for value in values:
+		if value != 0:
+			return false
+	return true
+
+func _runtime_raw_for(entity_id: int) -> Array:
+	var override: Dictionary = entity_overrides.get(entity_id, {})
+	var values = override.get("runtime_raw", [])
+	if not values is Array or values.size() < 96:
+		return []
+	return values
+
+## 把存档中的运行态快照重新写回 Frame1。快照优先于静态记录，
+## 这样当前地图的坐标、脚本 wait/tick/PC、方向和 flags 可跨原生存档保留。
+func _apply_runtime_to_tkmats(tkmats: PackedByteArray) -> PackedByteArray:
+	var out := tkmats
+	if out.size() < TKSSaveCodec.TKMAT_SIZE:
+		out.resize(TKSSaveCodec.TKMAT_SIZE)
+	for key in entity_overrides.keys():
+		var entity_id := int(key)
+		var offset := entity_id * TKMAT_RECORD_SIZE
+		if entity_id < 0 or offset + TKMAT_RECORD_SIZE > out.size():
+			continue
+		var override: Dictionary = entity_overrides[key]
+		var values := _runtime_raw_for(entity_id)
+		if not values.is_empty():
+			# The named runtime values are canonical when present. Mirror them into
+			# the raw record before writing so JSON and native saves agree.
+			values[2] = int(override.get("flags", values[2]))
+			values[3] = int(override.get("wait", values[3]))
+			values[5] = int(override.get("tick", values[5]))
+			values[13] = int(override.get("dir", values[13]))
+			values[42] = int(override.get("pc", values[42]))
+			values[43] = int(override.get("saved_pc", values[43]))
+			values[44] = int(override.get("defunit", values[44]))
+			if override.has("scene"):
+				values[1] = int(override.scene)
+			for word in 96:
+				out.encode_s32(offset + word * 4, int(values[word]))
+		if override.has("x") and override.has("y"):
+			out.encode_s32(offset + 40, int(override.x))
+			out.encode_s32(offset + 44, int(override.y))
+		if override.has("dir"):
+			out.encode_s32(offset + TKMAT_D13_OFFSET, int(override.dir))
+		if override.has("scene"):
+			out.encode_s32(offset + 4, int(override.scene))
+		if override.has("enabled") or override.has("visible"):
+			var flags := out.decode_s32(offset + 8)
+			if override.has("enabled"):
+				flags = (flags | 0x1) if bool(override.enabled) else (flags & ~0x1)
+			if override.has("visible"):
+				flags = (flags | 0x2) if bool(override.visible) else (flags & ~0x2)
+			out.encode_s32(offset + 8, flags)
+		if override.has("taken") and bool(override.taken):
+			out.encode_s32(offset + 8, out.decode_s32(offset + 8) | 0x100)
+		for chain in 3:
+			var key_name := "cur_%s" % ["a", "b", "c"][chain]
+			if override.has(key_name):
+				out.encode_s32(offset + (33 + chain) * 4, int(override[key_name]))
+	return out
+
+## 由 Main 在地图挂载/卸载边界绑定当前实例。
+func set_active_map(map_node: Node) -> void:
+	_active_map = map_node
+
+## 在存档前把当前地图的 EntityRoot → TKMat 运行态快照。
+## 这里故意保存原始 96 DWORD，而不是只存几个便捷字段，避免后续恢复时
+## 丢失 Ani 区间、阴影、碰撞框或脚本 DefUnit 等原版字段。
+func capture_active_map_runtime(map_node: Node = null) -> void:
+	var map := map_node if map_node != null else _active_map
+	if map == null or not is_instance_valid(map):
+		return
+	if not map.has_method("get_runtime_entities"):
+		return
+	var map_scene := int(map.get("scene_id"))
+	for entity in map.get_runtime_entities():
+		if entity == null or not is_instance_valid(entity):
+			continue
+		var record = entity.get("record")
+		if record == null or record.raw.size() < 96:
+			continue
+		var entity_id := int(entity.get("entity_id"))
+		var override := entity_override(entity_id)
+		record.sync_character_frame()
+		var raw: Array = record.raw.duplicate()
+		if raw.size() >= 96:
+			raw[2] = int(record.flags)
+			raw[3] = int(record.script_wait_ticks)
+			raw[4] = int(record.tick_frames)
+			raw[5] = int(record.script_tick_count)
+			raw[10] = int(round(entity.position.x))
+			raw[11] = int(round(entity.position.y))
+			raw[13] = int(entity.direction)
+			raw[42] = int(record.script_pc)
+			raw[43] = int(record.script_saved_pc)
+			raw[44] = int(record.script_defunit_idx)
+			raw[9] = int(record.anim_set)
+			raw[14] = int(record.frame_global)
+			raw[17] = int(record.ani_current)
+			raw[18] = int(record.box.position.x)
+			raw[19] = int(record.box.position.y)
+			raw[20] = int(record.box.size.x)
+			raw[21] = int(record.box.size.y)
+			raw[22] = int(record.terrain_depth)
+			raw[23] = int(record.hint_id)
+			raw[24] = int(record.blend_mode)
+			raw[25] = int(record.blend_param)
+			raw[26] = int(record.draw_offset.x)
+			raw[27] = int(record.draw_offset.y)
+			raw[51] = int(record.cha_block)
+			raw[53] = int(record.dir_mode)
+			raw[55] = int(record.shadow_id)
+			raw[64] = int(record.ani_block)
+			raw[66] = int(record.cycle_wait)
+			raw[67] = int(record.ani_start)
+			raw[68] = int(record.ani_end)
+			raw[69] = 1 if record.hold_last else 0
+			raw[70] = int(record.moving_mode)
+			for chain in 3:
+				var stage_key := "cur_%s" % ["a", "b", "c"][chain]
+				if override.has(stage_key):
+					raw[33 + chain] = int(override[stage_key])
+		override["runtime_raw"] = raw
+		override["runtime_scene"] = int(override.get("scene", map_scene))
+		override["x"] = int(round(entity.position.x))
+		override["y"] = int(round(entity.position.y))
+		override["dir"] = int(entity.direction)
+		override["flags"] = int(record.flags)
+		override["enabled"] = bool(entity.enabled_state)
+		override["visible"] = bool(entity.visible_state)
+		override["wait"] = int(record.script_wait_ticks)
+		override["tick"] = int(record.script_tick_count)
+		override["pc"] = int(record.script_pc)
+		override["saved_pc"] = int(record.script_saved_pc)
+		override["defunit"] = int(record.script_defunit_idx)
+		if entity.entity_type == 110 and entity.pickup_taken:
+			override["taken"] = true
+	if map.get("player") != null and is_instance_valid(map.player):
+		controlled_entity = int(map.player.entity_id)
+		player_pos = Vector2i(roundi(map.player.position.x), roundi(map.player.position.y))
+		player_dir = int(map.player.direction)
+	current_scene = map_scene
 
 ## 原版 sub_40D0CC(entity, block) 改造型时写的是一整组派生字段，不只是 d51：
 ##   d51 = block
@@ -549,6 +722,7 @@ func load_native(slot: int) -> bool:
 	var segments := TKSSaveCodec.load_sav(native_save_path(slot))
 	if segments.is_empty():
 		return false
+	_active_map = null
 	var state := TKSSaveCodec.to_state(segments)
 	flags = _int_keys(state["flags"])
 	variables = _int_keys(state["variables"])
@@ -567,12 +741,9 @@ func load_native(slot: int) -> bool:
 	current_scene = int(state["current_scene"])
 	controlled_entity = int(state.get("current_char", 0))
 	counters = _int_keys(state["counters"])
-	# 原版造型来自 TKMat 实体表的 d51；重制版不维护 TKMat 运行时态，
-	# 这里把每条记录的 d51 折成 entity_overrides[i].cha_pic，切场景/重建实体时恢复。
-	# 先清掉残留的 cha_pic：读入换装前的存档时不能被上一次的覆盖留住。
-	for key in entity_overrides.keys():
-		(entity_overrides[key] as Dictionary).erase("cha_pic")
 	var mats: PackedByteArray = segments.get("tkmats", PackedByteArray())
+	entity_overrides.clear()
+	_decode_tkmat_runtime(mats, true, true)
 	var record_count := int(mats.size() / TKMAT_RECORD_SIZE)
 	for i in record_count:
 		if int(GameData.entity(i).get("type", 0)) != 200:
@@ -588,12 +759,78 @@ func load_native(slot: int) -> bool:
 		add_character(0)
 	return true
 
+## 解码存档 Frame1 中与静态 TKMat 不同的记录。旧槽位读入时先清空覆盖，
+## JSON 兼容回退则只补缺少 runtime_raw 的实体，不覆盖已有扩展状态。
+func _decode_tkmat_runtime(mats: PackedByteArray, replace_existing: bool,
+		restore_player: bool = false) -> void:
+	var record_count := int(mats.size() / TKMAT_RECORD_SIZE)
+	for entity_id in GameData.entities.keys():
+		var id := int(entity_id)
+		var offset := id * TKMAT_RECORD_SIZE
+		if id < 0 or id >= record_count or offset + TKMAT_RECORD_SIZE > mats.size():
+			continue
+		var static_record: Dictionary = GameData.entity(id)
+		var static_raw: Array = static_record.get("raw", [])
+		if static_raw.size() < 96:
+			continue
+		var runtime_raw: Array = []
+		var differs := false
+		for word in 96:
+			var value := mats.decode_s32(offset + word * 4)
+			runtime_raw.append(value)
+			if value != int(static_raw[word]):
+				differs = true
+		if not differs:
+			continue
+		var override: Dictionary = entity_override(id)
+		if replace_existing or not override.has("runtime_raw"):
+			override["runtime_raw"] = runtime_raw
+			var static_scene := int(static_record.get("scene", current_scene))
+			var saved_scene := int(runtime_raw[1])
+			override["runtime_scene"] = saved_scene
+			if saved_scene != static_scene:
+				override["scene"] = saved_scene
+			override["x"] = int(runtime_raw[10])
+			override["y"] = int(runtime_raw[11])
+			override["dir"] = int(runtime_raw[13])
+			override["flags"] = int(runtime_raw[2])
+			override["enabled"] = (int(runtime_raw[2]) & 1) != 0
+			override["visible"] = (int(runtime_raw[2]) & 2) != 0
+			override["wait"] = int(runtime_raw[3])
+			override["tick"] = int(runtime_raw[5])
+			override["pc"] = int(runtime_raw[42])
+			override["saved_pc"] = int(runtime_raw[43])
+			override["defunit"] = int(runtime_raw[44])
+			for chain in 3:
+				var chain_key := "cur_%s" % ["a", "b", "c"][chain]
+				var raw_index := 33 + chain
+				if int(runtime_raw[raw_index]) != int(static_raw[raw_index]):
+					override[chain_key] = int(runtime_raw[raw_index])
+		if int(static_record.get("type", 0)) == 200:
+			var cha := int(runtime_raw[51])
+			var static_cha := int(static_raw[51])
+			if cha > 0 and cha != static_cha:
+				override["cha_pic"] = cha
+		var pickup_flag := (int(runtime_raw[2]) & 0x100) != 0
+		if int(static_record.get("type", 0)) == 110 and pickup_flag:
+			override["taken"] = true
+	var player_offset := controlled_entity * TKMAT_RECORD_SIZE
+	var player_static: Dictionary = GameData.entity(controlled_entity)
+	if restore_player and controlled_entity >= 0 and player_offset + 48 <= mats.size() \
+		and int(player_static.get("type", 0)) > 0 \
+		and mats.decode_s32(player_offset) == int(player_static.get("type", 0)):
+		player_pos = Vector2i(mats.decode_s32(player_offset + 40), mats.decode_s32(player_offset + 44))
+		var saved_dir := mats.decode_s32(player_offset + TKMAT_D13_OFFSET)
+		if saved_dir >= 1 and saved_dir <= 8:
+			player_dir = saved_dir
+
 func load_game(slot: int) -> bool:
 	if not GameSaveRepository.exists(_save_dir(), slot):
 		return load_native(slot)
 	var parsed := GameSaveRepository.read_json(_save_dir(), slot)
 	if parsed.is_empty():
 		return false
+	_active_map = null
 	flags = _int_keys(parsed.get("flags", {}))
 	variables = _int_keys(parsed.get("variables", {}))
 	switches = _int_keys(parsed.get("switches", {}))
@@ -616,6 +853,11 @@ func load_game(slot: int) -> bool:
 	player_dir = int(parsed.get("player_dir", 5))
 	play_seconds = float(parsed.get("play_seconds", 0.0))
 	entity_overrides = _int_outer_keys(parsed.get("entity_overrides", {}))
+	# 旧 JSON 存档没有 runtime_raw；若同槽位存在原生 sav.N，补入 Frame1
+	# 的实体运行态，保持新旧存档格式都能恢复跨场景状态。
+	var native_segments := TKSSaveCodec.load_sav(native_save_path(slot))
+	if not native_segments.is_empty():
+		_decode_tkmat_runtime(native_segments.get("tkmats", PackedByteArray()), false, false)
 	counters = _int_keys(parsed.get("counters", {}))
 	scene_music = _int_keys(parsed.get("scene_music", {}))
 	results = _int_keys(parsed.get("results", {}))

@@ -30,7 +30,13 @@ var play_driver: PlayScript:
 	get: return diagnostics.play_driver
 var current_map: MapScene:
 	set(value):
+		if current_map != null and is_instance_valid(current_map) and current_map != value:
+			GameState.capture_active_map_runtime()
+		if value == null:
+			GameState.set_active_map(null)
 		current_map = value
+		if value != null:
+			GameState.set_active_map(value)
 		if is_instance_valid(diagnostics):
 			diagnostics.set_current_map(value)
 var changing := false

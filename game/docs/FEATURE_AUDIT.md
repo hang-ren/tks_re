@@ -131,7 +131,7 @@
 | G2 | 空实现命令 | 同上 | SetHint/SetCursor/SetScene/Switch/Fix/Nop | PASS（SetCursor 接 Cur.JVG；Fix/Nop 原版即空） |
 | G3 | 条件分支 + Else | `dword_755AAC` | Check* 嵌套与 Else 正确 | PASS |
 | G4 | Flag/Var/Switch/Note/Result 数组与上限 | `40CB08/755E80/755E10/40DBF4` | 容量与钳制符合原版 | PASS |
-| G5 | DefUnit 链推进（SetNowDef） | `4066F0`、`40B520.c:39-43` | 阶段切换、越界归零与脚本重载 | PART（阶段写入、越界归零、稳定 AST PC 续播、DEFINE 一致性守卫和 #1431/#1694/#1704 阶段回退隔离已接入并通过真实 Main；原始 `script_PC` 逐字节恢复仍未完成，见 `evidence/runtime_review/r04_setnowdef_semantics_20261113.md`、`evidence/runtime_review/r04_script_pc_resume_20261113.md`） |
+| G5 | DefUnit 链推进（SetNowDef） | `4066F0`、`40B520.c:39-43` | 阶段切换、越界归零、脚本 PC 与跨存档运行态恢复 | PART（阶段写入、越界归零、稳定 AST PC 续播、DEFINE 一致性守卫及 #1431/#1694/#1704 阶段回退隔离已通过真实 Main；原生/JSON 存档现已保存和恢复 TKMat runtime_raw，覆盖 wait/tick/PC/saved_PC/DefUnit；原始 SCE 字节码逐字节恢复仍未完成，见 `evidence/runtime_review/r04_setnowdef_semantics_20261113.md`、`evidence/runtime_review/r04_script_pc_resume_20261113.md`、`evidence/runtime_review/r05_runtime_raw_roundtrip_20261113.md`） |
 | G6 | 文本格式化标签 | `text_formatting_engine.md` | 颜色/换行/变量替换 | PASS |
 | G7 | 全量脚本可跑通 | `validate all scripts` | 全地图实体脚本 0 未知命令 | PASS（静态扫描 58/58 已实现） |
 
@@ -142,8 +142,8 @@
 | H1 | BGM 播放与循环 | `ui_menu_world_flow.md` | 场景/战斗音乐正确切换 | PASS |
 | H2 | 音效库与播放 | `451C38` | 音效 id 全覆盖 | PASS |
 | H3 | BGM/SFX 音量设置 | 系统页 | 音量滑杆实时生效 | PASS |
-| H4 | 存档内容完整性 | `save_system_runtime.md` | 全部状态持久化 | PASS |
-| H5 | 读档恢复场景与位置 | `41103C` | 读档回到存档点 | PASS |
+| H4 | 存档内容完整性 | `save_system_runtime.md` | 游戏与 TKMat 运行态跨格式持久化 | PART（Frame1 运行态与 JSON/native 往返已有50项探针；原版全部字段和发行版完整流程仍未穷尽，见 `evidence/runtime_review/r05_runtime_raw_roundtrip_20261113.md`） |
+| H5 | 读档恢复场景与位置 | `41103C` | 读档回到存档点并恢复实体运行态 | PART（当前场景、控制实体坐标/方向及 TKMat 差异记录已恢复；完整真实 Main 存档菜单往返截图和所有场景覆盖仍待验收） |
 | H6 | 键盘/鼠标输入 | `40B2D0` | 行走、菜单、对话均可用 | PASS |
 | H7 | 全屏切换 | — | 可切换窗口/全屏 | PASS |
 

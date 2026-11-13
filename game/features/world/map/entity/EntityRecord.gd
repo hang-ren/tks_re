@@ -164,42 +164,59 @@ var pickup_mode: int:
 static func from_dict(record: Dictionary) -> EntityRecord:
 	var r := EntityRecord.new()
 	r.index = int(record.get("index", -1))
-	r.type = int(record.get("type", 0))
-	r.flags = int(record.get("flags", 0))
+	var static_type := int(record.get("type", 0))
+	var static_flags := int(record.get("flags", 0))
 	r.x = float(record.get("x", 0))
 	r.y = float(record.get("y", 0))
-	r.raw = record.get("raw", [])
-	var raw: Array = r.raw
-	r.direction = r._at(raw, 13, 1)
-	if r.direction < 1 or r.direction > 8:
-		r.direction = 1
-	r.dir_mode = r._at(raw, 53, 0)
-	r.cha_block = r._at(raw, 51, -1)
-	r.ani_block = r._at(raw, 64, -1)
-	r.frame_global = r._at(raw, 14, 0)
-	r.ani_current = r._at(raw, 17, 0)
-	r.ani_start = r._at(raw, 67, 0)
-	r.ani_end = r._at(raw, 68, 0)
-	r.moving_mode = r._at(raw, 70, 0)
-	r.tick_frames = maxi(1, r._at(raw, 4, 1))
-	r.script_wait_ticks = maxi(0, r._at(raw, 3, 0))
-	r.script_tick_count = maxi(0, r._at(raw, 5, 0))
-	r.script_pc = r._at(raw, 42, -1)
-	r.script_saved_pc = r._at(raw, 43, -1)
-	r.script_defunit_idx = r._at(raw, 44, -1)
-	r.cycle_wait = r._at(raw, 66, 0)
-	r.hold_last = r._at(raw, 69, 0) != 0
-	r.shadow_id = r._at(raw, 55, 0)
-	r.blend_mode = r._at(raw, 24, 0)
-	r.blend_param = r._at(raw, 25, 0)
-	r.cursor_id = r._at(raw, 8, 0)
-	r.interact_distance = r._at(raw, 15, 0)
-	if raw.size() > 21:
-		r.box = Rect2(r._at(raw, 18, 0), r._at(raw, 19, 0),
-			r._at(raw, 20, 0), r._at(raw, 21, 0))
-	r.terrain_depth = r._at(raw, 22, 1)
-	r.draw_offset = Vector2(r._at(raw, 26, 0), r._at(raw, 27, 0))
+	r.apply_raw_snapshot(record.get("raw", []))
+	# GameData 的具名列是静态 TKMat 元数据；保留它们作为初始化值。
+	# 完整原始快照与这些列一致，测试/旧 JSON 中的短 raw 则只携带
+	# 运行态字段（wait/tick/PC），不能把 type/flags 清成 0。
+	r.type = static_type if record.has("type") else r.type
+	r.flags = static_flags if record.has("flags") else r.flags
+	if not record.has("raw") or (record.get("raw", []) as Array).size() < 12:
+		r.x = float(record.get("x", r.x))
+		r.y = float(record.get("y", r.y))
 	return r
+
+## 用原版 TKMat Frame1 的 96 DWORD 快照刷新具名字段。
+## 读档/跨场景重挂载必须走同一解码入口，避免只改 raw 后派生字段仍停在静态记录。
+func apply_raw_snapshot(values: Array) -> void:
+	raw = values.duplicate()
+	if raw.size() > 0:
+		type = _at(raw, 0, type)
+	flags = _at(raw, 2, flags)
+	x = float(_at(raw, 10, int(x)))
+	y = float(_at(raw, 11, int(y)))
+	direction = _at(raw, 13, direction)
+	if direction < 1 or direction > 8:
+		direction = 1
+	dir_mode = _at(raw, 53, 0)
+	cha_block = _at(raw, 51, -1)
+	ani_block = _at(raw, 64, -1)
+	frame_global = _at(raw, 14, 0)
+	ani_current = _at(raw, 17, 0)
+	ani_start = _at(raw, 67, 0)
+	ani_end = _at(raw, 68, 0)
+	moving_mode = _at(raw, 70, 0)
+	tick_frames = maxi(1, _at(raw, 4, 1))
+	script_wait_ticks = maxi(0, _at(raw, 3, 0))
+	script_tick_count = maxi(0, _at(raw, 5, 0))
+	script_pc = _at(raw, 42, -1)
+	script_saved_pc = _at(raw, 43, -1)
+	script_defunit_idx = _at(raw, 44, -1)
+	cycle_wait = _at(raw, 66, 0)
+	hold_last = _at(raw, 69, 0) != 0
+	shadow_id = _at(raw, 55, 0)
+	blend_mode = _at(raw, 24, 0)
+	blend_param = _at(raw, 25, 0)
+	cursor_id = _at(raw, 8, 0)
+	interact_distance = _at(raw, 15, 0)
+	if raw.size() > 21:
+		box = Rect2(_at(raw, 18, 0), _at(raw, 19, 0),
+			_at(raw, 20, 0), _at(raw, 21, 0))
+	terrain_depth = _at(raw, 22, 1)
+	draw_offset = Vector2(_at(raw, 26, 0), _at(raw, 27, 0))
 
 ## 原版407070：移动后同步坐标与碰撞框；奇数宽高采用整数右移取半。
 func move_to(at: Vector2) -> void:
@@ -212,6 +229,29 @@ func move_to(at: Vector2) -> void:
 		raw[11] = int(y)
 		raw[18] = int(box.position.x)
 		raw[19] = int(box.position.y)
+
+## 原版 SetChaPic/SetPos 会维护整组 Cha 派生字段，而不是只改 picture_id。
+## d52/d16/d17/d14 必须保持同一方向组和块内帧，供原生 Frame1 读档继续显示。
+func sync_character_frame() -> void:
+	if not is_character() or raw.size() <= 70:
+		return
+	var frames := GameData.cha_frames(cha_block)
+	if frames.is_empty():
+		return
+	var groups := dir_mode if dir_mode in [1, 4, 8] else 1
+	var per_dir := maxi(1, int(frames.size() / groups))
+	var base := GameData.cha_block_base(cha_block)
+	var group := 0
+	if groups == 8:
+		group = clampi(direction - 1, 0, 7)
+	elif groups == 4:
+		group = clampi((direction - 1) >> 1, 0, 3)
+	var local := clampi(frame_global - base - group * per_dir, 0, per_dir - 1)
+	frame_global = base + group * per_dir + local
+	raw[52] = base
+	raw[16] = per_dir
+	raw[17] = local
+	raw[14] = frame_global
 
 static func _at(raw: Array, index: int, fallback: int) -> int:
 	if index < 0 or index >= raw.size():

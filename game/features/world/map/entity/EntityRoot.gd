@@ -172,6 +172,10 @@ func _setup_shadow() -> void:
 func _apply_blend_mode() -> void:
 	if sprite == null or record == null:
 		return
+	_base_material = null
+	sprite.material = null
+	sprite.modulate = Color.WHITE
+	sprite.flip_h = false
 	match record.blend_mode:
 		BLEND_ADD:
 			var mat := CanvasItemMaterial.new()
@@ -358,8 +362,39 @@ func set_direction_value(dir: int) -> void:
 	if dir < 1 or dir > 8:
 		return
 	direction = dir
+	if record != null:
+		record.direction = dir
+		if record.raw.size() > 13:
+			record.raw[13] = dir
+		record.sync_character_frame()
 	if animator != null and not moving and not manual_moving:
 		animator.rest(direction)
+
+## 从 TKMat Frame1 的运行时快照恢复实体；场景节点本身保持稳定，
+## 由记录刷新位置、方向、显隐、脚本等待和动画派生字段。
+func apply_runtime_raw(values: Array) -> void:
+	if record == null:
+		return
+	record.apply_raw_snapshot(values)
+	position = Vector2(record.x, record.y)
+	direction = record.direction
+	enabled_state = record.enabled
+	visible_state = record.visible
+	pickup_taken = record.picked
+	entity_depth = record.terrain_depth
+	_apply_layer_z()
+	visible = visible_state
+	if record.is_pickup():
+		if glint != null:
+			glint.visible = visible_state and not pickup_taken
+		return
+	if animator != null:
+		animator.configure_character()
+	_apply_blend_mode()
+	_occlusion_material = null
+	_apply_occlusion()
+	_setup_shadow()
+	depth_dirty = true
 
 ## 原版 sub_40B650 SetHint(entity, hint, flag)：写 d23（悬停提示 id），
 ## 并把 flags 的 bit3 置位/清除（bit3 = 该实体参与「鼠标悬停显示提示」）。
@@ -377,10 +412,14 @@ func set_hint(hint: int, enabled: bool = true) -> void:
 	# 这里同步进 record.raw 让裸下标读的调用方也看到同一个值。
 	record.hint_id = hint_id
 	record.flags = (record.flags | 0x8) if enabled else (record.flags & ~0x8)
+	if record.raw.size() > 2:
+		record.raw[2] = record.flags
 
 func set_entity_visible(on: bool) -> void:
 	if record != null:
 		record.flags = (record.flags | 2) if on else (record.flags & ~2)
+		if record.raw.size() > 2:
+			record.raw[2] = record.flags
 	visible_state = on
 	visible = on
 	if shadow != null:
@@ -391,6 +430,8 @@ func set_entity_visible(on: bool) -> void:
 func set_entity_enabled(on: bool) -> void:
 	if record != null:
 		record.flags = (record.flags | 1) if on else (record.flags & ~1)
+		if record.raw.size() > 2:
+			record.raw[2] = record.flags
 	enabled_state = on
 
 func mark_pickup_taken() -> void:
@@ -407,11 +448,15 @@ func set_ani(block: int, start: int, end: int, current: int,
 func set_tick(value: int) -> void:
 	if record != null:
 		record.tick_frames = maxi(1, value)
+		if record.raw.size() > 4:
+			record.raw[4] = record.tick_frames
 
 func set_shadow(value: int) -> void:
 	if record == null:
 		return
 	record.shadow_id = value
+	if record.raw.size() > 55:
+		record.raw[55] = value
 	_setup_shadow()
 
 func set_walk_mode(mode: int) -> void:
@@ -435,6 +480,11 @@ func set_cha_pic(block: int) -> void:
 		return
 	record.cha_block = block
 	record.frame_global = 0
+	if record.raw.size() > 51:
+		record.raw[51] = block
+	if record.raw.size() > 14:
+		record.raw[14] = 0
+	record.sync_character_frame()
 	if animator != null:
 		animator.configure_character()
 		_apply_blend_mode()

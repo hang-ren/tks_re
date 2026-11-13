@@ -26,6 +26,7 @@ var _anim_name := "walk1"
 var _offsets: Dictionary = {}
 var _ani_start := 0
 var _ani_end := 0
+var _per_direction := 1
 var _loop := true
 var _hold_last := false
 var _cycle_wait := 0
@@ -58,6 +59,7 @@ func configure_character() -> bool:
 		return false
 	animated.sprite_frames = built["sprite_frames"]
 	_offsets = built["offsets"]
+	_per_direction = maxi(1, int(built["per_direction"]))
 	_reset_clock()
 	_anim_name = _direction_name(record.direction, record.dir_mode)
 	_play(_anim_name)
@@ -69,6 +71,7 @@ func configure_character() -> bool:
 	if animated.sprite_frames.get_frame_count(_anim_name) > in_group:
 		animated.pause()
 		animated.frame = in_group
+	_sync_cha_frame_global()
 	return true
 
 ## Ani 造型（type 20 / d70==1）：整块一条序列，区间取 d67..d68。
@@ -111,6 +114,8 @@ func set_ani(block: int, start: int, end: int, current: int,
 			record.ani_start = 0
 			record.ani_end = animated.sprite_frames.get_frame_count("ani") - 1
 			record.ani_current = 0
+			if record.raw.size() > 64:
+				record.raw[64] = record.ani_block
 	var total := animated.sprite_frames.get_frame_count("ani")
 	if total <= 0:
 		return
@@ -126,6 +131,12 @@ func set_ani(block: int, start: int, end: int, current: int,
 		record.flags = (record.flags | FLAG_ANI_LOOP) if loop != 0 else (record.flags & ~FLAG_ANI_LOOP)
 	if record.raw.size() > 9:
 		record.raw[9] = 4
+	if record.raw.size() > 70:
+		record.raw[2] = record.flags
+		record.raw[17] = record.ani_current
+		record.raw[67] = record.ani_start
+		record.raw[68] = record.ani_end
+		record.raw[69] = 1 if record.hold_last else 0
 	_ani_start = record.ani_start
 	_ani_end = record.ani_end
 	_loop = (record.flags & FLAG_ANI_LOOP) != 0
@@ -138,6 +149,9 @@ func set_ani(block: int, start: int, end: int, current: int,
 func advance_walk(direction: int, ticks: int = 1) -> void:
 	if animated == null or record == null or sequence == null or record.uses_ani() or _paused:
 		return
+	record.direction = direction
+	if record.raw.size() > 13:
+		record.raw[13] = direction
 	var name := _direction_name(direction, record.dir_mode)
 	if name != _anim_name:
 		_anim_name = name
@@ -149,6 +163,7 @@ func advance_walk(direction: int, ticks: int = 1) -> void:
 	# 不能每圈插入一帧站立，否则连续行走会周期性顿脚。
 	if advance > 0 and total > 1:
 		animated.frame = 1 + posmod(animated.frame + advance - 1, total - 1)
+	_sync_cha_frame_global()
 
 ## 静止：停在当前方向组首帧。
 func rest(direction: int) -> void:
@@ -160,6 +175,7 @@ func rest(direction: int) -> void:
 		_play(name)
 	animated.pause()
 	animated.frame = 0
+	_sync_cha_frame_global()
 
 ## 原版409618/408704：60ms主拍→d3等待→d4 tick计数→Ani帧。
 func tick_ani(delta: float) -> void:
@@ -189,6 +205,8 @@ func _advance_ani_frame() -> void:
 			next = _ani_end
 	animated.frame = next
 	record.ani_current = next
+	if record.raw.size() > 17:
+		record.raw[17] = next
 
 func set_paused(on: bool) -> void:
 	_paused = on
@@ -240,3 +258,14 @@ func _on_frame_changed() -> void:
 	if list.is_empty():
 		return
 	animated.offset = list[clampi(animated.frame, 0, list.size() - 1)]
+
+func _sync_cha_frame_global() -> void:
+	if animated == null or record == null or record.uses_ani() or record.raw.size() <= 14:
+		return
+	var group := _group_index(record.direction, record.dir_mode)
+	var base := GameData.cha_block_base(record.cha_block)
+	record.frame_global = base + group * _per_direction + animated.frame
+	record.raw[14] = record.frame_global
+	record.raw[16] = _per_direction
+	record.raw[17] = animated.frame
+	record.raw[52] = base

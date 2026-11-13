@@ -224,7 +224,7 @@
 | # | 功能 | 原版依据 | 验收标准 | 现状 |
 |---|---|---|---|---|
 | P1 | `War` 条件递归 | `40EB10` 战斗清空所有寄存器，条件里不能用 | `War` 只作语句 | **PASS**：`War` 条件分支改为恒假并只记一次日志 |
-| P2 | End 模式 -1 / -4 / 5 | `script_command_mapping §4`：mode 0 恢复 PC，1-3 推进，4-6 清零，未定义报错 | 特殊模式有定义 | **PASS**：0/1-3/4-6 与 −1/−4/5 全部有分支（−1 保持阶段、−4 清 C 链、5 清 B 链） |
+| P2 | End 模式 -1 / -4 / 5 | `script_command_mapping §4`：mode 0 恢复 PC，1-3 推进，4-6 清零，未定义报错；TKD 的负数是 16 位无符号值的有符号显示 | 特殊模式有定义 | **PASS**：`End(-1)` 在 VM 边界解码为模式 1（A 链递增），`End(-4)` 解码为模式 4（A 链清零），正模式 5 保持 B 链清零；#21/#34/#43 与真实 ScriptVM/MapScene 探针共 24 项通过，见 `evidence/runtime_review/r04_end_mode_semantics_20261113.md` |
 | P3 | 实体类型 16 随机战斗 | `sub_4084E0` | 踩入按概率触发 | **PASS** |
 | P4 | 实体类型 110 机关 | `sub_408B30` + `dword_755AC0[anim_set]` | 49 枚卦签 | **PASS** |
 | P5 | `SetScene` 场景归属 | `sub_40BB70` 写实体场景 | 切场景后实体跟着走 | **PASS**：`scene_entities()` 已把 override `scene` 等于目标场景的实体纳入 |

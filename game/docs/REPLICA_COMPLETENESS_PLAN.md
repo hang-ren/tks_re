@@ -57,7 +57,7 @@
 
 补充审计结论（2026-11-13）：传送落点审计中的 #761/#762 已确认是场景 179 无任何传入 type10 记录的孤立 `(0,0)` 原始记录，不计入当前运行时缺陷；因此仍需原版复核的是 #492、#1074、#4339 三条边缘落点。
 
-补充审计结论（2026-11-13）：R04 动态门通行缓存专项已通过；A/B/C 上下文、`End(0)` 重入和 60ms 逻辑拍门控已通过真实 Main 与统一回归。精确恢复样本 `evidence/original_tks_rea/headless/game-00409618.json` 仍表明原版调度受 `wait`、tick、移动标志和 `script_PC` 初始化等门控；当前复刻已接入基于原版 WORD 长度的 AST 稳定游标、`raw[42]/raw[43]` 镜像和 DEFINE 一致性守卫，但尚未实现原始字节码 PC 逐字节保存/恢复，也未完成 `SetNowDef` 阶段回退的隔离存档复核。此前把场景 3/#308 写成“被 `completed_auto` 永久抑制”是错误的：#308 属于 type 5，而复刻结束回调明确排除 type 5，不会写入 `completed_auto`。证据见 `evidence/original_tks_r04_script_timing.md`、`evidence/original_tks_r04_script_tick_gate_20261113.md` 与 `evidence/runtime_review/r04_script_pc_resume_20261113.md`。
+补充审计结论（2026-11-13）：R04 动态门通行缓存专项已通过；A/B/C 上下文、`End(0)` 重入和 60ms 逻辑拍门控已通过真实 Main 与统一回归。精确恢复样本 `evidence/original_tks_rea/headless/game-00409618.json` 仍表明原版调度受 `wait`、tick、移动标志和 `script_PC` 初始化等门控；当前复刻已接入基于原版 WORD 长度的 AST 稳定游标、`raw[42]/raw[43]` 镜像和 DEFINE 一致性守卫，但尚未实现原始字节码 PC 逐字节保存/恢复。`SetNowDef` 阶段回退的真实 Main 隔离样本已通过，下一步核对 SetWait 与逻辑拍的恢复边界。此前把场景 3/#308 写成“被 `completed_auto` 永久抑制”是错误的：#308 属于 type 5，而复刻结束回调明确排除 type 5，不会写入 `completed_auto`。证据见 `evidence/original_tks_r04_script_timing.md`、`evidence/original_tks_r04_script_tick_gate_20261113.md` 与 `evidence/runtime_review/r04_script_pc_resume_20261113.md`。
 
 补充证据（2026-11-13）：已将排除 type 0/type 5、flags bit0、`cur_A > 0` 且当前 A DEFINE 含 `End(0)` 的 47 条静态候选固化为 `evidence/runtime_review/r04_a_chain_end0_candidates_20261113.md/.json`，其中 39 条当前 B 链也有效。该清单用于安排原版与 Main 的运行对照，不作为 Bug 计数。
 
@@ -104,6 +104,8 @@ AStar revision 及重挂载恢复共 1252 项断言通过。证据见
 剧情链本体，但不替代原版 `wait/tick/script_PC` 逐字节续播与 `SetNowDef` 阶段回退复核。
 
 补充修复（2026-11-13）：`SetNowDef` 阶段语义已按原版 `40B520.c:39-43` 对齐。`GameState.set_entity_stage()` 现在允许全局实体 `#0` 写入 `cur_A/B/C`；`ScriptVM._set_now_def()` 在阶段小于 0、链长度为 0 或超过最大阶段时归零，合法阶段原样保留。四项原版逻辑断言、场景回归和动态门脚本回归通过。证据见 `evidence/runtime_review/r04_setnowdef_semantics_20261113.md`。该修复只覆盖阶段值语义；原版 `script_PC` 16 位字偏移、`wait`/tick 门控和逐字节续播仍未接入，当前不把 G5 记为完整通过。
+
+补充修复（2026-11-13）：`End(-1)`/`End(-4)` 已在 `ScriptVM` 边界按 16 位无符号参数解码为模式 1/4，`MapScene` 不再把负值误映射成 type5 完成或 C 链清零；真实探针 `END_MODE_SEMANTICS PASS checks=24 errors=0`。该修复已从 P2 缺口移出，原始字节码 PC 逐字节恢复仍归 G5。
 
 阶段回退复核（2026-11-13）：真实 Main 运行 #1431/#1694/#1704 的 `SetNowDef(-2,1,0)`
 样本，`SETNOWDEF_STAGE PASS checks=48 errors=0`。已确认 A 阶段清零、旧 PC/DefUnit/DEFINE

@@ -1517,18 +1517,7 @@ func _advance_script_stage(entity: EntityRoot, entity_id: int, mode: int) -> voi
 		4, 5, 6:
 			chain = mode - 4
 			clear = true
-		-1:
-			# 原版 End(-1)：恢复 saved PC（此处等价于保持当前阶段并标记已完成）
-			if entity != null and entity.entity_type == 5:
-				completed_type5[entity_id] = true
-			return
-		-4:
-			# 原版 End(-4)：递增 C 链并清零（数据里仅 1 处）
-			chain = 2
-			clear = true
 	if chain < 0:
-		if mode < 0 and entity != null and entity.entity_type == 5:
-			completed_type5[entity_id] = true
 		return
 	if clear:
 		GameState.set_entity_stage(entity_id, chain, 0)

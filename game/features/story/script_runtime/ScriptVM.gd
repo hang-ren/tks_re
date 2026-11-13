@@ -504,7 +504,11 @@ func _exec_cmd(name: String, args: Array) -> void:
 		"Redraw":
 			await _wait_ticks(_arg(args, 0, 1), _arg(args, 0, 1), -2)
 		"End":
-			end_mode = _arg(args, 0)
+			# TKD 文本把 16 位无符号 End 操作数显示成有符号十进制：
+			# 0xFFFF/0xFFFC 在源码中分别写作 End(-1)/End(-4)，但原版
+			# 执行器按 1/4 解释。只解码已知的 1..6 区间，未知负值仍保留
+			# 原值，避免把非法模式静默变成另一种合法模式。
+			end_mode = _decode_end_mode(_arg(args, 0))
 			_ended = true
 		"TheEnd":
 			await _show_ending(_arg(args, 0, 0))
@@ -832,6 +836,14 @@ func _arg(args: Array, index: int, fallback: int = 0) -> int:
 	if text.is_valid_int():
 		return int(text)
 	return fallback
+
+## 原版 End 参数在 TKD 文本层允许用负数书写 16 位无符号值。
+## 0xFFFF..0xFFFA 对应模式 1..6；End(0) 保持 0。
+## 这个解码发生在 VM 边界，MapScene 只接收原版的模式编号。
+func _decode_end_mode(raw_mode: int) -> int:
+	if raw_mode >= -6 and raw_mode <= -1:
+		return -raw_mode
+	return raw_mode
 
 func _set_now_def(args: Array) -> void:
 	var target_id := _arg(args, 0, -2)

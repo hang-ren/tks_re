@@ -61,6 +61,8 @@
 
 补充进展（2026-11-13）：`ScriptVM` 已依据 `script_command_mapping.md` 为 AST 节点生成稳定 WORD 游标，`Nop`/`SetWait`/`WaitWalk` 在让出执行权前保存下一条 PC，`MapScene` 同步 `raw[42]`/`raw[43]` 并按保存游标恢复条件分支路径。启动时同时校验原版 `raw[44]` DefUnit 索引和复刻端 `script_define_id`，防止 `SetNowDef`、读档或外部阶段改变后误用旧 DEFINE 的 PC。该实现是可核对的 AST 续播适配，尚非原始 SCE 字节码逐字节恢复；证据见 `evidence/runtime_review/r04_script_pc_resume_20261113.md`。
 
+补充进展（2026-11-13）：原版 TKD 文本中的 `End(-1)`/`End(-4)` 已按 16 位无符号操作数解码为模式 1/4。#21/#34 的 A 链递增环绕、#43 的 A 链清零且 C 链保持均由真实 `ScriptVM`/`MapScene` 探针通过 24 项断言；负模式不再由 `MapScene` 侧猜测映射。证据见 `evidence/runtime_review/r04_end_mode_semantics_20261113.md`。
+
 阶段回退补充（2026-11-13）：真实 Main 探针依次执行 #1431/#1694/#1704 的原版 A 链
 `SetNowDef(-2,1,0)` 样本，48 项断言全部通过。三个实体均在脚本结束后清零 A 阶段，
 清除 `raw[42]`/`raw[43]`/`raw[44]` 与运行时 DEFINE，后续逻辑拍不重启旧脚本，重挂载后

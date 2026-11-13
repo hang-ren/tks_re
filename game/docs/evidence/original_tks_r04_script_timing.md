@@ -67,7 +67,7 @@
 
 以上日志为 `/tmp/r04_script_context_357c.log`、`/tmp/r04_script_context_357.log`、`/tmp/r04_script_context_372.log`、`/tmp/r04_script_context_507.log`、`/tmp/r04_script_context_783.log`、`/tmp/r04_script_context_367_end0.log`；临时日志未作为工程输入。编辑器编译、`map_interaction_probe`、`map_behavior_probe`、`scene_architecture_check` 均通过。
 
-仍未完成的部分：原版 `sub_409618` 的 wait/tick/script_PC 门控与当前“结束后重新实例化 VM”之间的逐 tick 时序尚未逐条对齐；字节码 `script_PC` 仍未逐字节续播；`#507` 的 `SetNowDef` 分支、T2/T3/T6 阶段回退与原版实机截图仍需隔离存档复核。因此本修正记录为“运行已证实的链记账修复”，不把 C0/R04 标记为全部完成。
+仍未完成的部分：原版 `sub_409618` 的 wait/tick/script_PC 门控与当前“结束后重新实例化 VM”之间的逐 tick 时序尚未逐条对齐；原始字节码 `script_PC` 仍未逐字节恢复（当前已接入基于命令 WORD 长度的稳定 AST 游标适配）；`#507` 的 `SetNowDef` 分支、T2/T3/T6 阶段回退与原版实机截图仍需隔离存档复核。因此本修正记录为“运行已证实的链记账修复与受限续播适配”，不把 C0/R04 标记为全部完成。
 
 ## 2026-11-13 逻辑拍门控复核
 
@@ -125,6 +125,19 @@ STORY_GATE_888 PASS checks=3077 errors=0
 证据日志：`evidence/runtime_review/r04_story_gate_888_probe_20261113.txt`。
 该项只确认 #888 的脚本本体与跨场景缓存恢复；#1026、#2429 的剧情触发链仍待分别
 核对。
+
+## 2026-11-13 稳定 AST PC 续播适配
+
+在上述运行时链记账修正基础上，`ScriptVM` 已按
+`tools/TKSSuite/docs/tksexe/script_command_mapping.md` 为 AST 节点生成稳定 WORD
+游标；`Nop`、`SetWait`、`WaitWalk` 在异步让出前保存下一条 PC，`MapScene` 将其镜像到
+`raw[42]`/`raw[43]`。条件节点根据保存 PC 所在正文/Else 范围恢复路径，避免重执行已经
+完成的条件副作用。启动脚本时同时校验 `raw[44]` 的 DefUnit 索引和运行时 DEFINE ID，
+阶段改变后清除旧 PC。
+
+这项实现是可审计的 AST 游标适配，仍不等同于原始 SCE 字节码逐字节恢复。独立
+`script_pc_probe` 通过 9 项断言，真实 #822 动态门 Main 探针通过 501 项断言；详细
+边界和证据见 `evidence/runtime_review/r04_script_pc_resume_20261113.md`。
 
 ## 2026-11-13 场景 122 #1026 劫狱开门链
 

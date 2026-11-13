@@ -87,7 +87,7 @@
 
 ## 2026-11-13 逻辑拍门控复核
 
-本轮在 `MapScene._run_auto_scripts()` 中修正了一个会改变原版主循环节奏的细节：输入锁或模态界面期间不再累计墙钟时间，解锁后不会追赶执行被跳过的 A 链 tick。实体仍按 `enabled → busy → wait → tick` 顺序进入脚本门控；完整实现与回归结果见 `evidence/original_tks_r04_script_tick_gate_20261113.md`。
+本轮在 `MapScene._run_auto_scripts()` 中修正了一个会改变原版主循环节奏的细节：输入锁或模态界面期间不再累计墙钟时间，解锁后不会追赶执行被跳过的 A 链 tick。实体按 `enabled → wait → tick → busy` 顺序进入脚本门控，busy 分支只在 wait/tick 门控完成后跳过脚本；完整实现与回归结果见 `evidence/original_tks_r04_script_tick_gate_20261113.md`。
 
 统一回归 `architecture/maps/map_behavior/map_interaction/original_logic` 已 `7/7 passed`。这证明当前场景结构、地图签名、隐藏物品命中、原版逻辑探针未被本轮调度修正破坏，但不等同于字节码 `script_PC` 逐字节恢复已经完成。
 

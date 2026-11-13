@@ -1389,9 +1389,6 @@ func _run_auto_script_tick() -> void:
 		var record: EntityRecord = entity.record
 		if record == null or record.type == 0 or not entity.enabled_state:
 			continue
-		# 原版忙碌位走 407AA8 的实体推进分支，本拍不进入脚本 VM。
-		if record.busy:
-			continue
 		if record.script_wait_ticks > 0:
 			record.script_wait_ticks -= 1
 			continue
@@ -1399,6 +1396,10 @@ func _run_auto_script_tick() -> void:
 		if record.script_tick_count < record.tick_frames:
 			continue
 		record.script_tick_count = 0
+		# 原版在 wait/tick 门控完成后才分流 busy 位到 407AA8；
+		# busy 实体本拍不进入脚本 VM，但仍然消耗自己的逻辑拍。
+		if record.busy:
+			continue
 		if vm_scripts.has(entity.entity_id):
 			continue
 		# 原版 script_PC == -1 时初始化 PC；非 -1 则由 VM 从保存的 WORD 游标续播。

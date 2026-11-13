@@ -13,7 +13,7 @@
 `MapScene._run_auto_scripts()` 已改为 60ms 逻辑拍：
 
 1. 输入锁或模态界面期间暂停逻辑拍，不把墙钟时间追赶成批量 A 链执行。
-2. 每个实体按启用位、busy 位、wait、tick 上限顺序门控。
+2. 每个实体按启用位、wait、tick 上限顺序门控；达到 tick 上限后才按 busy 位分流。
 3. `EntityRecord` 独立保存 `script_wait_ticks`、`script_tick_count`、`script_pc`、`script_saved_pc`；不与 `EntityAnimator` 的 Ani 时钟共享运行态。
 4. A/B/C 启动上下文分开记录。`End(0)` 不受 `completed_auto` 一次性记账抑制，B/C 链结束不会污染 A 链诊断记录。
 5. `ScriptVM._wait_ticks()` 将 `SetWait` 的目标实体、随机 tick 数写回 `MapScene.set_script_wait()`；结束或中止时清零，保留 `EntityRecord` 作为统一运行态。
@@ -44,6 +44,10 @@ python3 tools/verify_scene_refactor.py --only architecture maps map_behavior map
 脚本专项回归：`SCRIPT_PC_PROBE PASS checks=25`、`DYNAMIC_GATE_SCRIPT PASS checks=501`、
 `STORY_GATE_888 PASS checks=3077`、`STORY_GATE_1026 PASS checks=1252`、
 `STORY_GATE_2429 PASS checks=85`。
+
+R05 补充：`script_pc_probe` 新增 busy/wait/tick 顺序隔离样本，当前结果为
+`SCRIPT_PC_PROBE PASS checks=34 errors=0`；详见
+`evidence/runtime_review/r05_script_tick_order_20261113.md`。
 
 真实 Main 入口短跑（`SANGUO_SCRIPT_CONTEXT_DEBUG=1`，`SANGUO_EXIT_AT=3`）观察到：
 

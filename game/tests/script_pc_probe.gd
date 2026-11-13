@@ -35,6 +35,12 @@ class ScriptMapStub extends Node:
 	func unlock_input(_source: Object) -> void:
 		pass
 
+class TickEntityStub extends Node:
+	var entity_id: int = -1
+	var entity_type: int = 200
+	var enabled_state: bool = true
+	var record: EntityRecord
+
 var checks := 0
 var errors: Array[String] = []
 
@@ -47,6 +53,7 @@ func _run() -> void:
 	await _test_linear_resume()
 	await _test_branch_resume()
 	await _test_logic_wait_resume()
+	await _test_busy_tick_gate_order()
 	await _test_map_chain_resume()
 	print("SCRIPT_PC_PROBE ", "PASS" if errors.is_empty() else "FAIL",
 		" checks=", checks, " errors=", errors.size())
@@ -194,6 +201,44 @@ func _test_logic_wait_resume() -> void:
 	_check("logic_wait_reaches_zero", map.wait_remaining, 0)
 	_check("logic_wait_clears_entity", map.waits[-1], 0)
 	vm.queue_free()
+	map.queue_free()
+
+func _test_busy_tick_gate_order() -> void:
+	var map: MapScene = MAP_SCENE.instantiate()
+	add_child(map)
+	var entity := TickEntityStub.new()
+	entity.entity_id = 999901
+	entity.record = EntityRecord.from_dict({
+		"index": entity.entity_id,
+		"type": 200,
+		"flags": 1 | 0x10,
+		"raw": [0, 0, 0, 2, 3, 1],
+	})
+	map.entities[entity.entity_id] = entity
+
+	# 原版 sub_409618 先递减 d[3]，忙碌位不能冻结等待。
+	map._run_auto_script_tick()
+	_check("busy_wait_first_tick_decrements", entity.record.script_wait_ticks, 1)
+	_check("busy_wait_first_tick_preserves_counter", entity.record.script_tick_count, 1)
+	map._run_auto_script_tick()
+	_check("busy_wait_reaches_zero", entity.record.script_wait_ticks, 0)
+	_check("busy_wait_second_tick_preserves_counter", entity.record.script_tick_count, 1)
+
+	# 等待结束后仍先累计 d[5]；未达到 d[4] 时不进入 busy 分支。
+	map._run_auto_script_tick()
+	_check("busy_tick_accumulates_before_branch", entity.record.script_tick_count, 2)
+	map._run_auto_script_tick()
+	_check("busy_tick_resets_at_limit", entity.record.script_tick_count, 0)
+	_check("busy_entity_does_not_start_vm", map.vm_scripts.is_empty(), true)
+
+	# 禁用实体不应消耗 wait/tick，也不应启动脚本。
+	entity.enabled_state = false
+	entity.record.script_wait_ticks = 2
+	entity.record.script_tick_count = 0
+	map._run_auto_script_tick()
+	_check("disabled_entity_preserves_wait", entity.record.script_wait_ticks, 2)
+	_check("disabled_entity_preserves_tick", entity.record.script_tick_count, 0)
+
 	map.queue_free()
 
 func _test_branch_resume() -> void:

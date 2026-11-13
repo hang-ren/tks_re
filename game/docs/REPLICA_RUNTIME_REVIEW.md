@@ -14,7 +14,7 @@
 
 ## R05 TKMat 运行态跨存档恢复
 
-已将当前地图的 96 DWORD `EntityRecord.raw` 接入保存边界；native Frame1 从静态 TKMat 起始并覆盖运行态，原生读档解码差异记录，JSON 旧档可从同槽位 native `sav.N` 补充缺失的 `runtime_raw`。地图重挂载应用记录快照，同时主角位置仍由本次存档出生点控制。脚本 PC、saved_PC、wait/tick、DefUnit、A/B/C 阶段与动画字段纳入快照。`script_pc_probe` 增加 native 与 JSON 往返及造型帧重挂载验证，55 项断言通过；完整证据见 `evidence/runtime_review/r05_runtime_raw_roundtrip_20261113.md`。原始 SCE 字节码逐字节恢复、发行版逐拍中断样本与所有动态场景覆盖仍未完成，G5 保持 PARTIAL。
+已将当前地图的 96 DWORD `EntityRecord.raw` 接入保存边界；native Frame1 从静态 TKMat 起始并覆盖运行态，原生读档解码差异记录，JSON 旧档可从同槽位 native `sav.N` 补充缺失的 `runtime_raw`。地图重挂载应用记录快照，同时主角位置仍由本次存档出生点控制。脚本 PC、saved_PC、wait/tick、DefUnit、A/B/C 阶段与动画字段纳入快照。`script_pc_probe` 增加 native 与 JSON 往返及造型帧重挂载验证，55 项断言通过；随后新增真实 `Main.tscn` 菜单集成探针，JSON 与 native-only 回退两条读档路径经菜单信号重挂载均通过，再增加75项断言。完整证据见 `evidence/runtime_review/r05_runtime_raw_roundtrip_20261113.md` 和 `evidence/runtime_review/r05_main_save_load_20261113.md`。H4/H5 已完成单场景真实 Main 菜单往返验收，仍需扩展全地图与发行版动态脚本覆盖；原始 SCE 字节码逐字节恢复、发行版逐拍中断样本仍未完成，G5 保持 PARTIAL。
 
 ## R00 已定位范围
 

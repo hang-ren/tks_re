@@ -46,3 +46,7 @@ game/.tmp_saves/
 /game/docs/evidence/original_tks_rea/corpus/*/attempts.jsonl
 /game/docs/evidence/original_tks_rea/corpus/*.sqlite3
 /game/docs/evidence/original_tks_rea/corpus/*.sqlite3.partial
+
+# 迁移包：含凭据的配置不入库（脱敏版可提交）
+tools/migration_win11/config/cordis.patch.yml
+tools/migration_win11/config/package.json

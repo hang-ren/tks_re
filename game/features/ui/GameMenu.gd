@@ -536,6 +536,9 @@ func _on_item_click(pos: Vector2) -> void:
 		_detail_item = item_id
 
 func _confirm_travel(choice: int) -> void:
+	# 两段式关闭是有意设计，不是重复调用：_travel_view 可见时 close() 只收起
+	# 子页并 return（菜单保持打开、仍暂停）；子页收起后第二次 close() 才真正
+	# 隐藏菜单并解除暂停。中途 return 时必须停在"子页已收起、菜单还在"的状态。
 	close()
 	if choice < 1 or choice > GameMenuTravelPage.DESTINATIONS.size() \
 			or GameState.item_count(8073) <= 0:

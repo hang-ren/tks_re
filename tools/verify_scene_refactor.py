@@ -134,6 +134,8 @@ CHECKS = (
         ("B03_WEAPON_HIDDEN_STATS PASS",)),
     Check("b04_rainbow_data", "b04_rainbow_data_probe",
         ("B04_RAINBOW_DATA PASS",)),
+    Check("a13_heal_overflow_guard", "a13_heal_overflow_guard_probe",
+        ("A13_HEAL_OVERFLOW_GUARD PASS",)),
     Check("main_shop_modal_clock", "main_shop_modal_clock_probe", (
         "MAIN_SHOP_MODAL_CLOCK_PROBE PASS",
     )),

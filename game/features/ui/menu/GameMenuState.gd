@@ -21,3 +21,4 @@ var save_page := 0
 var hover := Vector2(-1, -1)
 var click_row := -1
 var detail_item := -1
+var travel_choice := 0

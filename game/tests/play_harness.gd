@@ -88,10 +88,12 @@ func _process(delta: float) -> void:
 		_started = true
 		print("[harness] driver started at ", _elapsed)
 	if main.play_driver.finished_all():
+		set_process(false)
 		# 让最后一步的打印先落盘，再退出。
 		await get_tree().process_frame
 		print("[harness] done failures=", main.play_driver.failures,
 			" elapsed=", snappedf(_elapsed, 0.1))
+		await Audio.shutdown()
 		get_tree().quit(0 if main.play_driver.failures == 0 else 1)
 		return
 	if _elapsed > MAX_SECONDS:

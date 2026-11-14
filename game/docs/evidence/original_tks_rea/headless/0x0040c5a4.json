@@ -1,0 +1,13 @@
+{
+  "provider": "Ghidra headless 12.1.4",
+  "operation": "exact_function_decompile",
+  "target_sha256": "56e2bd4f12230feff3f93a5abc8fb88111e1809b4436c9e0cb0333fc19250d23",
+  "target_name": "game_restored.exe",
+  "requested_address": "0x0040c5a4",
+  "function_entry": "0x0040c5a4",
+  "function_name": "FUN_0040c5a4",
+  "status": "complete",
+  "diagnostic": "",
+  "pseudocode": "\nvoid __stdcall FUN_0040c5a4(short param_1)\n\n{\n  int iVar1;\n  \n  if ((param_1 \u003c -2) || (5999 \u003c param_1)) {\n    FUN_00452478();\n    return;\n  }\n  if (param_1 \u003d\u003d -1) {\n    param_1 \u003d (short)DAT_00755b5c;\n  }\n  else if (param_1 \u003d\u003d -2) {\n    param_1 \u003d (short)DAT_0075350c;\n  }\n  iVar1 \u003d param_1 * 0x180;\n  if ((\u0026DAT_0051af40)[param_1 * 0x60] \u003d\u003d 0) {\n    FUN_00452478();\n    return;\n  }\n  *(uint *)(\u0026DAT_0051af48 + iVar1) \u003d *(uint *)(\u0026DAT_0051af48 + iVar1) \u0026 0xfffffffe;\n  *(uint *)(\u0026DAT_0051af48 + iVar1) \u003d *(uint *)(\u0026DAT_0051af48 + iVar1) \u0026 0xfffffffd;\n  return;\n}\n\n",
+  "assembly": "0040c5a4  PUSH EBP\n0040c5a5  MOV EBP,ESP\n0040c5a7  PUSH ECX\n0040c5a8  CMP word ptr [EBP + 0x8],-0x2\n0040c5ad  JL 0x0040c5b7\n0040c5af  CMP word ptr [EBP + 0x8],0x1770\n0040c5b5  JL 0x0040c5d5\n0040c5b7  MOVSX EAX,word ptr [EBP + 0x8]\n0040c5bb  PUSH EAX\n0040c5bc  MOV EDX,dword ptr [0x0075350c]\n0040c5c2  PUSH EDX\n0040c5c3  PUSH 0x4e770b\n0040c5c8  PUSH 0x0\n0040c5ca  CALL 0x00452478\n0040c5cf  ADD ESP,0x10\n0040c5d2  POP ECX\n0040c5d3  POP EBP\n0040c5d4  RET\n0040c5d5  CMP word ptr [EBP + 0x8],-0x1\n0040c5da  JNZ 0x0040c5e9\n0040c5dc  MOV CX,word ptr [0x00755b5c]\n0040c5e3  MOV word ptr [EBP + 0x8],CX\n0040c5e7  JMP 0x0040c5fa\n0040c5e9  CMP word ptr [EBP + 0x8],-0x2\n0040c5ee  JNZ 0x0040c5fa\n0040c5f0  MOV AX,[0x0075350c]\n0040c5f6  MOV word ptr [EBP + 0x8],AX\n0040c5fa  MOVSX EDX,word ptr [EBP + 0x8]\n0040c5fe  MOV ECX,EDX\n0040c600  SHL ECX,0x7\n0040c603  LEA ECX,[ECX + ECX*0x2]\n0040c606  ADD ECX,0x51af40\n0040c60c  MOV dword ptr [EBP + -0x4],ECX\n0040c60f  MOV EAX,dword ptr [EBP + -0x4]\n0040c612  MOV EDX,dword ptr [EAX]\n0040c614  TEST EDX,EDX\n0040c616  JNZ 0x0040c635\n0040c618  MOVSX ECX,word ptr [EBP + 0x8]\n0040c61c  PUSH ECX\n0040c61d  MOV EAX,[0x0075350c]\n0040c622  PUSH EAX\n0040c623  PUSH 0x4e772f\n0040c628  PUSH 0x0\n0040c62a  CALL 0x00452478\n0040c62f  ADD ESP,0x10\n0040c632  POP ECX\n0040c633  POP EBP\n0040c634  RET\n0040c635  MOV EDX,dword ptr [EBP + -0x4]\n0040c638  AND dword ptr [EDX + 0x8],0xfffffffe\n0040c63c  MOV ECX,dword ptr [EBP + -0x4]\n0040c63f  AND dword ptr [ECX + 0x8],0xfffffffd\n0040c643  POP ECX\n0040c644  POP EBP\n0040c645  RET\n"
+}

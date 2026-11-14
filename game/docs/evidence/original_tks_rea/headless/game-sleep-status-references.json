@@ -1,0 +1,203 @@
+{
+  "provider": "Ghidra headless 12.1.4",
+  "operation": "global_references_with_instruction_context",
+  "target_sha256": "56e2bd4f12230feff3f93a5abc8fb88111e1809b4436c9e0cb0333fc19250d23",
+  "target_name": "game_restored.exe",
+  "targets": [
+    {
+      "address": "0x004431d4",
+      "references": [
+        {
+          "from": "0x00435708",
+          "type": "UNCONDITIONAL_CALL",
+          "function_entry": "0x004355c4",
+          "instruction_context": "004356fa  TEST AL,AL\n004356fc  JZ 0x00435710\n004356fe  MOV DX,word ptr [0x009d6f58]\n00435705  PUSH 0xa\n00435707  PUSH EDX\n00435708  CALL 0x004431d4\n0043570d  ADD ESP,0x8\n00435710  CALL 0x00435240\n00435715  CMP word ptr [0x009d6f64],0x0\n0043571d  JNZ 0x00435794\n0043571f  MOVSX ECX,word ptr [0x009d6f58]\n00435726  MOVSX EAX,byte ptr [ECX + 0x9df761]\n0043572d  CMP EAX,0x64\n00435730  JNZ 0x00435794\n"
+        },
+        {
+          "from": "0x004357ba",
+          "type": "UNCONDITIONAL_CALL",
+          "function_entry": "0x004355c4",
+          "instruction_context": "004357ad  TEST CL,CL\n004357af  JZ 0x004357c2\n004357b1  MOV AX,[0x009d6f58]\n004357b7  PUSH 0xb\n004357b9  PUSH EAX\n004357ba  CALL 0x004431d4\n004357bf  ADD ESP,0x8\n004357c2  MOV word ptr [0x009d6f62],0x0\n004357cb  MOV word ptr [0x009dfa8e],0xffff\n004357d4  MOV word ptr [0x009dfc88],0xffff\n004357dd  CALL 0x0043292c\n004357e2  PUSH 0x40\n004357e4  PUSH 0x0\n004357e6  PUSH 0x9d6fc6\n"
+        },
+        {
+          "from": "0x0043c827",
+          "type": "UNCONDITIONAL_CALL",
+          "function_entry": "0x0043c734",
+          "instruction_context": "0043c81c  TEST AL,AL\n0043c81e  JZ 0x0043c82f\n0043c820  PUSH 0x10\n0043c822  MOV DX,word ptr [EBP + -0x2]\n0043c826  PUSH EDX\n0043c827  CALL 0x004431d4\n0043c82c  ADD ESP,0x8\n0043c82f  MOV ECX,dword ptr [EBP + -0x10]\n0043c832  MOV AL,byte ptr [ECX + 0xc]\n0043c835  TEST AL,AL\n0043c837  JZ 0x0043c848\n0043c839  PUSH 0x1c\n0043c83b  MOV DX,word ptr [EBP + -0x2]\n0043c83f  PUSH EDX\n"
+        },
+        {
+          "from": "0x0043c840",
+          "type": "UNCONDITIONAL_CALL",
+          "function_entry": "0x0043c734",
+          "instruction_context": "0043c835  TEST AL,AL\n0043c837  JZ 0x0043c848\n0043c839  PUSH 0x1c\n0043c83b  MOV DX,word ptr [EBP + -0x2]\n0043c83f  PUSH EDX\n0043c840  CALL 0x004431d4\n0043c845  ADD ESP,0x8\n0043c848  MOV ECX,dword ptr [EBP + -0xc]\n0043c84b  MOV byte ptr [ECX],0xff\n0043c84e  INC word ptr [EBP + -0x2]\n0043c852  ADD dword ptr [EBP + -0x10],0x20\n0043c856  INC dword ptr [EBP + -0xc]\n0043c859  MOVSX EAX,word ptr [EBP + -0x2]\n0043c85d  MOVSX EDX,byte ptr [0x009df882]\n"
+        },
+        {
+          "from": "0x00443423",
+          "type": "UNCONDITIONAL_CALL",
+          "function_entry": "0x004432ec",
+          "instruction_context": "00443414  MOV CX,word ptr [ESP + 0x4]\n00443419  PUSH ECX\n0044341a  MOV EAX,dword ptr [ESP + 0x18]\n0044341e  MOV DX,word ptr [EAX + -0x6]\n00443422  PUSH EDX\n00443423  CALL 0x004431d4\n00443428  ADD ESP,0x8\n0044342b  SHL word ptr [ESP + 0x2],0x1\n00443430  INC word ptr [ESP + 0x4]\n00443435  CMP word ptr [ESP + 0x4],0xf\n0044343b  JLE 0x00443406\n0044343d  MOV ECX,dword ptr [ESP + 0x8]\n00443441  CMP word ptr [ECX + 0x6],0x0\n00443446  JZ 0x0044349c\n"
+        },
+        {
+          "from": "0x00443482",
+          "type": "UNCONDITIONAL_CALL",
+          "function_entry": "0x004432ec",
+          "instruction_context": "00443474  ADD DX,0x10\n00443478  PUSH EDX\n00443479  MOV ECX,dword ptr [ESP + 0x1c]\n0044347d  MOV AX,word ptr [ECX + -0x8]\n00443481  PUSH EAX\n00443482  CALL 0x004431d4\n00443487  ADD ESP,0x8\n0044348a  SHL word ptr [ESP + 0x2],0x1\n0044348f  INC word ptr [ESP + 0x4]\n00443494  CMP word ptr [ESP + 0x4],0xf\n0044349a  JLE 0x00443461\n0044349c  INC word ptr [ESP]\n004434a0  ADD dword ptr [ESP + 0x8],0x10\n004434a5  MOV DX,word ptr [ESP]\n"
+        }
+      ]
+    },
+    {
+      "address": "0x009e04a8",
+      "references": [
+        {
+          "from": "0x00446255",
+          "type": "DATA",
+          "function_entry": "0x004458b0",
+          "instruction_context": "00446240  MOV DL,byte ptr [EAX + 0x9e04a5]\n00446246  TEST DL,DL\n00446248  JNZ 0x004463a2\n0044624e  MOVSX ECX,word ptr [ESP]\n00446252  SHL ECX,0x5\n00446255  MOV AL,byte ptr [ECX + 0x9e04a8]\n0044625b  TEST AL,AL\n0044625d  JNZ 0x004463a2\n00446263  MOVSX EDX,word ptr [ESP]\n00446267  SHL EDX,0x5\n0044626a  MOV CL,byte ptr [EDX + 0x9e04aa]\n00446270  TEST CL,CL\n00446272  JNZ 0x004463a2\n00446278  MOVSX EAX,word ptr [ESP]\n"
+        },
+        {
+          "from": "0x004464c7",
+          "type": "DATA",
+          "function_entry": "0x004458b0",
+          "instruction_context": "004464b2  MOV DL,byte ptr [EAX + 0x9e04a5]\n004464b8  TEST DL,DL\n004464ba  JNZ 0x00446659\n004464c0  MOVSX ECX,word ptr [ESP]\n004464c4  SHL ECX,0x5\n004464c7  MOV AL,byte ptr [ECX + 0x9e04a8]\n004464cd  TEST AL,AL\n004464cf  JNZ 0x00446659\n004464d5  MOVSX EDX,word ptr [ESP]\n004464d9  SHL EDX,0x5\n004464dc  MOV CL,byte ptr [EDX + 0x9e04aa]\n004464e2  TEST CL,CL\n004464e4  JNZ 0x00446659\n004464ea  MOVSX EAX,word ptr [ESP]\n"
+        },
+        {
+          "from": "0x00433251",
+          "type": "DATA",
+          "function_entry": "0x0043292c",
+          "instruction_context": "0043323e  PUSH EDX\n0043323f  CALL 0x00433a38\n00433244  ADD ESP,0xc\n00433247  MOVSX ECX,word ptr [0x009d6f58]\n0043324e  SHL ECX,0x5\n00433251  MOV AL,byte ptr [ECX + 0x9e04a8]\n00433257  TEST AL,AL\n00433259  JZ 0x00433279\n0043325b  MOV word ptr [ESP + 0x8],0x1\n00433262  PUSH 0x1a\n00433264  PUSH 0x4eb9f6\n00433269  MOV DX,word ptr [0x009d6f58]\n00433270  PUSH EDX\n00433271  CALL 0x00433a38\n"
+        },
+        {
+          "from": "0x00441c69",
+          "type": "DATA",
+          "function_entry": "0x004400dc",
+          "instruction_context": "00441c5a  PUSH EAX\n00441c5b  CALL 0x00434080\n00441c60  ADD ESP,0x1c\n00441c63  MOV EDX,dword ptr [EBP + -0x10]\n00441c66  SHL EDX,0x5\n00441c69  MOV CL,byte ptr [EDX + 0x9e04a8]\n00441c6f  TEST CL,CL\n00441c71  JZ 0x00441c92\n00441c73  PUSH 0x1\n00441c75  PUSH 0x400\n00441c7a  PUSH 0x0\n00441c7c  PUSH 0x0\n00441c7e  PUSH 0x0\n00441c80  MOV AX,word ptr [EBP + -0x10]\n"
+        }
+      ]
+    },
+    {
+      "address": "0x009d6f84",
+      "references": [
+        {
+          "from": "0x004432d0",
+          "type": "DATA",
+          "function_entry": "0x004431d4",
+          "instruction_context": "004432c3  MOV EDX,dword ptr [EBP + -0x10]\n004432c6  MOV CL,byte ptr [EDX + 0xc]\n004432c9  TEST CL,CL\n004432cb  JNZ 0x004432d3\n004432cd  MOV EAX,dword ptr [EBP + -0x14]\n004432d0  MOV byte ptr [EAX],0xff\n004432d3  MOV word ptr [EBP + -0x2],0x8\n004432d9  INC word ptr [EBP + -0x2]\n004432dd  CMP word ptr [EBP + -0x2],0x8\n004432e2  JL 0x00443261\n004432e8  MOV ESP,EBP\n004432ea  POP EBP\n004432eb  RET\n004432ec  ADD ESP,-0x1c\n"
+        },
+        {
+          "from": "0x0043328c",
+          "type": "DATA",
+          "function_entry": "0x0043292c",
+          "instruction_context": "00433271  CALL 0x00433a38\n00433276  ADD ESP,0xc\n00433279  CMP word ptr [ESP + 0x8],0x0\n0043327f  JNZ 0x0043337e\n00433285  MOVSX ECX,word ptr [0x009d6f58]\n0043328c  MOV AL,byte ptr [ECX + 0x9d6f84]\n00433292  TEST AL,AL\n00433294  JL 0x0043337e\n0043329a  CALL 0x0043d0e8\n0043329f  MOVSX EDX,word ptr [0x009d6f58]\n004332a6  MOVSX ECX,byte ptr [EDX + 0x9d6f84]\n004332ad  PUSH ECX\n004332ae  CALL 0x004364ec\n004332b3  POP ECX\n"
+        },
+        {
+          "from": "0x004332a6",
+          "type": "DATA",
+          "function_entry": "0x0043292c",
+          "instruction_context": "0043328c  MOV AL,byte ptr [ECX + 0x9d6f84]\n00433292  TEST AL,AL\n00433294  JL 0x0043337e\n0043329a  CALL 0x0043d0e8\n0043329f  MOVSX EDX,word ptr [0x009d6f58]\n004332a6  MOVSX ECX,byte ptr [EDX + 0x9d6f84]\n004332ad  PUSH ECX\n004332ae  CALL 0x004364ec\n004332b3  POP ECX\n004332b4  MOV word ptr [ESP],AX\n004332b8  CMP word ptr [ESP],0x0\n004332bd  JL 0x00433363\n004332c3  MOVSX EAX,word ptr [0x009d6f58]\n004332ca  SHL EAX,0x5\n"
+        },
+        {
+          "from": "0x0043ef6f",
+          "type": "DATA",
+          "function_entry": "0x0043e980",
+          "instruction_context": "0043ef5c  MOV ECX,0xa\n0043ef61  CDQ\n0043ef62  IDIV ECX\n0043ef64  ADD word ptr [0x009d6c58],AX\n0043ef6b  MOVSX EAX,word ptr [EBP + 0x8]\n0043ef6f  MOVSX EDX,byte ptr [EAX + 0x9d6f84]\n0043ef76  CMP EDX,-0x3\n0043ef79  JNZ 0x0043ef90\n0043ef7b  MOV EAX,dword ptr [EBP + -0x38]\n0043ef7e  LEA EAX,[EAX + EAX*0x2]\n0043ef81  MOV ECX,0xa\n0043ef86  CDQ\n0043ef87  IDIV ECX\n0043ef89  ADD word ptr [0x009d6c58],AX\n"
+        },
+        {
+          "from": "0x00438b89",
+          "type": "DATA",
+          "function_entry": "0x00438afc",
+          "instruction_context": "00438b80  MOV EAX,EDI\n00438b82  MOVSD ES:EDI,ESI\n00438b83  MOVSD ES:EDI,ESI\n00438b84  MOVSB ES:EDI,ESI\n00438b85  MOVSX EDX,word ptr [EBP + 0x8]\n00438b89  MOV CL,byte ptr [EDX + 0x9d6f84]\n00438b8f  TEST CL,CL\n00438b91  JL 0x00438b9a\n00438b93  MOV byte ptr [0x009d6d32],0x0\n00438b9a  MOV word ptr [0x009d6d1c],0x7d0\n00438ba3  MOVSX EAX,byte ptr [0x004eb72d]\n00438baa  MOV [0x009d6dfa],AX\n00438bb0  MOV EDX,0x9d6d56\n00438bb5  MOV EDI,EDX\n"
+        },
+        {
+          "from": "0x00436c7f",
+          "type": "DATA",
+          "function_entry": "0x00436bd4",
+          "instruction_context": "00436c6a  ADD ESP,0xc\n00436c6d  MOV byte ptr [0x009df88e],0xff\n00436c74  MOV byte ptr [0x009df88f],0xff\n00436c7b  PUSH 0x20\n00436c7d  PUSH -0x1\n00436c7f  PUSH 0x9d6f84\n00436c84  CALL 0x004b00fc\n00436c89  ADD ESP,0xc\n00436c8c  PUSH 0x20\n00436c8e  PUSH 0xa\n00436c90  PUSH 0x9df7a1\n00436c95  CALL 0x004b00fc\n00436c9a  MOV AX,word ptr [EBP + 0x8]\n00436c9e  ADD ESP,0xc\n"
+        },
+        {
+          "from": "0x00442fec",
+          "type": "DATA",
+          "function_entry": "0x00442d44",
+          "instruction_context": "00442fda  CMP word ptr [EBP + 0xc],0x10\n00442fdf  JZ 0x00442fe8\n00442fe1  CMP word ptr [EBP + 0xc],0x1c\n00442fe6  JNZ 0x00443001\n00442fe8  MOVSX EAX,word ptr [EBP + 0x8]\n00442fec  MOVSX EDX,byte ptr [EAX + 0x9d6f84]\n00442ff3  INC EDX\n00442ff4  JGE 0x00443001\n00442ff6  CMP word ptr [EBP + 0x10],0x0\n00442ffb  JZ 0x004431ce\n00443001  PUSH 0x64\n00443003  CALL 0x00452ac0\n00443008  POP ECX\n00443009  MOVZX ECX,AX\n"
+        },
+        {
+          "from": "0x004430cf",
+          "type": "DATA",
+          "function_entry": "0x00442d44",
+          "instruction_context": "004430c0  JNZ 0x004430d1\n004430c2  CMP word ptr [EBP + 0x14],0x0\n004430c7  JL 0x004430d1\n004430c9  MOV DL,byte ptr [EBP + 0x14]\n004430cc  MOV EAX,dword ptr [EBP + -0x14]\n004430cf  MOV byte ptr [EAX],DL\n004430d1  PUSH 0x0\n004430d3  PUSH 0x0\n004430d5  PUSH 0x1\n004430d7  MOV DX,word ptr [EBP + 0xc]\n004430db  PUSH EDX\n004430dc  MOV CX,word ptr [EBP + 0x8]\n004430e0  PUSH ECX\n004430e1  CALL 0x00433690\n"
+        },
+        {
+          "from": "0x004431a3",
+          "type": "DATA",
+          "function_entry": "0x00442d44",
+          "instruction_context": "00443194  JNZ 0x004431a5\n00443196  CMP word ptr [EBP + 0x14],0x0\n0044319b  JL 0x004431a5\n0044319d  MOV CL,byte ptr [EBP + 0x14]\n004431a0  MOV EAX,dword ptr [EBP + -0x24]\n004431a3  MOV byte ptr [EAX],CL\n004431a5  PUSH 0x0\n004431a7  PUSH 0x0\n004431a9  PUSH 0x1\n004431ab  MOV DX,word ptr [EBP + 0xc]\n004431af  PUSH EDX\n004431b0  MOV CX,word ptr [EBP + 0x8]\n004431b4  PUSH ECX\n004431b5  CALL 0x00433690\n"
+        },
+        {
+          "from": "0x00440ef9",
+          "type": "DATA",
+          "function_entry": "0x004400dc",
+          "instruction_context": "00440ee6  MOV ECX,0xa\n00440eeb  CDQ\n00440eec  IDIV ECX\n00440eee  ADD word ptr [0x009d6c30],AX\n00440ef5  MOVSX EAX,word ptr [EBP + 0x8]\n00440ef9  MOVSX EDX,byte ptr [EAX + 0x9d6f84]\n00440f00  CMP EDX,-0x3\n00440f03  JNZ 0x00440f1a\n00440f05  MOV EAX,dword ptr [EBP + -0x30]\n00440f08  LEA EAX,[EAX + EAX*0x2]\n00440f0b  MOV ECX,0xa\n00440f10  CDQ\n00440f11  IDIV ECX\n00440f13  ADD word ptr [0x009d6c30],AX\n"
+        },
+        {
+          "from": "0x0043698b",
+          "type": "DATA",
+          "function_entry": "0x00436678",
+          "instruction_context": "00436972  CALL 0x00449f84\n00436977  ADD ESP,0xc\n0043697a  CALL 0x004458b0\n0043697f  JMP 0x00436ac9\n00436984  MOVSX EAX,word ptr [0x009d6f58]\n0043698b  MOV DL,byte ptr [EAX + 0x9d6f84]\n00436991  TEST DL,DL\n00436993  JGE 0x00436ac9\n00436999  MOVSX ECX,word ptr [0x009d6f58]\n004369a0  MOVSX EAX,byte ptr [ECX + 0x9df761]\n004369a7  CMP EAX,0xa\n004369aa  JZ 0x004369b5\n004369ac  MOV word ptr [ESP + 0xa],0x0\n004369b3  JMP 0x004369bc\n"
+        },
+        {
+          "from": "0x0043277d",
+          "type": "DATA",
+          "function_entry": "0x004326cc",
+          "instruction_context": "0043276f  TEST CL,CL\n00432771  JNZ 0x00432788\n00432773  CMP word ptr [EBP + -0x4],0x1c\n00432778  JNZ 0x00432782\n0043277a  MOV EAX,dword ptr [EBP + -0x10]\n0043277d  MOV byte ptr [EAX],0xfd\n00432780  JMP 0x00432788\n00432782  MOV EDX,dword ptr [EBP + -0x10]\n00432785  MOV byte ptr [EDX],0xff\n00432788  INC word ptr [EBP + -0x2]\n0043278c  ADD dword ptr [EBP + -0x8],0x2\n00432790  CMP word ptr [EBP + -0x2],0x8\n00432795  JL 0x00432712\n0043279b  MOV ESP,EBP\n"
+        },
+        {
+          "from": "0x00432785",
+          "type": "DATA",
+          "function_entry": "0x004326cc",
+          "instruction_context": "00432778  JNZ 0x00432782\n0043277a  MOV EAX,dword ptr [EBP + -0x10]\n0043277d  MOV byte ptr [EAX],0xfd\n00432780  JMP 0x00432788\n00432782  MOV EDX,dword ptr [EBP + -0x10]\n00432785  MOV byte ptr [EDX],0xff\n00432788  INC word ptr [EBP + -0x2]\n0043278c  ADD dword ptr [EBP + -0x8],0x2\n00432790  CMP word ptr [EBP + -0x2],0x8\n00432795  JL 0x00432712\n0043279b  MOV ESP,EBP\n0043279d  POP EBP\n0043279e  RET\n004327a0  PUSH EBP\n"
+        },
+        {
+          "from": "0x0043c800",
+          "type": "DATA",
+          "function_entry": "0x0043c734",
+          "instruction_context": "0043c7e6  SHL EAX,0x5\n0043c7e9  LEA EDX,[EAX + 0x951d42]\n0043c7ef  MOV byte ptr [EDX + ECX*0x1],0xff\n0043c7f3  MOV word ptr [EBP + -0x2],0x0\n0043c7f9  MOV dword ptr [EBP + -0x10],0x9e049e\n0043c800  MOV dword ptr [EBP + -0xc],0x9d6f84\n0043c807  JMP 0x0043c859\n0043c809  MOV ECX,dword ptr [EBP + -0xc]\n0043c80c  MOVSX EDX,word ptr [EBP + 0x8]\n0043c810  MOVSX EAX,byte ptr [ECX]\n0043c813  CMP EAX,EDX\n0043c815  JNZ 0x0043c84e\n0043c817  MOV ECX,dword ptr [EBP + -0x10]\n0043c81a  MOV AL,byte ptr [ECX]\n"
+        },
+        {
+          "from": "0x0043c810",
+          "type": "READ",
+          "function_entry": "0x0043c734",
+          "instruction_context": "0043c7f9  MOV dword ptr [EBP + -0x10],0x9e049e\n0043c800  MOV dword ptr [EBP + -0xc],0x9d6f84\n0043c807  JMP 0x0043c859\n0043c809  MOV ECX,dword ptr [EBP + -0xc]\n0043c80c  MOVSX EDX,word ptr [EBP + 0x8]\n0043c810  MOVSX EAX,byte ptr [ECX]\n0043c813  CMP EAX,EDX\n0043c815  JNZ 0x0043c84e\n0043c817  MOV ECX,dword ptr [EBP + -0x10]\n0043c81a  MOV AL,byte ptr [ECX]\n0043c81c  TEST AL,AL\n0043c81e  JZ 0x0043c82f\n0043c820  PUSH 0x10\n0043c822  MOV DX,word ptr [EBP + -0x2]\n"
+        },
+        {
+          "from": "0x0043c84b",
+          "type": "WRITE",
+          "function_entry": "0x0043c734",
+          "instruction_context": "0043c83b  MOV DX,word ptr [EBP + -0x2]\n0043c83f  PUSH EDX\n0043c840  CALL 0x004431d4\n0043c845  ADD ESP,0x8\n0043c848  MOV ECX,dword ptr [EBP + -0xc]\n0043c84b  MOV byte ptr [ECX],0xff\n0043c84e  INC word ptr [EBP + -0x2]\n0043c852  ADD dword ptr [EBP + -0x10],0x20\n0043c856  INC dword ptr [EBP + -0xc]\n0043c859  MOVSX EAX,word ptr [EBP + -0x2]\n0043c85d  MOVSX EDX,byte ptr [0x009df882]\n0043c864  CMP EAX,EDX\n0043c866  JL 0x0043c809\n0043c868  MOVSX ECX,word ptr [EBP + 0x8]\n"
+        },
+        {
+          "from": "0x004326dc",
+          "type": "DATA",
+          "function_entry": "0x004326cc",
+          "instruction_context": "004326cc  PUSH EBP\n004326cd  MOV EBP,ESP\n004326cf  ADD ESP,-0x10\n004326d2  MOV word ptr [EBP + -0x2],0x0\n004326d8  MOVSX EAX,word ptr [EBP + 0x8]\n004326dc  LEA EDX,[EAX + 0x9d6f84]\n004326e2  MOV dword ptr [EBP + -0x10],EDX\n004326e5  MOVSX ECX,word ptr [EBP + 0x8]\n004326e9  MOV EAX,ECX\n004326eb  SHL EAX,0x2\n004326ee  LEA EDX,[EAX*0x8 + 0x9e048e]\n004326f5  MOV dword ptr [EBP + -0xc],EDX\n004326f8  MOVSX ECX,word ptr [EBP + 0x8]\n004326fc  MOV EAX,ECX\n"
+        },
+        {
+          "from": "0x0044303e",
+          "type": "DATA",
+          "function_entry": "0x00442d44",
+          "instruction_context": "00443029  MOV DL,byte ptr [EAX + EDX*0x1]\n0044302c  TEST DL,DL\n0044302e  JZ 0x004430ff\n00443034  MOV word ptr [EBP + -0x2],0x0\n0044303a  MOVSX ECX,word ptr [EBP + 0x8]\n0044303e  LEA EAX,[ECX + 0x9d6f84]\n00443044  MOV dword ptr [EBP + -0x14],EAX\n00443047  MOVSX EDX,word ptr [EBP + 0xc]\n0044304b  MOVSX ECX,word ptr [EBP + 0x8]\n0044304f  MOV EAX,ECX\n00443051  SHL EAX,0x2\n00443054  LEA ECX,[EAX*0x8 + 0x9e048e]\n0044305b  LEA EDX,[ECX + EDX*0x1]\n0044305e  MOV dword ptr [EBP + -0x10],EDX\n"
+        },
+        {
+          "from": "0x00443109",
+          "type": "DATA",
+          "function_entry": "0x00442d44",
+          "instruction_context": "004430f3  CMP word ptr [EBP + -0x2],0x8\n004430f8  JL 0x00443089\n004430fa  JMP 0x004431ce\n004430ff  MOV word ptr [EBP + -0x2],0x0\n00443105  MOVSX EAX,word ptr [EBP + 0x8]\n00443109  LEA EDX,[EAX + 0x9d6f84]\n0044310f  MOV dword ptr [EBP + -0x24],EDX\n00443112  MOVSX ECX,word ptr [EBP + 0xc]\n00443116  MOVSX EAX,word ptr [EBP + 0x8]\n0044311a  MOV EDX,EAX\n0044311c  SHL EDX,0x2\n0044311f  LEA EAX,[EDX*0x8 + 0x9e048e]\n00443126  LEA EDX,[EAX + ECX*0x1]\n00443129  MOV dword ptr [EBP + -0x20],EDX\n"
+        },
+        {
+          "from": "0x00443211",
+          "type": "DATA",
+          "function_entry": "0x004431d4",
+          "instruction_context": "004431f3  JZ 0x004432e8\n004431f9  CMP word ptr [0x009dfa90],0x73\n00443201  JNZ 0x004432e8\n00443207  MOV word ptr [EBP + -0x2],0x0\n0044320d  MOVSX ECX,word ptr [EBP + 0x8]\n00443211  LEA EAX,[ECX + 0x9d6f84]\n00443217  MOV dword ptr [EBP + -0x14],EAX\n0044321a  MOVSX EDX,word ptr [EBP + 0x8]\n0044321e  MOV ECX,EDX\n00443220  SHL ECX,0x2\n00443223  LEA EAX,[ECX*0x8 + 0x9e049e]\n0044322a  MOV dword ptr [EBP + -0x10],EAX\n0044322d  MOVSX EDX,word ptr [EBP + 0xc]\n00443231  MOVSX ECX,word ptr [EBP + 0x8]\n"
+        }
+      ]
+    }
+  ]
+}

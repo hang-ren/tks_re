@@ -55,15 +55,21 @@ var ani_end: int = 0
 var moving_mode: int = 0
 ## d4 = tick 上限。
 var tick_frames: int = 1
-## 原版 sub_409618 的脚本调度运行态。
-##
-## 这些字段与 EntityAnimator 的 Ani 播放时钟必须分开维护：原版实体结构在
-## 不同调用路径里复用同一记录，但复刻端不能让 Ani 的停顿/帧推进改变剧情
-## 脚本的 wait/tick/PC 门控。
-var script_wait_ticks: int = 0
-var script_tick_count: int = 0
+## 409618/40944C共用d3/d5；Ani循环写d3也会暂停后续脚本/移动。
+var script_wait_ticks: int = 0:
+	set(value):
+		script_wait_ticks = value
+		if raw.size() > 3:
+			raw[3] = value
+var script_tick_count: int = 0:
+	set(value):
+		script_tick_count = value
+		if raw.size() > 5:
+			raw[5] = value
 var script_pc: int = -1
 var script_saved_pc: int = -1
+## JSON-only cursor provenance; native WORD cursors use layout 2.
+var script_pc_layout: int = 2
 ## 原版 d44：当前链阶段解析出的 TKDefUnit 索引。
 var script_defunit_idx: int = -1
 ## 当前运行中的复刻 VM 对应的 DEFINE。原版 d44 是 DefUnit 索引；这里单独
@@ -88,6 +94,14 @@ var box: Rect2 = Rect2()
 var terrain_depth: int = 1
 var draw_offset := Vector2.ZERO
 
+## d20/d21 = 碰撞盒宽高（字节偏移 0x50/0x54）。
+## 原版 409F4C 的 style<1 分支使用 d20 >> 1 作为气泡垂直锚点；
+## 这不是 terrain_depth，也不是 d50 的每拍行走预算。
+var bound_width: int:
+	get: return _at(raw, 20, int(box.size.x))
+var bound_height: int:
+	get: return _at(raw, 21, int(box.size.y))
+
 ## flags 位（原版 d2）。
 var enabled: bool:
 	get: return (flags & 0x1) != 0
@@ -107,6 +121,18 @@ var skip_occlusion: bool:
 ## flags bit4：原版主循环的 busy/resume 分支。忙碌实体本拍不进入 A 链。
 var busy: bool:
 	get: return (flags & 0x10) != 0
+	set(value):
+		flags = (flags | 0x10) if value else (flags & ~0x10)
+		if raw.size() > 2:
+			raw[2] = flags
+
+## type=200 的 SetWalk 目标（TKMat d56/d57），随原始运行态一起保存。
+var walk_target: Vector2i:
+	get: return Vector2i(_at(raw, 56, 0), _at(raw, 57, 0))
+	set(value):
+		if raw.size() > 57:
+			raw[56] = value.x
+			raw[57] = value.y
 
 ## 原始 DWORD 数组仅由此解码层与独立回归探针访问。
 var raw: Array = []
@@ -200,8 +226,8 @@ func apply_raw_snapshot(values: Array) -> void:
 	ani_end = _at(raw, 68, 0)
 	moving_mode = _at(raw, 70, 0)
 	tick_frames = maxi(1, _at(raw, 4, 1))
-	script_wait_ticks = maxi(0, _at(raw, 3, 0))
-	script_tick_count = maxi(0, _at(raw, 5, 0))
+	script_wait_ticks = _at(raw, 3, 0)
+	script_tick_count = _at(raw, 5, 0)
 	script_pc = _at(raw, 42, -1)
 	script_saved_pc = _at(raw, 43, -1)
 	script_defunit_idx = _at(raw, 44, -1)
@@ -218,6 +244,18 @@ func apply_raw_snapshot(values: Array) -> void:
 	terrain_depth = _at(raw, 22, 1)
 	draw_offset = Vector2(_at(raw, 26, 0), _at(raw, 27, 0))
 
+## 调用方先检查启用位，再按原版顺序消费一个实体逻辑拍。
+func advance_tick() -> bool:
+	if script_wait_ticks != 0:
+		if script_wait_ticks > 0:
+			script_wait_ticks -= 1
+		return false
+	script_tick_count += 1
+	if script_tick_count < tick_frames:
+		return false
+	script_tick_count = 0
+	return true
+
 ## 原版407070：移动后同步坐标与碰撞框；奇数宽高采用整数右移取半。
 func move_to(at: Vector2) -> void:
 	x = at.x
@@ -232,8 +270,8 @@ func move_to(at: Vector2) -> void:
 
 ## 原版 SetChaPic/SetPos 会维护整组 Cha 派生字段，而不是只改 picture_id。
 ## d52/d16/d17/d14 必须保持同一方向组和块内帧，供原生 Frame1 读档继续显示。
-func sync_character_frame() -> void:
-	if not is_character() or raw.size() <= 70:
+func sync_character_frame(preserve_phase: bool = false) -> void:
+	if not is_character() or uses_ani() or raw.size() <= 70:
 		return
 	var frames := GameData.cha_frames(cha_block)
 	if frames.is_empty():
@@ -246,7 +284,9 @@ func sync_character_frame() -> void:
 		group = clampi(direction - 1, 0, 7)
 	elif groups == 4:
 		group = clampi((direction - 1) >> 1, 0, 3)
-	var local := clampi(frame_global - base - group * per_dir, 0, per_dir - 1)
+	var local := clampi(ani_current if preserve_phase \
+		else frame_global - base - group * per_dir, 0, per_dir - 1)
+	ani_current = local
 	frame_global = base + group * per_dir + local
 	raw[52] = base
 	raw[16] = per_dir

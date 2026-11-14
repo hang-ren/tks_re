@@ -36,3 +36,13 @@ redraw/fwx/v2_watercolor/map/_review/
 
 # 通关验收用的临时存档（SANGUO_SAVE_ROOT 指向此处，可随时重建）
 game/.tmp_saves/
+
+# 本地逆向数据库与生成缓存保留在工作区，脚本、清单及索引摘要入库。
+/tools/research/workspaces/
+/game/docs/evidence/original_tks_rea/corpus/*/functions/
+/game/docs/evidence/original_tks_rea/corpus/*/history/
+/game/docs/evidence/original_tks_rea/corpus/*/references.jsonl
+/game/docs/evidence/original_tks_rea/corpus/*/computed_flows.jsonl
+/game/docs/evidence/original_tks_rea/corpus/*/attempts.jsonl
+/game/docs/evidence/original_tks_rea/corpus/*.sqlite3
+/game/docs/evidence/original_tks_rea/corpus/*.sqlite3.partial

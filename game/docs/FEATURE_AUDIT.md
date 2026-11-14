@@ -131,7 +131,7 @@
 | G2 | 空实现命令 | 同上 | SetHint/SetCursor/SetScene/Switch/Fix/Nop | PASS（SetCursor 接 Cur.JVG；Fix/Nop 原版即空） |
 | G3 | 条件分支 + Else | `dword_755AAC` | Check* 嵌套与 Else 正确 | PASS |
 | G4 | Flag/Var/Switch/Note/Result 数组与上限 | `40CB08/755E80/755E10/40DBF4` | 容量与钳制符合原版 | PASS |
-| G5 | DefUnit 链推进（SetNowDef） | `4066F0`、`40B520.c:39-43` | 阶段切换、越界归零、脚本 PC 与跨存档运行态恢复 | PART（阶段写入、越界归零、稳定 AST PC 续播、DEFINE 一致性守卫、#1431/#1694/#1704 阶段回退隔离及真实 Main 的 SetWait 跨存档续播已通过；原生/JSON 存档现已保存和恢复 TKMat runtime_raw，覆盖 wait/tick/PC/saved_PC/DefUnit；原始 SCE 字节码逐字节恢复仍未完成，见 `evidence/runtime_review/r04_setnowdef_semantics_20261113.md`、`evidence/runtime_review/r04_script_pc_resume_20261113.md`、`evidence/runtime_review/r05_runtime_raw_roundtrip_20261113.md`、`evidence/runtime_review/r05_setwait_save_load_20261113.md`） |
+| G5 | DefUnit 链推进（SetNowDef） | `4066F0`、`40B520.c:39-43`、`40EBD4`、`40BCC0`、`40BF88`、`409B30` | 阶段切换、等待/移动命令 PC 控制流、跨存档运行态恢复 | PART（阶段写入、越界归零、稳定 AST WORD 游标、原版 `raw[44]` DefUnit 与 DEFINE 一致性守卫、SetWait 当前/外部目标差异、WaitWalk busy 语义与停止未到目标后推进、`CheckTeam` 5 WORD 长度、War/MiniGame 分支内续播不重开前置交互、TalkB/pool1 确认与中止清理、确认期冻结 TalkA/自动调度、#1431/#1694/#1704 阶段回退隔离、真实 Main JSON/native SetWait/禁用实体跨存档续播及 35/35 全回归已通过；原始 SCE 字节码逐字节恢复、异常中断点和发行版移动阻挡分支仍未穷尽，见 `evidence/runtime_review/r04_setnowdef_semantics_20261113.md`、`evidence/runtime_review/r04_script_pc_resume_20261113.md`、`evidence/runtime_review/r05_runtime_raw_roundtrip_20261113.md`、`evidence/runtime_review/r05_setwait_save_load_20261113.md`、`evidence/runtime_review/r06_script_command_wait_semantics_20261113.md`） |
 | G6 | 文本格式化标签 | `text_formatting_engine.md` | 颜色/换行/变量替换 | PASS |
 | G7 | 全量脚本可跑通 | `validate all scripts` | 全地图实体脚本 0 未知命令 | PASS（静态扫描 58/58 已实现） |
 
@@ -180,8 +180,8 @@
 | M11 | 逆势而行（125） | `4458B0:449` 行动时序取反 | 时序反向 | **PASS**：`_special_skill(125)` 反转 next_time |
 | M12 | 设置障碍（197） | `4458B0:460` 放置障碍物 | 生成阻挡格 | **PASS**：`_obstacle_cells` 阻挡 + overlay 绘制 |
 | M13 | 十八啦（243） | 当前发行样本4400DC随机入口、4458B0恢复后反噬 | 按战斗事务产生随机基础值，并核对施术者反噬/死亡时序 | **PASS（2026-11-13）**：已移除42A690四骰近似；按0..8生成0或40..110临时基础伤害，接入公共固定效果/法术减免路径，按角色TKKon恢复后的`hp_damage`处理反噬，并在战斗结束时跳过反噬。`original_logic_probe`覆盖9档随机映射、鲁肃TKKon#629反噬、最后敌人死亡边界；证据见[骰子核验](evidence/original_tks_a11_dice.md)。 |
-| M14 | 辩才类 172–175 | `4458B0:537` 专属成功率公式 | 说服/劝诱/和解/囔嚷 | **PASS**：勇气/智慧成功率检定，成功施加混乱 |
-| M15 | 修罗刀（136）额外代价 | `4458B0:70` 施法者扣 50 HP | 施法后自伤 | **PASS**：`skill_cost().hp=50` 施法后自伤 + `SKILL_DAMAGE_SCALE[136]=1.5` |
+| M14 | 辩才类 172–175 | `4458B0:537` 专属成功率公式 | 说服/劝诱/和解/囔嚷 | **部分修复，待核**：原先勇气/智慧几率和统一混乱的 PASS 结论错误；普通战斗抵抗、随机遭遇等级判定、172–175基本效果已接入，增援时序、随机序列与表现仍待核。见 [A24](BUGFIX_2013_REVIEW.md)。 |
+| M15 | 修罗刀（136）额外代价 | 当前发行版4458B0/4400DC | 消耗50 HP、基础伤害加一半 | **部分接入，待核**：已修正烈阳变不额外倍伤；扣血、整数取整与完整伤害事务时序仍待核。见 [A16](BUGFIX_2013_REVIEW.md)。 |
 | M16 | 破咒（94）豁免诅咒 | `4458B0:78` | 诅咒失败率不作用于 94 | **PASS**：破咒(94) 在诅咒判定中豁免 |
 | M17 | 飚击（52）/移动射击（82） | `4355C4:73-82` 额外移动 | 攻击后可再移动 | **PASS**：52/82 置 `_extra_move_pending`，回合后再给一次移动 |
 | M18 | 行动时序特判 132/133/79/121/1/117-119 | `43292C:52-75` | 时序惩罚按技能变 | **PASS**：`_skill_timing_penalty()` 132→1、133→2、79→−2、121/1/117-119→0、其余 3 |

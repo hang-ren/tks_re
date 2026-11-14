@@ -24,7 +24,14 @@ func _run() -> void:
 	var map: MapScene = main.current_map
 	map.set_process(false)
 	var hero: EntityRoot = map.player
-	var origin := hero.position
+	map.enable_entity(hero.entity_id)
+	var origin := _script_walk_origin(map, hero, hero.position)
+	if origin.x < 0:
+		push_error("no unobstructed walk corridor in scene 12")
+		get_tree().quit(3)
+		return
+	hero.set_pos(origin.x, origin.y)
+	map._update_camera(1.0)
 	var inputs := [["move_up"], ["move_up", "move_right"], ["move_right"],
 		["move_down", "move_right"], ["move_down"], ["move_down", "move_left"],
 		["move_left"], ["move_up", "move_left"]]
@@ -43,6 +50,38 @@ func _run() -> void:
 			Input.action_release(action)
 		map._handle_player_movement(0.06)
 		await _shot("map_rest_%d" % (i + 1))
+	hero.set_pos(origin.x, origin.y, 3)
+	map._update_camera(1.0)
+	hero.set_tick(1)
+	hero.record.script_wait_ticks = 0
+	hero.record.script_tick_count = 0
+	map.input_locked = true
+	hero.walk_to(origin.x + 64, origin.y)
+	for tick in 3:
+		map._run_auto_script_tick(false)
+		map._handle_player_movement(0.06)
+		if not hero.record.busy or hero.sprite.frame != tick + 1:
+			push_error("script walk lost its frame under input lock tick=%d state=%s" % [
+				tick, [hero.enabled_state, hero.record.busy, hero.sprite.frame,
+					hero.position, hero.move_target, hero.record.script_wait_ticks,
+					hero.record.script_tick_count, hero.record.walk_step_pixels]])
+			get_tree().quit(3)
+			return
+		_lines.append("script_walk tick=%d frame=%d raw17=%d pos=%s input_locked=%s" % [
+			tick + 1, hero.sprite.frame, hero.record.raw[17], hero.position, map.input_locked])
+		await _shot("map_script_walk_%d" % (tick + 1))
+	hero.walk_to(hero.position.x, hero.position.y + 64)
+	map._run_auto_script_tick(false)
+	map._handle_player_movement(0.06)
+	if hero.sprite.animation != &"walk5" or hero.sprite.frame != 4:
+		push_error("script turn did not preserve d17")
+		get_tree().quit(4)
+		return
+	_lines.append("script_turn animation=%s frame=%d raw17=%d pos=%s" % [
+		hero.sprite.animation, hero.sprite.frame, hero.record.raw[17], hero.position])
+	await _shot("map_script_turn")
+	hero.stop_walk()
+	map.input_locked = false
 	if OS.get_environment("SANGUO_PICKUP_VISUAL") == "1":
 		var pickup: EntityRoot = map.entities[903]
 		hero.set_pos(pickup.position.x + 50, pickup.position.y)
@@ -83,8 +122,29 @@ func _run() -> void:
 	battle._cleanup()
 	main.queue_free()
 	await get_tree().process_frame
-	print("ANIMATION_VISUAL PASS shots=", 22 if OS.get_environment("SANGUO_PICKUP_VISUAL") == "1" else 20)
+	await Audio.shutdown()
+	print("ANIMATION_VISUAL PASS shots=", 26 if OS.get_environment("SANGUO_PICKUP_VISUAL") == "1" else 24)
 	get_tree().quit()
+
+func _script_walk_origin(map: MapScene, hero: EntityRoot, origin: Vector2) -> Vector2:
+	for y in range(maxi(32, int(origin.y) - 160),
+			mini(int(map.map_size.y) - 96, int(origin.y) + 160), 16):
+		for x in range(maxi(32, int(origin.x) - 160),
+				mini(int(map.map_size.x) - 96, int(origin.x) + 160), 16):
+			var clear := true
+			for offset in range(65):
+				if not map.can_walk(Vector2(x + offset, y), hero) \
+						or not map.can_walk(Vector2(x + 24, y + offset), hero):
+					clear = false
+					break
+			if clear:
+				for dy in range(-24, 25, 8):
+					for dx in range(-24, 25, 8):
+						if not map.can_walk(Vector2(x + dx, y + dy), hero):
+							clear = false
+			if clear:
+				return Vector2(x, y)
+	return Vector2(-1, -1)
 
 func _shot(name: String) -> void:
 	await RenderingServer.frame_post_draw

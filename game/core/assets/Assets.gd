@@ -88,3 +88,6 @@ func load_wav(rel: String) -> AudioStream:
 	var stream := AudioStreamWAV.load_from_file(path)
 	_audio_cache[rel] = stream
 	return stream
+
+func clear_audio_cache() -> void:
+	_audio_cache.clear()

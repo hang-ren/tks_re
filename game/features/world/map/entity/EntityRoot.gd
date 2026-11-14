@@ -44,8 +44,6 @@ var glint_phase := 0.0
 ## 原版 d23：鼠标悬停提示 id（0 = 无提示）。由 set_hint 维护。
 var hint_id: int = 0
 
-var _anim_timer := 0.0
-var _ani_local := 0
 var _base_material: Material
 var _occlusion_material: ShaderMaterial
 
@@ -66,6 +64,9 @@ func setup(rec: EntityRecord, owner_map: MapScene, sequence: FrameSequence) -> v
 	enabled_state = rec.enabled
 	visible_state = rec.visible
 	pickup_taken = rec.picked
+	if rec.is_character() and rec.busy:
+		moving = true
+		move_target = Vector2(rec.walk_target)
 	speed = _default_speed()
 	_apply_layer_z()
 	_setup_shadow()
@@ -235,16 +236,9 @@ func _process(delta: float) -> void:
 	if record.is_pickup():
 		_process_glint(delta)
 		return
-	if moving:
-		_advance_walk(delta)
-	elif manual_moving:
-		pass
-	elif record.uses_ani():
-		if enabled_state:
-			animator.tick_ani(delta)
-	elif record.is_character():
-		_anim_timer = 0.0
-		_ani_local = 0
+	# 正式地图的动画/移动只由实体门控推进，不能再随渲染帧独立计时。
+	if map == null and record.uses_ani() and enabled_state and animator != null:
+		animator.tick_ani(delta)
 	_update_occlusion()
 
 func _process_glint(delta: float) -> void:
@@ -286,38 +280,23 @@ func _update_occlusion() -> void:
 	_occlusion_material.set_shader_parameter("map_inverse_y", inverse.y)
 	_occlusion_material.set_shader_parameter("map_inverse_origin", inverse.origin)
 
-## 脚本 SetWalk 驱动的 NPC 走位（原版 sub_409618 每 tick 推进一步）。
-## 必须有累加器：60fps 下 delta≈16.7ms，直接 int(delta/60ms) 恒为 0，
-## 结果就是「脚本 SetWalk 了但人不动、WaitWalk 永远等不到 walk_finished」。
-func _advance_walk(delta: float) -> void:
-	# 位移/到达/信号**不能**依赖 animator：没有帧数据（或造型块缺失）的实体
-	# 一样要能走完 SetWalk，否则脚本的 WaitWalk 会永久阻塞
-	# （实测「南华在房中走路」#308 就卡在这里）。
-	var to := move_target - position
-	if OS.get_environment("SANGUO_WALK_DEBUG") == "1" and record != null and record.index == 305:
-		print("[walk305] pos=", position, " target=", move_target, " to=", to.length())
-	if to.length() <= 1.5:
-		set_map_position(move_target)
-		moving = false
-		if animator != null:
-			animator.rest(direction)
-		depth_dirty = true
-		walk_finished.emit()
+## 407AA8：wait/tick门控通过后按d50预算走一拍；不依赖精灵是否存在。
+func advance_walk_tick() -> void:
+	if not moving or record == null or not record.is_character() or map == null:
 		return
-	var dir_vec := to.normalized()
-	direction = dir_from_vector(dir_vec)
-	_anim_timer += delta
-	if _anim_timer >= TICK_SECONDS:
-		var ticks := int(_anim_timer / TICK_SECONDS)
-		_anim_timer -= TICK_SECONDS * float(ticks)
-		var step := dir_vec * speed * TICK_SECONDS * float(ticks)
-		if step.length() > to.length():
-			step = to
-		set_map_position(position + step)
-		_ani_local += ticks
-		if animator != null:
-			animator.advance_walk(direction, ticks)
-	depth_dirty = true
+	var result := MapClickWalk.step(Vector2i(position), Vector2i(move_target),
+		direction, record.walk_step_pixels,
+		Rect2i(Vector2i.ZERO, Vector2i(map.map_size)), _script_walk_edges)
+	set_map_position(Vector2(result.position))
+	if not bool(result.moving):
+		if record.raw.size() > 59:
+			record.raw[59] = 0
+		stop_walk()
+	elif animator != null:
+		animator.advance_walk(direction)
+
+func _script_walk_edges(point: Vector2i) -> int:
+	return map._walk_edge_flags_at(Vector2(point), get_box_size())
 
 ## 玩家手动/点击行走：位移由 MapScene 量化到一拍，这里只推进帧。
 func set_manual_motion(motion: Vector2, tick_seconds: float = -1.0) -> void:
@@ -334,19 +313,34 @@ func set_manual_motion(motion: Vector2, tick_seconds: float = -1.0) -> void:
 		animator.rest(direction)
 
 func walk_to(target_x: float, target_y: float, move_speed: float = -1.0) -> void:
-	move_target = Vector2(target_x, target_y)
+	if record == null or not record.is_character():
+		return
+	var destination := Vector2(Vector2i(int(target_x), int(target_y)))
+	# 40701C对当前位置不改busy/目标，已有移动也保持原目标。
+	if position == destination:
+		return
+	move_target = destination
 	moving = true
+	record.walk_target = Vector2i(destination)
+	record.busy = true
+	var facing := MapClickWalk._direction_to(Vector2i(position),
+		Vector2i(destination), record.dir_mode)
+	set_direction_value(facing)
 	if move_speed > 0.0:
 		speed = move_speed
 
 func stop_walk(dir: int = 0) -> void:
+	var was_moving := moving
 	moving = false
 	manual_moving = false
-	_anim_timer = 0.0
+	if record != null and record.is_character():
+		record.busy = false
 	if dir >= 1 and dir <= 8:
 		direction = dir
 	if animator != null:
 		animator.rest(direction)
+	if was_moving:
+		walk_finished.emit()
 
 func set_pos(x: float, y: float, dir: int = 0) -> void:
 	set_map_position(Vector2(x, y))
@@ -366,9 +360,9 @@ func set_direction_value(dir: int) -> void:
 		record.direction = dir
 		if record.raw.size() > 13:
 			record.raw[13] = dir
-		record.sync_character_frame()
-	if animator != null and not moving and not manual_moving:
-		animator.rest(direction)
+		record.sync_character_frame(true)
+	if animator != null:
+		animator.face(direction)
 
 ## 从 TKMat Frame1 的运行时快照恢复实体；场景节点本身保持稳定，
 ## 由记录刷新位置、方向、显隐、脚本等待和动画派生字段。
@@ -378,6 +372,8 @@ func apply_runtime_raw(values: Array) -> void:
 	record.apply_raw_snapshot(values)
 	position = Vector2(record.x, record.y)
 	direction = record.direction
+	moving = record.is_character() and record.busy
+	move_target = Vector2(record.walk_target) if moving else Vector2.ZERO
 	enabled_state = record.enabled
 	visible_state = record.visible
 	pickup_taken = record.picked

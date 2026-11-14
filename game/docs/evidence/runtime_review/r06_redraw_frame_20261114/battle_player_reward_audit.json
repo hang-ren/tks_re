@@ -1,0 +1,131 @@
+{
+  "source": "/private/tmp/sanguo_redraw_dispatch_full_20261114/battle_player.log",
+  "source_sha256": "16e929c18128c2bda61f1b3c3519b66156a0bdd613f83382f7b76b727e90c8f5",
+  "scope": "Replica events checked against archived original 4400DC formulas; original process not executed",
+  "events": [
+    {
+      "ordinal": 1,
+      "input": {
+        "amount": 20,
+        "attacker": 0,
+        "exp_pool": 78,
+        "gold_base": 20,
+        "gold_pool": 52,
+        "jp_base": 2,
+        "jp_pool": 2,
+        "kind": "kill",
+        "personal_exp": {
+          "0": 39
+        },
+        "power": 1,
+        "target": 76
+      },
+      "expected": {
+        "exp_pool": 78,
+        "jp_pool": 2,
+        "gold_pool": 52,
+        "personal_exp": {
+          "0": 39
+        }
+      },
+      "passed": true
+    },
+    {
+      "ordinal": 2,
+      "input": {
+        "amount": 10,
+        "attacker": 0,
+        "exp_pool": 108,
+        "gold_base": 20,
+        "gold_pool": 92,
+        "jp_base": 2,
+        "jp_pool": 4,
+        "kind": "kill",
+        "personal_exp": {
+          "0": 54
+        },
+        "power": 0,
+        "target": 76
+      },
+      "expected": {
+        "exp_pool": 108,
+        "jp_pool": 4,
+        "gold_pool": 92,
+        "personal_exp": {
+          "0": 54
+        }
+      },
+      "passed": true
+    },
+    {
+      "ordinal": 3,
+      "input": {
+        "amount": 10,
+        "attacker": 1,
+        "exp_pool": 138,
+        "gold_base": 20,
+        "gold_pool": 132,
+        "jp_base": 2,
+        "jp_pool": 6,
+        "kind": "kill",
+        "personal_exp": {
+          "0": 54,
+          "1": 15
+        },
+        "power": 0,
+        "target": 76
+      },
+      "expected": {
+        "exp_pool": 138,
+        "jp_pool": 6,
+        "gold_pool": 132,
+        "personal_exp": {
+          "0": 54,
+          "1": 15
+        }
+      },
+      "passed": true
+    },
+    {
+      "ordinal": 4,
+      "input": {
+        "amount": 10,
+        "attacker": 0,
+        "exp_pool": 168,
+        "gold_base": 20,
+        "gold_pool": 172,
+        "jp_base": 2,
+        "jp_pool": 8,
+        "kind": "kill",
+        "personal_exp": {
+          "0": 69,
+          "1": 15
+        },
+        "power": 0,
+        "target": 76
+      },
+      "expected": {
+        "exp_pool": 168,
+        "jp_pool": 8,
+        "gold_pool": 172,
+        "personal_exp": {
+          "0": 69,
+          "1": 15
+        }
+      },
+      "passed": true
+    }
+  ],
+  "event_count": 4,
+  "totals": {
+    "exp": 168,
+    "jp": 8,
+    "gold": 172,
+    "personal": {
+      "0": 69,
+      "1": 15
+    }
+  },
+  "final_matches": true,
+  "passed": true
+}

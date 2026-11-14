@@ -36,6 +36,7 @@ func _process(delta: float) -> void:
 	# 自动把真实对话推进到下一句；每帧调用一次可同时处理打字完成和确认。
 	if main.dialogue != null and main.dialogue.visible:
 		main.dialogue.advance_now()
+	_auto_confirm_talk_b(map)
 	match phase:
 		0:
 			_begin_open_setup(map)
@@ -58,6 +59,10 @@ func _process(delta: float) -> void:
 	if phase_time > 30.0 and phase < 8:
 		_fail("phase timeout=%d map=%d vms=%s" % [phase, map.scene_id, map.vm_scripts.keys()])
 		_finish()
+
+func _auto_confirm_talk_b(map: MapScene) -> void:
+	if map.speech_bubbles != null and map.speech_bubbles.is_waiting_for_talk_b():
+		map.speech_bubbles.confirm_talk_b()
 
 func _begin_open_setup(map: MapScene) -> void:
 	phase = 1
@@ -211,8 +216,10 @@ func _fail(message: String) -> void:
 
 func _finish() -> void:
 	phase = 8
+	set_process(false)
 	for error in errors.slice(0, 20):
 		push_error(error)
 	print("DYNAMIC_GATE_SCRIPT ", "PASS" if errors.is_empty() else "FAIL",
 		" checks=", checks, " errors=", errors.size())
+	await Audio.shutdown()
 	get_tree().quit(0 if errors.is_empty() else 1)

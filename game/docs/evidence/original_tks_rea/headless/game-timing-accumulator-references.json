@@ -1,0 +1,246 @@
+{
+  "provider": "Ghidra headless 12.1.4",
+  "operation": "global_references_with_instruction_context",
+  "target_sha256": "56e2bd4f12230feff3f93a5abc8fb88111e1809b4436c9e0cb0333fc19250d23",
+  "target_name": "game_restored.exe",
+  "targets": [
+    {
+      "address": "0x009d6e10",
+      "references": [
+        {
+          "from": "0x00436d0b",
+          "type": "WRITE",
+          "function_entry": "0x00436bd4",
+          "instruction_context": "00436ce8  CALL 0x00410848\n00436ced  MOV word ptr [0x009d6c80],0x0\n00436cf6  ADD ESP,0x8\n00436cf9  MOV word ptr [0x009d6c88],0x0\n00436d02  MOV word ptr [0x009df6fa],0x0\n00436d0b  MOV word ptr [0x009d6e10],0x0\n00436d14  MOV word ptr [0x009d6f58],0xffff\n00436d1d  MOV word ptr [0x009d7058],0x0\n00436d26  MOV word ptr [0x009d6f62],0x1\n00436d2f  CALL 0x00431e70\n00436d34  CALL 0x0043207c\n00436d39  CALL 0x00436ad0\n00436d3e  XOR EAX,EAX\n00436d40  XOR EDX,EDX\n"
+        },
+        {
+          "from": "0x00432bc3",
+          "type": "WRITE",
+          "function_entry": "0x0043292c",
+          "instruction_context": "00432bad  PUSH 0x9d6f5c\n00432bb2  PUSH 0x9d6f5a\n00432bb7  MOV DL,byte ptr [0x009d6f58]\n00432bbd  PUSH EDX\n00432bbe  CALL 0x0042f924\n00432bc3  MOV word ptr [0x009d6e10],0x0\n00432bcc  MOVSX ECX,word ptr [0x009d6f58]\n00432bd3  ADD ESP,0x10\n00432bd6  MOVSX EAX,byte ptr [ECX + 0x9df761]\n00432bdd  CMP EAX,0x64\n00432be0  JNZ 0x00432bfa\n00432be2  MOV DX,word ptr [0x009d6f5c]\n00432be9  MOV CX,word ptr [0x009d6f5a]\n00432bf0  PUSH EDX\n"
+        },
+        {
+          "from": "0x0043549b",
+          "type": "WRITE",
+          "function_entry": "0x004353f8",
+          "instruction_context": "0043547f  MOV word ptr [0x009d6c90],0x0\n00435488  MOVSX EDX,byte ptr [0x004eb72c]\n0043548f  MOVSX ECX,byte ptr [0x004eb72c]\n00435496  SAR ECX,0x1\n00435498  ADD DX,CX\n0043549b  MOV word ptr [0x009d6e10],DX\n004354a2  MOV word ptr [EBP + -0x6],0x0\n004354a8  CALL 0x004371dc\n004354ad  CALL 0x004e4ffe\n004354b2  MOV EDX,dword ptr [0x004e7cd0]\n004354b8  SUB EAX,EDX\n004354ba  CMP EAX,0x3c\n004354bd  JC 0x004354ad\n004354bf  CALL 0x004e4ffe\n"
+        },
+        {
+          "from": "0x00435554",
+          "type": "READ",
+          "function_entry": "0x004353f8",
+          "instruction_context": "00435541  LEA EDX,[EAX + 0x952954]\n00435547  MOV ECX,dword ptr [0x0082432c]\n0043554d  MOV AL,byte ptr [EDX + ECX*0x1]\n00435550  TEST AL,AL\n00435552  JLE 0x004355a4\n00435554  MOV DX,word ptr [0x009d6e10]\n0043555b  ADD word ptr [0x009df6fa],DX\n00435562  MOV CX,word ptr [0x00824330]\n00435569  MOV AX,[0x0082432c]\n0043556f  PUSH ECX\n00435570  MOV DX,word ptr [0x009d6f58]\n00435577  PUSH EAX\n00435578  PUSH EDX\n00435579  CALL 0x0043e57c\n"
+        },
+        {
+          "from": "0x004355af",
+          "type": "WRITE",
+          "function_entry": "0x004353f8",
+          "instruction_context": "00435599  CMP EAX,0x9\n0043559c  JNZ 0x004355a4\n0043559e  MOV word ptr [EBP + -0x6],0xffff\n004355a4  CMP word ptr [EBP + -0x6],0x0\n004355a9  JZ 0x004354a8\n004355af  MOV word ptr [0x009d6e10],0x0\n004355b8  CALL 0x00411ce0\n004355bd  POP EDI\n004355be  POP ESI\n004355bf  MOV ESP,EBP\n004355c1  POP EBP\n004355c2  RET\n004355c4  ADD ESP,-0x10\n004355c7  CMP word ptr [0x009d6f58],0x0\n"
+        },
+        {
+          "from": "0x004393ca",
+          "type": "WRITE",
+          "function_entry": "0x004393a8",
+          "instruction_context": "004393ab  ADD ESP,-0x8\n004393ae  CMP word ptr [0x004eb72a],0x0\n004393b6  JLE 0x004393f0\n004393b8  MOV word ptr [0x009d6c8c],0xffff\n004393c1  MOV word ptr [0x004eb72a],0xffff\n004393ca  MOV word ptr [0x009d6e10],0x0\n004393d3  MOV word ptr [0x009e092a],0x2c5\n004393dc  MOV word ptr [0x009e092c],0x77\n004393e5  MOV word ptr [0x009e092e],0x32\n004393ee  JMP 0x004393ff\n004393f0  CMP word ptr [0x004eb72a],0x0\n004393f8  JNZ 0x004393ff\n004393fa  CALL 0x004388f4\n004393ff  PUSH 0x1\n"
+        },
+        {
+          "from": "0x00438997",
+          "type": "WRITE",
+          "function_entry": "0x004388f4",
+          "instruction_context": "00438975  MOV word ptr [0x009d6c8c],0xffff\n0043897e  CMP word ptr [0x009d6c8c],0x0\n00438986  JL 0x004389a0\n00438988  MOVSX EAX,word ptr [0x009d6c8c]\n0043898f  MOV DX,word ptr [EAX*0x2 + 0x9d6df8]\n00438997  MOV word ptr [0x009d6e10],DX\n0043899e  JMP 0x004389a9\n004389a0  MOV word ptr [0x009d6e10],0x0\n004389a9  CALL 0x00432314\n004389ae  RET\n004389b0  PUSH EBP\n004389b1  MOV EBP,ESP\n004389b3  CMP word ptr [EBP + 0xc],0x0\n004389b8  JNZ 0x004389be\n"
+        },
+        {
+          "from": "0x004389a0",
+          "type": "WRITE",
+          "function_entry": "0x004388f4",
+          "instruction_context": "00438986  JL 0x004389a0\n00438988  MOVSX EAX,word ptr [0x009d6c8c]\n0043898f  MOV DX,word ptr [EAX*0x2 + 0x9d6df8]\n00438997  MOV word ptr [0x009d6e10],DX\n0043899e  JMP 0x004389a9\n004389a0  MOV word ptr [0x009d6e10],0x0\n004389a9  CALL 0x00432314\n004389ae  RET\n004389b0  PUSH EBP\n004389b1  MOV EBP,ESP\n004389b3  CMP word ptr [EBP + 0xc],0x0\n004389b8  JNZ 0x004389be\n004389ba  XOR EAX,EAX\n004389bc  POP EBP\n"
+        },
+        {
+          "from": "0x00432332",
+          "type": "READ",
+          "function_entry": "0x00432314",
+          "instruction_context": "0043231e  LEA EAX,[ESP + 0x24]\n00432322  PUSH EAX\n00432323  CALL 0x004b008c\n00432328  MOV DX,word ptr [0x009df6fa]\n0043232f  ADD ESP,0xc\n00432332  ADD DX,word ptr [0x009d6e10]\n00432339  MOV word ptr [ESP + 0xc],DX\n0043233e  CMP word ptr [ESP + 0xc],-0x32\n00432344  JNZ 0x0043236e\n00432346  MOVSX ECX,word ptr [0x009d6f58]\n0043234d  MOV EAX,ECX\n0043234f  SHL EAX,0x5\n00432352  ADD EAX,ECX\n00432354  SHL EAX,0x4\n"
+        },
+        {
+          "from": "0x00439772",
+          "type": "WRITE",
+          "function_entry": "0x00439750",
+          "instruction_context": "00439753  ADD ESP,-0xc\n00439756  CMP word ptr [0x004eb72a],0x0\n0043975e  JLE 0x00439798\n00439760  MOV word ptr [0x009d6c8c],0xffff\n00439769  MOV word ptr [0x004eb72a],0xffff\n00439772  MOV word ptr [0x009d6e10],0x0\n0043977b  MOV word ptr [0x009e0930],0x2c5\n00439784  MOV word ptr [0x009e0932],0x9f\n0043978d  MOV word ptr [0x009e0934],0x32\n00439796  JMP 0x004397a7\n00439798  CMP word ptr [0x004eb72a],0x0\n004397a0  JNZ 0x004397a7\n004397a2  CALL 0x004388f4\n004397a7  PUSH -0x1\n"
+        },
+        {
+          "from": "0x00447f80",
+          "type": "READ",
+          "function_entry": "0x00447dac",
+          "instruction_context": "00447f5e  JL 0x00449f7f\n00447f64  MOVSX ECX,word ptr [0x009d6c98]\n00447f6b  MOV AX,[0x009d6c8c]\n00447f71  MOV word ptr [ECX*0x2 + 0x9d6c90],AX\n00447f79  INC word ptr [0x009d6c98]\n00447f80  MOV DX,word ptr [0x009d6e10]\n00447f87  ADD word ptr [0x009df6fa],DX\n00447f8e  MOV word ptr [0x009d6e10],0x0\n00447f97  CALL 0x00432314\n00447f9c  MOVSX ECX,word ptr [0x009d6c8c]\n00447fa3  MOVSX EAX,word ptr [ECX*0x2 + 0x9d6d1a]\n00447fab  SUB EAX,0x3e8\n00447fb0  JZ 0x00447fd4\n00447fb2  SUB EAX,0x3e8\n"
+        },
+        {
+          "from": "0x00447f8e",
+          "type": "WRITE",
+          "function_entry": "0x00447dac",
+          "instruction_context": "00447f6b  MOV AX,[0x009d6c8c]\n00447f71  MOV word ptr [ECX*0x2 + 0x9d6c90],AX\n00447f79  INC word ptr [0x009d6c98]\n00447f80  MOV DX,word ptr [0x009d6e10]\n00447f87  ADD word ptr [0x009df6fa],DX\n00447f8e  MOV word ptr [0x009d6e10],0x0\n00447f97  CALL 0x00432314\n00447f9c  MOVSX ECX,word ptr [0x009d6c8c]\n00447fa3  MOVSX EAX,word ptr [ECX*0x2 + 0x9d6d1a]\n00447fab  SUB EAX,0x3e8\n00447fb0  JZ 0x00447fd4\n00447fb2  SUB EAX,0x3e8\n00447fb7  JZ 0x00447ff3\n00447fb9  SUB EAX,0x3e8\n"
+        },
+        {
+          "from": "0x00448712",
+          "type": "READ",
+          "function_entry": "0x00447dac",
+          "instruction_context": "004486ef  JL 0x00449f7f\n004486f5  MOVSX EDX,word ptr [0x009d6c98]\n004486fc  MOV CX,word ptr [0x009d6c8c]\n00448703  MOV word ptr [EDX*0x2 + 0x9d6c90],CX\n0044870b  INC word ptr [0x009d6c98]\n00448712  MOV AX,[0x009d6e10]\n00448718  ADD word ptr [0x009df6fa],AX\n0044871f  MOV word ptr [0x009d6e10],0x0\n00448728  CALL 0x00432314\n0044872d  MOVSX EDX,word ptr [0x009d6c8c]\n00448734  MOVSX ECX,word ptr [EDX*0x2 + 0x9d6d1a]\n0044873c  SUB ECX,0x7d0\n00448742  JZ 0x00448761\n00448744  SUB ECX,0x3e8\n"
+        },
+        {
+          "from": "0x0044871f",
+          "type": "WRITE",
+          "function_entry": "0x00447dac",
+          "instruction_context": "004486fc  MOV CX,word ptr [0x009d6c8c]\n00448703  MOV word ptr [EDX*0x2 + 0x9d6c90],CX\n0044870b  INC word ptr [0x009d6c98]\n00448712  MOV AX,[0x009d6e10]\n00448718  ADD word ptr [0x009df6fa],AX\n0044871f  MOV word ptr [0x009d6e10],0x0\n00448728  CALL 0x00432314\n0044872d  MOVSX EDX,word ptr [0x009d6c8c]\n00448734  MOVSX ECX,word ptr [EDX*0x2 + 0x9d6d1a]\n0044873c  SUB ECX,0x7d0\n00448742  JZ 0x00448761\n00448744  SUB ECX,0x3e8\n0044874a  JZ 0x00448821\n00448750  SUB ECX,0x3e8\n"
+        },
+        {
+          "from": "0x00449187",
+          "type": "READ",
+          "function_entry": "0x00447dac",
+          "instruction_context": "00449171  LEA ESI,[EAX*0x8 + 0x9d0698]\n00449178  MOVSD.REP ES:EDI,ESI\n0044917a  MOV AL,[0x009d6c29]\n0044917f  TEST AL,AL\n00449181  JGE 0x00449222\n00449187  MOV DX,word ptr [0x009d6e10]\n0044918e  ADD word ptr [0x009df6fa],DX\n00449195  PUSH 0x0\n00449197  MOV word ptr [0x009d6e10],0x0\n004491a0  MOV CX,word ptr [0x009d6f5c]\n004491a7  MOV AX,[0x009d6f5a]\n004491ad  PUSH ECX\n004491ae  MOV DX,word ptr [0x009d6f58]\n004491b5  PUSH EAX\n"
+        },
+        {
+          "from": "0x00449197",
+          "type": "WRITE",
+          "function_entry": "0x00447dac",
+          "instruction_context": "0044917f  TEST AL,AL\n00449181  JGE 0x00449222\n00449187  MOV DX,word ptr [0x009d6e10]\n0044918e  ADD word ptr [0x009df6fa],DX\n00449195  PUSH 0x0\n00449197  MOV word ptr [0x009d6e10],0x0\n004491a0  MOV CX,word ptr [0x009d6f5c]\n004491a7  MOV AX,[0x009d6f5a]\n004491ad  PUSH ECX\n004491ae  MOV DX,word ptr [0x009d6f58]\n004491b5  PUSH EAX\n004491b6  PUSH EDX\n004491b7  CALL 0x0043d8b0\n004491bc  ADD ESP,0x10\n"
+        },
+        {
+          "from": "0x0044923d",
+          "type": "READ",
+          "function_entry": "0x00447dac",
+          "instruction_context": "00449228  TEST CL,CL\n0044922a  JNZ 0x004492f7\n00449230  MOV AL,[0x009d6c2b]\n00449235  TEST AL,AL\n00449237  JNZ 0x004492f7\n0044923d  MOV DX,word ptr [0x009d6e10]\n00449244  ADD word ptr [0x009df6fa],DX\n0044924b  MOV word ptr [0x009d6e10],0x0\n00449254  MOV CX,word ptr [0x009d6f5c]\n0044925b  MOV AX,[0x009d6f5a]\n00449261  PUSH ECX\n00449262  MOV DX,word ptr [0x009d6f58]\n00449269  PUSH EAX\n0044926a  PUSH EDX\n"
+        },
+        {
+          "from": "0x0044924b",
+          "type": "WRITE",
+          "function_entry": "0x00447dac",
+          "instruction_context": "00449230  MOV AL,[0x009d6c2b]\n00449235  TEST AL,AL\n00449237  JNZ 0x004492f7\n0044923d  MOV DX,word ptr [0x009d6e10]\n00449244  ADD word ptr [0x009df6fa],DX\n0044924b  MOV word ptr [0x009d6e10],0x0\n00449254  MOV CX,word ptr [0x009d6f5c]\n0044925b  MOV AX,[0x009d6f5a]\n00449261  PUSH ECX\n00449262  MOV DX,word ptr [0x009d6f58]\n00449269  PUSH EAX\n0044926a  PUSH EDX\n0044926b  CALL 0x0043d53c\n00449270  ADD ESP,0xc\n"
+        },
+        {
+          "from": "0x0044936a",
+          "type": "READ",
+          "function_entry": "0x00447dac",
+          "instruction_context": "0044934c  MOV word ptr [0x009d6c88],0x28\n00449355  JMP 0x0044936a\n00449357  MOV word ptr [0x009d6c88],0x29\n00449360  JMP 0x0044936a\n00449362  ADD word ptr [0x009d6c88],0x2\n0044936a  MOV CX,word ptr [0x009d6e10]\n00449371  ADD word ptr [0x009df6fa],CX\n00449378  MOV word ptr [0x009d6e10],0x0\n00449381  CALL 0x00432314\n00449386  JMP 0x00449f7f\n0044938b  MOV AX,[0x00824330]\n00449391  PUSH 0x0\n00449393  MOV DX,word ptr [0x0082432c]\n0044939a  PUSH EAX\n"
+        },
+        {
+          "from": "0x00449378",
+          "type": "WRITE",
+          "function_entry": "0x00447dac",
+          "instruction_context": "00449357  MOV word ptr [0x009d6c88],0x29\n00449360  JMP 0x0044936a\n00449362  ADD word ptr [0x009d6c88],0x2\n0044936a  MOV CX,word ptr [0x009d6e10]\n00449371  ADD word ptr [0x009df6fa],CX\n00449378  MOV word ptr [0x009d6e10],0x0\n00449381  CALL 0x00432314\n00449386  JMP 0x00449f7f\n0044938b  MOV AX,[0x00824330]\n00449391  PUSH 0x0\n00449393  MOV DX,word ptr [0x0082432c]\n0044939a  PUSH EAX\n0044939b  MOV CX,word ptr [0x009d6f58]\n004493a2  PUSH EDX\n"
+        },
+        {
+          "from": "0x004495de",
+          "type": "READ",
+          "function_entry": "0x00447dac",
+          "instruction_context": "004495c6  MOVSX ECX,word ptr [0x009d6c7a]\n004495cd  LEA EAX,[ECX + ECX*0x4]\n004495d0  MOV ECX,0xa\n004495d5  LEA ESI,[EAX*0x8 + 0x9d0698]\n004495dc  MOVSD.REP ES:EDI,ESI\n004495de  MOV AX,[0x009d6e10]\n004495e4  ADD word ptr [0x009df6fa],AX\n004495eb  MOV word ptr [0x009d6e10],0x0\n004495f4  MOV DL,byte ptr [0x009d6c29]\n004495fa  TEST DL,DL\n004495fc  JGE 0x004496f2\n00449602  MOVSX ECX,word ptr [0x009dfa8c]\n00449609  MOV AX,word ptr [ECX*0x8 + 0x9df8a8]\n00449611  MOV [0x009dfa8e],AX\n"
+        },
+        {
+          "from": "0x004495eb",
+          "type": "WRITE",
+          "function_entry": "0x00447dac",
+          "instruction_context": "004495d0  MOV ECX,0xa\n004495d5  LEA ESI,[EAX*0x8 + 0x9d0698]\n004495dc  MOVSD.REP ES:EDI,ESI\n004495de  MOV AX,[0x009d6e10]\n004495e4  ADD word ptr [0x009df6fa],AX\n004495eb  MOV word ptr [0x009d6e10],0x0\n004495f4  MOV DL,byte ptr [0x009d6c29]\n004495fa  TEST DL,DL\n004495fc  JGE 0x004496f2\n00449602  MOVSX ECX,word ptr [0x009dfa8c]\n00449609  MOV AX,word ptr [ECX*0x8 + 0x9df8a8]\n00449611  MOV [0x009dfa8e],AX\n00449617  MOVSX EDX,word ptr [0x009dfa8c]\n0044961e  MOV CX,word ptr [EDX*0x8 + 0x9df8a6]\n"
+        },
+        {
+          "from": "0x004499b0",
+          "type": "READ",
+          "function_entry": "0x00447dac",
+          "instruction_context": "00449999  LEA ECX,[EDX + EDX*0x2]\n0044999c  SHL ECX,0x4\n0044999f  SUB ECX,EDX\n004499a1  MOV AX,word ptr [ECX*0x2 + 0x786220]\n004499a9  ADD word ptr [0x009d6c7e],AX\n004499b0  MOV DX,word ptr [0x009d6e10]\n004499b7  ADD word ptr [0x009df6fa],DX\n004499be  MOV word ptr [0x009d6e10],0x0\n004499c7  ADD word ptr [0x009d6c88],0x2\n004499cf  CALL 0x00432314\n004499d4  PUSH 0x1\n004499d6  CALL 0x00447ba8\n004499db  POP ECX\n004499dc  JMP 0x00449f7f\n"
+        },
+        {
+          "from": "0x004499be",
+          "type": "WRITE",
+          "function_entry": "0x00447dac",
+          "instruction_context": "0044999f  SUB ECX,EDX\n004499a1  MOV AX,word ptr [ECX*0x2 + 0x786220]\n004499a9  ADD word ptr [0x009d6c7e],AX\n004499b0  MOV DX,word ptr [0x009d6e10]\n004499b7  ADD word ptr [0x009df6fa],DX\n004499be  MOV word ptr [0x009d6e10],0x0\n004499c7  ADD word ptr [0x009d6c88],0x2\n004499cf  CALL 0x00432314\n004499d4  PUSH 0x1\n004499d6  CALL 0x00447ba8\n004499db  POP ECX\n004499dc  JMP 0x00449f7f\n004499e1  MOV ECX,dword ptr [0x0078e24e]\n004499e7  CMP ECX,0x3\n"
+        },
+        {
+          "from": "0x00449ac0",
+          "type": "READ",
+          "function_entry": "0x00447dac",
+          "instruction_context": "00449aa9  LEA EAX,[ECX + ECX*0x2]\n00449aac  SHL EAX,0x4\n00449aaf  SUB EAX,ECX\n00449ab1  MOV DX,word ptr [EAX*0x2 + 0x786220]\n00449ab9  ADD word ptr [0x009d6c7e],DX\n00449ac0  MOV CX,word ptr [0x009d6e10]\n00449ac7  ADD word ptr [0x009df6fa],CX\n00449ace  MOV word ptr [0x009d6e10],0x0\n00449ad7  ADD word ptr [0x009d6c88],0x2\n00449adf  CALL 0x00432314\n00449ae4  PUSH 0x2\n00449ae6  CALL 0x00447ba8\n00449aeb  POP ECX\n00449aec  JMP 0x00449f7f\n"
+        },
+        {
+          "from": "0x00449ace",
+          "type": "WRITE",
+          "function_entry": "0x00447dac",
+          "instruction_context": "00449aaf  SUB EAX,ECX\n00449ab1  MOV DX,word ptr [EAX*0x2 + 0x786220]\n00449ab9  ADD word ptr [0x009d6c7e],DX\n00449ac0  MOV CX,word ptr [0x009d6e10]\n00449ac7  ADD word ptr [0x009df6fa],CX\n00449ace  MOV word ptr [0x009d6e10],0x0\n00449ad7  ADD word ptr [0x009d6c88],0x2\n00449adf  CALL 0x00432314\n00449ae4  PUSH 0x2\n00449ae6  CALL 0x00447ba8\n00449aeb  POP ECX\n00449aec  JMP 0x00449f7f\n00449af1  MOV EAX,[0x0078e24e]\n00449af6  CMP EAX,0x3\n"
+        },
+        {
+          "from": "0x00449c35",
+          "type": "READ",
+          "function_entry": "0x00447dac",
+          "instruction_context": "00449c1e  LEA ECX,[EDX + EDX*0x2]\n00449c21  SHL ECX,0x4\n00449c24  SUB ECX,EDX\n00449c26  MOV AX,word ptr [ECX*0x2 + 0x786220]\n00449c2e  ADD word ptr [0x009d6c7e],AX\n00449c35  MOV DX,word ptr [0x009d6e10]\n00449c3c  ADD word ptr [0x009df6fa],DX\n00449c43  MOV word ptr [0x009d6e10],0x0\n00449c4c  CALL 0x00442b48\n00449c51  MOV CL,byte ptr [0x009d6fc4]\n00449c57  TEST CL,CL\n00449c59  JLE 0x00449c7f\n00449c5b  MOV AX,[0x009d6f5a]\n00449c61  MOV [0x009d6f7c],AX\n"
+        },
+        {
+          "from": "0x00449c43",
+          "type": "WRITE",
+          "function_entry": "0x00447dac",
+          "instruction_context": "00449c24  SUB ECX,EDX\n00449c26  MOV AX,word ptr [ECX*0x2 + 0x786220]\n00449c2e  ADD word ptr [0x009d6c7e],AX\n00449c35  MOV DX,word ptr [0x009d6e10]\n00449c3c  ADD word ptr [0x009df6fa],DX\n00449c43  MOV word ptr [0x009d6e10],0x0\n00449c4c  CALL 0x00442b48\n00449c51  MOV CL,byte ptr [0x009d6fc4]\n00449c57  TEST CL,CL\n00449c59  JLE 0x00449c7f\n00449c5b  MOV AX,[0x009d6f5a]\n00449c61  MOV [0x009d6f7c],AX\n00449c67  MOV DX,word ptr [0x009d6f5c]\n00449c6e  MOV word ptr [0x009d6f7e],DX\n"
+        }
+      ]
+    },
+    {
+      "address": "0x00755c80",
+      "references": [
+        {
+          "from": "0x004084f6",
+          "type": "READ",
+          "function_entry": "0x004084e0",
+          "instruction_context": "004084e6  MOV EAX,[0x00755b60]\n004084eb  TEST EAX,EAX\n004084ed  JNZ 0x004084f6\n004084ef  XOR EAX,EAX\n004084f1  JMP 0x004086ff\n004084f6  TEST byte ptr [0x00755c80],0x4\n004084fd  JZ 0x00408506\n004084ff  XOR EAX,EAX\n00408501  JMP 0x004086ff\n00408506  PUSH 0x0\n00408508  MOV EDX,dword ptr [0x008242e0]\n0040850e  PUSH EDX\n0040850f  MOV ECX,dword ptr [EBP + 0xc]\n00408512  PUSH ECX\n"
+        },
+        {
+          "from": "0x004085c8",
+          "type": "READ",
+          "function_entry": "0x004084e0",
+          "instruction_context": "004085bc  MOV dword ptr [EBP + -0xc],ECX\n004085bf  MOV EAX,dword ptr [EBP + -0xc]\n004085c2  MOV EDX,dword ptr [EAX]\n004085c4  TEST EDX,EDX\n004085c6  JZ 0x00408622\n004085c8  TEST byte ptr [0x00755c80],0x2\n004085cf  JZ 0x004085e2\n004085d1  PUSH 0xc8\n004085d6  CALL 0x00452ac0\n004085db  POP ECX\n004085dc  MOV word ptr [EBP + -0x6],AX\n004085e0  JMP 0x00408608\n004085e2  TEST byte ptr [0x00755c80],0x1\n004085e9  JZ 0x004085fc\n"
+        },
+        {
+          "from": "0x004085e2",
+          "type": "READ",
+          "function_entry": "0x004084e0",
+          "instruction_context": "004085d1  PUSH 0xc8\n004085d6  CALL 0x00452ac0\n004085db  POP ECX\n004085dc  MOV word ptr [EBP + -0x6],AX\n004085e0  JMP 0x00408608\n004085e2  TEST byte ptr [0x00755c80],0x1\n004085e9  JZ 0x004085fc\n004085eb  PUSH 0x8c\n004085f0  CALL 0x00452ac0\n004085f5  POP ECX\n004085f6  MOV word ptr [EBP + -0x6],AX\n004085fa  JMP 0x00408608\n004085fc  PUSH 0x64\n004085fe  CALL 0x00452ac0\n"
+        },
+        {
+          "from": "0x00408643",
+          "type": "READ",
+          "function_entry": "0x004084e0",
+          "instruction_context": "0040862f  JL 0x004085bf\n00408631  MOV EDX,dword ptr [EBP + 0xc]\n00408634  MOV EAX,dword ptr [EBP + 0xc]\n00408637  MOV ECX,dword ptr [EDX + 0xf0]\n0040863d  MOV dword ptr [EAX + 0xf4],ECX\n00408643  TEST byte ptr [0x00755c80],0x2\n0040864a  JZ 0x00408667\n0040864c  MOV EDX,dword ptr [EBP + 0xc]\n0040864f  MOV ECX,dword ptr [EDX + 0xf0]\n00408655  SAR ECX,0x1\n00408657  JNS 0x0040865c\n00408659  ADC ECX,0x0\n0040865c  MOV EAX,dword ptr [EBP + 0xc]\n0040865f  ADD dword ptr [EAX + 0xf4],ECX\n"
+        },
+        {
+          "from": "0x00408667",
+          "type": "READ",
+          "function_entry": "0x004084e0",
+          "instruction_context": "00408657  JNS 0x0040865c\n00408659  ADC ECX,0x0\n0040865c  MOV EAX,dword ptr [EBP + 0xc]\n0040865f  ADD dword ptr [EAX + 0xf4],ECX\n00408665  JMP 0x0040868d\n00408667  TEST byte ptr [0x00755c80],0x1\n0040866e  JZ 0x0040868d\n00408670  MOV EDX,dword ptr [EBP + 0xc]\n00408673  MOV EAX,dword ptr [EDX + 0xf0]\n00408679  LEA EAX,[EAX + EAX*0x2]\n0040867c  MOV ECX,0xa\n00408681  CDQ\n00408682  IDIV ECX\n00408684  MOV EDX,dword ptr [EBP + 0xc]\n"
+        },
+        {
+          "from": "0x00431f30",
+          "type": "READ",
+          "function_entry": "0x00431e70",
+          "instruction_context": "00431f19  INC dword ptr [ESP + 0x8]\n00431f1d  MOVSX EAX,word ptr [ESP]\n00431f21  MOVSX ECX,byte ptr [0x009df882]\n00431f28  CMP EAX,ECX\n00431f2a  JL 0x00431e86\n00431f30  TEST byte ptr [0x00755c80],0x8\n00431f37  JZ 0x00432005\n00431f3d  MOV word ptr [ESP],0x0\n00431f43  MOV dword ptr [ESP + 0xc],0x9d705a\n00431f4b  JMP 0x00431ff0\n00431f50  MOV EAX,dword ptr [ESP + 0xc]\n00431f54  MOVSX EDX,byte ptr [EAX]\n00431f57  MOV word ptr [ESP + 0x2],DX\n00431f5c  MOVSX ECX,word ptr [ESP + 0x2]\n"
+        },
+        {
+          "from": "0x00432005",
+          "type": "READ",
+          "function_entry": "0x00431e70",
+          "instruction_context": "00431ff0  MOVSX EDX,word ptr [ESP]\n00431ff4  MOVSX ECX,byte ptr [0x009df882]\n00431ffb  CMP EDX,ECX\n00431ffd  JL 0x00431f50\n00432003  JMP 0x00432078\n00432005  TEST byte ptr [0x00755c80],0x20\n0043200c  JZ 0x00432078\n0043200e  MOV word ptr [ESP],0x0\n00432014  MOV dword ptr [ESP + 0x18],0x9d705a\n0043201c  JMP 0x00432069\n0043201e  MOV EAX,dword ptr [ESP + 0x18]\n00432022  MOVSX EDX,byte ptr [EAX]\n00432025  MOV word ptr [ESP + 0x2],DX\n0043202a  MOVSX ECX,word ptr [ESP + 0x2]\n"
+        },
+        {
+          "from": "0x0041f789",
+          "type": "WRITE",
+          "function_entry": "0x0041f784",
+          "instruction_context": "0041f77e  POP ECX\n0041f77f  POP EBP\n0041f780  RET\n0041f784  ADD ESP,-0xc\n0041f787  XOR EAX,EAX\n0041f789  MOV [0x00755c80],EAX\n0041f78e  MOV word ptr [ESP],0x0\n0041f794  MOV dword ptr [ESP + 0x8],0x75688c\n0041f79c  MOV EDX,dword ptr [ESP + 0x8]\n0041f7a0  MOV CX,word ptr [EDX]\n0041f7a3  MOV word ptr [ESP + 0x2],CX\n0041f7a8  CMP word ptr [ESP + 0x2],-0x1\n0041f7ae  JZ 0x0041f83e\n0041f7b4  MOVSX EAX,word ptr [ESP + 0x2]\n"
+        },
+        {
+          "from": "0x0041f7e9",
+          "type": "READ_WRITE",
+          "function_entry": "0x0041f784",
+          "instruction_context": "0041f7d2  CMP word ptr [ESP + 0x4],0x0\n0041f7d8  JL 0x0041f7ef\n0041f7da  MOVSX EAX,word ptr [ESP + 0x4]\n0041f7df  SHL EAX,0x6\n0041f7e2  MOVSX EDX,word ptr [EAX + 0x77cc06]\n0041f7e9  OR dword ptr [0x00755c80],EDX\n0041f7ef  MOVSX ECX,word ptr [ESP + 0x2]\n0041f7f4  MOV EAX,ECX\n0041f7f6  SHL EAX,0x5\n0041f7f9  ADD EAX,ECX\n0041f7fb  SHL EAX,0x4\n0041f7fe  SUB EAX,ECX\n0041f800  MOV DX,word ptr [EAX*0x2 + 0x757f98]\n0041f808  MOV word ptr [ESP + 0x4],DX\n"
+        },
+        {
+          "from": "0x0041f824",
+          "type": "READ_WRITE",
+          "function_entry": "0x0041f784",
+          "instruction_context": "0041f80d  CMP word ptr [ESP + 0x4],0x0\n0041f813  JL 0x0041f82a\n0041f815  MOVSX ECX,word ptr [ESP + 0x4]\n0041f81a  SHL ECX,0x6\n0041f81d  MOVSX EAX,word ptr [ECX + 0x77cc06]\n0041f824  OR dword ptr [0x00755c80],EAX\n0041f82a  INC word ptr [ESP]\n0041f82e  ADD dword ptr [ESP + 0x8],0x2\n0041f833  CMP word ptr [ESP],0x6\n0041f838  JL 0x0041f79c\n0041f83e  ADD ESP,0xc\n0041f841  RET\n0041f844  PUSH EBP\n0041f845  MOV EBP,ESP\n"
+        }
+      ]
+    }
+  ]
+}

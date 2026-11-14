@@ -1,0 +1,105 @@
+{
+  "schema": 1,
+  "target_name": "game_restored.exe",
+  "target_sha256": "56e2bd4f12230feff3f93a5abc8fb88111e1809b4436c9e0cb0333fc19250d23",
+  "ghidra_version": "12.1.4",
+  "original_executable_path": "/private/tmp/sanguo-original-chain-v2/game_restored.exe",
+  "workspace_artifact_path": "/Users/tianzuoxin/Desktop/sanguo/tools/research/workspaces/original_tks/artifacts/game_restored.exe",
+  "image_base": "0x400000",
+  "started_at": "2026-11-14T02:43:12.937461Z",
+  "state": "completed",
+  "timeout_seconds": 30,
+  "counter_scope": "processed/cached/reused_legacy/decompiled count this invocation only; stored_legacy_records counts persistent provenance.",
+  "internal_count": 4379,
+  "function_manager_count": 4764,
+  "memory_blocks": [
+    {
+      "name": "Headers",
+      "start": "0x400000",
+      "end_inclusive": "0x400fff",
+      "size": 4096,
+      "execute": false,
+      "initialized": true
+    },
+    {
+      "name": ".text",
+      "start": "0x401000",
+      "end_inclusive": "0x4e5fff",
+      "size": 937984,
+      "execute": true,
+      "initialized": true
+    },
+    {
+      "name": ".data",
+      "start": "0x4e6000",
+      "end_inclusive": "0xa60fff",
+      "size": 5746688,
+      "execute": false,
+      "initialized": true
+    },
+    {
+      "name": ".tls",
+      "start": "0xa61000",
+      "end_inclusive": "0xa61fff",
+      "size": 4096,
+      "execute": false,
+      "initialized": false
+    },
+    {
+      "name": ".rdata",
+      "start": "0xa62000",
+      "end_inclusive": "0xa62fff",
+      "size": 4096,
+      "execute": false,
+      "initialized": true
+    },
+    {
+      "name": ".icore",
+      "start": "0xa63000",
+      "end_inclusive": "0xa65fff",
+      "size": 12288,
+      "execute": false,
+      "initialized": true
+    },
+    {
+      "name": ".edata",
+      "start": "0xa66000",
+      "end_inclusive": "0xa66fff",
+      "size": 4096,
+      "execute": false,
+      "initialized": true
+    },
+    {
+      "name": ".rsrc",
+      "start": "0xa67000",
+      "end_inclusive": "0xa7afff",
+      "size": 81920,
+      "execute": false,
+      "initialized": true
+    },
+    {
+      "name": ".idata",
+      "start": "0xa7b000",
+      "end_inclusive": "0xa7cfff",
+      "size": 8192,
+      "execute": false,
+      "initialized": true
+    }
+  ],
+  "function_body_union_bytes": 774839,
+  "executable_bytes": 937984,
+  "executable_bytes_outside_functions": 163145,
+  "scope": "Recognized functions and known static references; indirect targets and unidentified code remain incomplete. No target execution or auto-analysis.",
+  "external_count": 385,
+  "reference_count": 131005,
+  "computed_flow_count": 2797,
+  "processed": 4379,
+  "cached": 4379,
+  "reused_legacy": 0,
+  "decompiled": 0,
+  "stored_legacy_records": 124,
+  "status_counts": {
+    "complete": 4379
+  },
+  "finished_at": "2026-11-14T02:43:18.193563Z"
+}

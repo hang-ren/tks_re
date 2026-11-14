@@ -1,0 +1,706 @@
+{
+  "source": "/private/tmp/sanguo_redraw_dispatch_full_20261114/battle_ai_trace.json",
+  "source_sha256": "53260b2d1a2f748e682854f05181c1226afa4d0f6813ec79ebb671b804ea4d60",
+  "scope": "Replica battle101 trace; archived original queue formulas, no original process execution. This fixture uses attack, movement, wait, focus and charge; no special timing skills, reactions, or queue-changing effects.",
+  "limitations": "Checks observed queue transitions and initial luck alternatives; does not establish original RNG, AI choice, damage, or status semantics.",
+  "checks": [
+    {
+      "kind": "initial",
+      "slot": 0,
+      "actual": 193,
+      "allowed": [
+        208,
+        193
+      ],
+      "passed": true
+    },
+    {
+      "kind": "initial",
+      "slot": 1,
+      "actual": 175,
+      "allowed": [
+        196,
+        175
+      ],
+      "passed": true
+    },
+    {
+      "kind": "initial",
+      "slot": 2,
+      "actual": 186,
+      "allowed": [
+        196,
+        186
+      ],
+      "passed": true
+    },
+    {
+      "kind": "initial",
+      "slot": 3,
+      "actual": 236,
+      "allowed": [
+        236,
+        236
+      ],
+      "passed": true
+    },
+    {
+      "kind": "initial",
+      "slot": 4,
+      "actual": 236,
+      "allowed": [
+        236,
+        236
+      ],
+      "passed": true
+    },
+    {
+      "kind": "initial",
+      "slot": 5,
+      "actual": 236,
+      "allowed": [
+        236,
+        236
+      ],
+      "passed": true
+    },
+    {
+      "kind": "initial",
+      "slot": 6,
+      "actual": 236,
+      "allowed": [
+        236,
+        236
+      ],
+      "passed": true
+    },
+    {
+      "kind": "turn",
+      "turn": 1,
+      "expected_active_slot": 1,
+      "actual_active_slot": 1,
+      "expected_times": {
+        "0": 18,
+        "1": 0,
+        "2": 11,
+        "3": 61,
+        "4": 61,
+        "5": 61,
+        "6": 61
+      },
+      "actual_times": {
+        "0": 18,
+        "1": 0,
+        "2": 11,
+        "3": 61,
+        "4": 61,
+        "5": 61,
+        "6": 61
+      },
+      "passed": true
+    },
+    {
+      "kind": "turn",
+      "turn": 2,
+      "expected_active_slot": 2,
+      "actual_active_slot": 2,
+      "expected_times": {
+        "0": 7,
+        "1": 185,
+        "2": 0,
+        "3": 50,
+        "4": 50,
+        "5": 50,
+        "6": 50
+      },
+      "actual_times": {
+        "0": 7,
+        "1": 185,
+        "2": 0,
+        "3": 50,
+        "4": 50,
+        "5": 50,
+        "6": 50
+      },
+      "passed": true
+    },
+    {
+      "kind": "turn",
+      "turn": 3,
+      "expected_active_slot": 0,
+      "actual_active_slot": 0,
+      "expected_times": {
+        "0": 0,
+        "1": 178,
+        "2": 189,
+        "3": 43,
+        "4": 43,
+        "5": 43,
+        "6": 43
+      },
+      "actual_times": {
+        "0": 0,
+        "1": 178,
+        "2": 189,
+        "3": 43,
+        "4": 43,
+        "5": 43,
+        "6": 43
+      },
+      "passed": true
+    },
+    {
+      "kind": "turn",
+      "turn": 4,
+      "expected_active_slot": 3,
+      "actual_active_slot": 3,
+      "expected_times": {
+        "0": 165,
+        "1": 135,
+        "2": 146,
+        "3": 0,
+        "4": 0,
+        "5": 0,
+        "6": 0
+      },
+      "actual_times": {
+        "0": 165,
+        "1": 135,
+        "2": 146,
+        "3": 0,
+        "4": 0,
+        "5": 0,
+        "6": 0
+      },
+      "passed": true
+    },
+    {
+      "kind": "turn",
+      "turn": 5,
+      "expected_active_slot": 4,
+      "actual_active_slot": 4,
+      "expected_times": {
+        "0": 165,
+        "1": 135,
+        "2": 146,
+        "3": 236,
+        "4": 0,
+        "5": 0,
+        "6": 0
+      },
+      "actual_times": {
+        "0": 165,
+        "1": 135,
+        "2": 146,
+        "3": 236,
+        "4": 0,
+        "5": 0,
+        "6": 0
+      },
+      "passed": true
+    },
+    {
+      "kind": "turn",
+      "turn": 6,
+      "expected_active_slot": 5,
+      "actual_active_slot": 5,
+      "expected_times": {
+        "0": 165,
+        "1": 135,
+        "2": 146,
+        "3": 236,
+        "4": 236,
+        "5": 0,
+        "6": 0
+      },
+      "actual_times": {
+        "0": 165,
+        "1": 135,
+        "2": 146,
+        "3": 236,
+        "4": 236,
+        "5": 0,
+        "6": 0
+      },
+      "passed": true
+    },
+    {
+      "kind": "turn",
+      "turn": 7,
+      "expected_active_slot": 6,
+      "actual_active_slot": 6,
+      "expected_times": {
+        "0": 165,
+        "1": 135,
+        "2": 146,
+        "3": 236,
+        "4": 236,
+        "5": 236,
+        "6": 0
+      },
+      "actual_times": {
+        "0": 165,
+        "1": 135,
+        "2": 146,
+        "3": 236,
+        "4": 236,
+        "5": 236,
+        "6": 0
+      },
+      "passed": true
+    },
+    {
+      "kind": "turn",
+      "turn": 8,
+      "expected_active_slot": 1,
+      "actual_active_slot": 1,
+      "expected_times": {
+        "0": 30,
+        "1": 0,
+        "2": 11,
+        "3": 101,
+        "4": 101,
+        "5": 101,
+        "6": 101
+      },
+      "actual_times": {
+        "0": 30,
+        "1": 0,
+        "2": 11,
+        "3": 101,
+        "4": 101,
+        "5": 101,
+        "6": 101
+      },
+      "passed": true
+    },
+    {
+      "kind": "turn",
+      "turn": 9,
+      "expected_active_slot": 2,
+      "actual_active_slot": 2,
+      "expected_times": {
+        "0": 19,
+        "1": 185,
+        "2": 0,
+        "3": 90,
+        "4": 90,
+        "5": 90,
+        "6": 90
+      },
+      "actual_times": {
+        "0": 19,
+        "1": 185,
+        "2": 0,
+        "3": 90,
+        "4": 90,
+        "5": 90,
+        "6": 90
+      },
+      "passed": true
+    },
+    {
+      "kind": "turn",
+      "turn": 10,
+      "expected_active_slot": 0,
+      "actual_active_slot": 0,
+      "expected_times": {
+        "0": 0,
+        "1": 166,
+        "2": 177,
+        "3": 71,
+        "4": 71,
+        "5": 71,
+        "6": 71
+      },
+      "actual_times": {
+        "0": 0,
+        "1": 166,
+        "2": 177,
+        "3": 71,
+        "4": 71,
+        "5": 71,
+        "6": 71
+      },
+      "passed": true
+    },
+    {
+      "kind": "turn",
+      "turn": 11,
+      "expected_active_slot": 3,
+      "actual_active_slot": 3,
+      "expected_times": {
+        "0": 137,
+        "1": 95,
+        "2": 106,
+        "3": 0,
+        "4": 0,
+        "6": 0
+      },
+      "actual_times": {
+        "0": 137,
+        "1": 95,
+        "2": 106,
+        "3": 0,
+        "4": 0,
+        "6": 0
+      },
+      "passed": true
+    },
+    {
+      "kind": "turn",
+      "turn": 12,
+      "expected_active_slot": 4,
+      "actual_active_slot": 4,
+      "expected_times": {
+        "0": 137,
+        "1": 95,
+        "2": 106,
+        "3": 236,
+        "4": 0,
+        "6": 0
+      },
+      "actual_times": {
+        "0": 137,
+        "1": 95,
+        "2": 106,
+        "3": 236,
+        "4": 0,
+        "6": 0
+      },
+      "passed": true
+    },
+    {
+      "kind": "turn",
+      "turn": 13,
+      "expected_active_slot": 6,
+      "actual_active_slot": 6,
+      "expected_times": {
+        "0": 137,
+        "1": 95,
+        "2": 106,
+        "3": 236,
+        "4": 236,
+        "6": 0
+      },
+      "actual_times": {
+        "0": 137,
+        "1": 95,
+        "2": 106,
+        "3": 236,
+        "4": 236,
+        "6": 0
+      },
+      "passed": true
+    },
+    {
+      "kind": "turn",
+      "turn": 14,
+      "expected_active_slot": 1,
+      "actual_active_slot": 1,
+      "expected_times": {
+        "0": 42,
+        "1": 0,
+        "2": 11,
+        "3": 141,
+        "4": 141,
+        "6": 141
+      },
+      "actual_times": {
+        "0": 42,
+        "1": 0,
+        "2": 11,
+        "3": 141,
+        "4": 141,
+        "6": 141
+      },
+      "passed": true
+    },
+    {
+      "kind": "turn",
+      "turn": 15,
+      "expected_active_slot": 2,
+      "actual_active_slot": 2,
+      "expected_times": {
+        "0": 31,
+        "1": 185,
+        "2": 0,
+        "3": 130,
+        "4": 130,
+        "6": 130
+      },
+      "actual_times": {
+        "0": 31,
+        "1": 185,
+        "2": 0,
+        "3": 130,
+        "4": 130,
+        "6": 130
+      },
+      "passed": true
+    },
+    {
+      "kind": "turn",
+      "turn": 16,
+      "expected_active_slot": 0,
+      "actual_active_slot": 0,
+      "expected_times": {
+        "0": 0,
+        "1": 154,
+        "2": 165,
+        "3": 99,
+        "4": 99,
+        "6": 99
+      },
+      "actual_times": {
+        "0": 0,
+        "1": 154,
+        "2": 165,
+        "3": 99,
+        "4": 99,
+        "6": 99
+      },
+      "passed": true
+    },
+    {
+      "kind": "turn",
+      "turn": 17,
+      "expected_active_slot": 3,
+      "actual_active_slot": 3,
+      "expected_times": {
+        "0": 109,
+        "1": 55,
+        "2": 66,
+        "3": 0,
+        "4": 0,
+        "6": 0
+      },
+      "actual_times": {
+        "0": 109,
+        "1": 55,
+        "2": 66,
+        "3": 0,
+        "4": 0,
+        "6": 0
+      },
+      "passed": true
+    },
+    {
+      "kind": "turn",
+      "turn": 18,
+      "expected_active_slot": 4,
+      "actual_active_slot": 4,
+      "expected_times": {
+        "0": 109,
+        "1": 55,
+        "2": 66,
+        "3": 236,
+        "4": 0,
+        "6": 0
+      },
+      "actual_times": {
+        "0": 109,
+        "1": 55,
+        "2": 66,
+        "3": 236,
+        "4": 0,
+        "6": 0
+      },
+      "passed": true
+    },
+    {
+      "kind": "turn",
+      "turn": 19,
+      "expected_active_slot": 6,
+      "actual_active_slot": 6,
+      "expected_times": {
+        "0": 109,
+        "1": 55,
+        "2": 66,
+        "3": 236,
+        "4": 236,
+        "6": 0
+      },
+      "actual_times": {
+        "0": 109,
+        "1": 55,
+        "2": 66,
+        "3": 236,
+        "4": 236,
+        "6": 0
+      },
+      "passed": true
+    },
+    {
+      "kind": "turn",
+      "turn": 20,
+      "expected_active_slot": 1,
+      "actual_active_slot": 1,
+      "expected_times": {
+        "0": 54,
+        "1": 0,
+        "2": 11,
+        "3": 181,
+        "4": 181,
+        "6": 181
+      },
+      "actual_times": {
+        "0": 54,
+        "1": 0,
+        "2": 11,
+        "3": 181,
+        "4": 181,
+        "6": 181
+      },
+      "passed": true
+    },
+    {
+      "kind": "turn",
+      "turn": 21,
+      "expected_active_slot": 2,
+      "actual_active_slot": 2,
+      "expected_times": {
+        "0": 43,
+        "1": 185,
+        "2": 0,
+        "3": 170,
+        "4": 170,
+        "6": 170
+      },
+      "actual_times": {
+        "0": 43,
+        "1": 185,
+        "2": 0,
+        "3": 170,
+        "4": 170,
+        "6": 170
+      },
+      "passed": true
+    },
+    {
+      "kind": "turn",
+      "turn": 22,
+      "expected_active_slot": 0,
+      "actual_active_slot": 0,
+      "expected_times": {
+        "0": 0,
+        "1": 142,
+        "2": 153,
+        "3": 127,
+        "4": 127,
+        "6": 127
+      },
+      "actual_times": {
+        "0": 0,
+        "1": 142,
+        "2": 153,
+        "3": 127,
+        "4": 127,
+        "6": 127
+      },
+      "passed": true
+    },
+    {
+      "kind": "turn",
+      "turn": 23,
+      "expected_active_slot": 4,
+      "actual_active_slot": 4,
+      "expected_times": {
+        "0": 81,
+        "1": 15,
+        "2": 26,
+        "4": 0,
+        "6": 0
+      },
+      "actual_times": {
+        "0": 81,
+        "1": 15,
+        "2": 26,
+        "4": 0,
+        "6": 0
+      },
+      "passed": true
+    },
+    {
+      "kind": "turn",
+      "turn": 24,
+      "expected_active_slot": 6,
+      "actual_active_slot": 6,
+      "expected_times": {
+        "0": 81,
+        "1": 15,
+        "2": 26,
+        "4": 236,
+        "6": 0
+      },
+      "actual_times": {
+        "0": 81,
+        "1": 15,
+        "2": 26,
+        "4": 236,
+        "6": 0
+      },
+      "passed": true
+    },
+    {
+      "kind": "turn",
+      "turn": 25,
+      "expected_active_slot": 1,
+      "actual_active_slot": 1,
+      "expected_times": {
+        "0": 66,
+        "1": 0,
+        "2": 11,
+        "4": 221,
+        "6": 221
+      },
+      "actual_times": {
+        "0": 66,
+        "1": 0,
+        "2": 11,
+        "4": 221,
+        "6": 221
+      },
+      "passed": true
+    },
+    {
+      "kind": "turn",
+      "turn": 26,
+      "expected_active_slot": 2,
+      "actual_active_slot": 2,
+      "expected_times": {
+        "0": 55,
+        "1": 185,
+        "2": 0,
+        "4": 210
+      },
+      "actual_times": {
+        "0": 55,
+        "1": 185,
+        "2": 0,
+        "4": 210
+      },
+      "passed": true
+    },
+    {
+      "kind": "turn",
+      "turn": 27,
+      "expected_active_slot": 0,
+      "actual_active_slot": 0,
+      "expected_times": {
+        "0": 0,
+        "1": 130,
+        "2": 141,
+        "4": 155
+      },
+      "actual_times": {
+        "0": 0,
+        "1": 130,
+        "2": 141,
+        "4": 155
+      },
+      "passed": true
+    }
+  ],
+  "passed": true
+}

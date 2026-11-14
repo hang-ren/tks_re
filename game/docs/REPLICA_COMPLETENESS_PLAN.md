@@ -140,3 +140,17 @@ wait/tick、`script_PC/saved_PC/DefUnit`。`MAIN_SAVE_LOAD_PROBE PASS checks=75`
 #761/#762 孤立原始记录所在地图。该矩阵确认保存/读档与地图重挂载不依赖单一地图实现，
 但 H4/H5 仍保留 PART，206 张地图全量运行和发行版动态脚本逐拍覆盖待后续推进。
 证据见 `evidence/runtime_review/r05_main_save_load_matrix_20261113.md`。
+
+补充进展（2026-11-13）：R06 按原版恢复样本核对并修正 opcode 10/14 的等待语义。
+`WaitWalk` 按 type=200 busy 位留在当前 PC；非零 flag 等待移动结束，但原版 `0x0040BCC0` 丢弃 `0x00409B30` 的坐标比较返回值，因此停止在目标外也会推进；
+`SetWait` 只在目标是当前脚本实体时让出并等待 d[3] 与下次调度门槛，外部目标只写 d[3]；
+SetWait 不再清 d[5]，Redraw 的既有 tick 起点处理保持独立。脚本行走的 busy 与 d56/d57
+目标纳入 TKMat runtime_raw 重挂载。探针结果：SCRIPT_PC 144、真实 Main SetWait 存档
+31、Main 存档 75、禁用实体跨存档 63、动态门 2960、#1026 剧情门 1747、#888 剧情门
+3296、#2429 剧情门 85、SetNowDef 阶段回退 48、场景75开场 22（开窗路径23）项均通过；
+R06 专项回归 12/12，完整场景回归 35/35。原版 `DEFCMD.LST` 的64条可执行命令长度纳入回归入口逐项核对；War/MiniGame 从已保存分支 PC 续播时不会重开交互。非 type-200 的 WaitWalk 保持当前 PC 并让出本次 VM 执行。场景退出先统一标记并中止 VM，再取消实体行走，
+避免 walk_finished 唤醒尚未中止的 SetWait 协程；pool1 确认改为状态门控，避免连续确认
+早于 await 连接导致阶段脚本挂起。TalkB 确认等待期间冻结 TalkA
+老化和自动脚本调度；中止 TalkB 会清空 pool1 并释放输入锁。G5 仍为 PARTIAL；AST
+游标不是原始 SCE 字节码逐字节恢复，发行版移动异常/中断点与全动态脚本覆盖仍待推进。依据和限制见
+`evidence/runtime_review/r06_script_command_wait_semantics_20261113.md`。

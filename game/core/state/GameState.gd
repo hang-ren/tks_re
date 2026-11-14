@@ -28,6 +28,8 @@ var scene_music: Dictionary = {}
 var results: Dictionary = {}
 var player_act: bool = true
 var intro_stage: int = 0
+## 原版 word_951940：TheEnd(id) 写入 100 + id，主循环据此进入结局处理。
+var ending_result_code: int = 0
 
 ## 当前挂载的地图实例。存档前由 Main/地图卸载边界捕获 TKMat 运行态；
 ## GameState 只持有弱语义的 Node 引用，不让存档层反向依赖场景树路径。
@@ -61,6 +63,7 @@ func reset_new_game() -> void:
 	results.clear()
 	player_act = true
 	intro_stage = 0
+	ending_result_code = 0
 	money = 0
 	party = []
 	current_scene = 2
@@ -83,6 +86,10 @@ func reset_new_game() -> void:
 	if OS.get_environment("SANGUO_SHOW_HERO") == "1":
 		entity_override(0)["visible"] = true
 		entity_override(0)["enabled"] = true
+
+func begin_ending(ending_id: int) -> int:
+	ending_result_code = 100 + ending_id
+	return ending_result_code
 
 func make_character(character_id: int) -> Dictionary:
 	_ensure_character_rules()
@@ -197,6 +204,9 @@ func character(character_id: int) -> Dictionary:
 func _apply_equipment_stats(character: Dictionary) -> void:
 	_ensure_character_rules()
 	_character_stats.apply_equipment_stats(character)
+
+func apply_battle_character_stats(character: Dictionary) -> void:
+	_apply_equipment_stats(character)
 
 func skill_level(character_id: int, skill_id: int) -> int:
 	_ensure_character_rules()
@@ -400,6 +410,10 @@ func gain_exp(character_id: int, amount: int) -> int:
 	_ensure_character_rules()
 	return _character_stats.gain_exp(character(character_id), amount)
 
+func gain_exp_for_character(character: Dictionary, amount: int) -> int:
+	_ensure_character_rules()
+	return _character_stats.gain_exp(character, amount)
+
 func _level_up(character: Dictionary) -> void:
 	_ensure_character_rules()
 	_character_stats.level_up(character)
@@ -534,6 +548,7 @@ func _apply_runtime_to_tkmats(tkmats: PackedByteArray) -> PackedByteArray:
 		var override: Dictionary = entity_overrides[key]
 		var values := _runtime_raw_for(entity_id)
 		if not values.is_empty():
+			values = values.duplicate()
 			# The named runtime values are canonical when present. Mirror them into
 			# the raw record before writing so JSON and native saves agree.
 			values[2] = int(override.get("flags", values[2]))
@@ -543,6 +558,16 @@ func _apply_runtime_to_tkmats(tkmats: PackedByteArray) -> PackedByteArray:
 			values[42] = int(override.get("pc", values[42]))
 			values[43] = int(override.get("saved_pc", values[43]))
 			values[44] = int(override.get("defunit", values[44]))
+			var pc_layout := int(override.get("script_pc_layout",
+				ScriptVM.PC_LAYOUT_LEGACY if override.has("script_define_id") else ScriptVM.PC_LAYOUT_ORIGINAL))
+			if pc_layout == ScriptVM.PC_LAYOUT_LEGACY:
+				var active_define := int(override.get("script_define_id", -1))
+				if active_define <= 0:
+					active_define = int(GameData.defunits.get(int(values[44]), {}).get("define_id", -1))
+				values[42] = ScriptVM.original_pc_from_legacy(active_define, int(values[42]))
+				var a_stage := int(override.get("cur_a", GameData.entity_raw_value(entity_id, 33)))
+				var a_define := GameData.entity_stage_define(entity_id, 0, a_stage)
+				values[43] = ScriptVM.original_pc_from_legacy(a_define, int(values[43]))
 			if override.has("scene"):
 				values[1] = int(override.scene)
 			for word in 96:
@@ -643,6 +668,10 @@ func capture_active_map_runtime(map_node: Node = null) -> void:
 		override["pc"] = int(record.script_pc)
 		override["saved_pc"] = int(record.script_saved_pc)
 		override["defunit"] = int(record.script_defunit_idx)
+		# 这是复刻端的 DEFINE 守卫字段，不属于原版 raw[44]；
+		# JSON 扩展保留它，避免读档后续播失去 DEFINE 一致性检查。
+		override["script_define_id"] = int(record.script_define_id)
+		override["script_pc_layout"] = int(record.script_pc_layout)
 		if entity.entity_type == 110 and entity.pickup_taken:
 			override["taken"] = true
 	if map.get("player") != null and is_instance_valid(map.player):
@@ -801,6 +830,7 @@ func _decode_tkmat_runtime(mats: PackedByteArray, replace_existing: bool,
 			override["pc"] = int(runtime_raw[42])
 			override["saved_pc"] = int(runtime_raw[43])
 			override["defunit"] = int(runtime_raw[44])
+			override["script_pc_layout"] = ScriptVM.PC_LAYOUT_ORIGINAL
 			for chain in 3:
 				var chain_key := "cur_%s" % ["a", "b", "c"][chain]
 				var raw_index := 33 + chain

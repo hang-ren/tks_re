@@ -37,9 +37,16 @@ var battle_id := -1
 var battle_data: Dictionary = {}
 var map_id := -1
 var grid: Array = []
+var _effect_terrain: Array = []
 var map_width := 1280
 var map_height := 960
 var turn_limit := 0
+var _encounter_average_level := false
+var _random_encounter := false
+var _encounter_level_basis := 0
+var _reinforcement_count := 0
+var _initial_battle_slot_count := 0
+var _battle_slots: Dictionary = {}
 
 @onready var navigation: BattleNavigation = %Navigation
 @onready var stage: Node2D = %Stage
@@ -76,6 +83,7 @@ var _pending_skill: Dictionary = {}
 var _pending_item := -1
 var _moved := false
 var _fleeing := false
+var _negotiated_victory := false
 var _auto_mode := false
 var _debug_auto := false
 var _debug_autoplay := false
@@ -90,11 +98,14 @@ var _weather_state := 0
 ## 陷阱格（skill 4-9）、障碍格（skill 197）、已揭示的宝物格（skill 240）
 var _trap_cells: Array = []
 var _obstacle_cells: Array = []
+var _intelligence_flags := 0
+var _intelligence_turns := [0, 0, 0]
 var _treasure_revealed := false
 var _extra_move_pending := false
 ## 原版 Block B 0x163E 杀敌数：本场击杀累计
 var _kills := 0
 var _debug_speed := 1.0
+var _battle_generation := 0
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -132,9 +143,11 @@ func _configure_views() -> void:
 
 	result_root.configure(_font)
 
-func open(id: int) -> int:
+func open(id: int, encounter_background: int = 0, random_encounter: bool = false) -> int:
 	if visible:
 		return -1
+	_encounter_average_level = encounter_background != 0
+	_random_encounter = random_encounter
 	if not _setup_battle(id):
 		print("[battle] cannot start battle ", id, " - auto win")
 		_cleanup()
@@ -192,7 +205,7 @@ func _setup_battle(id: int) -> bool:
 		return false
 	map_id = int(battle_data.get("map_id", -1))
 	var wd: Dictionary = GameData.warway(map_id)
-	grid = wd.get("grid", [])
+	grid = wd.get("grid", []).duplicate()
 	if grid.size() < 1024:
 		grid = []
 		for i in 1024:
@@ -201,13 +214,20 @@ func _setup_battle(id: int) -> bool:
 			for x in 32:
 				if x < 2 or y < 2 or x > 29 or y > 29:
 					grid[y * 32 + x] = 255
+	_init_effect_terrain()
 	turn_limit = int(battle_data.get("battle_turn_limit", 0))
 	_rewards.reset()
 	_trap_cells.clear()
 	_obstacle_cells.clear()
+	_intelligence_flags = 0
+	_intelligence_turns = [0, 0, 0]
+	battle_hud.intelligence_flags = 0
 	_treasure_revealed = false
 	_weather_state = 0
 	_kills = 0
+	_negotiated_victory = false
+	_reinforcement_count = 0
+	_encounter_level_basis = 0
 	_battle_log.clear()
 	_round = 1
 	_turn_serial = 0
@@ -215,9 +235,15 @@ func _setup_battle(id: int) -> bool:
 	_compute_auto_anchors()
 	_configure_background()
 	_create_units()
+	_initial_battle_slot_count = units.size()
+	for slot in _initial_battle_slot_count:
+		var unit: Dictionary = units[slot]
+		unit["battle_slot"] = slot
+		_battle_slots[slot] = unit
 	if enemies.is_empty():
 		print("[battle] battle ", id, " has no enemies")
 		return false
+	_initialize_turn_timing()
 	if OS.get_environment("SANGUO_BATTLE_MELEE") == "1":
 		_move_enemies_to_melee()
 	_layout_board()
@@ -255,13 +281,14 @@ func _create_units() -> void:
 	var ally_xy: Array = battle_data.get("ally_xy", [])
 	var enemy_xy: Array = battle_data.get("enemy_xy", [])
 	var party: Array = GameState.party
-	var party_size := mini(party.size(), 6)
-	for i in party_size:
+	var party_slots := BattleRules.participating_party_slots(party, battle_data.get("must_chars", []))
+	for i in party_slots:
 		var character_id := int(party[i])
 		var unit := _make_party_unit(character_id, i)
-		var cell := _resolve_place_req(ally_xy, i)
+		var placement_slot := allies.size()
+		var cell := _resolve_place_req(ally_xy, placement_slot)
 		if not _can_place(cell):
-			cell = _auto_ally_cell(i)
+			cell = _auto_ally_cell(placement_slot)
 		allies.append(unit)
 		units.append(unit)
 		_place_unit(unit, cell, 3)
@@ -272,40 +299,43 @@ func _create_units() -> void:
 		_place_unit(hero, _auto_ally_cell(0), 3)
 
 	var enemy_ids: Array = battle_data.get("enemy_ids", [])
-	var enemy_levels: Array = battle_data.get("enemy_lv", [])
+	var enemy_factions: Array = battle_data.get("enemy_lv", [])
 	var enemy_powers: Array = battle_data.get("enemy_power", [])
+	var enemy_flags: Array = battle_data.get("enemy_flags", [])
 	var level_ranges: Array = battle_data.get("enemy_lv_range", [])
 	var delays: Array = battle_data.get("enemy_delay", [])
-	var valid_enemy_indices: Array = []
-	for i in enemy_ids.size():
-		if int(enemy_ids[i]) > 0:
-			valid_enemy_indices.append(i)
-	var enemy_count := mini(valid_enemy_indices.size(), 18)
+	var average := 0
+	if _encounter_average_level:
+		for ally: Dictionary in allies:
+			average += int(ally["level"])
+		average /= allies.size()
+	_encounter_level_basis = average
+	var slot_limit := 18
 	if OS.get_environment("SANGUO_BATTLE_COUNT") != "":
-		enemy_count = clampi(int(OS.get_environment("SANGUO_BATTLE_COUNT")), 1, enemy_count)
-	for placed in enemy_count:
-		var i := int(valid_enemy_indices[placed])
+		slot_limit = clampi(int(OS.get_environment("SANGUO_BATTLE_COUNT")), 1, 18)
+	elif (int(battle_data.get("flags", 0)) & 4) != 0:
+		slot_limit = BattleRules.enemy_slot_limit(allies.size(), _rng)
+	for i in mini(slot_limit, enemy_ids.size()):
 		var enemy_id := int(enemy_ids[i])
-		var level := 1
-		if i < enemy_levels.size() and int(enemy_levels[i]) > 0:
-			level = int(enemy_levels[i])
-		else:
-			var lo := 1
-			var hi := 1
-			if i * 2 + 1 < level_ranges.size():
-				lo = int(level_ranges[i * 2])
-				hi = int(level_ranges[i * 2 + 1])
-				if hi < lo:
-					var swap := lo
-					lo = hi
-					hi = swap
-			level = _rng.randi_range(maxi(1, lo), maxi(1, hi))
+		if enemy_id <= 0:
+			continue
+		var placed := enemies.size()
+		var lo := int(level_ranges[i * 2]) if i * 2 < level_ranges.size() else 0
+		var hi := int(level_ranges[i * 2 + 1]) if i * 2 + 1 < level_ranges.size() else 0
+		var level_range := BattleRules.enemy_level_range(lo, hi, int(battle_data.get("lv_spread_lo", 0)), int(battle_data.get("lv_spread_hi", 0)), average)
+		var level := level_range.x
+		if level_range.x < level_range.y:
+			level = _rng.randi_range(level_range.x, level_range.y)
+		if _random_encounter:
+			level = BattleRules.random_encounter_level(level, int(allies[0]["level"]))
 		if OS.get_environment("SANGUO_BATTLE_LEVEL") != "":
 			level = maxi(1, int(OS.get_environment("SANGUO_BATTLE_LEVEL")))
 		var power := int(enemy_powers[i]) if i < enemy_powers.size() else 0
 		var unit := _make_enemy_unit(enemy_id, level, placed, int(delays[i]) if i < delays.size() else 0, power)
 		# 430F02：旧导出键enemy_lv实际写入阵营9DF761，不是WarPC等级。
-		unit["battle_faction"] = int(enemy_levels[i]) & 0xff if i < enemy_levels.size() else 0
+		unit["battle_faction"] = int(enemy_factions[i]) & 0xff if i < enemy_factions.size() else 0
+		# 4307CC copies WarData's flags using the original enemy slot.
+		unit["battle_flags"] = int(enemy_flags[i]) & 0xffff if i < enemy_flags.size() else 0
 		var cell := _resolve_place_req(enemy_xy, i)
 		if not _can_place(cell):
 			cell = _auto_enemy_cell(placed)
@@ -328,7 +358,7 @@ func _move_enemies_to_melee() -> void:
 				break
 
 func _make_party_unit(character_id: int, slot: int) -> Dictionary:
-	var character: Dictionary = GameState.character(character_id)
+	var character: Dictionary = GameState.character(character_id).duplicate(true)
 	var record := GameData.warpc(character_id)
 	var name := GameState.player_name if character_id == 0 else GameData.character_name(character_id)
 	var level := int(character.get("level", 1))
@@ -345,6 +375,7 @@ func _make_party_unit(character_id: int, slot: int) -> Dictionary:
 	var unit := {
 		"ally": true,
 		"battle_faction": 100,
+		"battle_flags": 0,
 		"id": character_id,
 		"warpc_id": character_id,
 		"slot": slot,
@@ -379,10 +410,13 @@ func _make_party_unit(character_id: int, slot: int) -> Dictionary:
 		"status": 0,
 		"status_turns": {},
 		"character": character,
+		"battle_character_copy": true,
 		"portrait": int(record.get("portrait", 0)),
 		"skills": _unit_skills(character),
 		"magic_def": int(character.get("magic_def", 0)),
+		"physical_resist": int(character.get("physical_resist", record.get("physical_resist", 0))),
 		"immunity": int(character.get("immunity", 0)),
+		"status_resistances": character.get("status_resistances", []).duplicate(),
 		"next_time": 0.0,
 		"node": null,
 		"sprite": null,
@@ -393,7 +427,6 @@ func _make_party_unit(character_id: int, slot: int) -> Dictionary:
 		"gold_reward": 0,
 		"drops": [],
 	}
-	unit["next_time"] = BattleRules.action_interval(unit) * (0.9 + slot * 0.07)
 	unit["node"] = _make_unit_node(unit)
 	return unit
 
@@ -435,7 +468,7 @@ func _hero_weapon_block(character: Dictionary) -> int:
 func _make_enemy_unit(enemy_id: int, level: int, slot: int, delay: int, power: int = 0) -> Dictionary:
 	var warpc_id := enemy_id + 35
 	var record := GameData.warpc(warpc_id)
-	var stats := BattleRules.scaled_enemy_stats(record, level)
+	var stats := BattleRules.scaled_enemy_stats(record, level, power)
 	var name := GameData.character_name(warpc_id)
 	if name == "？？？":
 		name = "敌军"
@@ -453,6 +486,7 @@ func _make_enemy_unit(enemy_id: int, level: int, slot: int, delay: int, power: i
 	var unit := {
 		"ally": false,
 		"battle_faction": 0,
+		"battle_flags": 0,
 		"id": enemy_id,
 		"warpc_id": warpc_id,
 		"slot": slot,
@@ -461,9 +495,9 @@ func _make_enemy_unit(enemy_id: int, level: int, slot: int, delay: int, power: i
 		# 原版 4307CC：WarData+58 的原始字节，不是人物等级。
 		"enemy_power": power & 0xff,
 		"hp": stats["hp"],
-		"max_hp": stats["hp"],
+		"max_hp": stats["max_hp"],
 		"mp": stats["mp"],
-		"max_mp": stats["mp"],
+		"max_mp": stats["max_mp"],
 		"atk": stats["atk"],
 		"def": stats["def"],
 		"hit": stats["hit"],
@@ -488,10 +522,15 @@ func _make_enemy_unit(enemy_id: int, level: int, slot: int, delay: int, power: i
 		"status": 0,
 		"status_turns": {},
 		"character": {},
+		"battle_record": record.duplicate(true),
+		"reaction_group": int(stats["reaction_group"]),
+		"reaction_trigger": int(stats["reaction_trigger"]),
 		"portrait": int(record.get("portrait", 0)),
 		"skills": GameData.unit_skills(warpc_id),
 		"magic_def": int(record.get("magic_def", 0)),
-		"immunity": 0,
+		"physical_resist": int(record.get("physical_resist", 0)),
+		"immunity": int(stats["immunity"]),
+		"status_resistances": stats["status_resistances"].duplicate(),
 		"next_time": 0.0,
 		"node": null,
 		"sprite": null,
@@ -502,7 +541,6 @@ func _make_enemy_unit(enemy_id: int, level: int, slot: int, delay: int, power: i
 		"gold_reward": int(record.get("gold_reward", 0)),
 		"drops": drops,
 	}
-	unit["next_time"] = BattleRules.action_interval(unit) * (1.0 + slot * 0.05) + delay * 0.04
 	unit["node"] = _make_unit_node(unit)
 	return unit
 
@@ -982,16 +1020,22 @@ func _battle_loop() -> int:
 	while true:
 		if _fleeing:
 			return -1
+		if _negotiated_victory:
+			return 1
 		if _team_dead(enemies):
 			return 1
 		if _team_dead(allies):
 			return 0
 		if turn_limit > 0 and _turn_serial > turn_limit * maxi(1, allies.size() + enemies.size()):
 			return 2
+		if _turn_serial > 0:
+			_age_obstacles()
+			_age_intelligence()
 		var unit := _pick_next_unit()
 		if unit.is_empty():
 			return -1
 		active = unit
+		_start_unit_turn(unit)
 		_round = 1 + int(_turn_serial / maxi(1, allies.size() + enemies.size()))
 		for other in units:
 			other["moved_steps"] = 0
@@ -1003,9 +1047,10 @@ func _battle_loop() -> int:
 		_begin_turn_effects(unit)
 		if bool(unit["alive"]):
 			if BattleRules.skip_turn(unit):
+				unit["action_time"] = 100
 				_popup(unit, "无法行动", DIM_TEXT)
 				await _delay(0.45)
-			elif bool(unit["ally"]) and not _debug_auto:
+			elif bool(unit["ally"]) and not bool(unit.get("ai_controlled", false)) and not _debug_auto:
 				await _player_turn(unit)
 			else:
 				await _ai_turn(unit)
@@ -1015,32 +1060,99 @@ func _battle_loop() -> int:
 		battle_hud.refresh_active(active)
 	return -1
 
+func _initialize_turn_timing() -> void:
+	# 431E70: the luck roll occurs for each active unit before accessory effects.
+	for unit: Dictionary in units:
+		var speed := int(unit["spd"])
+		var luck := int(unit["luk"])
+		var time := 260 - speed
+		if _rng.randi_range(0, 299) < luck:
+			time -= luck / 3
+		unit["next_time"] = BattleRules._signed_word(time)
+	var flags := _rewards._party_accessory_flags()
+	for unit: Dictionary in units:
+		if int(unit.get("battle_faction", 0)) != 100:
+			continue
+		var speed := int(unit["spd"])
+		if flags & 8:
+			unit["next_time"] = BattleRules._signed_word(int(unit["next_time"]) - speed * _rng.randi_range(1, 3))
+		elif flags & 0x20:
+			unit["next_time"] = BattleRules._signed_word(int(unit["next_time"]) - speed)
+
+func _add_action_time(unit: Dictionary, amount: int) -> void:
+	unit["action_time"] = BattleRules._signed_word(int(unit.get("action_time", 0)) + amount)
+
+func _start_unit_turn(unit: Dictionary) -> void:
+	# 43292C clears the selected unit's defense flag before its next action.
+	unit["battle_flags"] = int(unit.get("battle_flags", 0)) & ~0x1000
+	unit["defending"] = false
+	unit["action_time"] = 0
+	unit["last_skill"] = -1
+
 func _pick_next_unit() -> Dictionary:
 	var best: Dictionary = {}
 	for unit in units:
 		if not bool(unit["alive"]):
 			continue
-		if best.is_empty() or float(unit["next_time"]) < float(best["next_time"]):
+		if best.is_empty() or BattleRules.acts_before(unit, best):
 			best = unit
 	if best.is_empty():
 		return {}
-	var elapsed := float(best["next_time"])
+	var elapsed := int(best["next_time"])
 	for unit in units:
 		if bool(unit["alive"]):
-			unit["next_time"] = float(unit["next_time"]) - elapsed
+			unit["next_time"] = BattleRules._signed_word(int(unit["next_time"]) - elapsed)
 	return best
 
-## 原版 sub_43292C:52-75：技能对下次行动时序的影响。
-## 132/133 额外惩罚、79 提前、121/1/117-119 无额外惩罚、其余 +3。
+func _init_effect_terrain() -> void:
+	_effect_terrain = grid.duplicate()
+	for i in _effect_terrain.size():
+		var value := int(_effect_terrain[i]) & 0xff
+		_effect_terrain[i] = -1 if value == 0 else (0 if value < 128 else value - 256)
+
+func _set_obstacle(cell: Vector2i, level: int) -> void:
+	var low_byte := level & 0xff
+	var signed_level := low_byte if low_byte < 128 else low_byte - 256
+	var value := (-12 - signed_level) & 0xff
+	grid[cell.y * 32 + cell.x] = value
+	_effect_terrain[cell.y * 32 + cell.x] = value if value < 128 else value - 256
+	_obstacle_cells.erase(cell)
+	if value >= 128 and value < 255:
+		_obstacle_cells.append(cell)
+
+func _age_obstacles() -> void:
+	for cell: Vector2i in _obstacle_cells.duplicate():
+		var index := cell.y * 32 + cell.x
+		var value := int(grid[index])
+		if value == 254:
+			grid[index] = 0
+			_effect_terrain[index] = 0
+			_obstacle_cells.erase(cell)
+		else:
+			grid[index] = value + 1
+			_effect_terrain[index] = value + 1 - 256
+
+func _set_intelligence(skill_id: int, level: int) -> void:
+	var index := skill_id - 234
+	_intelligence_flags |= 1 << index
+	_intelligence_turns[index] = (level * 5) & 0xff
+	battle_hud.intelligence_flags = _intelligence_flags
+
+func _age_intelligence() -> void:
+	for index in 3:
+		var remaining := int(_intelligence_turns[index])
+		if remaining != 0:
+			remaining -= 1
+			_intelligence_turns[index] = remaining
+			if remaining == 0:
+				_intelligence_flags &= ~(1 << index)
+	battle_hud.intelligence_flags = _intelligence_flags
 
 func _end_turn_timing(unit: Dictionary) -> void:
 	if bool(unit["alive"]):
-		var penalty := 0
-		if int(unit.get("last_skill", -1)) >= 0:
-			penalty = BattleRules.skill_timing_penalty(int(unit["last_skill"]))
-			unit["last_skill"] = -1
-		unit["next_time"] = BattleRules.action_interval(unit) * (1.0 + float(penalty) * 0.5)
-	unit["defending"] = false
+		var delta := BattleRules.original_turn_delta(int(unit["spd"]), int(unit.get("action_time", 0)), int(unit.get("last_skill", -1)))
+		unit["next_time"] = BattleRules._signed_word(int(unit["next_time"]) + delta)
+	unit["last_skill"] = -1
 	overlay.reachable = []
 	overlay.targets = []
 	overlay.active_cell = Vector2i(-1, -1)
@@ -1239,7 +1351,7 @@ func _choose_skill(skill_id: int) -> void:
 		return
 	var desc := GameData.skill_description(skill_id)
 	var name := GameData.skill_name(skill_id)
-	var shape := GameData.skill_kon_shape(int(active["id"]), skill_id)
+	var shape := GameData.skill_kon_shape(int(active.get("warpc_id", active["id"])), skill_id)
 	var heal := int(shape.get("hp_restore", 0)) > 0 or int(shape.get("mp_restore", 0)) > 0
 	if shape.is_empty():
 		heal = BattleRules.desc_has_any(desc, ["恢复", "治疗", "回复"]) and not BattleRules.desc_has_any(desc, ["恢复体力", "恢复内力"])
@@ -1268,29 +1380,92 @@ func _choose_skill(skill_id: int) -> void:
 		"atk_type": int(record.get("atk_type", 0)),
 	}
 	_close_popup_panel()
+	# 447DAC: negative range, or zero range with zero effect radius,
+	# executes immediately at the caster's cell even when no unit is affected.
+	if not shape.is_empty() and (int(shape.get("range", 0)) < 0 \
+			or (int(shape.get("range", 0)) == 0 and int(shape.get("aoe_radius", 0)) == 0)):
+		await _execute_skill(active)
+		return
+	var summon_empty_cell := _summon_skill_id(skill_id) and not shape.is_empty() \
+			and int(shape.get("cell_type", -1)) == 2 \
+			and bool(shape.get("diamond", false)) and int(shape.get("range", 0)) > 0
+	if (skill_id == 197 and not shape.is_empty()) or summon_empty_cell:
+		var cells: Array = []
+		for y in 32:
+			for x in 32:
+				var cell := Vector2i(x, y)
+				if _grid_dist(active["cell"], cell) <= range_value and _unit_at(cell).is_empty():
+					cells.append(cell)
+		if cells.is_empty():
+			hint_label.text = "武功范围内没有可选位置"
+			_open_action_menu(active)
+			return
+		_state = "select_cell"
+		overlay.targets = cells
+		overlay.reachable = []
+		_redraw_board()
+		hint_label.text = "选择召唤的位置" if summon_empty_cell else "选择设置障碍的位置"
+		return
 	var targets: Array = []
-	if bool(shape.get("whole_field", false)):
-		targets = _skill_effect_targets(active, active, shape, heal)
+	var target_cells: Array = []
+	if skill_id == 196:
+		for unit: Dictionary in units:
+			if bool(unit.get("alive", false)) and _grid_dist(active["cell"], unit["cell"]) <= range_value:
+				targets.append(unit)
+	elif not shape.is_empty() and int(shape.get("range", 0)) > 0 and bool(shape.get("diamond", false)):
+		targets = _skill_selectable_units(active, shape)
+		target_cells = _skill_selectable_empty_cells(active, shape)
+	elif bool(shape.get("whole_field", false)):
+		targets = _skill_effect_targets(active, active, shape, heal, skill_id)
 	elif heal:
 		targets = _allies_in_range(active, range_value, true)
 	else:
 		targets = _foes_in_range(active, range_value)
-	if targets.is_empty():
+	if targets.is_empty() and target_cells.is_empty():
 		hint_label.text = ("没有需要治疗的目标" if heal else "武功范围内没有目标")
 		_open_action_menu(active)
 		return
 	_targets = targets
 	_state = "select_target"
-	overlay.targets = _target_cells(targets)
+	overlay.targets = _target_cells(targets) + target_cells
 	overlay.reachable = []
 	_redraw_board()
 	hint_label.text = "选择目标施展「%s」" % name
+
+func _skill_selectable_units(caster: Dictionary, shape: Dictionary) -> Array:
+	var result: Array = []
+	var radius := int(shape.get("range", 0))
+	if radius <= 0 or not bool(shape.get("diamond", false)) or int(shape.get("cell_type", 0)) == 2:
+		return result
+	var caster_side := int(caster.get("battle_faction", 100 if bool(caster.get("ally", false)) else 0)) >= 10
+	if (int(caster.get("status", 0)) & (1 << 17)) != 0:
+		caster_side = not caster_side
+	var faction := int(shape.get("faction", -1))
+	for unit: Dictionary in units:
+		if not bool(unit.get("alive", false)) or _grid_dist(caster["cell"], unit["cell"]) > radius:
+			continue
+		var unit_side := int(unit.get("battle_faction", 100 if bool(unit.get("ally", false)) else 0)) >= 10
+		if faction == 2 or (faction == 1 and unit_side == caster_side) or (faction == 0 and unit_side != caster_side):
+			result.append(unit)
+	return result
+
+func _skill_selectable_empty_cells(caster: Dictionary, shape: Dictionary) -> Array:
+	var cells: Array = []
+	var radius := int(shape.get("range", 0))
+	if radius <= 0 or not bool(shape.get("diamond", false)) or int(shape.get("cell_type", -1)) not in [0, 2]:
+		return cells
+	for y in 32:
+		for x in 32:
+			var cell := Vector2i(x, y)
+			if _grid_dist(caster["cell"], cell) <= radius and _unit_at(cell).is_empty():
+				cells.append(cell)
+	return cells
 
 func _skill_cost_for(skill_id: int) -> Dictionary:
 	var base := GameData.skill_cost(0, skill_id)
 	var reduce := 0
 	if bool(active["ally"]):
-		reduce = clampi(int(GameState.character(int(active["id"])).get("mp_reduce", 0)), 0, 100)
+		reduce = clampi(int(active.get("character", {}).get("mp_reduce", 0)), 0, 100)
 	var mp := int(base["mp"])
 	if mp > 0:
 		mp = maxi(1, mp * (100 - reduce) / 100)
@@ -1305,7 +1480,8 @@ func _on_item_pressed() -> void:
 		if GameState.item_count(int(item_id)) <= 0:
 			continue
 		var record := GameData.item(int(item_id))
-		if record.is_empty() or not GameState.item_usable(int(item_id)):
+		var inflicts_status := int(record.get("cause_mask1", 0)) != 0 or int(record.get("cause_mask2", 0)) != 0
+		if record.is_empty() or (not GameState.item_usable(int(item_id)) and not inflicts_status and int(record.get("tkkon_index", 0)) not in [549, 550, 551, 643]):
 			continue
 		# 原版 41928C：道具的使用权限含“战斗/非战斗”场合位。
 		if not GameState.can_use_item(int(active["id"]), int(item_id), true):
@@ -1320,34 +1496,47 @@ func _on_item_pressed() -> void:
 	for item_id in entries:
 		var item_name := GameData.item_name(item_id)
 		var count := GameState.item_count(item_id)
-		var disabled := _item_is_offensive(item_id) and _foes_in_range(active, 3).is_empty()
+		var record := GameData.item(item_id)
+		var kon_index := int(record.get("tkkon_index", 0))
+		var disabled := kon_index not in [549, 550, 551, 643] and _battle_item_targets(item_id).is_empty()
 		popup_panel.add_entry(item_id, "%s ×%d" % [item_name, count], disabled)
 
-func _item_is_offensive(item_id: int) -> bool:
+func _battle_item_targets(item_id: int) -> Array:
 	var record := GameData.item(item_id)
-	return (int(record.get("hp_heal", 0)) < 0 or int(record.get("hp_inc", 0)) < 0)
+	var kon_index := int(record.get("tkkon_index", 0))
+	if kon_index > 0 and kon_index < GameData.tkkon_records.size():
+		var shape := GameData.skill_catalog.kon_shape(GameData.tkkon_records[kon_index])
+		if int(shape.get("range", 0)) > 0 and bool(shape.get("diamond", false)):
+			return _skill_selectable_units(active, shape)
+	if int(record.get("hp_heal", 0)) < 0 or int(record.get("hp_inc", 0)) < 0:
+		return _foes_in_range(active, 3)
+	return _living_allies()
 
 ## 原版物品使用是 state 20→22：先选物品，再选目标（447DAC）。
 func _choose_battle_item(item_id: int) -> void:
 	var record := GameData.item(item_id)
 	if record.is_empty():
 		return
+	var kon_index := int(record.get("tkkon_index", 0))
+	if kon_index in [549, 550, 643]:
+		_close_popup_panel()
+		_use_battle_item(item_id)
+		return
 	_pending_item = item_id
 	_pending_skill = {}
-	var targets: Array = []
-	if _item_is_offensive(item_id):
-		targets = _foes_in_range(active, 3)
-		_state = "select_target"
-	else:
-		targets = _living_allies()
-		_state = "select_target"
-	if targets.is_empty():
+	var targets := _battle_item_targets(item_id)
+	var empty_cells: Array = []
+	if kon_index == 551:
+		var shape := GameData.skill_catalog.kon_shape(GameData.tkkon_records[kon_index])
+		empty_cells = _skill_selectable_empty_cells(active, shape)
+	if targets.is_empty() and empty_cells.is_empty():
 		_pending_item = -1
 		hint_label.text = "没有可选目标"
 		return
+	_state = "select_target"
 	_targets = targets
 	_close_popup_panel()
-	overlay.targets = _target_cells(targets)
+	overlay.targets = _target_cells(targets) + empty_cells
 	overlay.reachable = []
 	_redraw_board()
 	hint_label.text = "选择使用目标"
@@ -1358,7 +1547,17 @@ func _back_to_menu() -> void:
 	_open_action_menu(active)
 
 func _use_battle_item(item_id: int) -> void:
-	_use_battle_item_on(item_id, active)
+	if GameState.item_count(item_id) <= 0:
+		return
+	var generation := _battle_generation
+	_state = "busy"
+	_clear_commands()
+	overlay.targets = []
+	overlay.reachable = []
+	_redraw_board()
+	await _use_battle_item_on(item_id, active)
+	if generation == _battle_generation:
+		_unit_turn_done.emit()
 
 func _use_battle_item_on(item_id: int, unit: Dictionary) -> void:
 	if GameState.item_count(item_id) <= 0:
@@ -1366,48 +1565,129 @@ func _use_battle_item_on(item_id: int, unit: Dictionary) -> void:
 	var record := GameData.item(item_id)
 	if record.is_empty():
 		return
+	_add_action_time(active, int(GameData.skill(99).get("timing", 80)))
+	active["last_skill"] = 99
+	var kon_index := int(record.get("tkkon_index", 0))
+	if kon_index in [550, 551]:
+		var shape := GameData.skill_catalog.kon_shape(GameData.tkkon_records[kon_index])
+		var targets := _skill_effect_targets(active, unit, shape, false)
+		_resolve_special_damage_item(item_id, targets, shape)
+		GameState.add_item(item_id, -1)
+		_close_popup_panel()
+		var generation := _battle_generation
+		if not targets.is_empty() and _can_start_death_match(active, targets[0]):
+			await _death_match(active, targets[0])
+		if generation == _battle_generation:
+			_end_player_turn()
+		return
+	if kon_index in [549, 643]:
+		var shape := GameData.skill_catalog.kon_shape(GameData.tkkon_records[kon_index])
+		var targets := _skill_effect_targets(active, active, shape, true)
+		var action_events: Array = []
+		_resolve_skill_effects(active, active, {
+			"id": -1, "item_id": item_id, "name": GameData.item_name(item_id),
+			"heal": true, "shape": shape, "status": int(shape.get("inflict", 0)),
+		}, {}, action_events)
+		_fire_action_events(action_events, 0, true)
+		GameState.add_item(item_id, -1)
+		_close_popup_panel()
+		var generation := _battle_generation
+		if not targets.is_empty() and _can_start_death_match(active, targets[0]):
+			await _death_match(active, targets[0])
+		if generation == _battle_generation:
+			_end_player_turn()
+		return
 	var healed_hp := 0
 	var healed_mp := 0
 	var hp_heal := int(record.get("hp_heal", 0))
 	var mp_heal := int(record.get("mp_heal", 0))
-	if hp_heal > 1000:
-		hp_heal = int(float(unit["max_hp"]) * float(hp_heal - 1000) / 100.0)
-	elif hp_heal < -1000:
-		hp_heal = -int(float(unit["max_hp"]) * float(-hp_heal - 1000) / 100.0)
-	if mp_heal > 1000:
-		mp_heal = int(float(unit["max_mp"]) * float(mp_heal - 1000) / 100.0)
+	# 4400DC reads positive TKItem recovery values as fixed amounts, not TKKon percentages.
 	if hp_heal > 0:
 		var before := int(unit["hp"])
-		unit["hp"] = mini(int(unit["max_hp"]), before + hp_heal)
+		if before < int(unit["max_hp"]):
+			unit["hp"] = mini(int(unit["max_hp"]), before + hp_heal)
 		healed_hp = int(unit["hp"]) - before
 		if healed_hp > 0:
 			_popup(unit, "+%d" % healed_hp, GREEN)
-	elif hp_heal < 0:
-		_apply_damage(unit, -hp_heal)
+		_share_resource_restore(unit, "hp", hp_heal)
 	if mp_heal > 0:
 		var before_mp := int(unit["mp"])
-		unit["mp"] = mini(int(unit["max_mp"]), before_mp + mp_heal)
+		if before_mp < int(unit["max_mp"]):
+			unit["mp"] = mini(int(unit["max_mp"]), before_mp + mp_heal)
 		healed_mp = int(unit["mp"]) - before_mp
 		if healed_mp > 0:
 			_popup(unit, "+%d 内力" % healed_mp, BLUE)
+		_share_resource_restore(unit, "mp", mp_heal)
 	var cure := (int(record.get("cure_mask1", 0)) & 0xFFFF) | ((int(record.get("cure_mask2", 0)) & 0xFFFF) << 16)
-	if cure != 0:
-		unit["status"] = int(unit["status"]) & ~cure
 	var cause := (int(record.get("cause_mask1", 0)) & 0xFFFF) | ((int(record.get("cause_mask2", 0)) & 0xFFFF) << 16)
-	if cause != 0 and bool(unit["alive"]):
-		BattleRules.add_status(unit, cause, 3)
-		_popup(unit, BattleRules.status_label(cause), Color(0.78, 0.55, 0.95))
+	var mask_sum := BattleRules._signed_word(cause & 0xffff) + BattleRules._signed_word((cause >> 16) & 0xffff) + BattleRules._signed_word(cure & 0xffff) + BattleRules._signed_word((cure >> 16) & 0xffff)
+	if mask_sum != 0:
+		_rng.randi_range(0, 32)
+		_rng.randi_range(0, 24)
+		var applied := BattleRules.apply_skill_status(unit, cause, _rng, units.find(active), item_id)
+		if applied != 0:
+			_popup(unit, BattleRules.status_label(applied), Color(0.78, 0.55, 0.95))
+		if cure != 0 and (item_id == 115 or not BattleRules.has_status(unit, 29)):
+			BattleRules.remove_status(unit, cure)
 	GameState.add_item(item_id, -1)
 	_close_popup_panel()
 	hint_label.text = "对%s使用了%s" % [String(unit["name"]), GameData.item_name(item_id)]
+	var generation := _battle_generation
+	if _can_start_death_match(active, unit):
+		await _death_match(active, unit)
+	if generation != _battle_generation:
+		return
 	_end_player_turn()
 
+func _resolve_special_damage_item(item_id: int, targets: Array, shape: Dictionary) -> void:
+	var queue: Array = []
+	var killed: Array = []
+	for unit: Dictionary in targets:
+		var before := int(unit["hp"])
+		var damage := BattleRules.special_item_damage(active, unit, item_id, _rng)
+		if damage < before:
+			unit["hp"] = BattleRules._signed_word(before - damage)
+			_rewards.hit_exp(active, unit, damage)
+			if BattleRules.has_status(unit, 26) and queue.size() < 32:
+				_rng.randi_range(0, 32)
+				_rng.randi_range(0, 24)
+				queue.append({"unit": unit, "cure": 1 << 26})
+		else:
+			unit["hp"] = 0
+			unit["_hp_before_death"] = before
+			_rewards.accumulate_enemy_reward(unit, active, _rng)
+			killed.append(unit)
+		_popup_damage(unit, damage, {})
+		_flash_unit(unit, Color(1, 0.4, 0.35))
+	var bits := int(shape.get("inflict", 0))
+	var cure := int(shape.get("cure", 0))
+	var mask_sum := BattleRules._signed_word(bits & 0xffff) + BattleRules._signed_word((bits >> 16) & 0xffff) + BattleRules._signed_word(cure & 0xffff) + BattleRules._signed_word((cure >> 16) & 0xffff)
+	for unit: Dictionary in targets:
+		if item_id == 8098 and (int(unit.get("battle_flags", 0)) & 0x4000) == 0:
+			continue
+		if mask_sum != 0 and queue.size() < 32:
+			_rng.randi_range(0, 32)
+			_rng.randi_range(0, 24)
+			queue.append({"unit": unit, "bits": bits, "cure": cure})
+	for entry: Dictionary in queue:
+		var unit: Dictionary = entry.unit
+		var applied := BattleRules.apply_skill_status(unit, int(entry.get("bits", 0)), _rng, units.find(active), item_id)
+		if applied != 0:
+			_popup(unit, BattleRules.status_label(applied), Color(0.78, 0.55, 0.95))
+		if int(entry.get("cure", 0)) != 0 and not BattleRules.has_status(unit, 29):
+			BattleRules.remove_status(unit, int(entry.cure))
+	for unit: Dictionary in killed:
+		_remove_unit(unit)
+
 func _on_defend_pressed() -> void:
+	_add_action_time(active, 20)
 	active["defending"] = true
+	active["battle_flags"] = int(active.get("battle_flags", 0)) | 0x1000
 	_popup(active, "防御", BLUE)
 	_end_player_turn()
 
 func _on_wait_pressed() -> void:
+	_add_action_time(active, -50)
 	_end_player_turn()
 
 func _on_flee_pressed() -> void:
@@ -1437,6 +1717,9 @@ func _on_board_click(cell: Vector2i) -> void:
 	if cell.x < 0:
 		return
 	match _state:
+		"select_cell":
+			if overlay.targets.has(cell) and _unit_at(cell).is_empty():
+				await _execute_skill({"cell": cell})
 		"select_move":
 			if _reachable.has(cell) and cell != active["cell"]:
 				await _move_active_to(_reachable[cell])
@@ -1453,38 +1736,71 @@ func _on_board_click(cell: Vector2i) -> void:
 						hint_label.text = "距离太远，请先移动"
 		"select_target":
 			var target := _unit_at(cell)
-			if target.is_empty() or not _targets.has(target):
+			if target.is_empty():
+				if _pending_item >= 0 and overlay.targets.has(cell):
+					await _execute_selected_item({"cell": cell})
+				elif not _pending_skill.is_empty() and overlay.targets.has(cell):
+					await _execute_skill({"cell": cell})
+				return
+			if not _targets.has(target):
+				return
+			if int(_pending_skill.get("id", -1)) == 196 and not _pending_skill.has("swap_first"):
+				_pending_skill["swap_first"] = target
+				_targets.erase(target)
+				overlay.targets = _target_cells(_targets)
+				_redraw_board()
+				hint_label.text = "选择第二个目标"
 				return
 			if _pending_item >= 0:
-				var item_id := _pending_item
-				_pending_item = -1
-				_state = "busy"
-				_clear_commands()
-				overlay.targets = []
-				overlay.reachable = []
-				_redraw_board()
-				_show_action_name(String(GameData.item_name(item_id)))
-				await _delay(0.25)
-				_use_battle_item_on(item_id, target)
-				await _delay(0.35)
-				_unit_turn_done.emit()
+				await _execute_selected_item(target)
 			elif _pending_skill.is_empty():
 				await _execute_attack(target)
 			else:
 				await _execute_skill(target)
 
+func _execute_selected_item(target: Dictionary) -> void:
+	var item_id := _pending_item
+	var generation := _battle_generation
+	_pending_item = -1
+	_state = "busy"
+	_clear_commands()
+	overlay.targets = []
+	overlay.reachable = []
+	_redraw_board()
+	_show_action_name(String(GameData.item_name(item_id)))
+	await _delay(0.25)
+	if generation != _battle_generation:
+		return
+	await _use_battle_item_on(item_id, target)
+	if generation != _battle_generation:
+		return
+	await _delay(0.35)
+	if generation == _battle_generation:
+		_unit_turn_done.emit()
+
 func _execute_attack(target: Dictionary) -> void:
+	var generation := _battle_generation
 	_state = "busy"
 	_clear_commands()
 	overlay.reachable = []
 	overlay.targets = []
 	_redraw_board()
 	hint_label.text = ""
+	_add_action_time(active, 80)
+	active["last_skill"] = -1
 	await _attack(active, target)
+	if generation != _battle_generation:
+		return
 	await _delay(0.15)
+	if generation != _battle_generation:
+		return
 	_unit_turn_done.emit()
 
 func _execute_skill(target: Dictionary) -> void:
+	var generation := _battle_generation
+	var selected_cell := Vector2i(-1, -1)
+	if _state == "select_cell":
+		selected_cell = target.get("cell", selected_cell)
 	var skill := _pending_skill
 	_pending_skill = {}
 	_state = "busy"
@@ -1514,30 +1830,242 @@ func _execute_skill(target: Dictionary) -> void:
 			GameState.add_counter(GameState.COUNTER_SOULS, -int(extra_cost["res3"]))
 	_log_battle("%s 施展 %s" % [String(caster["name"]), String(skill.get("name", ""))])
 	var skill_id_now := int(skill.get("id", -1))
+	_add_action_time(caster, int(GameData.skill(skill_id_now).get("timing", 0)))
 	active["last_skill"] = skill_id_now
 	_apply_weather_skill(skill_id_now)
 	if _summon_skill_id(skill_id_now):
 		await _play_attack_anim(caster, target, skill_id_now)
-		_summon_units(caster, skill_id_now)
+		if generation != _battle_generation:
+			return
+		_summon_units(caster, skill_id_now, selected_cell)
 		await _delay(0.3)
+		if generation != _battle_generation:
+			return
 		_unit_turn_done.emit()
 		return
-	if await _special_skill(caster, target, skill_id_now):
+	var special := await _special_skill(caster, target, skill_id_now, skill.get("swap_first", {}))
+	if generation != _battle_generation:
+		return
+	if special:
 		await _play_attack_anim(caster, target, skill_id_now)
+		if generation != _battle_generation:
+			return
 		await _delay(0.3)
+		if generation != _battle_generation:
+			return
 		_unit_turn_done.emit()
 		return
 	var action_events: Array = []
 	var apply_effects := func(resolved_action: Dictionary) -> void:
 		_resolve_skill_effects(caster, target, skill, resolved_action, action_events)
 	await _play_attack_anim(caster, target, skill_id_now, apply_effects, action_events)
+	if generation != _battle_generation:
+		return
+	if skill_id_now == 130 and bool(caster.get("alive", false)) \
+			and bool(target.get("alive", false)) and not BattleRules.has_status(caster, 17):
+		await _death_match(caster, target)
+		if generation != _battle_generation:
+			return
 	await _delay(0.2)
-	_unit_turn_done.emit()
+	if generation == _battle_generation:
+		_unit_turn_done.emit()
+
+## 42F86C reads weapon attack through the cached TKItem index.
+func _weapon_attack(unit: Dictionary) -> int:
+	var character: Dictionary = unit.get("character", {})
+	if not character.is_empty():
+		var equipment: Array = character.get("equipment", [])
+		if equipment.is_empty() or int(equipment[0]) <= 0:
+			return 0
+		return int(GameData.item(int(equipment[0])).get("atk", 0))
+	var record: Dictionary = unit.get("battle_record", {})
+	return int(GameData.item_at_index(int(record.get("equip_idx0", -1))).get("atk", 0))
+
+## 4458B0 清除目标 WarPC 的 +AC/+AE，然后调用 42234C 重算。
+func _clear_battle_passive_slots(unit: Dictionary) -> void:
+	var character: Dictionary = unit.get("character", {})
+	var record: Dictionary = unit.get("battle_record", {})
+	if character.is_empty():
+		if record.is_empty():
+			return
+		var stats := BattleRules.scaled_enemy_stats(record, int(unit["level"]), int(unit.get("enemy_power", 0)))
+		var base: Dictionary = stats.base_stats
+		character = {"equipment": [], "skill_slots": [], "base_wis": int(record.get("wis_base", 0)),
+			"reaction_trigger": int(unit.get("reaction_trigger", record.get("reaction_trigger", 0)))}
+		for key in ["hp", "mp", "atk", "def", "hit", "eva", "spd", "luk", "mov"]:
+			character["base_" + key] = int(base[key])
+		# 42234C reads cached TKItem indices at +8A..+90, not item IDs at +92.
+		for slot in 4:
+			var equipment := GameData.item_at_index(int(record.get("equip_idx%d" % slot, -1)))
+			character.equipment.append(int(equipment.get("item_id", -1)))
+		for key in ["equip_skill0", "equip_skill1", "equip_skill2", "equip_skill3", "passive1", "passive2"]:
+			character.skill_slots.append(int(record.get(key, -1)))
+	var slots: Array = character.get("skill_slots", []).duplicate()
+	while slots.size() < 6:
+		slots.append(-1)
+	slots[4] = -1
+	slots[5] = -1
+	character["skill_slots"] = slots
+	character["passives"] = [-1, -1]
+	character["hp"] = int(unit["hp"])
+	character["mp"] = int(unit["mp"])
+	GameState.apply_battle_character_stats(character)
+	for key in ["hp", "mp", "max_hp", "max_mp", "atk", "def", "hit", "eva", "spd", "luk", "mov",
+			"magic_def", "immunity", "status_resistances", "reaction_group", "reaction_trigger", "reaction_skill",
+			"mp_reduce", "move_flags", "heal_move", "mp_move"]:
+		unit[key] = character[key]
+	if not record.is_empty():
+		record["passive1"] = -1
+		record["passive2"] = -1
+		record["atk_count"] = 1 + int(character.passive_atk_count)
+		for key in ["reaction_group", "reaction_trigger", "magic_def", "mp_reduce", "move_flags", "heal_move", "mp_move"]:
+			record[key] = character[key]
+
+func _apply_public_dice_effect(caster: Dictionary, center: Dictionary, skill_id: int, effect: Dictionary) -> bool:
+	var targets: Array = _side_of_caster(caster, true)
+	var status_queue: Array = []
+	var killed: Array = []
+	var received: Array[int] = []
+	received.resize(units.size())
+	received.fill(0)
+	var shape := GameData.skill_kon_shape(int(caster.get("warpc_id", caster.get("id", -1))), skill_id)
+	if not shape.is_empty():
+		if skill_id == 242:
+			shape = shape.duplicate()
+			shape["faction"] = 1
+		targets = _skill_effect_targets(caster, center, shape, false, skill_id)
+	for unit in targets:
+		if not bool(unit.get("alive", false)):
+			continue
+		var hp_damage := int(effect.get("hp_damage", 0))
+		if hp_damage > 0:
+			var resolved := BattleRules.dice_damage(caster, unit, hp_damage, _rng)
+			if int(BattleRules.reaction_profile(unit).group) == 10:
+				_popup(unit, "抵抗", DIM_TEXT)
+			else:
+				var before := int(unit["hp"])
+				if resolved < before:
+					unit["hp"] = BattleRules._signed_word(before - resolved)
+					_rewards.hit_exp(caster, unit, resolved)
+					# 4458B0 only accumulates signed WORD result markers greater than 1000.
+					var marker := BattleRules._signed_word(resolved + 1000)
+					var slot := units.find(unit)
+					if marker > 1000 and slot >= 0:
+						received[slot] = BattleRules._signed_word(received[slot] + marker - 1000)
+					if BattleRules.has_status(unit, 26) and status_queue.size() < 32:
+						_rng.randi_range(0, 32)
+						_rng.randi_range(0, 24)
+						status_queue.append({"unit": unit, "cure": 1 << 26})
+				else:
+					unit["hp"] = 0
+					unit["_hp_before_death"] = before
+					_rewards.accumulate_enemy_reward(unit, caster, _rng)
+					killed.append(unit)
+				_popup_damage(unit, resolved, {})
+				_flash_unit(unit, Color(1, 0.4, 0.35))
+	# 4400DC completes all damage before the HP, MP and status passes.
+	for unit: Dictionary in targets:
+		var hp_restore := int(effect.get("hp_restore", 0))
+		if hp_restore > 0:
+			var amount := BattleRules.kon_resource_amount(hp_restore, int(unit["max_hp"]))
+			var before := int(unit["hp"])
+			if before < int(unit["max_hp"]):
+				unit["hp"] = mini(int(unit["max_hp"]), before + amount)
+			if int(unit["hp"]) > before:
+				var restored := int(unit["hp"]) - before
+				_popup(unit, "+%d" % restored, GREEN)
+				_rewards.restore_exp(caster, amount)
+			_share_resource_restore(unit, "hp", amount)
+	for unit: Dictionary in targets:
+		var mp_restore := int(effect.get("mp_restore", 0))
+		if mp_restore > 0:
+			var amount := BattleRules.kon_resource_amount(mp_restore, int(unit["max_mp"]))
+			var before := int(unit["mp"])
+			if before < int(unit["max_mp"]):
+				unit["mp"] = mini(int(unit["max_mp"]), before + amount)
+			if int(unit["mp"]) > before:
+				var restored := int(unit["mp"]) - before
+				_popup(unit, "+%d 内力" % restored, BLUE)
+				_rewards.restore_exp(caster, amount)
+			_share_resource_restore(unit, "mp", amount)
+	for unit: Dictionary in targets:
+		var status_bits := int(effect.get("status_lo", 0)) | (int(effect.get("status_hi", 0)) << 16)
+		if status_bits != 0 and status_queue.size() < 32:
+			_rng.randi_range(0, 32)
+			_rng.randi_range(0, 24)
+			status_queue.append({"unit": unit, "bits": status_bits})
+	for entry in status_queue:
+		var unit: Dictionary = entry.unit
+		var applied := BattleRules.apply_skill_status(unit, int(entry.get("bits", 0)), _rng, units.find(caster))
+		if applied != 0:
+			_popup(unit, BattleRules.status_label(applied), Color(0.78, 0.55, 0.95))
+		if int(entry.get("cure", 0)) != 0 and not BattleRules.has_status(unit, 29):
+			BattleRules.remove_status(unit, int(entry.cure))
+	for unit: Dictionary in killed:
+		_remove_unit(unit)
+	# 4458B0 returns when this action killed every effect target, even with other enemies alive.
+	if (not killed.is_empty() and killed.size() >= targets.size()) or _battle_finished():
+		return false
+	_apply_dice_reactions(caster, received)
+	return not _battle_finished()
+
+## 4400DC shares the theoretical restoration with the four adjacent allies, without recursion or XP.
+func _share_resource_restore(unit: Dictionary, resource: String, amount: int) -> void:
+	if int(BattleRules.reaction_profile(unit).group) != 9:
+		return
+	var shared := amount * (BattleRules.first_passive_slot(unit) * 15 - 4885) / 100
+	if shared <= 0:
+		return
+	var faction := int(unit.get("battle_faction", 100 if bool(unit.get("ally", false)) else 0))
+	var own_side := ((faction + 128) & 0xff) - 128 >= 10
+	var maximum := "max_" + resource
+	for neighbor: Dictionary in units:
+		if not bool(neighbor.get("alive", false)) or _grid_dist(unit["cell"], neighbor["cell"]) != 1:
+			continue
+		faction = int(neighbor.get("battle_faction", 100 if bool(neighbor.get("ally", false)) else 0))
+		var other_side := ((faction + 128) & 0xff) - 128 >= 10
+		var before := int(neighbor[resource])
+		if own_side != other_side or before >= int(neighbor[maximum]):
+			continue
+		neighbor[resource] = mini(int(neighbor[maximum]), before + shared)
+		var restored := int(neighbor[resource]) - before
+		_popup(neighbor, "+%d%s" % [restored, " 内力" if resource == "mp" else ""], BLUE if resource == "mp" else GREEN)
+
+## 4458B0 traverses the active roster after public effects and death cleanup.
+func _apply_dice_reactions(caster: Dictionary, received: Array[int]) -> void:
+	for slot in units.size():
+		var unit: Dictionary = units[slot]
+		if not bool(unit.get("alive", false)) or received[slot] == 0:
+			continue
+		var reaction := BattleRules.reaction_profile(unit)
+		if _rng.randi_range(0, 99) >= int(reaction.chance):
+			continue
+		match int(reaction.group):
+			3:
+				var damage := received[slot] / 2
+				var before := int(caster["hp"])
+				caster["hp"] = BattleRules._signed_word(before - damage) if damage < before else 0
+				_popup(caster, "反弹 -%d" % damage, RED)
+				_flash_unit(caster, Color(1, 0.4, 0.35))
+				if int(caster["hp"]) == 0:
+					_remove_unit(caster)
+					return
+			5:
+				unit["next_time"] = BattleRules._signed_word(int(unit["next_time"]) - int(unit["spd"]))
+				_popup(unit, "时序+", Color(0.75, 0.95, 0.7))
+			6:
+				_rewards.damage_compensation(unit, battle_id)
+			8:
+				var applied := BattleRules.apply_skill_status(caster, 1 << 28, _rng, slot, -1, 100)
+				if applied != 0:
+					_popup(caster, BattleRules.status_label(applied), Color(0.78, 0.55, 0.95))
 
 ## 原版 4434BC 在进入 TKAct 帧循环前先调用 4400DC；这里同步完成一次技能事务，
 ## 视觉浮字/闪烁再由同一动作的事件帧队列触发，避免重复结算或改变 RNG 顺序。
 func _resolve_skill_effects(caster: Dictionary, target: Dictionary, skill: Dictionary, action: Dictionary, action_events: Array) -> void:
 	var targets: Array = []
+	var dragon_damaged: Array = []
+	var status_queue: Array = []
 	var shape: Dictionary = skill.get("shape", {})
 	if bool(skill.get("aoe", false)) and not bool(shape.get("whole_field", false)) and int(shape.get("aoe_radius", 0)) <= 0:
 		if bool(skill.get("heal", false)):
@@ -1545,27 +2073,38 @@ func _resolve_skill_effects(caster: Dictionary, target: Dictionary, skill: Dicti
 		else:
 			targets = _side_of_caster(caster, false)
 	else:
-		targets = _skill_effect_targets(caster, target, shape, bool(skill.get("heal", false)))
+		targets = _skill_effect_targets(caster, target, shape, bool(skill.get("heal", false)), int(skill.get("id", -1)))
 	for unit in targets:
 		if bool(skill.get("heal", false)):
 			var amount := BattleRules.kon_resource_amount(int(shape.get("hp_restore", 0)), int(unit["max_hp"]))
-			if amount <= 0:
+			if shape.is_empty():
 				amount = 30 + int(caster["level"]) * 4 + int(caster["atk"]) / 2
 			var before := int(unit["hp"])
-			unit["hp"] = mini(int(unit["max_hp"]), before + amount)
+			if before < int(unit["max_hp"]):
+				unit["hp"] = mini(int(unit["max_hp"]), before + amount)
 			if int(unit["hp"]) > before:
 				_queue_popup_event(action_events, action, unit, "+%d" % (int(unit["hp"]) - before), GREEN)
+				if not caster.get("character", {}).is_empty():
+					_rewards.restore_exp(caster, amount)
+			if int(shape.get("hp_restore", 0)) != 0 or shape.is_empty():
+				_share_resource_restore(unit, "hp", amount)
 			var mp_amount := BattleRules.kon_resource_amount(int(shape.get("mp_restore", 0)), int(unit["max_mp"]))
 			if mp_amount > 0:
 				var before_mp := int(unit["mp"])
-				unit["mp"] = mini(int(unit["max_mp"]), before_mp + mp_amount)
+				if before_mp < int(unit["max_mp"]):
+					unit["mp"] = mini(int(unit["max_mp"]), before_mp + mp_amount)
 				if int(unit["mp"]) > before_mp:
 					_queue_popup_event(action_events, action, unit, "+%d 内力" % (int(unit["mp"]) - before_mp), BLUE)
+					if not caster.get("character", {}).is_empty():
+						_rewards.restore_exp(caster, mp_amount)
+				_share_resource_restore(unit, "mp", mp_amount)
 		else:
 			var skill_level := 1
 			if bool(caster["ally"]):
 				skill_level = GameState.skill_level(int(caster["id"]), int(skill.get("id", -1)))
 			var skill_id := int(skill.get("id", -1))
+			var rainbow_effect := skill_id >= 101 and skill_id <= 106 and int(skill.get("atk_type", 0)) == 0 and int(shape.get("hp_damage", 0)) == -1 and int(shape.get("exec_flags", -1)) == (0 if skill_id == 106 else 4)
+			var original_physical_effect := rainbow_effect or (skill_id == 70 and int(shape.get("hp_damage", 0)) in [20, 1005] and int(shape.get("exec_flags", 0)) == 0) or (skill_id == 113 and int(shape.get("hp_damage", 0)) == 1200 and int(shape.get("exec_flags", 0)) == 4) or (skill_id == 50 and int(shape.get("hp_damage", 0)) == 2050 and int(shape.get("exec_flags", 0)) == 4) or (skill_id == 112 and int(shape.get("hp_damage", 0)) == 2130 and int(shape.get("exec_flags", 0)) == 0)
 			var is_damaging := int(shape.get("hp_damage", 0)) != 0
 			var multiplier := (1.55 + float(caster["atk"]) / 600.0) * (1.0 + 0.08 * float(skill_level - 1))
 			multiplier *= BattleRules.weather_skill_multiplier(skill_id, _weather_state)
@@ -1578,68 +2117,128 @@ func _resolve_skill_effects(caster: Dictionary, target: Dictionary, skill: Dicti
 			for hit_index in extra_hits:
 				if not bool(unit["alive"]):
 					break
-				var damage := BattleRules.roll_damage(caster, unit, multiplier * kon_multiplier, _rng)
+				var damage: int
+				if rainbow_effect:
+					damage = BattleRules.rainbow_damage(caster, unit, skill_id, _weapon_attack(caster), int(shape.get("accuracy", 0)), int(shape.get("range", 0)), _rng)
+				elif skill_id == 70 and int(shape.get("hp_damage", 0)) in [20, 1005] and int(shape.get("exec_flags", 0)) == 0:
+					damage = BattleRules.rocket_damage(caster, unit, int(shape["hp_damage"]), _weather_state, _rng)
+				elif skill_id == 113 and int(shape.get("hp_damage", 0)) == 1200 and int(shape.get("exec_flags", 0)) == 4:
+					damage = BattleRules.five_peaks_damage(caster, unit, int(shape.get("accuracy", 0)), int(shape.get("range", 0)), _rng)
+				elif skill_id == 50 and int(shape.get("hp_damage", 0)) == 2050 and int(shape.get("exec_flags", 0)) == 4:
+					damage = BattleRules.combo_damage(caster, unit, int(shape.get("accuracy", 0)), int(shape.get("range", 0)), _rng)
+				elif skill_id == 112 and int(shape.get("hp_damage", 0)) == 2130 and int(shape.get("exec_flags", 0)) == 0:
+					damage = BattleRules.dragon_charge_damage(caster, unit, _rng)
+				else:
+					damage = BattleRules.roll_damage(caster, unit, multiplier * kon_multiplier, _rng)
 				if damage >= 0:
-					damage += flat_bonus
+					if not (skill_id == 50 and original_physical_effect):
+						damage += flat_bonus
 					if int(skill.get("atk_type", 0)) >= 10:
 						damage = BattleRules.reduce_magic_damage(unit, damage)
 				if damage < 0:
-					if hit_index == 0:
+					if damage == -2 and int(BattleRules.reaction_profile(unit).group) == 10:
+						_queue_popup_event(action_events, action, unit, "抵抗", DIM_TEXT)
+					elif damage == -1 and hit_index == 0:
 						_queue_popup_event(action_events, action, unit, "MISS", DIM_TEXT)
 				else:
-					var reflect_chance := BattleRules.passive_chance(unit, "spell_reflect")
+					var reflect_chance := 0 if original_physical_effect else BattleRules.passive_chance(unit, "spell_reflect")
 					if reflect_chance > 0 and _rng.randi_range(1, 100) <= reflect_chance:
 						_queue_popup_event(action_events, action, unit, "反弹", Color(0.75, 0.85, 1.0))
 						_log_battle("  %s 将法术反弹" % String(unit["name"]))
 						_apply_damage(caster, damage, unit, action, false, action_events)
 					else:
-						_apply_damage(unit, damage, caster, action, false, action_events)
+						_apply_damage(unit, damage, caster, action, false, action_events, original_physical_effect)
+						if skill_id == 112 and original_physical_effect and damage > 0:
+							dragon_damaged.append(unit)
+		# 4429E8 adds the TKKon timing word to each effect target's queue.
+		var timing_mod := int(shape.get("timing_mod", 0))
+		if timing_mod != 0:
+			unit["next_time"] = BattleRules._signed_word(int(unit["next_time"]) + timing_mod)
 		var bits := int(skill.get("status", 0))
-		if bits != 0 and bool(unit["alive"]):
-			BattleRules.add_status(unit, bits, 3)
-			_queue_popup_event(action_events, action, unit, BattleRules.status_label(bits), Color(0.78, 0.55, 0.95))
 		var cure := int(shape.get("cure", 0))
-		if cure != 0 and bool(unit["alive"]):
-			unit["status"] = int(unit["status"]) & ~cure
-			for bit in 31:
-				if cure & (1 << bit):
-					unit["status_turns"].erase(bit)
+		var mask_sum := BattleRules._signed_word(bits & 0xffff) + BattleRules._signed_word((bits >> 16) & 0xffff) + BattleRules._signed_word(cure & 0xffff) + BattleRules._signed_word((cure >> 16) & 0xffff)
+		if mask_sum != 0 and status_queue.size() < 32:
+			_rng.randi_range(0, 32)
+			_rng.randi_range(0, 24)
+			status_queue.append({"unit": unit, "bits": bits, "cure": cure})
+	for entry in status_queue:
+		var unit: Dictionary = entry.unit
+		var applied := BattleRules.apply_skill_status(unit, int(entry.bits), _rng, units.find(caster), int(skill.get("item_id", -1)))
+		if applied != 0:
+			_queue_popup_event(action_events, action, unit, BattleRules.status_label(applied), Color(0.78, 0.55, 0.95))
+		if int(entry.cure) != 0 and not BattleRules.has_status(unit, 29):
+			BattleRules.remove_status(unit, int(entry.cure))
 			_queue_popup_event(action_events, action, unit, "解除", Color(0.6, 0.9, 1.0))
+	var skill_id := int(skill.get("id", -1))
+	# 4458B0 clears slots after 4434BC, retaining their effects for the current hit.
+	if skill_id == 140 and not _battle_finished() \
+			and targets.any(func(unit: Dictionary) -> bool: return bool(unit.get("alive", false))):
+		for unit in targets:
+			_clear_battle_passive_slots(unit)
+	# 4458B0 applies the shift to surviving active units with recorded damage.
+	if skill_id == 112:
+		for unit: Dictionary in dragon_damaged:
+			if bool(unit["alive"]):
+				unit["next_time"] = BattleRules._signed_word(int(unit["next_time"]) + 260 - int(unit["spd"]))
+	if skill_id == 194 or skill_id == 195:
+		var flag := 0x100 if skill_id == 194 else 0x200
+		for unit in targets:
+			unit["battle_flags"] = int(unit.get("battle_flags", 0)) | flag
 	hint_label.text = "施展「%s」" % String(skill.get("name", ""))
 	_show_action_name(String(skill.get("name", "")))
 
 ## 原版 sub_43D8B0：效果区 = 目标格向四周按 aoe_radius 扩散的菱形，
 ## 并受 target_filter 的格子类型/阵营过滤；radius<0 表示全场。
-func _skill_effect_targets(caster: Dictionary, center: Dictionary, shape: Dictionary, heal: bool) -> Array:
+func _skill_effect_targets(caster: Dictionary, center: Dictionary, shape: Dictionary, heal: bool, skill_id: int = -1) -> Array:
+	if shape.is_empty():
+		return [center] if not center.is_empty() else []
 	var radius := int(shape.get("aoe_radius", 0))
 	var whole := bool(shape.get("whole_field", false))
 	var exclude_center := bool(shape.get("exclude_center", false))
 	var faction := int(shape.get("faction", -1))
 	var result: Array = []
-	# 原版 sub_43D8B0 的效果区对**施法者**做阵营过滤：faction 0=对立、1=同阵营、2=任意。
-	# 写死 _living_allies/_living_enemies 会让敌方施法时把自己人当成目标。
+	# 43D8B0 uses faction byte <10 versus >=10, inverted by caster status 17.
 	var pool: Array = []
-	if faction == 0:
-		pool = _side_of_caster(caster, false)
-	elif faction == 1:
-		pool = _side_of_caster(caster, true)
-	elif faction >= 2:
-		pool = []
-		for unit in units:
-			if bool(unit["alive"]):
-				pool.append(unit)
-	else:
+	if faction < 0:
 		pool = _side_of_caster(caster, not heal)
-	if whole:
+	else:
+		var caster_faction := int(caster.get("battle_faction", 100 if bool(caster.get("ally", false)) else 0))
+		var caster_side := caster_faction >= 10
+		if (int(caster.get("status", 0)) & (1 << 17)) != 0:
+			caster_side = not caster_side
+		for unit: Dictionary in units:
+			if not bool(unit.get("alive", false)):
+				continue
+			var unit_side := int(unit.get("battle_faction", 100 if bool(unit.get("ally", false)) else 0)) >= 10
+			var protected := (int(unit.get("status", 0)) & ((1 << 10) | (1 << 11))) != 0
+			if (faction == 0 and (caster_faction == 9 or (unit_side != caster_side and not protected))) \
+					or (faction == 1 and unit_side == caster_side) \
+					or (faction == 2 and not protected):
+				pool.append(unit)
+	var center_cell: Vector2i = center.get("cell", Vector2i(-1, -1))
+	if whole or exclude_center or center_cell == Vector2i.ZERO:
 		result = pool.duplicate()
 	elif radius <= 0:
-		result = [center]
+		if pool.has(center):
+			result = [center]
 	else:
 		for unit in pool:
-			if _grid_dist(center["cell"], unit["cell"]) <= radius:
+			var cell: Vector2i = unit["cell"]
+			var index := cell.y * 32 + cell.x
+			if _grid_dist(center_cell, cell) <= radius and (cell == center_cell \
+					or (cell.x >= 0 and cell.x < 32 and cell.y >= 0 and cell.y < 32 \
+					and index < _effect_terrain.size() and int(_effect_terrain[index]) == 0)):
 				result.append(unit)
+	if not whole and not exclude_center and center_cell != Vector2i.ZERO and skill_id in [60, 178]:
+		result.erase(center)
 	if exclude_center:
 		result.erase(center)
+	# 442AB0 scans the marked 32x32 grid in row-major order.
+	result.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var a_cell: Vector2i = a["cell"]
+		var b_cell: Vector2i = b["cell"]
+		return a_cell.y < b_cell.y or (a_cell.y == b_cell.y and a_cell.x < b_cell.x)
+	)
 	return result
 
 func _skill_shape_for(skill_id: int) -> Dictionary:
@@ -1654,10 +2253,13 @@ func _play_attack_anim(
 		on_started: Callable = Callable(),
 		action_events: Array = []
 	) -> Dictionary:
+	var generation := _battle_generation
 	# 原版 sub_449F84：出手前按 target-current 的 delta 定朝向；同格（治疗自己等）保持原朝向。
 	_face_unit(attacker, _facing_toward(attacker["cell"], target["cell"]))
 	# 被攻击者在出手瞬间就转向攻击者，而不是等受伤动画播完才转。
-	_face_unit(target, _facing_toward(target["cell"], attacker["cell"]))
+	var target_node: Node2D = target.get("node")
+	if is_instance_valid(target_node):
+		_face_unit(target, _facing_toward(target["cell"], attacker["cell"]))
 	var action: Dictionary = GameData.skill_anim(int(attacker.get("warpc_id", attacker["id"])), skill_id) if skill_id >= 0 else GameData.attack_anim(int(attacker.get("warpc_id", attacker["id"])))
 	if not action.is_empty():
 		# GameData 返回的是数据目录中的字典，运行时字段必须写入深拷贝，
@@ -1667,7 +2269,8 @@ func _play_attack_anim(
 	if not action.is_empty():
 		var total_frames := _action_total_frames(action)
 		action["runtime_total_frames"] = total_frames
-		action["move_mode1_delta"] = target["node"].position - attacker["node"].position
+		var target_position := target_node.position if is_instance_valid(target_node) else cell_to_px(target["cell"].x, target["cell"].y)
+		action["move_mode1_delta"] = target_position - attacker["node"].position
 		duration = maxf(ACTION_TICK_SECONDS, float(total_frames) * ACTION_TICK_SECONDS)
 		attacker["action_active"] = true
 		attacker["action_record"] = action
@@ -1683,7 +2286,8 @@ func _play_attack_anim(
 			per_dir = int(info["per_dir"])
 		duration = clampf(float(per_dir) * 0.065, 0.18, 0.65)
 	_play_anim_sounds(attacker, duration, skill_id, int(action.get("total_frames", 0)) if not action.is_empty() else 0)
-	_set_unit_frame(target, true)
+	if is_instance_valid(target_node):
+		_set_unit_frame(target, true)
 	if on_started.is_valid():
 		on_started.call(action)
 	_fire_action_events(action_events, 0)
@@ -1691,12 +2295,16 @@ func _play_attack_anim(
 		var total := _action_total_frames(action)
 		for frame_index in range(1, total):
 			await _delay(ACTION_TICK_SECONDS)
+			if generation != _battle_generation:
+				return action
 			if not bool(attacker.get("alive", false)):
 				break
 			attacker["action_frame"] = frame_index
 			_render_action_frame(attacker)
 			_fire_action_events(action_events, frame_index)
 		await _delay(ACTION_TICK_SECONDS)
+		if generation != _battle_generation:
+			return action
 		_fire_action_events(action_events, total, true)
 		attacker["action_active"] = false
 		attacker["action_record"] = {}
@@ -1705,6 +2313,8 @@ func _play_attack_anim(
 		_set_anim(attacker, "idle")
 	else:
 		await _delay(duration)
+		if generation != _battle_generation:
+			return action
 		_fire_action_events(action_events, 1, true)
 		_set_anim(attacker, "idle")
 	return action
@@ -1770,6 +2380,7 @@ func _play_sfx_delayed(sound_id: int, delay_seconds: float) -> void:
 	timer.timeout.connect(func(): Audio.play_sfx(sound_id))
 
 func _attack(attacker: Dictionary, target: Dictionary) -> void:
+	var generation := _battle_generation
 	_log_battle("%s 攻击 %s" % [String(attacker["name"]), String(target["name"])])
 	_show_action_name("攻 擊")
 	# 被动 314 先发制人：被近身攻击前抢攻一次（反应组 4）。
@@ -1782,6 +2393,8 @@ func _attack(attacker: Dictionary, target: Dictionary) -> void:
 			if not bool(attacker["alive"]):
 				return
 	var action: Dictionary = await _play_attack_anim(attacker, target)
+	if generation != _battle_generation:
+		return
 	var distance := _grid_dist(attacker["cell"], target["cell"])
 	if distance > 1:
 		# 被动 307/308 远程反击（反应组 2）
@@ -1817,7 +2430,8 @@ func _attack(attacker: Dictionary, target: Dictionary) -> void:
 		if OS.get_environment("SANGUO_BATTLE_DEBUG") == "1":
 			print("[battle] ", attacker["name"], " -> ", target["name"], " -", damage, " hp=", target["hp"], "/", target["max_hp"])
 		# 被动 303-305 近战反击：受近身攻击时按几率反击
-		if bool(target["alive"]) and _grid_dist(attacker["cell"], target["cell"]) <= 1:
+		if bool(target["alive"]) and not _can_start_death_match(attacker, target) \
+				and _grid_dist(attacker["cell"], target["cell"]) <= 1:
 			var chance := BattleRules.passive_chance(target, "melee_counter")
 			if chance > 0 and _rng.randi_range(1, 100) <= chance:
 				var counter := BattleRules.roll_damage(target, attacker, 0.8, _rng)
@@ -1827,6 +2441,8 @@ func _attack(attacker: Dictionary, target: Dictionary) -> void:
 					_apply_damage(attacker, counter, target)
 		if hit + 1 < hits and bool(target["alive"]):
 			await _delay(0.12)
+	if generation == _battle_generation and _can_start_death_match(attacker, target):
+		await _death_match(attacker, target)
 
 ## 天候切换仍由战场编排，元素倍率由 BattleRules 计算。
 func _apply_weather_skill(skill_id: int) -> void:
@@ -1841,7 +2457,8 @@ func _apply_damage(
 		attacker: Dictionary = {},
 		action: Dictionary = {},
 		emit_visual: bool = true,
-		action_events: Array = []
+		action_events: Array = [],
+		respect_clear_immunity: bool = false
 	) -> void:
 	var hp_before := int(target["hp"])
 	target["hp"] = maxi(0, int(target["hp"]) - damage)
@@ -1851,13 +2468,12 @@ func _apply_damage(
 		_queue_damage_events(action_events, action, target, damage)
 	_flash_unit(target, Color(1, 0.4, 0.35))
 	# 沈睡：受伤害即解除
-	if BattleRules.has_status(target, 26):
-		target["status"] = int(target["status"]) & ~(1 << 26)
-		target["status_turns"].erase(26)
+	if BattleRules.has_status(target, 26) and (not respect_clear_immunity or not BattleRules.has_status(target, 29)):
+		BattleRules.remove_status(target, 1 << 26)
 	# 被动 316 时序回馈：受伤时按几率获得额外行动时序
 	var timing_chance := BattleRules.passive_chance(target, "timing_gain")
-	if timing_chance > 0 and _rng.randi_range(1, 100) <= timing_chance:
-		target["next_time"] = maxf(0.0, float(target["next_time"]) - BattleRules.action_interval(target) * 0.5)
+	if damage > 0 and int(target["hp"]) > 0 and timing_chance > 0 and _rng.randi_range(1, 100) <= timing_chance:
+		target["next_time"] = BattleRules._signed_word(int(target["next_time"]) - int(target["spd"]))
 		_popup(target, "时序+", Color(0.75, 0.95, 0.7))
 	if int(target["hp"]) <= 0:
 		target["_hp_before_death"] = hp_before
@@ -1890,7 +2506,7 @@ func _queue_damage_events(action_events: Array, action: Dictionary, target: Dict
 		_queue_popup_event(action_events, action, target, "-%d" % int(parts[index]), RED, true, int(event_frames[index]))
 
 func _battle_finished() -> bool:
-	return _team_dead(enemies) or _team_dead(allies)
+	return _negotiated_victory or _team_dead(enemies) or _team_dead(allies)
 
 ## 十八啦反噬（4458B0: skill243）：独立于公共伤害函数，不触发睡眠解除、时序回馈或命中奖励。
 func _apply_eighteen_recoil(caster: Dictionary) -> void:
@@ -1946,6 +2562,7 @@ func _remove_unit(unit: Dictionary) -> void:
 	tween.tween_property(unit["node"], "modulate:a", 0.0, 0.55)
 
 func _ai_turn(unit: Dictionary) -> void:
+	var generation := _battle_generation
 	_state = "busy"
 	if OS.get_environment("SANGUO_BATTLE_DEBUG") == "1":
 		print("[battle] AI turn ", unit["name"], " cell=", unit["cell"])
@@ -1961,7 +2578,11 @@ func _ai_turn(unit: Dictionary) -> void:
 	if await _ai_try_skill(unit, target):
 		return
 	if _grid_dist(unit["cell"], target["cell"]) <= 1:
+		_add_action_time(unit, 80)
+		unit["last_skill"] = -1
 		await _attack(unit, target)
+		if generation != _battle_generation:
+			return
 		_end_ai_turn()
 		return
 	var reachable := _compute_reachable(unit)
@@ -1976,23 +2597,28 @@ func _ai_turn(unit: Dictionary) -> void:
 		if await _ai_try_skill(unit, target):
 			return
 		if _grid_dist(unit["cell"], target["cell"]) <= 1 and bool(target["alive"]):
+			_add_action_time(unit, 80)
+			unit["last_skill"] = -1
 			await _attack(unit, target)
+			if generation != _battle_generation:
+				return
 	_end_ai_turn()
 
 ## sub_4458B0 / 43E980 中按技能索引硬编码的独特机制。
 ## 返回 true 表示该技能已完全处理，不再走通用伤害流程。
-func _special_skill(caster: Dictionary, target: Dictionary, skill_id: int) -> bool:
+func _special_skill(caster: Dictionary, target: Dictionary, skill_id: int, swap_first: Dictionary = {}) -> bool:
 	match skill_id:
 		196:
 			# 异位：交换两个单位的位置
-			if not bool(target["alive"]):
+			var first := swap_first if not swap_first.is_empty() else caster
+			if not bool(target["alive"]) or not bool(first["alive"]) or first == target:
 				return false
-			var a_cell: Vector2i = caster["cell"]
+			var a_cell: Vector2i = first["cell"]
 			var b_cell: Vector2i = target["cell"]
-			_move_unit_to_cell(caster, b_cell)
+			_move_unit_to_cell(first, b_cell)
 			_move_unit_to_cell(target, a_cell)
 			_popup(caster, "异位", Color(0.8, 0.75, 1.0))
-			_log_battle("  与%s交换了位置" % String(target["name"]))
+			_log_battle("  %s与%s交换了位置" % [String(first["name"]), String(target["name"])])
 			return true
 		167:
 			# 当前发行样本 4458B0：按活跃参战顺序选最低 HP；强化阶级>2只减半。
@@ -2011,20 +2637,6 @@ func _special_skill(caster: Dictionary, target: Dictionary, skill_id: int) -> bo
 				_log_battle("  陌上桑抹去了 %s" % String(lowest["name"]))
 				_remove_unit(lowest)
 			return true
-		140:
-			# 泼风刀：破坏敌方武器
-			BattleRules.add_status(target, 1 << 0, 5)
-			_popup(target, "破兵", Color(0.85, 0.6, 0.95))
-			_log_battle("  %s 的武器被破坏" % String(target["name"]))
-			return false
-		194:
-			BattleRules.add_status(target, 1 << 4, 5)
-			_popup(target, "锁足", Color(0.85, 0.7, 0.9))
-			return false
-		195:
-			BattleRules.add_status(caster, 1 << 9, 5)
-			_popup(caster, "缩地", Color(0.7, 0.9, 1.0))
-			return false
 		200, 219:
 			# 必杀一击 / 刺客豫让：伤害 = 目标当前 HP + 1
 			if not bool(target["alive"]):
@@ -2040,10 +2652,6 @@ func _special_skill(caster: Dictionary, target: Dictionary, skill_id: int) -> bo
 		75:
 			# 引导射击：联合全场弓手齐射
 			await _joint_attack(caster, target, false)
-			return true
-		130:
-			# 浴血奋战：殊死战，循环攻击直到一方倒下
-			await _death_match(caster, target)
 			return true
 		238:
 			# 打点：收买全部敌人（转为中立撤离）
@@ -2085,74 +2693,76 @@ func _special_skill(caster: Dictionary, target: Dictionary, skill_id: int) -> bo
 			_popup(caster, "寻宝", GOLD)
 			return true
 		234, 235, 236:
-			# 估价/审视/评量：显示敌人情报
-			var lines: Array = []
-			for unit in _living_enemies() if bool(caster["ally"]) else _living_allies():
-				lines.append("%s HP %d/%d 攻%d 防%d" % [String(unit["name"]), int(unit["hp"]), int(unit["max_hp"]), int(unit["atk"]), int(unit["def"])])
-			hint_label.text = " | ".join(lines).left(120)
+			# 4458B0：全局标志和按字节存储的持续行动数。
+			_set_intelligence(skill_id, int(caster.get("level", 0)))
 			_popup(caster, "情报", Color(0.8, 0.9, 0.85))
-			_log_battle("  " + "；".join(lines))
 			return true
 		125:
-			# 逆势而行：当前单位行动时序取反（提前/延后）
-			var interval := BattleRules.action_interval(caster)
-			caster["next_time"] = maxf(0.0, interval - float(caster["next_time"]))
+			# 4458B0：对活跃参战列表中的每个单位取反。
+			for unit: Dictionary in units:
+				if bool(unit["alive"]):
+					unit["next_time"] = BattleRules._signed_word(-int(unit["next_time"]))
 			_popup(caster, "逆势", Color(0.7, 0.9, 1.0))
 			return true
 		197:
 			# 设置障碍：在目标格生成阻挡
-			_obstacle_cells.append(target["cell"])
+			_set_obstacle(target["cell"], int(caster.get("level", 0)))
 			_update_occupied()
-			_popup(target, "落石", Color(0.7, 0.7, 0.62))
+			_popup(caster, "落石", Color(0.7, 0.7, 0.62))
 			_log_battle("  在 (%d,%d) 设置了障碍" % [target["cell"].x, target["cell"].y])
 			return true
 		242:
-			# 原始 TKT #9743：掷一颗骰子，单数全体己方受伤50，双数恢复50。
-			var dice := _rng.randi_range(1, 6)
-			_popup(caster, "双数" if dice % 2 == 0 else "单数", GOLD)
-			for unit in _side_of_caster(caster, true):
-				if dice % 2 == 0:
-					var hp_before := int(unit["hp"])
-					unit["hp"] = mini(int(unit["max_hp"]), hp_before + 50)
-					if int(unit["hp"]) > hp_before:
-						_popup(unit, "+%d" % (int(unit["hp"]) - hp_before), GREEN)
-				else:
-					_apply_damage(unit, 50)
+			var parity := BattleRules.odd_even_transaction(_rng)
+			_popup(caster, "单数" if bool(parity["odd"]) else "双数", GOLD)
+			_apply_public_dice_effect(caster, target, 242, parity)
+			return true
+		244, 245, 246, 247:
+			var dice := BattleRules.dice_transaction(skill_id, _rng)
+			_popup(caster, "骰%d" % int(dice["roll"]), GOLD)
+			_apply_public_dice_effect(caster, target, skill_id, dice)
 			return true
 		243:
 			# 原版 4400DC:case 0xf3：抽取0..8，生成0或40..110临时基础伤害；
 			# 事务结束时恢复原始 hp_damage，再由4458B0独立处理反噬。
-			var shape := GameData.skill_kon_shape(int(caster["id"]), skill_id)
+			var shape := GameData.skill_kon_shape(int(caster.get("warpc_id", caster["id"])), skill_id)
 			var restored_hp_damage := int(shape.get("hp_damage", 0))
-			var exec_flags := int(shape.get("exec_flags", 0))
 			var transaction := BattleRules.eighteen_transaction(_rng, restored_hp_damage)
 			var base_damage := int(transaction["temporary_hp_damage"])
 			var roll := int(transaction["roll"])
 			_popup(caster, "十八啦 %d" % roll, GOLD)
-			var damage_roll := BattleRules.resolve_fixed_effect_damage(caster, target, base_damage, _rng, exec_flags)
-			if damage_roll < 0:
-				_popup(target, "MISS", DIM_TEXT)
-			elif damage_roll > 0:
-				if (exec_flags & 4) == 0:
-					damage_roll = BattleRules.reduce_magic_damage(target, damage_roll)
-				_apply_damage(target, damage_roll, caster)
-			_log_battle("  十八啦 %d 点，基础伤害 %d，实际伤害 %d" % [roll, base_damage, maxi(0, damage_roll)])
+			var completed := _apply_public_dice_effect(caster, target, skill_id, {"hp_damage": base_damage})
+			_log_battle("  十八啦 %d 点，基础伤害 %d" % [roll, base_damage])
 			# 4458B0 在4400DC恢复原始字段后比较 hp_damage；原鲁肃TKKon#629为0，
 			# 施术者生命>60扣60，否则归零。该自伤不走普通伤害事务。
-			if not _battle_finished() and restored_hp_damage == 0:
+			if completed and restored_hp_damage == 0:
 				_apply_eighteen_recoil(caster)
 			return true
 		172, 173, 174, 175:
-			# 辩才：说服/劝诱/和解/囔嚷，按勇气 + 医术计算成功率
-			var member := GameState.character(int(caster["id"])) if bool(caster["ally"]) else {}
-			var base := 40 + int(member.get("courage", 50)) / 2 + int(member.get("wisdom", 50)) / 4
-			var chance := clampi(base, 10, 90)
-			_popup(caster, "%d%%" % chance, Color(0.85, 0.85, 0.6))
-			if _rng.randi_range(1, 100) <= chance:
-				BattleRules.add_status(target, 1 << 16, 2)
-				_log_battle("  辩才奏效，%s 动摇" % String(target["name"]))
-			else:
-				_log_battle("  辩才被识破")
+			# 4458B0: 0..449 与等级阈值比较；普通战斗阈值为零。
+			var roll := _rng.randi_range(0, 449)
+			if not BattleRules.debate_succeeds(skill_id, int(caster["level"]), _random_encounter, roll):
+				_popup(target, "抵抗", DIM_TEXT)
+				_log_battle("  辩才被抵抗")
+				return true
+			match skill_id:
+				172:
+					_remove_unit(target)
+				173:
+					target["battle_faction"] = 20
+					target["ally"] = true
+					target["ai_controlled"] = true
+					enemies.erase(target)
+					if not allies.has(target):
+						allies.append(target)
+					_log_battle("  %s 倒戈" % String(target["name"]))
+				174:
+					_rewards.reset()
+					_negotiated_victory = true
+					_log_battle("  双方和解")
+				175:
+					if not _add_reinforcement():
+						_popup(caster, "囔嚷失败", DIM_TEXT)
+						_log_battle("  囔嚷未能引来敌军")
 			return true
 	return false
 
@@ -2175,24 +2785,30 @@ func _joint_attack(caster: Dictionary, target: Dictionary, adjacent_only: bool) 
 			_log_battle("  %s 合击 %d" % [String(partner["name"]), damage])
 		await _delay(0.12)
 
-## 浴血奋战(130)：双方轮流攻击直到一方倒下。
+func _can_start_death_match(caster: Dictionary, target: Dictionary) -> bool:
+	return not caster.is_empty() and bool(caster.get("alive", false)) \
+		and bool(target.get("alive", false)) and BattleRules.has_status(caster, 13) \
+		and not BattleRules.has_status(caster, 17)
+
+## 浴血奋战(130)和死战状态：双方轮流攻击直到一方倒下。
 func _death_match(caster: Dictionary, target: Dictionary) -> void:
+	var generation := _battle_generation
 	_popup(caster, "殊死战", Color(1.0, 0.5, 0.4))
-	BattleRules.add_status(caster, 1 << 13, 3)
-	BattleRules.add_status(target, 1 << 13, 3)
-	for round_index in 6:
-		if not bool(caster["alive"]) or not bool(target["alive"]):
-			break
-		var damage := BattleRules.roll_damage(caster, target, 1.2, _rng)
+	while generation == _battle_generation and bool(caster["alive"]) and bool(target["alive"]):
+		var damage := BattleRules.roll_damage(target, caster, 1.0, _rng)
 		if damage > 0:
-			_apply_damage(target, damage)
+			_apply_damage(caster, damage, target)
 		await _delay(0.15)
-		if not bool(target["alive"]):
+		if generation != _battle_generation:
+			return
+		if not bool(caster["alive"]):
 			break
-		var back := BattleRules.roll_damage(target, caster, 1.2, _rng)
+		var back := BattleRules.roll_damage(caster, target, 1.0, _rng)
 		if back > 0:
-			_apply_damage(caster, back)
+			_apply_damage(target, back, caster)
 		await _delay(0.15)
+	if generation != _battle_generation:
+		return
 	_log_battle("  殊死战结束")
 
 ## 探宝(239)：80/15/5 级联摸取战利品。
@@ -2275,9 +2891,85 @@ func _move_unit_to_cell(unit: Dictionary, cell: Vector2i) -> void:
 func _summon_skill_id(skill_id: int) -> bool:
 	return SUMMON_BY_SKILL.has(skill_id)
 
-func _summon_units(caster: Dictionary, skill_id: int) -> void:
+## 445564 / 444FD4：囔嚷从原始敌方槽中抽取普通兵模板，可重复选中。
+func _add_reinforcement() -> bool:
+	var battle_slot := _initial_battle_slot_count + _reinforcement_count + 2
+	if _reinforcement_count >= 6 or battle_slot >= 32:
+		return false
+	var ids: Array = battle_data.get("enemy_ids", [])
+	var factions: Array = battle_data.get("enemy_lv", [])
+	var powers: Array = battle_data.get("enemy_power", [])
+	var flags: Array = battle_data.get("enemy_flags", [])
+	var ranges: Array = battle_data.get("enemy_lv_range", [])
+	var delays: Array = battle_data.get("enemy_delay", [])
+	var candidates: Array[int] = []
+	for i in mini(18, ids.size()):
+		var faction := int(factions[i]) & 0xff if i < factions.size() else 0
+		var power := int(powers[i]) & 0xff if i < powers.size() else 0
+		if int(ids[i]) > 0 and faction < 10 and power == 0:
+			candidates.append(i)
+	if candidates.is_empty():
+		return false
+	# 原版按坐标反复抽样；先检查是否存在合法格，避免地图满时无穷循环。
+	var has_space := false
+	for y in 32:
+		for x in 32:
+			if int(grid[y * 32 + x]) < 128 and not _cell_occupied(Vector2i(x, y)):
+				has_space = true
+				break
+		if has_space:
+			break
+	if not has_space:
+		return false
+	var source_slot: int = candidates[_rng.randi_range(0, candidates.size() - 1)]
+	var lo := int(ranges[source_slot * 2]) if source_slot * 2 < ranges.size() else 0
+	var hi := int(ranges[source_slot * 2 + 1]) if source_slot * 2 + 1 < ranges.size() else 0
+	var level_range := BattleRules.enemy_level_range(lo, hi, int(battle_data.get("lv_spread_lo", 0)), int(battle_data.get("lv_spread_hi", 0)), _encounter_level_basis)
+	var level := level_range.x
+	if level_range.x < level_range.y:
+		level = _rng.randi_range(level_range.x, level_range.y)
+	var enemy_id := int(ids[source_slot])
+	var unit := _make_enemy_unit(enemy_id, level, enemies.size(), 0, 0)
+	unit["battle_faction"] = int(factions[source_slot]) & 0xff if source_slot < factions.size() else 0
+	unit["battle_flags"] = int(flags[source_slot]) & 0xffff if source_slot < flags.size() else 0
+	unit["source_enemy_slot"] = source_slot
+	if battle_id == 68 or enemy_id in [35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 92, 93, 104]:
+		unit["battle_flags"] |= 0x4000
+	elif enemy_id in [94, 97, 98, 99, 100, 101, 102, 103, 105]:
+		unit["battle_flags"] |= 0x2000
+	elif enemy_id in [32, 34]:
+		unit["battle_flags"] |= 0x8000
+	var delay := int(delays[source_slot]) if source_slot < delays.size() else 0
+	var facing := delay - 1 if delay > 0 else _rng.randi_range(0, 3)
+	var cell := Vector2i(-1, -1)
+	while true:
+		cell = Vector2i(_rng.randi_range(0, 31), _rng.randi_range(0, 31))
+		if int(grid[cell.y * 32 + cell.x]) < 128 and not _cell_occupied(cell):
+			break
+	# 444FD4 reads the speed from the selected raw enemy-slot index in the battle array.
+	unit["battle_slot"] = battle_slot
+	_battle_slots[battle_slot] = unit
+	var source_unit: Dictionary = _battle_slots.get(source_slot, {})
+	var source_speed := int(source_unit.get("spd", 0))
+	unit["next_time"] = BattleRules._signed_word(310 - source_speed)
+	enemies.append(unit)
+	units.append(unit)
+	_place_unit(unit, cell, facing)
+	_reinforcement_count += 1
+	_log_battle("  %s 被引入战场" % String(unit["name"]))
+	return true
+
+func _summon_units(caster: Dictionary, skill_id: int, selected_cell: Vector2i = Vector2i(-1, -1)) -> void:
 	var picks: Array = SUMMON_BY_SKILL.get(skill_id, [])
 	if picks.is_empty():
+		return
+	var battle_slot := -1
+	for slot in range(_initial_battle_slot_count, _initial_battle_slot_count + 2):
+		var occupant: Dictionary = _battle_slots.get(slot, {})
+		if occupant.is_empty() or not bool(occupant.get("alive", false)):
+			battle_slot = slot
+			break
+	if battle_slot < 0:
 		return
 	var summon_index := int(picks[0])
 	if picks.size() > 1:
@@ -2285,16 +2977,18 @@ func _summon_units(caster: Dictionary, skill_id: int) -> void:
 	var level := int(caster["level"])
 	if skill_id != 222:
 		level = maxi(1, level + _rng.randi_range(0, 3) - 4)
-	var cell := _summon_cell(caster["cell"])
+	var cell := selected_cell if selected_cell.x >= 0 else _summon_cell(caster["cell"])
 	if cell.x < 0:
 		hint_label.text = "战场已满，召唤失败"
 		return
 	var warpc_id := summon_index + 36
 	var unit := _make_summon_unit(warpc_id, level)
+	unit["battle_slot"] = battle_slot
+	_battle_slots[battle_slot] = unit
 	allies.append(unit)
 	units.append(unit)
 	_place_unit(unit, cell, 3)
-	unit["next_time"] = float(caster["next_time"])
+	unit["next_time"] = BattleRules._signed_word(380 - int(unit["spd"]))
 	_popup(unit, "召唤", Color(0.72, 0.86, 1.0))
 	_log_battle("  召唤出 %s" % String(unit["name"]))
 
@@ -2323,14 +3017,15 @@ func _make_summon_unit(warpc_id: int, level: int) -> Dictionary:
 		"warpc_id": warpc_id,
 		# 431094：召唤物与队伍同侧，但阵营字节为20，不能生成普通奖励。
 		"battle_faction": 20,
+		"battle_flags": 0,
 		"slot": allies.size(),
 		"name": name,
 		"level": level,
 		"enemy_power": 0,
 		"hp": stats["hp"],
-		"max_hp": stats["hp"],
+		"max_hp": stats["max_hp"],
 		"mp": stats["mp"],
-		"max_mp": stats["mp"],
+		"max_mp": stats["max_mp"],
 		"atk": stats["atk"],
 		"def": stats["def"],
 		"hit": stats["hit"],
@@ -2355,10 +3050,15 @@ func _make_summon_unit(warpc_id: int, level: int) -> Dictionary:
 		"status": 0,
 		"status_turns": {},
 		"character": {},
+		"battle_record": record.duplicate(true),
+		"reaction_group": int(stats["reaction_group"]),
+		"reaction_trigger": int(stats["reaction_trigger"]),
 		"portrait": int(record.get("portrait", 0)),
 		"skills": GameData.unit_skills(warpc_id),
 		"magic_def": int(record.get("magic_def", 0)),
-		"immunity": 0,
+		"physical_resist": int(record.get("physical_resist", 0)),
+		"immunity": int(stats["immunity"]),
+		"status_resistances": stats["status_resistances"].duplicate(),
 		"next_time": 0.0,
 		"node": null,
 		"sprite": null,
@@ -2391,6 +3091,7 @@ func _move_active_to(path: Array) -> void:
 func _move_unit_along(unit: Dictionary, path: Array) -> void:
 	if path.size() <= 1:
 		return
+	_add_action_time(unit, 10)
 	_set_anim(unit, "walk")
 	unit["moved_steps"] = path.size() - 1
 	for i in range(1, path.size()):
@@ -2566,7 +3267,7 @@ func _popup(
 		vertical_offset: float = 0.0,
 		allow_dead: bool = false
 	) -> void:
-	if unit.is_empty() or (not allow_dead and not bool(unit["alive"])):
+	if unit.is_empty() or (not allow_dead and not bool(unit.get("alive", false))):
 		return
 	var label: BattleFloatText = FLOAT_TEXT_SCENE.instantiate()
 	hud_root.add_child(label)
@@ -2628,7 +3329,10 @@ func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
 		var cell := cell_from_screen(event.position)
 		overlay.hover = cell
-		overlay.show_hover = _state == "select_move" or _state == "select_target"
+		overlay.show_hover = _state in ["select_move", "select_target", "select_cell"]
+		if overlay.show_hover:
+			var hovered := _unit_at(cell)
+			battle_hud.refresh_active(active if hovered.is_empty() else hovered)
 		_redraw_board()
 		return
 	if event is InputEventMouseButton:
@@ -2639,7 +3343,7 @@ func _gui_input(event: InputEvent) -> void:
 			return
 		if mouse.button_index != MOUSE_BUTTON_LEFT or not mouse.pressed:
 			return
-		if _state == "select_move" or _state == "select_target":
+		if _state in ["select_move", "select_target", "select_cell"]:
 			var cell := cell_from_screen(mouse.position)
 			if cell.x >= 0:
 				await _on_board_click(cell)
@@ -2659,7 +3363,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 func _on_cancel() -> void:
-	if _state == "select_target":
+	if _state in ["select_target", "select_cell"]:
+		if int(_pending_skill.get("id", -1)) == 196 and _pending_skill.has("swap_first"):
+			_targets.append(_pending_skill["swap_first"])
+			_pending_skill.erase("swap_first")
+			overlay.targets = _target_cells(_targets)
+			_redraw_board()
+			hint_label.text = "选择第一个目标"
+			return
 		_state = "menu"
 		_targets = []
 		_pending_skill = {}
@@ -2734,6 +3445,7 @@ func _restore_scene_bgm() -> void:
 		Audio.stop_bgm()
 
 func _cleanup() -> void:
+	_battle_generation += 1
 	for unit in units:
 		var node: Node = unit.get("node")
 		if node != null and is_instance_valid(node):
@@ -2741,6 +3453,8 @@ func _cleanup() -> void:
 	units.clear()
 	allies.clear()
 	enemies.clear()
+	_battle_slots.clear()
+	_initial_battle_slot_count = 0
 	active = {}
 	_occupied.clear()
 	_reachable.clear()
@@ -2774,6 +3488,7 @@ func _cleanup() -> void:
 	battle_hud.clear()
 
 func _ai_try_skill(unit: Dictionary, target: Dictionary) -> bool:
+	var generation := _battle_generation
 	var decision := BattleAI.choose_skill(unit, target, units, _rng)
 	if decision.is_empty():
 		return false
@@ -2784,6 +3499,8 @@ func _ai_try_skill(unit: Dictionary, target: Dictionary) -> bool:
 	var old_active := active
 	active = unit
 	await _execute_skill(victim)
+	if generation != _battle_generation:
+		return true
 	active = old_active
 	return true
 

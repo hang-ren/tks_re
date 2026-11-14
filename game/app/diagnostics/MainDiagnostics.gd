@@ -766,6 +766,10 @@ func tick(delta: float) -> void:
 			if auto_timer >= 0.18:
 				auto_timer = 0.0
 				dialogue.advance_now()
+		if auto_mode and current_map != null and is_instance_valid(current_map) \
+				and current_map.speech_bubbles != null \
+				and current_map.speech_bubbles.is_waiting_for_talk_b():
+			current_map.speech_bubbles.confirm_talk_b()
 		if debug_trace:
 			debug_trace_timer += delta
 			if debug_trace_timer >= 0.5:

@@ -2,6 +2,7 @@ extends Control
 class_name EndingScreen
 
 signal closed
+signal _video_wait_completed
 
 ## 原版 sub_4128AC：TheEnd(0/1/2) → word_951940 = 100/101/102
 ## → 先播 TKObj.dat（片尾动画）→ 再显示 00.gxp / 04.gxp / 05.gxp 结局图。
@@ -33,6 +34,9 @@ func show_ending(ending_id: int) -> void:
 	modulate.a = 0.0
 	show()
 	await _play_video()
+	if _closing:
+		hide()
+		return
 	_bg.texture = _load_texture(String(ENDING_GXP.get(_ending_id, ENDING_GXP[0])))
 	_button.grab_focus()
 	var tween := create_tween()
@@ -50,8 +54,16 @@ func _play_video() -> void:
 	_waiting_video = true
 	_video.stream = stream
 	_video.visible = true
+	var finish_wait := func() -> void:
+		_video_wait_completed.emit()
+	_video.finished.connect(finish_wait, CONNECT_ONE_SHOT)
+	closed.connect(finish_wait, CONNECT_ONE_SHOT)
 	_video.play()
-	await _video.finished
+	await _video_wait_completed
+	if _video.finished.is_connected(finish_wait):
+		_video.finished.disconnect(finish_wait)
+	if closed.is_connected(finish_wait):
+		closed.disconnect(finish_wait)
 	_video.visible = false
 	_video.stop()
 	_waiting_video = false

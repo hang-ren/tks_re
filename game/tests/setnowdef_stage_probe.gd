@@ -25,6 +25,7 @@ var case_index := 0
 var phase := 0
 var phase_time := 0.0
 var stable_time := 0.0
+var diagnostic_printed := false
 var checks := 0
 var errors: Array[String] = []
 var current_map: MapScene
@@ -50,11 +51,19 @@ func _process(delta: float) -> void:
 	if main.current_map == null or not is_instance_valid(main.current_map):
 		return
 	current_map = main.current_map
+	if phase == 1 and not diagnostic_printed \
+			and OS.get_environment("SANGUO_SETNOWDEF_DIAGNOSTICS") == "1" \
+			and phase_time >= 12.0:
+		diagnostic_printed = true
+		print("[setnowdef] wait snapshot ", _vm_snapshot())
 	# ChangeScene 是样本脚本的副作用，但本探针只验阶段/PC边界；清掉挂起请求
 	# 让三个样本都在各自原始地图内完成状态检查。
 	current_map.pending_scene_change.clear()
 	if main.dialogue != null and main.dialogue.visible:
 		main.dialogue.advance_now()
+	if current_map.speech_bubbles != null \
+			and current_map.speech_bubbles.is_waiting_for_talk_b():
+		current_map.speech_bubbles.confirm_talk_b()
 	match phase:
 		0:
 			_prepare_case()
@@ -97,7 +106,6 @@ func _prepare_case() -> void:
 			entity.set_entity_enabled(false)
 		if entity.entity_id == int(current_case.entity):
 			entity.set_entity_enabled(true)
-			entity.record.tick_frames = 9999
 	current_entity = current_map.entities.get(int(current_case.entity))
 	_expect(current_entity != null, true, "%s entity exists" % current_case.label)
 	if current_entity == null:
@@ -111,9 +119,62 @@ func _prepare_case() -> void:
 	phase = 1
 	phase_time = 0.0
 	stable_time = 0.0
+	diagnostic_printed = false
+
+func _vm_snapshot() -> Dictionary:
+	var entity_id := int(current_case.get("entity", -1))
+	var entity: EntityRoot = current_map.entities.get(entity_id)
+	var vm: ScriptVM = current_map.vm_scripts.get(entity_id)
+	var pc := vm.script_pc if vm != null and is_instance_valid(vm) else -1
+	var ast: Array = ScriptVM._ast_cache.get(int(current_case.get("define", -1)), [])
+	var command := _find_command_at_pc(ast, pc)
+	var player: EntityRoot = current_map.player
+	return {
+		"entity": entity_id,
+		"pc": pc,
+		"command": command,
+		"raw_pc": entity.record.script_pc if entity != null else -1,
+		"saved_pc": entity.record.script_saved_pc if entity != null else -1,
+		"define": entity.record.script_define_id if entity != null else -1,
+		"defunit": entity.record.script_defunit_idx if entity != null else -1,
+		"wait": entity.record.script_wait_ticks if entity != null else -1,
+		"tick": entity.record.script_tick_count if entity != null else -1,
+		"tick_max": entity.record.tick_frames if entity != null else -1,
+		"busy": entity.record.busy if entity != null else false,
+		"moving": entity.moving if entity != null else false,
+		"walk_target": entity.record.walk_target if entity != null else Vector2i.ZERO,
+		"entity_position": entity.position if entity != null else Vector2.ZERO,
+		"player_id": player.entity_id if player != null else -1,
+		"player_position": player.position if player != null else Vector2.ZERO,
+		"player_moving": player.moving if player != null else false,
+		"input_locked": current_map.input_locked,
+		"input_locks": current_map.input_locks.size(),
+		"talk_b_waiting": current_map.speech_bubbles.is_waiting_for_talk_b(),
+		"talk_b_count": current_map.speech_bubbles.talk_b_count(),
+		"talk_a_count": current_map.speech_bubbles.active_count(),
+		"vm_locked": vm.get("_locked") if vm != null else false,
+		"yielded": vm.get("_yielded_command") if vm != null else false,
+		"aborted": vm.is_aborted() if vm != null else false,
+	}
+
+func _find_command_at_pc(nodes: Array, pc: int) -> Dictionary:
+	for statement: Dictionary in nodes:
+		if int(statement.get("pc", -1)) == pc:
+			return {"name": statement.get("name", ""), "args": statement.get("args", [])}
+		var body = statement.get("body", null)
+		if body is Array:
+			var found := _find_command_at_pc(body, pc)
+			if not found.is_empty():
+				return found
+		var else_body = statement.get("else_body", [])
+		if else_body is Array:
+			var found_else := _find_command_at_pc(else_body, pc)
+			if not found_else.is_empty():
+				return found_else
+	return {}
 
 func _wait_case_vm() -> void:
-	if not current_map.vm_scripts.is_empty():
+	if current_map.vm_scripts.has(int(current_case.entity)):
 		return
 	print("[setnowdef] VM finished ", current_case.label)
 	phase = 2
@@ -123,7 +184,8 @@ func _check_case_finished() -> void:
 	var entity_id := int(current_case.entity)
 	_expect(GameState.get_entity_stage(entity_id, 0, -1), 0,
 		"%s SetNowDef(-2,1,0) clears A" % current_case.label)
-	_expect(current_map.vm_scripts.is_empty(), true, "%s VM empty" % current_case.label)
+	_expect(current_map.vm_scripts.has(entity_id), false,
+		"%s target VM finished" % current_case.label)
 	if current_entity != null and is_instance_valid(current_entity):
 		_expect(int(current_entity.record.raw[42]), -1, "%s clears raw[42]" % current_case.label)
 		_expect(int(current_entity.record.raw[43]), -1, "%s clears raw[43]" % current_case.label)
@@ -136,7 +198,8 @@ func _check_case_finished() -> void:
 
 func _check_case_stable(delta: float) -> void:
 	stable_time += delta
-	if not current_map.vm_scripts.is_empty():
+	# Enable 可合法启动同图其他实体；只禁止已清空 A 阶段的目标重入。
+	if current_map.vm_scripts.has(int(current_case.entity)):
 		_fail("%s stale VM restarted after A reset: %s" % [current_case.label,
 			current_map.vm_scripts.keys()])
 		_finish()
@@ -159,7 +222,7 @@ func _mount_case_again() -> void:
 func _check_case_reload() -> void:
 	if current_map.scene_id != int(current_case.scene):
 		return
-	if not current_map.vm_scripts.is_empty():
+	if current_map.vm_scripts.has(int(current_case.entity)):
 		return
 	_expect(GameState.get_entity_stage(int(current_case.entity), 0, -1), 0,
 		"%s A remains zero after scene reload" % current_case.label)
@@ -177,6 +240,7 @@ func _check_case_reload() -> void:
 	OS.set_environment("SANGUO_X", str(CASES[case_index].x))
 	OS.set_environment("SANGUO_Y", str(CASES[case_index].y))
 	current_case = CASES[case_index]
+	diagnostic_printed = false
 	main._mount_scene(int(current_case.scene),
 		Vector2(int(current_case.x), int(current_case.y)), 0)
 	phase = 0
@@ -198,8 +262,10 @@ func _fail(message: String) -> void:
 
 func _finish() -> void:
 	phase = 6
+	set_process(false)
 	for error in errors.slice(0, 30):
 		push_error(error)
 	print("SETNOWDEF_STAGE ", "PASS" if errors.is_empty() else "FAIL",
 		" checks=", checks, " errors=", errors.size())
+	await Audio.shutdown()
 	get_tree().quit(0 if errors.is_empty() else 1)

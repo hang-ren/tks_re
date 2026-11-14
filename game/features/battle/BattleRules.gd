@@ -5,7 +5,7 @@ extends RefCounted
 ## 只移动既有算法；整数除法、分支顺序、随机调用顺序均保持原样。
 
 const WEATHER_BOOST := {
-	1: [70, 33, 41, 136],   # 烈阳变：火箭/火焰术/熔岩术/修罗刀
+	1: [70, 33, 41, 137],   # 4400DC: 枭雄刀分支继续进入烈阳变
 	2: [42, 34],            # 暴雨变：海啸术/洪水术
 	4: [37, 40],            # 冰雪/毒气
 }
@@ -13,7 +13,6 @@ const WEATHER_BOOST := {
 const SKILL_EXTRA_HITS := {50: 2, 81: 3, 126: 4}   # 连击 / 连续射击 / 龙战于野
 
 const SKILL_DAMAGE_SCALE := {
-	101: 1.0, 102: 4.0, 103: 7.0, 104: 10.0, 105: 13.0, 106: 16.0,
 	113: 3.0, 114: 10.0, 56: 3.0,
 	136: 1.5,             # 修罗刀：43E980:277 "额外 50% 伤害"
 }
@@ -27,48 +26,155 @@ const STATUS_NAMES := [
 	"虚弱", "麻痹", "沈睡", "中毒", "迷恋", "明镜", "针灸",
 ]
 
-static func scaled_enemy_stats(record: Dictionary, level: int) -> Dictionary:
-	# 原版 4302D8 从 WarPC Lv1 属性起步成长。注意：敌方记录的 *_base 字段为 0，
-	# 只有 *_cur 有值（raw[12]/[14]/[16]/[18]/[20]），必须优先取 cur。
-	var hp := maxi(1, maxi(int(record.get("hp_max", 0)), int(record.get("cur_hp", 0))))
-	var mp := maxi(0, maxi(int(record.get("mp_max", 0)), int(record.get("cur_mp", 0))))
-	var atk := maxi(1, int(record.get("atk_cur", 0)))
-	var defense := maxi(1, int(record.get("def_cur", 0)))
-	var hit := maxi(1, int(record.get("hit_cur", 0)))
-	var eva := maxi(1, int(record.get("eva_cur", 0)))
-	var spd := maxi(1, int(record.get("spd_cur", 0)))
-	var luk := maxi(1, int(record.get("luk_cur", 0)))
-	# 原版 4302D8 的成长循环对 Lv1 单位也至少执行一次基础值还原；
-	# 记录里 Lv1 的 hp_max 有时为 0（只有 cur），此时直接用 cur_hp。
-	if hp <= 1:
-		hp = maxi(1, int(record.get("cur_hp", 1)))
+## 430886 将指定角色字节按有符号数扩展，再减一匹配队伍槽。
+static func participating_party_slots(party: Array, required: Array) -> Array[int]:
+	var slots: Array[int] = []
+	var has_restriction := false
+	for value in required.slice(0, 6):
+		if int(value) != 0:
+			has_restriction = true
+			break
+	for slot in mini(party.size(), 6):
+		if int(party[slot]) < 0:
+			continue
+		if not has_restriction:
+			slots.append(slot)
+			continue
+		for value in required.slice(0, 6):
+			var encoded := int(value) & 0xff
+			var signed_value := encoded if encoded < 128 else encoded - 256
+			if encoded != 0 and int(party[slot]) == signed_value - 1:
+				slots.append(slot)
+				break
+	return slots
+
+## 430C07–430C6A：随机的是扫描槽数，而不是有效敌人数量。
+static func enemy_slot_limit(party_size: int, rng: RandomNumberGenerator) -> int:
+	var branch := rng.randi_range(0, 999)
+	var bound := party_size + party_size / 2 if branch < 300 else party_size * 2 - 2
+	var roll := rng.randi_range(0, bound - 1) if bound > 0 else 0
+	return roll + (1 if branch < 300 else 3)
+
+## 430578 将参数按无符号字节计算；上界不大于下界时直接取下界。
+static func enemy_level_range(lo: int, hi: int, fallback_lo: int, fallback_hi: int, average: int = 0) -> Vector2i:
+	lo &= 0xff
+	hi &= 0xff
+	if lo == 0:
+		lo = fallback_lo & 0xff
+		hi = fallback_hi & 0xff
+	if average != 0:
+		var spread := clampi(hi - lo if lo < hi else 3, 2, 5)
+		hi = (average + spread) & 0xff
+		lo = (average - spread) & 0xff
+		if lo == 0:
+			lo = 1
+	return Vector2i(lo, hi)
+
+static func random_encounter_level(level: int, hero_level: int) -> int:
+	if hero_level >= 6:
+		return level
+	var reductions := 3
+	if hero_level < level:
+		level = hero_level
+	else:
+		reductions = 3 - (hero_level - level)
+	for i in maxi(0, reductions):
+		if level > 1:
+			level -= 1
+	return level
+
+static func _signed_word(value: int) -> int:
+	return ((value + 32768) & 0xffff) - 32768
+
+static func scaled_enemy_stats(record: Dictionary, level: int, power: int = 0) -> Dictionary:
+	# 4302D8 修改 WarPC 的基础字段；422794 才据此生成战斗派生值。
+	var hp := int(record.get("hp_base", 0))
+	var mp := int(record.get("mp_base", 0))
+	var atk := int(record.get("atk_base", 0))
+	var defense := int(record.get("def_base", 0))
+	var hit := int(record.get("hit_base", 0))
+	var eva := int(record.get("eva_base", 0))
+	var spd := int(record.get("spd_base", 0))
+	var luk := int(record.get("luk_base", 0))
 	var early := maxi(1, int(record.get("growth_early", 27)))
 	var mid := maxi(1, int(record.get("growth_mid", 24)))
 	var late := maxi(1, int(record.get("growth_late", 21)))
-	for i in range(1, clampi(level, 1, 60)):
+	level &= 0xff
+	power &= 0xff
+	for i in range(1, level):
 		var divisor := early
 		if i >= 41:
 			divisor = late
 		elif i >= 21:
 			divisor = mid
-		hp += hp / divisor + 1
-		mp += mp / divisor + 1
-		atk += atk / divisor + 1
-		defense += defense / divisor + 1
-		hit += hit / divisor + 1
-		eva += eva / divisor + 1
-		spd += 1
-	return {
+		hp = _signed_word(hp + hp / divisor + 1)
+		mp = _signed_word(mp + mp / divisor + 1)
+		atk = _signed_word(atk + atk / divisor + 1)
+		defense = _signed_word(defense + defense / divisor + 1)
+		hit = _signed_word(hit + hit / divisor + 1)
+		eva = _signed_word(eva + eva / divisor + 1)
+		spd = _signed_word(spd + 1)
+	hp = _signed_word(hp + hp * power)
+	mp = _signed_word(mp + mp * power / 4)
+	atk = _signed_word(atk + atk * power / 8)
+	defense = _signed_word(defense + defense * power / 8)
+	hit = _signed_word(hit + hit * power / 12)
+	eva = _signed_word(eva + eva * power / 12)
+	spd = _signed_word(spd + level * power / 10)
+	var base := {
 		"hp": mini(hp, 20000),
 		"mp": mini(mp, 20000),
-		"atk": mini(atk, 9999),
-		"def": mini(defense, 9999),
-		"hit": mini(hit, 9999),
-		"eva": mini(eva, 9999),
-		"spd": mini(spd, 100),
-		"luk": mini(luk, 9999),
-		"mov": clampi(int(record.get("mov_base", 3)), 1, 10),
+		"atk": atk,
+		"def": defense,
+		"hit": hit,
+		"eva": eva,
+		"spd": spd,
+		"luk": luk,
+		"mov": int(record.get("mov_base", 3)),
 	}
+	var derived := base.duplicate()
+	# 4307CC copies the complete WarPC; 422794 overlays, but does not clear, these bytes.
+	var resistances: Array = []
+	resistances.resize(32)
+	resistances.fill(0)
+	var raw: Array = record.get("_raw16", [])
+	for bit in 32:
+		var word_index := 51 + bit / 2
+		if word_index < raw.size():
+			resistances[bit] = (int(raw[word_index]) >> (8 * (bit % 2))) & 0xff
+	# 422794 对 WarPC+0xA8/+0xAA 两槽分别按基础值取整，再写 signed word。
+	for key in ["equip_skill2", "equip_skill3"]:
+		var skill_id := int(record.get(key, -1))
+		if skill_id < 0:
+			continue
+		var skill := GameData.skill(skill_id)
+		var resistance_mask := (int(skill.get("immunity1", 0)) & 0xffff) | ((int(skill.get("immunity2", 0)) & 0xffff) << 16)
+		for bit in 32:
+			if resistance_mask & (1 << bit):
+				resistances[bit] = int(skill.get("trigger_prob", 0)) & 0xff
+		for stat in ["hp", "mp", "atk", "def", "hit", "eva", "spd"]:
+			var bonus := int(base[stat]) * int(skill.get(stat + "_pct", 0)) / 100
+			derived[stat] = _signed_word(int(derived[stat]) + bonus)
+		derived.mov = _signed_word(int(derived.mov) + int(skill.get("move_up", 0)))
+	var move_skill := int(record.get("passive2", -1))
+	if move_skill >= 0:
+		derived.mov = _signed_word(int(derived.mov) + int(GameData.skill(move_skill).get("move_up", 0)))
+	# 430578 在派生计算后将当前 HP/MP 写成成长后的基础值。
+	derived["max_hp"] = derived["hp"]
+	derived["max_mp"] = derived["mp"]
+	derived["hp"] = base["hp"]
+	derived["mp"] = base["mp"]
+	derived["base_stats"] = base.duplicate()
+	derived["status_resistances"] = resistances
+	# 4307CC copies these fields; 422794 does not rebuild player reactions.
+	derived["reaction_group"] = int(record.get("reaction_group", 0))
+	derived["reaction_trigger"] = int(record.get("reaction_trigger", 0))
+	var immunity := 0
+	for bit in 32:
+		if int(resistances[bit]) == 100:
+			immunity |= 1 << bit
+	derived["immunity"] = immunity
+	return derived
 
 ## 原版 sub_43292C:52-75：技能对下次行动时序的影响。
 ## 132/133 额外惩罚、79 提前、121/1/117-119 无额外惩罚、其余 +3。
@@ -89,6 +195,45 @@ static func skill_timing_penalty(skill_id: int) -> int:
 
 static func action_interval(unit: Dictionary) -> float:
 	return 100.0 / maxf(20.0, float(unit["spd"]))
+
+## 43292C: signed-word action time adjustment and skill-specific additions.
+static func original_turn_delta(speed: int, action_time: int, skill_id: int) -> int:
+	var adjustment := 0
+	if action_time == -50:
+		adjustment = -(speed >> 2)
+	elif action_time < 0:
+		adjustment = -(speed >> 4)
+	elif action_time > 100:
+		adjustment = action_time - 100
+	var interval := 260 - speed
+	var extra := 0
+	if skill_id in [1, 117, 118, 119, 121]:
+		extra = 3 * interval
+	elif skill_id == 132:
+		extra = interval
+	elif skill_id == 133:
+		extra = 2 * interval
+	elif skill_id == 79:
+		extra = -speed
+	return _signed_word(interval + adjustment + extra)
+
+## 43207C breaks equal-time ties by speed, level, luck, then active-list order.
+static func acts_before(candidate: Dictionary, current: Dictionary) -> bool:
+	var candidate_time := float(candidate["next_time"])
+	var current_time := float(current["next_time"])
+	if candidate_time != current_time:
+		return candidate_time < current_time
+	for key in ["spd", "level", "luk"]:
+		var candidate_value := int(candidate.get(key, 0))
+		var current_value := int(current.get(key, 0))
+		if candidate_value != current_value:
+			return candidate_value > current_value
+	return false
+
+## 4458B0：辩才技能阈值按等级计算，非随机遭遇阈值为零。
+static func debate_succeeds(skill_id: int, level: int, random_encounter: bool, roll: int) -> bool:
+	var threshold := (176 - skill_id) * level + 30 if random_encounter else 0
+	return roll < threshold
 
 ## 禁制(18) 禁指令技(type0)；封印(21) 禁仙术/方术/异术三页。
 static func usable_skills(unit: Dictionary) -> Array:
@@ -182,6 +327,27 @@ static func has_passive(unit: Dictionary, kind: String) -> bool:
 		return false
 	return GameData.character_has_passive(character, kind)
 
+static func reaction_profile(unit: Dictionary) -> Dictionary:
+	var character: Dictionary = unit.get("character", {})
+	if not character.is_empty():
+		return GameData.skill_catalog.character_reaction(character)
+	var record: Dictionary = unit.get("battle_record", {})
+	return {
+		"group": int(unit.get("reaction_group", record.get("reaction_group", 0))),
+		"chance": int(unit.get("reaction_trigger", record.get("reaction_trigger", 0))),
+	}
+
+## 4400DC/4458B0 read +AC even when another slot supplied the reaction group.
+static func first_passive_slot(unit: Dictionary) -> int:
+	var character: Dictionary = unit.get("character", {})
+	if not character.is_empty():
+		var slots: Array = character.get("skill_slots", [])
+		if slots.size() > 4:
+			return int(slots[4])
+		var passives: Array = character.get("passives", [])
+		return int(passives[0]) if not passives.is_empty() else -1
+	return int(unit.get("battle_record", {}).get("passive1", -1))
+
 ## 原版 4400DC:case 0xf3（战斗技能243“十八啦”）：
 ## 452AC0(9) 返回0..8；加3后小于4写入0，否则写入40..110。
 ## 这里返回的是事务中的临时基础值，不是最终掉血，也不调用赌博小游戏42A690。
@@ -194,6 +360,53 @@ static func eighteen_transaction(rng: RandomNumberGenerator, restored_hp_damage:
 		"temporary_hp_damage": temporary_hp_damage,
 		"restored_hp_damage": restored_hp_damage,
 	}
+
+## 原版 43D8B0：452AC0(1000) 返回0..999，只检查最低位。
+static func odd_even_transaction(rng: RandomNumberGenerator) -> Dictionary:
+	var roll := rng.randi_range(0, 999)
+	return {
+		"roll": roll,
+		"odd": (roll & 1) != 0,
+		"hp_damage": 50 if (roll & 1) != 0 else 0,
+		"hp_restore": 0 if (roll & 1) != 0 else 50,
+	}
+
+## 原版 4400DC:0xf4..0xf7 的0..5临时字段。
+static func dice_transaction(skill_id: int, rng: RandomNumberGenerator) -> Dictionary:
+	var roll := rng.randi_range(0, 5)
+	var result := {
+		"roll": roll,
+		"status_lo": 0,
+		"status_hi": 0,
+		"hp_restore": 0,
+		"mp_restore": 0,
+	}
+	match skill_id:
+		244:
+			if roll != 0:
+				result["status_lo"] = 16 << roll
+		245:
+			if roll >= 1:
+				result["status_hi"] = [0, 2, 16, 64, 128, 2048][roll]
+		246:
+			if roll >= 1 and roll <= 4:
+				result["status_lo"] = 1 << (roll - 1)
+			elif roll == 5:
+				result["status_hi"] = 8
+		247:
+			match roll:
+				1:
+					result["hp_restore"] = 100
+				2:
+					result["mp_restore"] = 100
+				3:
+					result["hp_restore"] = 1035
+				4:
+					result["mp_restore"] = 1035
+				5:
+					result["hp_restore"] = 1050
+					result["mp_restore"] = 1050
+	return result
 
 ## 固定基础值经过公共效果事务时，exec_flags bit2=0 表示法术路径：
 ## 命中率为必中，数值再交给目标的法术减免；bit2=1 才进入物理命中判定。
@@ -210,9 +423,61 @@ static func resolve_fixed_effect_damage(
 		var hit_chance := clampi(50 + stat(attacker, "hit") - stat(target, "eva"), 10, 95)
 		if rng.randi_range(1, 100) > hit_chance:
 			return -1
+	else:
+		# 4400DC still rolls when the hit threshold is 100.
+		rng.randi_range(0, 99)
 	var damage := maxi(1, base_damage)
 	if has_status(target, 22):
 		damage *= 2
+	return damage
+
+## 242/243 use fixed TKKon damage, magical resistance, then burning (4400DC).
+static func dice_damage(caster: Dictionary, target: Dictionary, base: int, rng: RandomNumberGenerator) -> int:
+	var reaction := reaction_profile(target)
+	if int(reaction.group) == 10:
+		return -1
+	var damage := base
+	if has_status(caster, 5):
+		damage += base * 3 / 10
+	if int(caster.get("status_source_slot", -1)) == -3:
+		damage += base * 3 / 10
+	if has_status(caster, 0):
+		damage -= base * 3 / 10
+	if has_status(caster, 24):
+		damage -= base * 15 / 100
+	if damage <= 0:
+		return 0
+	rng.randi_range(0, 99)
+	damage -= int(target.get("magic_def", 0)) * damage / 100
+	if int(reaction.group) == 3:
+		damage = damage * 2 / 3
+	if has_status(target, 22):
+		damage *= 2
+	return damage
+
+static func odd_even_damage(caster: Dictionary, target: Dictionary, base: int, rng: RandomNumberGenerator) -> int:
+	return dice_damage(caster, target, base, rng)
+
+## 4400DC item TKKon 550/551: guaranteed hit, then the item-specific damage path.
+static func special_item_damage(caster: Dictionary, target: Dictionary, item_id: int, rng: RandomNumberGenerator) -> int:
+	rng.randi_range(0, 99)
+	var base := 500
+	var damage := base
+	if has_status(caster, 5):
+		damage += base * 3 / 10
+	if int(caster.get("status_source_slot", -1)) == -3:
+		damage += base * 3 / 10
+	if has_status(caster, 0):
+		damage -= base * 3 / 10
+	if has_status(caster, 24):
+		damage -= base * 15 / 100
+	damage -= int(target.get("physical_resist", 0)) * damage / 100
+	if has_status(target, 22):
+		damage *= 2
+	if item_id == 8098:
+		if (int(target.get("battle_flags", 0)) & 0x4000) == 0:
+			return 0
+		return base - int(target.get("magic_def", 0)) * base / 100
 	return damage
 
 static func roll_damage(attacker: Dictionary, target: Dictionary, multiplier: float, rng: RandomNumberGenerator) -> int:
@@ -241,6 +506,171 @@ static func reduce_magic_damage(target: Dictionary, damage: int) -> int:
 static func weather_skill_multiplier(skill_id: int, weather_state: int) -> float:
 	var boosted: Array = WEATHER_BOOST.get(weather_state, [])
 	return 2.0 if boosted.has(skill_id) else 1.0
+
+## 4400DC: rocket's fixed and percentage records skip the physical defense formula.
+static func rocket_damage(caster: Dictionary, target: Dictionary, value: int, weather_state: int, rng: RandomNumberGenerator) -> int:
+	rng.randi_range(0, 99)
+	var damage: int
+	if value == 1005:
+		damage = int(target["hp"]) * 5 / 100
+	else:
+		damage = value
+		if has_status(caster, 5):
+			damage += value * 3 / 10
+		if int(caster.get("status_source_slot", -1)) == -3:
+			damage += value * 3 / 10
+		if has_status(caster, 0):
+			damage -= value * 3 / 10
+		if has_status(caster, 24):
+			damage -= value * 15 / 100
+	if weather_state == 1:
+		damage *= 2
+	damage -= int(target.get("physical_resist", 0)) * damage / 100
+	if has_status(target, 22):
+		damage *= 2
+	return damage
+
+## 4400DC: skill 112 / TKKon 50 uses attack + 130 and no defense roll.
+static func dragon_charge_damage(caster: Dictionary, target: Dictionary, rng: RandomNumberGenerator) -> int:
+	rng.randi_range(0, 99)
+	var base := int(caster.get("atk", 0)) + 130
+	var damage := base
+	if has_status(caster, 5):
+		damage += base * 3 / 10
+	if int(caster.get("status_source_slot", -1)) == -3:
+		damage += base * 3 / 10
+	if has_status(caster, 0):
+		damage -= base * 3 / 10
+	if has_status(caster, 24):
+		damage -= base * 15 / 100
+	damage -= int(target.get("physical_resist", 0)) * damage / 100
+	if has_status(target, 22):
+		damage *= 2
+	return damage
+
+## 4400DC: TKKon 51 uses 200% of current HP, with a physical hit check
+## but without the ordinary physical defense formula.
+static func five_peaks_hit_chance(caster: Dictionary, target: Dictionary, accuracy: int, attack_range: int) -> int:
+	var hit_base := int(caster.get("hit", 0)) + accuracy
+	var hit := hit_base
+	if has_status(caster, 2):
+		hit -= hit_base * 3 / 10
+	if has_status(caster, 7):
+		hit += hit_base * 3 / 10
+	if has_status(caster, 25):
+		hit -= hit_base * 15 / 100
+	var evade_base := int(target.get("eva", 0))
+	var evade := evade_base
+	if has_status(target, 3):
+		evade -= evade_base * 3 / 10
+	if has_status(target, 8):
+		evade += evade_base * 3 / 10
+	if has_status(target, 25):
+		evade -= evade * 15 / 100
+	var chance := hit + 50 - evade
+	var character: Dictionary = caster.get("character", {})
+	var record: Dictionary = caster.get("battle_record", {})
+	var attacks := int(caster.get("atk_count", int(record.get("atk_count", 1)) if character.is_empty() else 1 + int(character.get("passive_atk_count", 0))))
+	if attack_range < 5:
+		match attacks:
+			2: chance -= chance * 5 / 100
+			3: chance -= chance * 15 / 100
+			4: chance -= chance / 4
+			_:
+				if attacks > 4:
+					chance -= chance / 2
+	elif attacks == 3:
+		chance += chance / 4
+	elif attacks > 4:
+		chance -= chance / 5
+	return clampi(chance, 10, 95)
+
+static func five_peaks_damage(caster: Dictionary, target: Dictionary, accuracy: int, attack_range: int, rng: RandomNumberGenerator) -> int:
+	var chance := five_peaks_hit_chance(caster, target, accuracy, attack_range)
+	if rng.randi_range(0, 99) > chance and rng.randi_range(0, 99) >= 35:
+		return -1
+	var damage := int(target["hp"]) * 2
+	damage -= int(target.get("physical_resist", 0)) * damage / 100
+	if has_status(target, 22):
+		damage *= 2
+	return damage
+
+## 4400DC skill 50 / TKKon 590: attack+50, status adjustments, then +10.
+## Each of the two hits runs its own hit and physical-defense transaction.
+static func combo_damage(caster: Dictionary, target: Dictionary, accuracy: int, attack_range: int, rng: RandomNumberGenerator) -> int:
+	var chance := five_peaks_hit_chance(caster, target, accuracy, attack_range)
+	var normal_hit := rng.randi_range(0, 99) <= chance
+	if not normal_hit and rng.randi_range(0, 99) >= 35:
+		return -1
+	var base := int(caster.get("atk", 0)) + 50
+	var power := base
+	if has_status(caster, 5):
+		power += base * 3 / 10
+	if int(caster.get("status_source_slot", -1)) == -3:
+		power += base * 3 / 10
+	if has_status(caster, 0):
+		power -= base * 3 / 10
+	if has_status(caster, 24):
+		power -= base * 15 / 100
+	power += 10
+	power -= int(target.get("physical_resist", 0)) * power / 100
+	return _physical_defense_damage(target, power, normal_hit, rng)
+
+## 4400DC: 101..105 add weapon attack; 106 replaces character attack.
+## -2 skips the damage transaction (nonpositive power or reaction group 10).
+static func rainbow_damage(caster: Dictionary, target: Dictionary, skill_id: int, weapon_attack: int, accuracy: int, attack_range: int, rng: RandomNumberGenerator) -> int:
+	var factor := 1 + (skill_id - 101) * 3
+	var base := _signed_word(weapon_attack * factor + (0 if skill_id == 106 else int(caster.get("atk", 0))))
+	var power := base
+	if has_status(caster, 5):
+		power = _signed_word(power + base * 3 / 10)
+	if int(caster.get("status_source_slot", -1)) == -3:
+		power = _signed_word(power + base * 3 / 10)
+	if has_status(caster, 0):
+		power = _signed_word(power - base * 3 / 10)
+	if has_status(caster, 24):
+		power = _signed_word(power - base * 15 / 100)
+	if power <= 0 or int(reaction_profile(target).group) == 10:
+		return -2
+	var chance := 100 if skill_id == 106 else five_peaks_hit_chance(caster, target, accuracy, attack_range)
+	var normal_hit := rng.randi_range(0, 99) <= chance
+	if not normal_hit and rng.randi_range(0, 99) >= 35:
+		return -1
+	power -= int(target.get("physical_resist", 0)) * power / 100
+	if skill_id != 106:
+		return _physical_defense_damage(target, power, normal_hit, rng)
+	return power * 2 if has_status(target, 22) else power
+
+static func _physical_defense_damage(target: Dictionary, power: int, normal_hit: bool, rng: RandomNumberGenerator) -> int:
+	var defense_base := int(target.get("def", 0))
+	var defense := defense_base
+	if bool(target.get("defending", false)):
+		defense += defense_base * 6 / 10
+	if has_status(target, 6):
+		defense += defense_base * 3 / 10
+	if has_status(target, 28):
+		defense += defense_base * 4 / 10
+	if has_status(target, 1):
+		defense -= defense_base * 3 / 10
+	if has_status(target, 24):
+		defense -= defense_base * 15 / 100
+	var denominator := power + defense * 3
+	var high_denominator := power + defense * 2
+	if denominator <= 0 or high_denominator <= 0:
+		return 1
+	var square := power * power
+	var low := square / denominator
+	var damage: int
+	if normal_hit:
+		var high := square / high_denominator
+		damage = low + rng.randi_range(0, maxi(0, high - low))
+	else:
+		var range_size := low / 2
+		damage = rng.randi_range(0, range_size - 1) if range_size > 0 else 0
+	damage = maxi(1, damage)
+	if has_status(target, 22):
+		damage *= 2
+	return damage
 
 ## 原版 4458B0：最低值从30000起，严格小于才替换；units保留参战/召唤追加顺序。
 static func lowest_hp_unit(units: Array) -> Dictionary:
@@ -277,7 +707,7 @@ static func kon_resource_amount(value: int, maximum: int) -> int:
 	if value <= 0:
 		return 0
 	if value > 1000:
-		return maxi(1, maximum * (value - 1000) / 100)
+		return maximum * (value - 1000) / 100
 	return value
 
 ## 43E980 §3.1：固定值与等级相关特判。返回叠加在通用伤害上的固定值。
@@ -295,8 +725,8 @@ static func skill_flat_damage(caster: Dictionary, target: Dictionary, skill_id: 
 			# 逆袭：按施法者已损失生命比例追加 2×基础值×损失比（43E980 §3.2）
 			var lost := int(caster["max_hp"]) - int(caster["hp"])
 			flat += 2 * int(caster.get("atk", 0)) * lost / maxi(1, int(caster["max_hp"]))
-		70, 137:
-			# 枭雄刀/掌：目标 HP 未满时追加 2×基础值×(maxHP-HP)/maxHP，烈阳变再翻倍（43E980）
+		137:
+			# 枭雄刀：目标 HP 未满时追加伤害，烈阳变再翻倍（4400DC）
 			if int(target["hp"]) < int(target["max_hp"]):
 				var target_lost := int(target["max_hp"]) - int(target["hp"])
 				var extra := 2 * int(caster.get("atk", 0)) * target_lost / maxi(1, int(target["max_hp"]))
@@ -320,14 +750,13 @@ static func stat(unit: Dictionary, key: String) -> int:
 	# 状态效果表见 状态系统逆向分析与效果说明.md §2.2
 	match key:
 		"atk":
+			var base := value
 			if status & (1 << 0):
-				value = int(value * 0.7)     # 破兵 -30%
+				value -= base * 3 / 10       # 破兵 -30%
 			if status & (1 << 5):
-				value = int(value * 1.3)     # 蓄力 +30%
+				value += base * 3 / 10       # 蓄力 +30%
 			if status & (1 << 24):
-				value = int(value * 0.7)     # 虚弱 -30%
-			if status & (1 << 28):
-				value = int(value * 1.3)     # 迷恋解除后 +30%
+				value -= base * 15 / 100     # 虚弱 -15%
 		"def":
 			if status & (1 << 1):
 				value = int(value * 0.7)     # 碎甲 -30%
@@ -358,27 +787,124 @@ static func stat(unit: Dictionary, key: String) -> int:
 				value -= 2                    # 羁绊 -2
 			if status & (1 << 9):
 				value += 2                    # 神行 +2
+			var battle_flags := int(unit.get("battle_flags", 0))
+			if battle_flags & 0x100:
+				value -= 1                    # 锁足
+			if battle_flags & 0x200:
+				value += 5                    # 缩地
+			# 43D0E8 uses a signed byte for the intermediate value.
+			value = ((value + 128) & 0xff) - 128
+			return clampi(value, 1, 10)
 	return maxi(1, value)
 
 static func has_status(unit: Dictionary, bit: int) -> bool:
 	return (int(unit["status"]) & (1 << bit)) != 0
 
-static func add_status(unit: Dictionary, bits: int, turns: int) -> void:
-	if has_status(unit, 29):
-		return
-	# TKSkill [34]/[35] 状态抗性掩码：对应 bit 的角色免疫该状态（422BBC）。
+## 442D44 stores status IDs in eight slots; empty slots are reused without compaction.
+static func status_slots(unit: Dictionary) -> Array:
+	var bits := int(unit.get("status", 0))
+	var slots: Array = unit.get("status_slots", [])
+	if slots.size() != 8:
+		slots = [-1, -1, -1, -1, -1, -1, -1, -1]
+	for index in 8:
+		var bit := int(slots[index])
+		if bit < 0 or bit >= 32 or (bits & (1 << bit)) == 0:
+			slots[index] = -1
+	for bit in 32:
+		if (bits & (1 << bit)) != 0 and not slots.has(bit):
+			var empty := slots.find(-1)
+			if empty < 0:
+				break
+			slots[empty] = bit
+	if bits != 0 or unit.has("status_slots"):
+		unit["status_slots"] = slots
+	return slots
+
+static func add_status(unit: Dictionary, bits: int, turns: int, allow_mirror: bool = false) -> int:
+	if not allow_mirror and has_status(unit, 29):
+		return 0
+	# 兼容直接施加状态的调用；概率判定由 apply_skill_status 处理。
 	var immunity := int(unit.get("immunity", 0))
 	if immunity != 0:
 		bits &= ~immunity
 		if bits == 0:
-			return
-	unit["status"] = int(unit["status"]) | bits
-	for bit in 31:
+			return 0
+	var slots := status_slots(unit)
+	var accepted := 0
+	for bit in 32:
 		if bits & (1 << bit):
+			if not slots.has(bit):
+				var empty := slots.find(-1)
+				if empty < 0:
+					continue
+				slots[empty] = bit
+			accepted |= 1 << bit
+			unit["status"] = int(unit["status"]) | (1 << bit)
 			unit["status_turns"][bit] = turns
+	unit["status_slots"] = slots
+	return accepted
+
+## 442D44 loads the duration byte for each status from 4EB790.
+static func add_original_status(unit: Dictionary, bits: int, allow_mirror: bool = false) -> int:
+	const DURATIONS := [5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 3, 3, 5, 2, 5, 0,
+		2, 2, 2, 2, -1, 3, 4, 4, -1, -1, 4, -1, 2, 3, 3, 0]
+	var accepted := add_status(unit, bits, 0, allow_mirror)
+	for bit in DURATIONS.size():
+		if accepted & (1 << bit):
+			unit["status_turns"][bit] = DURATIONS[bit]
+	return accepted
+
+## 442D44, as called by the 4400DC status queue (param_3=0, param_5=1).
+static func apply_skill_status(unit: Dictionary, bits: int, rng: RandomNumberGenerator, source_slot: int, item_id: int = -1, explicit_probability: int = 0) -> int:
+	var allow_mirror := item_id == 115
+	if int(unit.get("hp", 0)) <= 0 or (has_status(unit, 29) and not allow_mirror):
+		return 0
+	var resistances: Array = unit.get("status_resistances", [])
+	var power := int(unit.get("enemy_power", 0)) & 0xff
+	if power >= 128:
+		power -= 256
+	var accepted := 0
+	for bit in 32:
+		if (bits & (1 << bit)) == 0:
+			continue
+		var resistance := int(resistances[bit]) if bit < resistances.size() else (100 if int(unit.get("immunity", 0)) & (1 << bit) else 0)
+		if resistance == 100:
+			continue
+		var item_index := int(GameData.item(item_id).get("index", -1)) if item_id >= 0 else -1
+		var item_path := item_index > 0 and item_id not in [8071, 8089]
+		var threshold := (20 if resistance == 75 else (40 if resistance == 50 else 85)) if item_path else (25 if resistance == 75 else (50 if resistance == 50 else 100))
+		if explicit_probability > 0:
+			threshold = explicit_probability
+		if power > 1 and bit in [13, 16, 17, 19, 28]:
+			if power == 2:
+				threshold = 15
+			elif power == 3:
+				threshold = 5
+			else:
+				continue
+		if bit in [16, 28] and explicit_probability == 0 and int(unit.get("status_source_slot", -1)) <= -2:
+			continue
+		if rng.randi_range(0, 99) <= threshold:
+			var applied := add_original_status(unit, 1 << bit, allow_mirror)
+			accepted |= applied
+			if applied != 0 and bit in [16, 28] and source_slot >= 0:
+				unit["status_source_slot"] = source_slot
+	return accepted
+
+static func remove_status(unit: Dictionary, bits: int) -> void:
+	var removed := int(unit.get("status", 0)) & bits
+	unit["status"] = int(unit.get("status", 0)) & ~bits
+	var turns: Dictionary = unit.get("status_turns", {})
+	for bit in 32:
+		if bits & (1 << bit):
+			turns.erase(bit)
+	if removed & ((1 << 16) | (1 << 28)) and (int(unit["status"]) & ((1 << 16) | (1 << 28))) == 0:
+		unit["status_source_slot"] = -1
+	if unit.has("status_slots"):
+		status_slots(unit)
 
 static func status_label(bits: int) -> String:
-	for bit in 31:
+	for bit in STATUS_NAMES.size():
 		if bits & (1 << bit) != 0:
 			return STATUS_NAMES[bit]
 	return "状态"
@@ -393,9 +919,13 @@ static func tick_statuses(unit: Dictionary) -> void:
 	var turns: Dictionary = unit["status_turns"]
 	var expired: Array = []
 	for bit in turns.keys():
-		turns[bit] = int(turns[bit]) - 1
-		if int(turns[bit]) <= 0:
+		var remaining := int(turns[bit])
+		if remaining > 0:
+			remaining -= 1
+			turns[bit] = remaining
+		if remaining == 0:
 			expired.append(bit)
 	for bit in expired:
-		turns.erase(bit)
-		unit["status"] = int(unit["status"]) & ~(1 << int(bit))
+		remove_status(unit, 1 << int(bit))
+		if int(bit) == 28 and (int(unit["status"]) & ((1 << 16) | (1 << 28))) == 0:
+			unit["status_source_slot"] = -3

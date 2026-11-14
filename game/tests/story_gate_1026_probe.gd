@@ -33,6 +33,7 @@ func _process(delta: float) -> void:
 	var map: MapScene = main.current_map
 	if main.dialogue != null and main.dialogue.visible:
 		main.dialogue.advance_now()
+	_auto_confirm_talk_b(map)
 	match phase:
 		0:
 			_begin_script(map)
@@ -45,10 +46,27 @@ func _process(delta: float) -> void:
 		4:
 			_check_reload(map)
 	if phase_time > 90.0 and phase < 4:
+		var owner: EntityRoot = map.entities.get(1033)
+		var controlled: EntityRoot = map.entities.get(0)
+		var vm: ScriptVM = map.vm_scripts.get(1033)
 		_fail("phase timeout=%d map=%d vms=%s dialogue=%s" % [
 			phase, map.scene_id, map.vm_scripts.keys(),
-			str(main.dialogue.visible if main.dialogue != null else false)])
+			str(main.dialogue.visible if main.dialogue != null else false)] +
+			" owner_pc=%d saved_pc=%d wait=%d tick=%d busy=%s player_pos=%s player_moving=%s player_busy=%s input_locked=%s" % [
+			owner.record.script_pc if owner != null else -1,
+			owner.record.script_saved_pc if owner != null else -1,
+			owner.record.script_wait_ticks if owner != null else -1,
+			owner.record.script_tick_count if owner != null else -1,
+			str(owner.record.busy) if owner != null else "missing",
+			str(controlled.position) if controlled != null else "missing",
+			str(controlled.moving) if controlled != null else "missing",
+			str(controlled.record.busy) if controlled != null else "missing",
+			str(map.input_locked)])
 		_finish()
+
+func _auto_confirm_talk_b(map: MapScene) -> void:
+	if map.speech_bubbles != null and map.speech_bubbles.is_waiting_for_talk_b():
+		map.speech_bubbles.confirm_talk_b()
 
 func _begin_script(map: MapScene) -> void:
 	phase = 1
@@ -170,8 +188,10 @@ func _fail(message: String) -> void:
 
 func _finish() -> void:
 	phase = 4
+	set_process(false)
 	for error in errors.slice(0, 20):
 		push_error(error)
 	print("STORY_GATE_1026 ", "PASS" if errors.is_empty() else "FAIL",
 		" checks=", checks, " errors=", errors.size())
+	await Audio.shutdown()
 	get_tree().quit(0 if errors.is_empty() else 1)

@@ -1,6 +1,6 @@
 # 复刻运行问题核查清单
 
-更新：2026-11-13。来源为用户本轮新增的五项要求。此表独立于强化版线索，只按原版数据、当前发行样本及复刻真实运行结果推进；尚未复现的症状不登记为修复完成。
+更新：2026-11-14。来源为用户本轮新增的要求。此表独立于强化版线索，只按原版数据、当前发行样本及复刻真实运行结果推进；尚未复现的症状不登记为修复完成。
 
 后续总计划：[原版功能清单与复刻完整度核对](REPLICA_COMPLETENESS_PLAN.md)。现有清单推进完毕后，再建立原版全集、核对实现/缺陷/未实现项并量化进度，优先完善已做功能。
 
@@ -11,6 +11,106 @@
 | 3 | R02 | 核对地图不应出现的精灵 | 已修复206图的无精灵实体误加载；剧情阶段显隐继续核对 | 3089实例中1485无精灵记录复核、653初始可见错误→0；见`evidence/original_tks_r02_nonvisual.md` |
 | 4 | R03 | 排查隐藏物品点击拾取不稳定 | 已修复原框/点击入口/拾取状态与接近不结束；并按407430/4075C0/407AA8恢复整数逐拍点击移动；中心覆盖物品已用框内露出点实测拾取，重复位置边界已验证可被方向键取消；距离外直线不绕障仍按原版边界保留 | 50物品1250点、190断言；101组原版落点、140方向/24路径/312 tick内核断言；6组覆盖物品露出点、1组重复位置取消、3组Main开窗截图、完整101组回归；见`evidence/original_tks_r03_approach.md`与`evidence/runtime_review/r04_pickup_boundaries_20261113.json` |
 | 5 | R04 | 碰撞、遮挡与脚本触发时序 | 碰撞/遮挡、传送入口、动态门缓存及 A/B 链记账修正已完成；40723C四边采样、407AA8方向滑动和AStar通行掩码已接入；传送盒目标改为在盒内筛选原版四边可走且可达的入口，地图15传送门4317已恢复长流程可达；7个真实路径线动态门已完成运行时封锁/解锁与AStar重建核对；#822 已通过真实 `Main.tscn` 脚本本体开门/关门、跨场景门线恢复及 AStar revision 核对；#888 八阵图 `MiniGame(2)` 开门链已通过真实 Main、门线和显隐重挂载核对；#1026 劫狱 A 链已通过真实 Main、走位、旗标、门线和显隐重挂载核对；已按原版d60/d61接入二次最终落点；A/B 链已在真实 Main 入口验证不互相污染；#492/#1074/#4339 已完成复刻端首帧/无输入/逐方向脱离探针，当前没有发现复刻端额外卡死或坐标漂移，但原版发行版首帧仍未捕获，因此暂不宣称完全对齐；#761/#762已确认是场景179无传入记录的孤立`(0,0)`原始记录，不计入运行时缺陷。原版 wait/tick/script_PC 逐 tick 核对继续推进：busy 分支已按原版放到 wait/tick 门控之后，复刻端已接入 AST WORD 游标续播和 DEFINE 守卫；R05 已将完整 TKMat runtime_raw 接入 native/JSON 保存、读档和地图重挂载并以55项往返/重挂载探针验证，但仍未宣称原始字节码逐字节恢复；#2429 剧情触发链已通过真实 Main 核对 | 206图3089实体86838点、四边碰撞13,412项、地图15入口复现、8组GPU像素、4图Main截图、动态门10,406项、#822脚本501项、#888脚本3077项、#1026脚本1252项、#2429脚本85项、#492/#1074/#4339边缘探针27项、395条传送记录审计（389个实际落点，3个边缘异常，6个(0,0)占位，2个孤立原始记录）；A/B 链真实入口复核覆盖 #357/#372/#507/#783，End(0) 重入覆盖 #367；完整回归24项通过；脚本探针见`evidence/runtime_review/r04_dynamic_gate_script_probe_20261113.txt`、`evidence/runtime_review/r04_story_gate_888_probe_20261113.txt`、`evidence/runtime_review/r04_story_gate_1026_probe_20261113.txt`、`evidence/runtime_review/r04_story_gate_2429_probe_20261113.txt`、`evidence/runtime_review/r04_script_pc_resume_20261113.md`、`evidence/runtime_review/r05_script_tick_order_20261113.md`、`evidence/runtime_review/r05_runtime_raw_roundtrip_20261113.md`；边缘入口记录见`evidence/runtime_review/r04_portal_edge_audit_20261113.md`与`evidence/runtime_review/r04_portal_edge_probe_20261113.txt`，脚本时序见`evidence/original_tks_r04_script_timing.md`；其余证据见`evidence/original_tks_r04_occlusion.md`、`evidence/runtime_review/r04_portal_entry.json`、`evidence/runtime_review/r04_dynamic_gates.json`与`evidence/runtime_review/r04_portal_landing_20261113.json` |
+
+## R06：原版等待命令语义
+
+2026-11-13：已基于 2002 原版离线恢复样本核对 `40EBD4` opcode 10/14、
+`40BCC0`、`40BF88`、`409B30`。`WaitWalk` 未完成时保存当前 WORD PC 并重试；
+flag 0 和非零 flag 都在 type-200 busy 清除后完成；非零 flag 虽调用 `409B30`，但 `40BCC0`
+丢弃其坐标比较返回值。`SetWait` 总推进
+4 WORD，但只对当前脚本实体目标让出；外部目标仅写 d[3]。SetWait 不清 d[5]，self
+续播需等 d[3] 清零以及下一次 tick 门槛。type-200 的脚本移动 busy 和 d56/d57 目标
+写入 runtime_raw，支持读档重挂载。此前Redraw的旧helper已由下述2026-11-14专项替代。
+
+验证：SCRIPT_PC 144 项、Main SetWait JSON/native 31 项、Main 存档 75 项、禁用实体
+跨存档 63 项、动态门 2960 项、#1026 剧情门 1747 项、#888 门 3296 项、#2429 门
+85 项、SetNowDef 阶段回退 48 项、场景75开场 22 项（开窗截图路径 23 项）均通过。
+R06 专项回归 12/12、完整场景回归 35/35。场景退出时先统一标记并中止 VM，再取消实体行走，
+避免 walk_finished 唤醒尚未中止的 SetWait 协程。TalkB 确认改为状态门控，避免连续对话确认
+早于下一次 await 连接而丢失。TalkB 确认等待期间冻结 TalkA 老化和自动脚本调度；
+中止 TalkB 会清空 pool1 并释放输入锁。禁用实体存档分别验证 JSON 的复刻端
+`script_define_id` 与 native-only 原版 `raw[44]` DefUnit 映射守卫。开窗截图见
+`evidence/runtime_review/r06_scene75_opening_20261113.png`。命令长度表对原版
+`DEFCMD.LST` 的64项核对已纳入完整验证器；非 type-200 的 `WaitWalk` 目标保持当前 PC
+保存当前 PC 并让出本次 VM 执行，原版该路径还会输出诊断。部分退出期 `ObjectDB`
+warning 仍待调查；`script_pc_probe` 修复未挂树测试节点后不再报告泄漏。
+G5 继续为 PARTIAL；原始 SCE 字节级 PC、异常中断点与发行版移动阻挡行为仍待核实。
+完整依据见 `evidence/runtime_review/r06_script_command_wait_semantics_20261113.md`。
+
+2026-11-14 解释器出口续修：复用工作区`40EBD4`缓存，补齐未定义命令/条件按原版错误出口
+返回负值并保留PC上下文；SCRIPT_PC专项1162项、选中场景4/4通过。TalkB双池/确认等待与
+TalkA非阻塞开场均经探针覆盖，真实Main场景75开场无头22项、窗口23项通过。
+窗口截图见`evidence/runtime_review/r06_scene75_opening_20261114.png`。原版缓存确认TheEnd写入
+`100+有符号结局号`至`0x951940`并返回-1，主循环随后调用结局处理并关闭窗口。真实Main
+结局探针无头20项、窗口21项通过，检查结局图、按钮关闭、地图卸载、回标题与VM返回边界；
+最新完整工程41/41通过。原版Windows运行时、其余错误型opcode和R06剩余调度项继续开放。
+
+2026-11-14 退出告警复验：当前 `main_save_load_probe` 在释放 Main 后等待
+`Audio.shutdown()`，`MainDiagnostics` 的数据自检退出也调用该清理路径。真实工程
+`/tmp/sanguo_r06_exit_20261114` 中 `main_save_load` 和 `data_save` 连同三项前置检查
+共 5/5 通过，前者 75 项断言通过；两份日志未出现 ObjectDB 或资源残留告警。
+本次为无头运行，不能推断其他场景或实际音频设备的退出行为均已验证。
+
+2026-11-14 分支布局续修：从工作区全量缓存恢复原版TKD运行时编译链，
+确认Else占2 WORD，闭合花括号不生成命令。ScriptVM现按该布局生成分支游标，
+保存于Else头部的PC按解释器入口标志复位规则跳过Else正文；显式空Else仍计入长度。
+旧JSON使用layout1续播，新快照标记layout2；导出native时分别转换当前和A链暂存PC，
+不修改JSON游标。`SCRIPT_PC_PROBE PASS checks=178 errors=0`，
+含布局缓存隔离和两类存档来源。完整批次33/36中的Node构造问题已修复，
+补验`/tmp/sanguo_r06_else_native_v2_20261114`为5/5；两场历史战斗签名未刷新。
+这已越过“只靠命令长度表推算”的旧证据边界，但当前仍由AST执行，
+完整编译输出、原版逐拍中断、更多错误型opcode和阻挡调度仍待验证，R06/G5保持开放。
+见`evidence/runtime_review/r06_original_branch_pc_20261114.md`。
+
+2026-11-14 Redraw续修：40C6EC的至少一轮更新、60ms后续节拍及返回后PC+2
+已由缓存确认。复刻移除对owner d3/d5的直接改写和提前推进PC，独立帧时钟
+不再被禁用owner的实体门控卡住；中止不执行下一条。专项9/9、
+SCRIPT_PC 208项通过。原版40944C完整嵌套调度和共享时间戳仍开放，
+见`evidence/runtime_review/r06_redraw_20261114.md`。
+
+2026-11-14 刷新边界复验：`process_frame`发生在节点更新和绘制之前，单次等待
+不能保证Redraw返回前已有新画面。从`frame_post_draw`后启动命令，去掉后续Nop的
+额外等待，修复前n=-1/0/1有三项失败；现每轮等待完整更新及实际绘制，无头模式
+等待完整更新，中止清理信号连接。SCRIPT_PC无头212项、窗口216项通过。
+最近完整批次`/tmp/sanguo_a02_redraw_full_20261114`为37/37，战斗玩家/AI分别通过
+34项队列和4个击杀奖励复算并采用新日期基准；仍不能由此宣称原版逐拍对齐。
+
+2026-11-14 专用调度续修：Redraw现逐轮运行40944C已确认的脚本门控，阻止等待
+期间继续运行普通409618或累积补跑；0x20在消耗tick后检查，bit28与bit12分开，
+负PC且无A阶段不派发。完成和中止均释放专用模式。SCRIPT_PC无头238项、
+窗口242项通过；真实Main的两条原版Enable/Redraw动画片段无头34项、窗口36项，
+两张截图均检查到九鼎光球。该批动画/移动仍使用各自组件时钟，不把脚本门控通过
+视为原版共用计数、完整嵌套调用、异常返回和共享时钟全部完成。
+
+该批最终完整回归`/tmp/sanguo_redraw_dispatch_full_20261114`为38/38，
+无退出告警。脚本无头238项/窗口242项，Main片段无头34项/窗口36项，
+报告和日志副本随Redraw证据保存在工作区；R06/G5继续开放。
+
+2026-11-14共享实体拍续修：正式地图Ani、busy移动与脚本统一使用d3/d4/d5，
+负wait保持冻结；转向保留d17，输入处理不再重置busy玩家的脚本帧。
+无A链上下文按d44在Redraw续播，JSON/native均覆盖；Act(0)时的传送误触发已复现并修复。
+End负参数先恢复PC/更新阶段后中断本轮遍历，非法End保留PC；挂起VM同步唤醒，
+Nop等待实体调度。最新完整39/39、实体拍70项、SCRIPT_PC无头578/窗口582，
+24张可见动画截图已检查，日志无退出告警。以上替代旧“动画仍独立时钟”的当前状态。
+该批之后的共享时钟与普通遍历同步返回已续修，见下段；完整嵌套/异常返回仍继续核查，
+见`evidence/runtime_review/r06_shared_tick_context_20261114.md`。
+
+2026-11-14共享时间戳与WaitWalk续修：普通地图、Redraw、WaitWalk统一认领
+4E7CD0的60ms拍，卡顿不补跑；同步WaitWalk首轮无条件更新/绘制，
+busy后续轮次才等待共享时钟。普通409618的755278与刷新40944C的755258独立，
+现等待同步脚本真正返回/出让后再处理剩余实体，负End仍中断；
+Nop/SetWait出让及下次派发有独立覆盖。完整40/40、脚本707/714项、实体拍85项，
+真实Main原版#2004行走片段20/21项及窗口截图通过，无退出告警。
+刷新内再刷新的游标覆盖、共享解释器寄存器、未覆盖的错误型opcode、原始字节码逐拍及
+其他模态时钟者继续开放。地址索引已列出30个读写`4E7CD0`的函数入口，仍需逐项核对
+地图、Redraw、WaitWalk之外模态的生命周期与复刻端拍时序；TheEnd的全局值/主循环出口
+已静态确认，复刻端真实Main结局流程已验收，原版Windows运行时仍开放，
+见`evidence/runtime_review/r06_shared_clock_waitwalk_20261114.md`。
+
+2026-11-14 探针故障修复：SCRIPT_PC 探针的 follower EntityRecord 字典少了闭合括号，
+导致脚本解析失败、回归没有启动。补齐后真实工程 `SCRIPT_PC_PROBE PASS checks=1162`；
+真实 Main 场景75开场无头22项、窗口23项通过，#483 在 #484 的 TalkA 气泡期间正常接管，
+没有进入阻塞 DialogueBox。TalkB 独立池、确认等待、调度让出及中止清理覆盖在SCRIPT_PC专项中。
 
 ## R05 TKMat 运行态跨存档恢复
 

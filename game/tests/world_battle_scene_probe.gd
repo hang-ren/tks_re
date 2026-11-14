@@ -36,7 +36,9 @@ func _run() -> void:
 	add_child(_battle)
 	_battle.show()
 	_battle._rng.seed = FIXED_SEED
+	OS.set_environment("SANGUO_BATTLE_COUNT", "18")
 	_battle._setup_battle(101)
+	OS.unset_environment("SANGUO_BATTLE_COUNT")
 	_battle.active = _battle.allies[0]
 	_battle._state = "menu"
 	_battle._refresh_all_ui()

@@ -28,7 +28,7 @@ func refresh(unit: Dictionary, is_active: bool) -> void:
 
 func _refresh_statuses(bits: int) -> void:
 	var want: Array = []
-	for bit in 31:
+	for bit in 32:
 		if bits & (1 << bit) != 0:
 			want.append(bit)
 			if want.size() >= 8:
@@ -39,5 +39,5 @@ func _refresh_statuses(bits: int) -> void:
 		for bit in want:
 			var icon: TextureRect = STATUS_ICON_SCENE.instantiate()
 			icon.texture = GameData.status_icon_texture(int(bit))
-			icon.tooltip_text = BattleRules.STATUS_NAMES[int(bit)]
+			icon.tooltip_text = BattleRules.status_label(1 << int(bit))
 			status_row.add_child(icon)

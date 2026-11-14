@@ -68,6 +68,7 @@ func make_character(character_id: int) -> Dictionary:
 		"special_flags": 0,
 		"immunity": 0,
 		"magic_def": 0,
+		"physical_resist": int(record.get("physical_resist", 0)),
 		"exp_bonus": 0,
 		"jp_bonus": 0,
 	}
@@ -105,112 +106,102 @@ func base_stat(record: Dictionary, short_name: String) -> int:
 	return int(record.get("%s_cur" % short_name, 0))
 
 func apply_equipment_stats(character: Dictionary) -> void:
-	var atk := int(character.base_atk)
-	var defense := int(character.base_def)
-	var hit := int(character.base_hit)
-	var eva := int(character.base_eva)
-	var spd := int(character.base_spd)
-	var luk := int(character.base_luk)
-	var wis := int(character.base_wis)
-	var mov := int(character.base_mov)
-	var max_hp := int(character.base_hp)
-	var max_mp := int(character.base_mp)
-	var pct := {"atk": 0, "def": 0, "hit": 0, "eva": 0, "spd": 0}
-	var move_bonus := 0
-	var hp_pct := 0
-	var mp_pct := 0
+	character.base_spd = mini(100, int(character.base_spd))
+	var base := {}
+	for key in ["hp", "mp", "atk", "def", "hit", "eva", "spd", "luk", "wis", "mov"]:
+		base[key] = int(character["base_" + key])
+	var derived := base.duplicate()
+	var flat_fields := {
+		"hp": "hp_inc", "mp": "mp_inc", "atk": "atk", "def": "def_",
+		"hit": "hit", "eva": "dodge", "spd": "spd", "luk": "luk", "wis": "spi", "mov": "vit",
+	}
 	var extra_atk_count := 0
 	var mp_reduce := 0
-	var special_flags := 0
 	var combat_flags := 0
-	var immunity := 0
+	var move_flags := 0
+	var heal_move := 0
+	var mp_move := 0
+	var effective_skills: Array = []
 	var magic_def := 0
 	var exp_bonus := 0
 	var jp_bonus := 0
+	var cause_mask1 := 0
+	var cause_mask2 := 0
 
-	# 原版 sub_422BBC：装备附加技能与 passive1/2 都按 TKSkill 加成结算
-	var passive_ids: Array = []
+	# 42234C: equipment flat values, attachments, then slots 2..5.
 	for item_id in character.equipment:
 		if int(item_id) <= 0:
 			continue
 		var record: Dictionary = _item_record.call(int(item_id))
 		if record.is_empty():
 			continue
-		atk += int(record.get("atk", 0))
-		defense += int(record.get("def_", 0))
-		hit += int(record.get("hit", 0))
-		eva += int(record.get("dodge", 0))
-		spd += int(record.get("spd", 0))
-		luk += int(record.get("luk", 0))
-		# 原版 42234C 把 TKItem[0x22] 加到 WarPC wis_base、TKItem[0x24] 加到 mov_base：
-		# 这两个字段在数据里叫 spi / vit，但语义是「悟性」与「移动」，不是体质。
-		wis += int(record.get("spi", 0))
-		mov += int(record.get("vit", 0))
-		# 原版 42234C 还把 TKItem[0x0e]/[0x12] 直接加到 hp_base / mp_base。
-		# 目前全部装备的这两个字段都是 0，仍按原版实现以免将来数据变化丢失加成。
-		max_hp += int(record.get("hp_inc", 0))
-		max_mp += int(record.get("mp_inc", 0))
-		# 原版 42234C：a2[33] |= TKItem[20]，装备的“战斗结算效果”进入 special_flag。
+		for key in flat_fields:
+			derived[key] = wrapi(int(derived[key]) + int(record.get(flat_fields[key], 0)), -32768, 32768)
 		combat_flags |= int(record.get("combat_flag", 0))
 		var attach := int(record.get("attach_skill", 0))
 		if attach > 0:
-			passive_ids.append(attach)
-	# WarPC[82..85] 装卸的 type1 主动技能同样参与属性加成（422BBC）。
-	for slot_index in character.get("skill_slots", []):
-		var slot_id := int(slot_index)
-		if slot_id > 0 and int(_catalog.skill(slot_id).get("type", 0)) == 1:
-			passive_ids.append(slot_id)
-	for slot_skill in character.get("passives", []):
-		if int(slot_skill) >= 0:
-			passive_ids.append(int(slot_skill))
-	for skill_id in character.get("skills", []):
-		var record := _catalog.skill(int(skill_id))
-		# 原版 42234C/422BBC：type2（反应）常驻；type1 只在装备槽 [82..85] 生效，不随已学自动叠加。
-		if int(record.get("type", 0)) == 2:
-			passive_ids.append(int(skill_id))
-
-	var applied: Dictionary = {}
-	for skill_id in passive_ids:
-		if applied.has(skill_id):
+			effective_skills.append(attach)
+		cause_mask1 = int(record.get("cause_mask1", 0))
+		cause_mask2 = int(record.get("cause_mask2", 0))
+	var slots: Array = character.get("skill_slots", [])
+	for index in range(2, mini(6, slots.size())):
+		effective_skills.append(int(slots[index]))
+	var reaction := _catalog.reaction_from_skills(effective_skills, int(character.get("reaction_trigger", 0)))
+	character.reaction_group = int(reaction.group)
+	character.reaction_trigger = int(reaction.chance)
+	character.reaction_skill = int(reaction.skill_id)
+	var resistances: Array = []
+	resistances.resize(32)
+	resistances.fill(0)
+	for skill_id in effective_skills:
+		var skill := _catalog.skill(int(skill_id))
+		var kind := int(skill.get("type", 0))
+		if kind == 3:
+			derived.mov = wrapi(int(derived.mov) + int(skill.get("move_up", 0)), -32768, 32768)
+			move_flags |= int(skill.get("special_flags", 0))
+			heal_move = wrapi(heal_move + int(skill.get("heal_move", 0)), -32768, 32768)
+			mp_move = wrapi(mp_move + int(skill.get("mp_move", 0)), -32768, 32768)
 			continue
-		applied[skill_id] = true
-		var bonus := _catalog.skill_passive_bonus(skill_id)
-		if bonus.is_empty():
+		if kind != 1:
 			continue
-		hp_pct += int(bonus["hp_pct"])
-		mp_pct += int(bonus["mp_pct"])
-		pct.atk += int(bonus["atk_pct"])
-		pct.def += int(bonus["def_pct"])
-		pct.hit += int(bonus["hit_pct"])
-		pct.eva += int(bonus["eva_pct"])
-		pct.spd += int(bonus["spd_pct"])
-		move_bonus += int(bonus["move_up"])
-		extra_atk_count += int(bonus["atk_count"])
-		mp_reduce += int(bonus["mp_reduce"])
-		special_flags |= int(bonus["special_flags"])
-		immunity |= int(bonus["immunity"])
-		magic_def += int(bonus["magic_def"])
-		exp_bonus += int(bonus["exp_bonus"])
-		jp_bonus += int(bonus["jp_bonus"])
-
-	character.atk = int(atk * (100 + int(pct.atk)) / 100.0)
-	character.def = int(defense * (100 + int(pct.def)) / 100.0)
-	character.hit = int(hit * (100 + int(pct.hit)) / 100.0)
-	var float_eva := _catalog.character_passive_value(character, "float_move", "eva_pct", 0)
-	character.eva = int(eva * (100 + int(pct.eva) + float_eva) / 100.0)
-	character.spd = mini(100, int(spd * (100 + int(pct.spd)) / 100.0))
-	character.luk = luk
-	character.wis = wis
-	character.mov = clampi(mov + move_bonus, 1, 10)
-	character.max_hp = mini(9999, int(max_hp * (100 + hp_pct) / 100.0))
-	character.max_mp = mini(9999, int(max_mp * (100 + mp_pct) / 100.0))
+		# 422BBC uses each unchanged base value; repeated sources each truncate once.
+		for key in ["hp", "mp", "atk", "def", "hit", "eva", "spd"]:
+			var amount: int = int(base[key]) * int(skill.get(key + "_pct", 0)) / 100
+			derived[key] = wrapi(int(derived[key]) + amount, -32768, 32768)
+		derived.mov = wrapi(int(derived.mov) + int(skill.get("move_up", 0)), -32768, 32768)
+		extra_atk_count = wrapi(extra_atk_count + int(skill.get("atk_count", 0)), -32768, 32768)
+		mp_reduce = wrapi(mp_reduce + int(skill.get("mp_reduce", 0)), -32768, 32768)
+		magic_def = wrapi(magic_def + int(skill.get("magic_def", 0)), -32768, 32768)
+		exp_bonus = wrapi(exp_bonus + int(skill.get("exp_bonus", 0)), -32768, 32768)
+		jp_bonus = wrapi(jp_bonus + int(skill.get("jp_bonus", 0)), -32768, 32768)
+		var mask := (int(skill.get("immunity1", 0)) & 0xffff) | ((int(skill.get("immunity2", 0)) & 0xffff) << 16)
+		for bit in 32:
+			if mask & (1 << bit):
+				resistances[bit] = int(skill.get("trigger_prob", 0)) & 0xff
+	for key in ["atk", "def", "hit", "eva", "spd", "mov"]:
+		character[key] = int(derived[key])
+	for key in ["luk", "wis"]:
+		character["base_" + key] = mini(100, int(base[key]))
+		character[key] = mini(100, int(derived[key]))
+	character.max_hp = int(derived.hp)
+	character.max_mp = int(derived.mp)
 	character.hp = mini(int(character.hp), int(character.max_hp))
 	character.mp = mini(int(character.mp), int(character.max_mp))
 	character.passive_atk_count = extra_atk_count
-	character.mp_reduce = mini(100, mp_reduce)
-	character.special_flags = special_flags | combat_flags
+	character.mp_reduce = mp_reduce
+	character.special_flags = combat_flags
+	character.move_flags = move_flags
+	character.heal_move = heal_move
+	character.mp_move = mp_move
+	character.cause_mask1 = cause_mask1
+	character.cause_mask2 = cause_mask2
+	var immunity := 0
+	for bit in 32:
+		if int(resistances[bit]) == 100:
+			immunity |= 1 << bit
+	character.status_resistances = resistances
 	character.immunity = immunity
-	character.magic_def = mini(100, magic_def)
+	character.magic_def = magic_def
 	character.exp_bonus = exp_bonus
 	character.jp_bonus = jp_bonus
 

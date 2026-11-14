@@ -26,6 +26,7 @@ extends Node2D
 signal scene_change_requested(scene_id: int, x: int, y: int, direction: int,
 	final_x: int, final_y: int)
 signal game_over_requested
+signal script_dispatch_ready(entity_id: int, revision: int)
 
 const EntityScene := preload("res://features/world/map/entity/MapEntity.tscn")
 const SCRIPT_VM_SCENE: PackedScene = preload("res://features/story/script_runtime/ScriptVM.tscn")
@@ -62,6 +63,7 @@ var game_cursor
 @onready var world: Node2D = %World
 @onready var entity_layer: Node2D = %Entities
 @onready var camera: Camera2D = %Camera
+@onready var speech_bubbles: MapSpeechBubbles = %SpeechBubbles
 
 ## === 本图状态 ===
 var scene_info: Dictionary = {}
@@ -89,7 +91,11 @@ var pending_portals: Dictionary = {}
 var pending_scene_change: Dictionary = {}
 ## 自动脚本调度累加器。原版 sub_409618 以 60ms 逻辑拍推进，不能用
 ## 渲染帧或 0.35s 的扫描间隔代替实体自己的 wait/tick 门控。
-var script_timer := 0.0
+## 原版4E7CD0跨地图/同步更新循环共用，不写入存档。
+static var _logic_frame_stamp_msec: int = 0
+var _normal_script_tick_running := false
+var _script_dispatch_revisions: Dictionary = {}
+var _redraw_scripts: Dictionary = {}
 var move_target_active := false
 ## 玩家位移的 tick 累加器：原版一拍 60ms 走一格，位移与换帧同步。
 var _move_tick_accum := 0.0
@@ -143,15 +149,31 @@ static func has_scene(id: int) -> bool:
 
 ## Main 挂载后注入 UI 依赖（构造期注入，地图不自己去 get_node 找兄弟节点）。
 func setup(dialogue_box: Node, fade_node: Node, shop_node: Node = null,
-		battle_node: Node = null, minigame_node: Node = null, ending_node: Node = null) -> void:
+		battle_node: Node = null, minigame_node: Node = null, ending_node: Node = null,
+		menu_node: Node = null) -> void:
 	dialogue = dialogue_box
 	fader = fade_node
 	shop_ui = shop_node
 	battle_ui = battle_node
 	minigame_ui = minigame_node
 	ending_ui = ending_node
+	# GameMenu/ShopUI 是原版 ShowMenu/BuyMenu 模态的复刻宿主，必须参与
+	# ui_modal_open()；否则菜单打开期间 409618 等价物仍在跑实体拍。
+	_game_menu = menu_node
+	_shop_window = shop_node
 	set_process(true)
 	set_process_unhandled_input(true)
+
+func _exit_tree() -> void:
+	# 场景实例销毁时，挂起的 VM 与 TalkB await 都不能泄漏到下一张地图。
+	_abort_scripts_and_walks()
+	vm_scripts.clear()
+	vm_contexts.clear()
+	_redraw_scripts.clear()
+	input_locks.clear()
+	input_locked = false
+	if speech_bubbles != null and is_instance_valid(speech_bubbles):
+		speech_bubbles.clear()
 
 ## 进入本图：应用出生点、运行时覆盖、玩家归属、触发布防、相机。
 ## 这里**不重新装载**背景/实体结构——那些是场景自己带的。
@@ -169,7 +191,6 @@ func enter(spawn_pos: Vector2i = Vector2i(-1, -1), spawn_dir: int = 0) -> void:
 	pending_portals.clear()
 	pending_scene_change.clear()
 	move_target_active = false
-	script_timer = 0.0
 	camera_target = null
 	_cancel_camera_slide()
 	player_act = GameState.player_act
@@ -360,6 +381,10 @@ func _apply_runtime_override(entity: EntityRoot, override: Dictionary,
 	var values = override.get("runtime_raw", [])
 	if values is Array and values.size() >= 96:
 		entity.apply_runtime_raw(values)
+		if override.has("script_define_id"):
+			entity.record.script_define_id = int(override.script_define_id)
+		entity.record.script_pc_layout = int(override.get("script_pc_layout",
+			ScriptVM.PC_LAYOUT_LEGACY if override.has("script_define_id") else ScriptVM.PC_LAYOUT_ORIGINAL))
 		return true
 	return false
 
@@ -454,11 +479,26 @@ func _process(delta: float) -> void:
 		return
 	_debug_dump_ani()
 	_update_camera(delta)
-	_advance_debug_walk(delta)
-	_handle_player_movement(delta)
-	_run_auto_scripts(delta)
-	_update_triggers()
-	_update_encounters(delta)
+	var talk_b_waiting := speech_bubbles != null \
+		and speech_bubbles.is_waiting_for_talk_b()
+	if _redraw_scripts.is_empty() and claim_logic_frame():
+		if _normal_script_tick_running:
+			if talk_b_waiting:
+				# 40AEF4 keeps calling 40944C while its owner interpreter is
+				# suspended. This nested pass uses the shared clock and the
+				# redraw scheduler gates, without running triggers or movement.
+				await _run_talk_b_refresh_tick()
+			elif _has_menu_talk_refresh_waiter():
+				await _run_menu_talk_refresh_tick()
+		else:
+			_advance_debug_walk(ENTITY_TICK_SECONDS)
+			_handle_player_movement(ENTITY_TICK_SECONDS)
+			if not ui_modal_open() \
+					and not (dialogue != null and dialogue.visible):
+				speech_bubbles.advance(ENTITY_TICK_SECONDS)
+			await _run_auto_scripts(ENTITY_TICK_SECONDS)
+			_update_triggers()
+			_update_encounters(ENTITY_TICK_SECONDS)
 	_handle_skip(delta)
 	_update_walk_cursor(delta)
 	state_timer += delta
@@ -469,6 +509,25 @@ func _process(delta: float) -> void:
 		if protagonist != null and is_instance_valid(protagonist):
 			GameState.player_pos = Vector2i(roundi(protagonist.position.x), roundi(protagonist.position.y))
 			GameState.player_dir = protagonist.direction
+
+## 原版 TalkA/40A220 的非阻塞气泡入口。
+## ScriptVM 只负责命令语义，节点生命周期与绘制由场景中的 SpeechBubbles 组件维护。
+func show_speech_bubble(speaker: Node2D, text_id: int, style: int = 1,
+		side: int = -1, life_ticks: int = 0) -> void:
+	if speech_bubbles == null or not is_instance_valid(speech_bubbles):
+		return
+	speech_bubbles.show_bubble(speaker, text_id, style, side, life_ticks)
+
+## TalkB/SetTalkB 使用独立的原版 pool 1（16 槽），由 DoTalkB/40AEF4 确认清池。
+func show_talk_bubble(speaker: Node2D, text_id: int, style: int = 1,
+		side: int = -1) -> void:
+	if speech_bubbles == null or not is_instance_valid(speech_bubbles):
+		return
+	speech_bubbles.show_bubble(speaker, text_id, style, side, 0, 1)
+
+func cancel_talk_b_wait() -> void:
+	if speech_bubbles != null and is_instance_valid(speech_bubbles):
+		speech_bubbles.cancel_talk_b()
 
 func _debug_dump_ani() -> void:
 	if OS.get_environment("SANGUO_ANI_DEBUG") != "1" or Engine.get_process_frames() % 20 != 0:
@@ -824,14 +883,29 @@ func _l2_write(x: int, y: int, value: int) -> void:
 	_l2_revision += 1
 
 ## 对外契约：是否有模态 UI 抢占输入（结局页 / 小游戏）。
+var _game_menu
+var _shop_window
+
 func ui_modal_open() -> bool:
 	if ending_ui != null and is_instance_valid(ending_ui) and ending_ui.visible:
 		return true
 	if minigame_ui != null and is_instance_valid(minigame_ui) and minigame_ui.visible:
 		return true
+	# 原版 40D2D0(ShowMenu)/40D804(BuyMenu)/40B710(MenuTalk) 都是自循环模态，
+	# 循环体内不调用 409618，因此菜单打开期间实体脚本拍必须停止。
+	# 复刻端 GameMenu/ShopUI 由 Main 单独持有，不在本场景的 ui_* 引用里，
+	# 故按节点引用直接问可见性，避免把这两个模态漏出 409618 等价判断。
+	if _game_menu != null and is_instance_valid(_game_menu) and _game_menu.visible:
+		return true
+	if _shop_window != null and is_instance_valid(_shop_window) and _shop_window.visible:
+		return true
 	return false
 
 func _handle_player_movement(delta: float) -> void:
+	# SetWalk的busy位由实体逻辑拍推进，手动输入不能抢写位置或站立帧。
+	if player.record.busy:
+		_move_tick_accum = 0.0
+		return
 	if input_locked or not player_act or ui_modal_open() or (dialogue != null and dialogue.visible):
 		player.set_manual_motion(Vector2.ZERO)
 		_move_tick_accum = 0.0
@@ -971,6 +1045,9 @@ func _original_walk_slide_offset(direction: int, edges: int) -> Variant:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if player == null:
+		return
+	if speech_bubbles != null and speech_bubbles.consume_talk_b_input(event):
+		get_viewport().set_input_as_handled()
 		return
 	if dialogue != null and dialogue.visible:
 		return
@@ -1368,8 +1445,7 @@ func set_script_wait(entity_id: int, ticks: int) -> void:
 	var entity: EntityRoot = entities.get(entity_id)
 	if entity == null or entity.record == null:
 		return
-	entity.record.script_wait_ticks = maxi(0, ticks)
-	entity.record.script_tick_count = 0
+	entity.record.script_wait_ticks = ticks
 
 ## 返回原版 d[3] 等待计数；-1 表示目标实体已不存在。
 ## ScriptVM 以此作为 SetWait 的完成条件，避免用渲染墙钟越过输入锁或模态暂停。
@@ -1379,9 +1455,33 @@ func script_wait_remaining(entity_id: int) -> int:
 		return -1
 	return maxi(0, entity.record.script_wait_ticks)
 
+## 标记原版实体完成 wait/tick/busy 门控、可以再次进入脚本解释器的拍。
+func script_dispatch_revision(entity_id: int) -> int:
+	return int(_script_dispatch_revisions.get(entity_id, 0))
+
+func wait_for_script_dispatch(entity_id: int, after_revision: int,
+		waiting_vm: ScriptVM = null) -> int:
+	var revision := script_dispatch_revision(entity_id)
+	if revision <= after_revision and waiting_vm != null \
+			and is_instance_valid(waiting_vm) and not waiting_vm.is_aborted():
+		# 同一实体拍内恢复解释器，让End的返回码在遍历下个实体前生效。
+		var wake := func(id: int, ready_revision: int) -> void:
+			if id == entity_id and ready_revision > after_revision:
+				waiting_vm.dispatch_resumed.emit()
+		script_dispatch_ready.connect(wake)
+		await waiting_vm.dispatch_resumed
+		script_dispatch_ready.disconnect(wake)
+		return script_dispatch_revision(entity_id)
+	while revision <= after_revision and is_inside_tree():
+		if waiting_vm != null and is_instance_valid(waiting_vm) and waiting_vm.is_aborted():
+			break
+		await get_tree().process_frame
+		revision = script_dispatch_revision(entity_id)
+	return revision
+
 ## 原版 raw[42]/raw[43] 是脚本 PC 与 saved PC（WORD 偏移）。
 ## 复刻端运行时字段与 raw 镜像同步，便于读档/诊断沿用同一份实体状态；
-## 不复用 raw[3]/raw[5]，避免和 EntityAnimator 的动画时钟互相污染。
+## wait/tick由同一EntityRecord维护，PC写入不额外消费实体计数。
 func set_script_pc(entity_id: int, pc: int, saved_pc: int = -2) -> void:
 	var entity: EntityRoot = entities.get(entity_id)
 	if entity == null or entity.record == null:
@@ -1395,46 +1495,140 @@ func set_script_pc(entity_id: int, pc: int, saved_pc: int = -2) -> void:
 			entity.record.raw[43] = saved_pc
 
 ## 原版 sub_409618：以 60ms 逻辑拍遍历实体，并先执行每个实体自己的
-## wait/tick/PC 门控，再进入类型分支和 A 链脚本。这里的调度状态独立于
-## EntityAnimator 的 Ani 播放时钟；两者不能共用 raw[3]/raw[5] 的运行态。
-func _run_auto_scripts(delta: float) -> void:
+## wait/tick/PC 门控，再进入类型分支和 A 链脚本。
+## Ani/移动和脚本共用EntityRecord的d3/d4/d5门控。
+func _run_auto_scripts(_delta: float) -> void:
+	# Redraw drives 40944C passes itself; do not also run normal 409618 ticks.
+	if not _redraw_scripts.is_empty():
+		return
 	# 原版 sub_409618 在交互/模态处理返回非零时直接结束本次主循环，
-	# 不会把墙钟时间折算成实体 tick；锁定期间只暂停逻辑拍，解锁后从
-	# 当前拍继续，避免一次性追赶执行被跳过的 A 链。
-	if input_locked or ui_modal_open():
+	# 不会把墙钟时间折算成实体 tick。TalkB 的刷新循环由
+	# _run_talk_b_refresh_tick() 单独驱动。
+	if ui_modal_open() or (dialogue != null and dialogue.visible):
 		return
-	script_timer += delta
-	if script_timer < ENTITY_TICK_SECONDS:
+	var allow_new_scripts := not input_locked
+	if not allow_new_scripts and vm_scripts.is_empty():
 		return
-	var ticks := int(script_timer / ENTITY_TICK_SECONDS)
-	script_timer = fmod(script_timer, ENTITY_TICK_SECONDS)
-	for _tick in ticks:
-		_run_auto_script_tick()
+	await _run_auto_script_tick(allow_new_scripts)
 
-func _run_auto_script_tick() -> void:
+func _run_talk_b_refresh_tick() -> void:
+	if not _normal_script_tick_running and _redraw_scripts.is_empty():
+		return
+	await _dispatch_entity_tick(true, true)
+
+func _has_menu_talk_refresh_waiter() -> bool:
+	for value in vm_scripts.values():
+		var vm := value as ScriptVM
+		if is_instance_valid(vm) and vm.is_waiting_for_menu_talk_refresh():
+			return true
+	return false
+
+func _run_menu_talk_refresh_tick() -> void:
+	if not _normal_script_tick_running or not _redraw_scripts.is_empty():
+		return
+	await _dispatch_entity_tick(true, true)
+	if speech_bubbles != null and not speech_bubbles.is_waiting_for_talk_b():
+		speech_bubbles.advance(ENTITY_TICK_SECONDS)
+
+## 412BE8/40C6EC/409B30均先等待共享DWORD差值>=60，再写当前时间。
+## 每次只认领一拍；卡顿和模态结束后不按经过时间补跑。
+func claim_logic_frame(now_msec: int = -1) -> bool:
+	if now_msec < 0:
+		now_msec = Time.get_ticks_msec()
+	now_msec &= 0xffffffff
+	if ((now_msec - _logic_frame_stamp_msec) & 0xffffffff) < ScriptVM.REDRAW_FRAME_MSEC:
+		return false
+	_logic_frame_stamp_msec = now_msec
+	return true
+
+func begin_script_redraw(source: ScriptVM) -> void:
+	_redraw_scripts[source] = true
+
+func end_script_redraw(source: ScriptVM) -> void:
+	_redraw_scripts.erase(source)
+
+func script_redraw_tick(source: ScriptVM) -> void:
+	if _redraw_scripts.has(source):
+		_run_auto_script_tick(true, true)
+		if speech_bubbles != null and not speech_bubbles.is_waiting_for_talk_b():
+			speech_bubbles.advance(ENTITY_TICK_SECONDS)
+
+func _run_auto_script_tick(allow_new_scripts: bool = true, redraw: bool = false) -> void:
+	if not redraw:
+		if _normal_script_tick_running or not _redraw_scripts.is_empty():
+			return
+		_normal_script_tick_running = true
+	await _dispatch_entity_tick(allow_new_scripts, redraw)
+	if not redraw:
+		_normal_script_tick_running = false
+
+func _wait_for_synchronous_dispatch(vm: ScriptVM) -> int:
+	if is_instance_valid(vm) and _redraw_scripts.has(vm):
+		# 409618's 755278 cursor survives 40944C's separate 755258 cursor.
+		# Resume its remaining entities after the interpreter returns or yields.
+		await vm.dispatch_returned
+	return vm.dispatch_result if is_instance_valid(vm) else 0
+
+func _dispatch_entity_tick(allow_new_scripts: bool, redraw: bool) -> void:
 	for entity in entities.values():
+		if not redraw and not _redraw_scripts.is_empty():
+			return
 		if entity == null or not is_instance_valid(entity):
 			continue
 		var record: EntityRecord = entity.record
 		if record == null or record.type == 0 or not entity.enabled_state:
 			continue
-		if record.script_wait_ticks > 0:
-			record.script_wait_ticks -= 1
+		if not record.advance_tick():
 			continue
-		record.script_tick_count += 1
-		if record.script_tick_count < record.tick_frames:
+		# 40944C checks 0x20 after consuming the tick, before busy/movement.
+		if redraw and (record.flags & 0x20) != 0:
 			continue
-		record.script_tick_count = 0
 		# 原版在 wait/tick 门控完成后才分流 busy 位到 407AA8；
 		# busy 实体本拍不进入脚本 VM，但仍然消耗自己的逻辑拍。
 		if record.busy:
+			if entity is EntityRoot:
+				entity.advance_walk_tick()
 			continue
-		if vm_scripts.has(entity.entity_id):
+		# 408704先更新Ani（可写入d3），本拍仍继续进入脚本判断。
+		if entity is EntityRoot and record.uses_ani() and entity.animator != null:
+			entity.animator.advance_ani_tick()
+		# byte(entity+0x0b)&0x10 is d2 bit28, not the drawing-layer bit12.
+		# Redraw admits an existing PC even without a current A-chain stage.
+		if redraw and ((record.flags & 0x10000000) == 0 \
+				or (record.script_pc < 0 and _current_stage(entity.entity_id, 0) == 0)):
+			continue
+		# 输入锁只禁止启动新的自动脚本；已经存在的 VM 仍继续获得
+		# 自己的 wait/tick/dispatch 拍，避免对话结束后 WaitWalk/SetWait
+		# 与全局输入锁互相等待。
+		if not allow_new_scripts and not vm_scripts.has(entity.entity_id):
+			continue
+		var running_vm: ScriptVM = vm_scripts.get(entity.entity_id)
+		# TalkB and MenuTalk re-enter 40944C while their owner VM is suspended.
+		# Keep its live interpreter state intact while the rest of the pass proceeds.
+		if is_instance_valid(running_vm) and (running_vm.is_waiting_for_talk_b()
+				or running_vm.is_waiting_for_menu_talk_refresh()):
+			continue
+		var dispatch_revision := script_dispatch_revision(entity.entity_id) + 1
+		_script_dispatch_revisions[entity.entity_id] = dispatch_revision
+		script_dispatch_ready.emit(entity.entity_id, dispatch_revision)
+		if is_instance_valid(running_vm):
+			var result := running_vm.dispatch_result
+			if not redraw:
+				result = await _wait_for_synchronous_dispatch(running_vm)
+			if result < 0:
+				return
 			continue
 		# 原版 script_PC == -1 时初始化 PC；非 -1 则由 VM 从保存的 WORD 游标续播。
 		# 当前 VM 以稳定 AST 游标承接这一语义；条件分支的路径由游标所在范围
 		# 选择，避免从根节点重新产生已经执行过的副作用。
 		var define_id := _current_define_for_chain(entity.entity_id, 0)
+		# 40944C允许没有A阶段的活跃PC；40EBD4直接以d44选择DefUnit，
+		# 不再从A链解析。原生存档没有复刻端script_define_id，必须保留d44。
+		var resume_context := redraw and record.script_pc >= 0 \
+			and record.script_defunit_idx >= 0
+		if resume_context:
+			var stored: Dictionary = GameData.defunits.get(record.script_defunit_idx, {})
+			define_id = int(stored.get("define_id", -1))
 		if OS.get_environment("SANGUO_WALK_DEBUG") == "1":
 			print("[auto] check entity=", entity.entity_id, " type=", entity.entity_type,
 				" enabled=", entity.enabled_state, " curA=", _current_stage(entity.entity_id, 0),
@@ -1448,17 +1642,30 @@ func _run_auto_script_tick() -> void:
 		# 和背景自动动作都会只执行一轮。
 		if define_id <= 0:
 			continue
-		_start_script(define_id, entity.entity_id, 0)
+		if _start_script(define_id, entity.entity_id, -1 if resume_context else 0,
+				resume_context) < 0:
+			return
+		if not redraw and await _wait_for_synchronous_dispatch(
+				vm_scripts.get(entity.entity_id)) < 0:
+			return
 
-func _start_script(define_id: int, entity_id: int, chain: int = 0) -> void:
+func _start_script(define_id: int, entity_id: int, chain: int = 0,
+		resume_context: bool = false) -> int:
 	var owner: EntityRoot = entities.get(entity_id)
 	var start_pc := -1
 	var saved_pc := -1
+	var pc_layout := ScriptVM.PC_LAYOUT_ORIGINAL
 	if owner != null and owner.record != null:
+		if owner.record.script_pc >= 0 or owner.record.script_saved_pc >= 0:
+			pc_layout = owner.record.script_pc_layout
 		var current_stage := _current_stage(entity_id, chain) if chain >= 0 else 0
 		var current_defunit_idx := GameData.entity_stage_defunit_index(entity_id, chain, current_stage) \
 			if chain >= 0 else -1
-		if chain > 0:
+		if resume_context:
+			start_pc = owner.record.script_pc
+			saved_pc = owner.record.script_saved_pc
+			current_defunit_idx = owner.record.script_defunit_idx
+		elif chain > 0:
 			# 原版 B/C 链启动前先把当前链的 PC 放进 d43，再从新链
 			# 的 0 号 WORD 开始。这里不能套用 A 链 DEFINE/DefUnit
 			# 校验，否则旧 A 链上下文会把合法的门/事件脚本拒绝掉。
@@ -1483,7 +1690,9 @@ func _start_script(define_id: int, entity_id: int, chain: int = 0) -> void:
 			if start_pc < 0:
 				start_pc = 0
 				saved_pc = -1
+				pc_layout = ScriptVM.PC_LAYOUT_ORIGINAL
 		owner.record.script_define_id = define_id
+		owner.record.script_pc_layout = pc_layout
 		owner.record.script_defunit_idx = current_defunit_idx
 		if owner.record.raw.size() > 44:
 			owner.record.raw[44] = current_defunit_idx
@@ -1499,6 +1708,8 @@ func _start_script(define_id: int, entity_id: int, chain: int = 0) -> void:
 		"chain": chain,
 		"start_pc": start_pc,
 		"saved_pc": saved_pc,
+		"resume_context": resume_context,
+		"defunit_idx": owner.record.script_defunit_idx if owner != null else -1,
 	}
 	if OS.get_environment("SANGUO_SCRIPT_CONTEXT_DEBUG") == "1":
 		print("[script-context] start entity=", entity_id, " chain=", chain,
@@ -1506,7 +1717,8 @@ func _start_script(define_id: int, entity_id: int, chain: int = 0) -> void:
 			" pc=", start_pc, " saved_pc=", saved_pc,
 			" auto_done=", completed_auto.has("%d:%d" % [entity_id, define_id]))
 	vm.finished.connect(_on_script_finished.bind(entity_id))
-	vm.run(define_id, entity_id, start_pc, saved_pc)
+	vm.run(define_id, entity_id, start_pc, saved_pc, pc_layout)
+	return vm.dispatch_result
 
 func _on_script_finished(mode: int, entity_id: int) -> void:
 	var vm = vm_scripts.get(entity_id)
@@ -1516,11 +1728,15 @@ func _on_script_finished(mode: int, entity_id: int) -> void:
 	var entity: EntityRoot = entities.get(entity_id)
 	var preserve_resume: bool = false
 	if is_instance_valid(vm):
-		preserve_resume = vm.is_aborted()
+		preserve_resume = vm.is_aborted() or vm.invalid_end or vm.preserve_dispatch_context
 		if preserve_resume and entity != null and entity.record != null:
 			var chain := int(context.get("chain", -1))
 			var current_define := _current_define_for_chain(entity_id, chain) \
 				if chain >= 0 else -1
+			if bool(context.get("resume_context", false)):
+				var stored: Dictionary = GameData.defunits.get(
+					entity.record.script_defunit_idx, {})
+				current_define = int(stored.get("define_id", -1))
 			if current_define != int(context.get("define_id", -1)):
 				preserve_resume = false
 	if is_instance_valid(vm):
@@ -1537,6 +1753,10 @@ func _on_script_finished(mode: int, entity_id: int) -> void:
 			entity.record.script_defunit_idx = -1
 			if entity.record.raw.size() > 44:
 				entity.record.raw[44] = -1
+	if entity != null and entity.record != null and preserve_resume:
+		# Interpreter error returns preserve both current and saved WORD PCs.
+		# End alone restores d43 to d42 and clears d43.
+		set_script_pc(entity_id, entity.record.script_pc, entity.record.script_saved_pc)
 	# 只把启动时确实来自 A 链的上下文用于诊断；A 链 End(0) 不消费阶段，
 	# 因而不写“一次性完成”标记。B/C 链也绝不能污染 A 链记账。
 	if int(context.get("chain", -1)) == 0 and mode != 0:
@@ -1591,7 +1811,8 @@ func _advance_script_stage(entity: EntityRoot, entity_id: int, mode: int) -> voi
 		completed_type5[entity_id] = true
 
 func _update_triggers() -> void:
-	if player == null or input_locked or ui_modal_open():
+	# 4081F8/408E5C在入口检查Act；剧情的SetWalk仍可经过触发区域。
+	if player == null or not player_act or input_locked or ui_modal_open():
 		return
 	var foot := _player_foot_rect()
 	for entity in entities.values():
@@ -1753,7 +1974,7 @@ func _update_encounters(delta: float) -> void:
 		var cooldown_frames: int = entity.record.encounter_interval
 		encounter_cooldowns[entity.entity_id] = float(cooldown_frames) * cooldown_scale / 60.0
 		if chosen > 0:
-			_start_encounter(chosen)
+			_start_encounter(chosen, entity.record.encounter_background)
 			return
 
 func debug_encounter(entity_id: int) -> void:
@@ -1765,7 +1986,7 @@ func debug_encounter(entity_id: int) -> void:
 		var battle_id: int = group.battle_id
 		if battle_id > 0:
 			print("[debug] encounter zone ", entity_id, " battle=", battle_id, " terrain=", entity.record.encounter_background)
-			_start_encounter(battle_id)
+			_start_encounter(battle_id, entity.record.encounter_background)
 			return
 	print("[debug] encounter zone ", entity_id, " has no battle")
 
@@ -1779,13 +2000,13 @@ func _encounter_evasion_flags() -> int:
 			flags |= int(GameData.item(int(item_id)).get("extra_flags", 0))
 	return flags
 
-func _start_encounter(battle_id: int) -> void:
+func _start_encounter(battle_id: int, encounter_background: int = 0) -> void:
 	if battle_ui == null or not battle_ui.has_method("open"):
 		return
 	battle_requested = true
 	lock_input(self)
 	cancel_all_walks()
-	var result: int = await battle_ui.open(battle_id)
+	var result: int = await battle_ui.open(battle_id, encounter_background, true)
 	unlock_input(self)
 	battle_requested = false
 	print("[encounter] battle ", battle_id, " result=", result)
@@ -1829,12 +2050,20 @@ func get_runtime_entities() -> Array:
 
 func _handle_skip(_delta: float) -> void:
 	if Input.is_action_just_pressed("skip_cutscene") and not vm_scripts.is_empty():
-		var running: Array = vm_scripts.values()
-		for vm in running:
-			if is_instance_valid(vm) and vm.has_method("abort"):
-				vm.abort()
+		_abort_scripts_and_walks()
 		if fader != null and fader.has_method("clear"):
 			fader.clear()
+
+func _abort_scripts_and_walks() -> void:
+	var running: Array = vm_scripts.values()
+	for vm in running:
+		if vm != null and is_instance_valid(vm) and vm.has_method("prepare_abort"):
+			vm.prepare_abort()
+	if not running.is_empty():
+		cancel_all_walks()
+	for vm in running:
+		if vm != null and is_instance_valid(vm) and vm.has_method("abort"):
+			vm.abort()
 
 func lock_input(source: Object) -> void:
 	input_locks[source] = true
@@ -1905,9 +2134,8 @@ func cancel_all_walks() -> void:
 	for entity in entities.values():
 		if entity == null or not is_instance_valid(entity):
 			continue
-		if entity.moving:
+		if entity.has_method("stop_walk") and entity.get("moving") == true:
 			entity.stop_walk()
-			entity.walk_finished.emit()
 
 func get_l1_texture() -> Texture2D:
 	return l1_texture
@@ -2091,6 +2319,10 @@ func _depth_in_box(box: Rect2, previous: int) -> int:
 
 func request_scene_change(target_scene: int, x: int, y: int, direction: int,
 	final_x: int = -1, final_y: int = -1) -> void:
+	if OS.get_environment("SANGUO_SCRIPT_CONTEXT_DEBUG") == "1":
+		print("[scene-change] request=", [target_scene, x, y, direction],
+			" player=", player.position, " contexts=", vm_contexts,
+			" pending_portals=", pending_portals, " stack=", get_stack())
 	pending_scene_change = {
 		"scene": target_scene,
 		"x": x,

@@ -61,6 +61,23 @@ func hit_exp(attacker: Dictionary, target: Dictionary, damage: int) -> void:
 	exp_pool = _signed_dword(exp_pool + _scaled_reward(damage, target) * 2)
 	_trace_accumulation("hit", attacker, target, damage)
 
+## 原版 4400DC：HP/MP恢复每次按恢复量>>3累积施术者个人经验。
+func restore_exp(caster: Dictionary, amount: int) -> void:
+	if amount <= 0 or caster.is_empty():
+		return
+	var caster_id := int(caster.get("id", -1))
+	if caster_id < 0:
+		return
+	personal_exp[caster_id] = _signed_dword(int(personal_exp.get(caster_id, 0)) + (amount >> 3))
+
+## 446EB9..446F30: group 6 adds silver outside the two training battle ranges.
+func damage_compensation(unit: Dictionary, battle_id: int) -> void:
+	if (battle_id >= 9 and battle_id <= 13) or (battle_id >= 71 and battle_id <= 80):
+		return
+	var shift := (BattleRules.first_passive_slot(unit) - 318) & 31
+	var amount := _signed_word(_signed_word(1 << shift) * 10) + 10
+	gold_pool = _signed_dword(gold_pool + amount)
+
 func _trace_accumulation(kind: String, attacker: Dictionary, target: Dictionary, amount: int) -> void:
 	if OS.get_environment("SANGUO_REWARD_TRACE") == "1":
 		print("[reward] ", JSON.stringify({
@@ -108,6 +125,8 @@ func note_drop(item_id: int, count: int) -> void:
 	drop_lines.append(line)
 
 func grant_rewards(living: Array, rng: RandomNumberGenerator) -> void:
+	# 43B7FC 结算的是存活队员；召唤单位没有队员 WarPC，不参与分配。
+	living = living.filter(func(unit: Dictionary) -> bool: return not unit.get("character", {}).is_empty())
 	if living.is_empty():
 		return
 	# 当前发行样本 41F784 汇总全队饰品，43B7FC 再按存活者结算。
@@ -124,8 +143,7 @@ func grant_rewards(living: Array, rng: RandomNumberGenerator) -> void:
 			character.status = 0
 			unit["hp"] = int(character.max_hp)
 			unit["mp"] = int(character.max_mp)
-			unit["status"] = 0
-			unit["status_turns"].clear()
+			BattleRules.remove_status(unit, 0x7fffffff)
 		if flags & 0x04:
 			exp_double = int(unit["id"])
 		if flags & 0x08:
@@ -172,7 +190,7 @@ func grant_rewards(living: Array, rng: RandomNumberGenerator) -> void:
 			jp_gain *= 2
 		granted_exp[character_id] = gain
 		granted_jp[character_id] = jp_gain
-		var levels := GameState.gain_exp(character_id, gain)
+		var levels := GameState.gain_exp_for_character(character, gain)
 		character.jp = mini(30000, int(character.get("jp", 0)) + jp_gain)
 		if levels > 0:
 			unit["level"] = int(character.level)
@@ -219,3 +237,5 @@ func write_back_party(allies: Array) -> void:
 			continue
 		character.hp = 1 if int(unit["hp"]) <= 0 else int(unit["hp"])
 		character.mp = maxi(0, int(unit["mp"]))
+		if bool(unit.get("battle_character_copy", false)):
+			GameState.character(int(unit["id"])).merge(character, true)

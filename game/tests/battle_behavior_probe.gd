@@ -24,8 +24,11 @@ var _last_turn: int = -1
 var _started_at: int
 var _result_elapsed: float = 0.0
 var _done: bool = false
+var _finishing: bool = false
 var _lines: PackedStringArray = []
 var _mode: String = "player"
+var _trace_path: String = ""
+var _trace: Array[Dictionary] = []
 
 
 func _ready() -> void:
@@ -34,6 +37,7 @@ func _ready() -> void:
 	_mode = OS.get_environment("SANGUO_PROBE_MODE")
 	if _mode.is_empty():
 		_mode = "player"
+	_trace_path = OS.get_environment("SANGUO_PROBE_TRACE")
 	seed(FIXED_SEED)
 	OS.set_environment("SANGUO_BATTLE", "101")
 	OS.set_environment("SANGUO_BATTLE_AUTOPLAY", "1")
@@ -64,7 +68,7 @@ func _process(delta: float) -> void:
 	if Time.get_ticks_msec() - _started_at > 90000:
 		_done = true
 		push_error("BATTLE_PROBE timed out before settlement")
-		get_tree().quit(1)
+		call_deferred("_finish", 1)
 		return
 	if not _battle.visible:
 		return
@@ -73,6 +77,12 @@ func _process(delta: float) -> void:
 		_last_turn = turn
 		_append("TURN %d active=%s rng=%s snapshot=%s" % [
 			turn, _active_key(), str(_battle._rng.state), _hash(_units())])
+		if not _trace_path.is_empty():
+			_trace.append({
+				"turn": turn, "active": _active_key(), "rng": str(_battle._rng.state),
+				"units": _trace_units(), "rewards": _trace_rewards(),
+				"log": _battle._battle_log.duplicate(),
+			})
 	if not _waiting_for_result():
 		return
 	_result_elapsed += delta
@@ -92,31 +102,57 @@ func _process(delta: float) -> void:
 	_append("FINAL units=" + _hash(_units()) + " rng=" + str(_battle._rng.state))
 	_append("REWARDS " + JSON.stringify(rewards))
 	_append("STATE " + _hash(state))
+	if OS.get_environment("SANGUO_PROBE_STATE_DIAGNOSTIC") == "1":
+		var without_resistance := state.duplicate(true)
+		for character: Dictionary in without_resistance["characters"].values():
+			character.erase("physical_resist")
+		print("STATE_WITHOUT_PHYSICAL_RESIST " + _hash(without_resistance))
 	_append("LOG " + JSON.stringify(_battle._battle_log))
 	_append("RESULT_TEXT " + JSON.stringify([
 		_result_text("exp_label", "result_exp"),
 		_result_text("items_label", "result_items"),
 		_result_text("log_label", "result_label")]))
+	if not _trace_path.is_empty():
+		var trace_file := FileAccess.open(_trace_path, FileAccess.WRITE)
+		if trace_file == null:
+			push_error("BATTLE_PROBE cannot write trace " + _trace_path)
+			call_deferred("_finish", 2)
+			return
+		trace_file.store_string(JSON.stringify({
+			"battle": 101, "mode": _mode, "seed": FIXED_SEED, "turns": _trace,
+			"final": {"units": _trace_units(), "rng": str(_battle._rng.state),
+				"rewards": rewards, "state": state},
+		}, "\t", true, true) + "\n")
 	var output: String = OS.get_environment("SANGUO_PROBE_OUTPUT")
 	if not output.is_empty():
 		var file: FileAccess = FileAccess.open(output, FileAccess.WRITE)
 		if file == null:
 			push_error("BATTLE_PROBE cannot write " + output)
-			get_tree().quit(2)
+			call_deferred("_finish", 2)
 			return
 		file.store_string("\n".join(_lines) + "\n")
 	var expected: String = OS.get_environment("SANGUO_PROBE_EXPECT")
 	if not expected.is_empty():
 		if not FileAccess.file_exists(expected):
 			push_error("BATTLE_PROBE missing expected signature: " + expected)
-			get_tree().quit(3)
+			call_deferred("_finish", 3)
 			return
 		if FileAccess.get_file_as_string(expected) != "\n".join(_lines) + "\n":
 			push_error("BATTLE_PROBE signature differs from " + expected)
-			get_tree().quit(4)
+			call_deferred("_finish", 4)
 			return
 	_append("BATTLE_PROBE PASS")
-	get_tree().quit()
+	call_deferred("_finish", 0)
+
+func _finish(exit_code: int = 0) -> void:
+	if _finishing:
+		return
+	_finishing = true
+	if _main != null and is_instance_valid(_main):
+		_main.queue_free()
+	await get_tree().process_frame
+	await Audio.shutdown()
+	get_tree().quit(exit_code)
 
 
 func _active_key() -> String:
@@ -160,6 +196,26 @@ func _units() -> Array[Dictionary]:
 				row[key] = unit[key]
 		out.append(row)
 	return out
+
+
+func _trace_units() -> Array[Dictionary]:
+	var rows := _units()
+	for index in rows.size():
+		var unit: Dictionary = _battle.units[index]
+		for key in ["warpc_id", "battle_slot", "battle_faction", "battle_flags", "enemy_power",
+				"action_time", "physical_resist", "status_slots", "reaction", "skill_slots",
+				"reaction_group", "reaction_chance", "reaction_param"]:
+			if unit.has(key):
+				rows[index][key] = unit[key]
+	return rows.duplicate(true)
+
+
+func _trace_rewards() -> Dictionary:
+	return {
+		"exp": _reward("exp_pool"), "jp": _reward("jp_pool"), "gold": _reward("gold_pool"),
+		"personal": _reward("personal_exp").duplicate(true),
+		"drops": _reward("drop_queue").duplicate(true), "kills": _battle._kills,
+	}
 
 
 func _hash(value: Variant) -> String:

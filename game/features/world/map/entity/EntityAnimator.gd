@@ -33,8 +33,6 @@ var _cycle_wait := 0
 var _paused := false
 var _rng := RandomNumberGenerator.new()
 var _elapsed := 0.0
-var _tick_count := 0
-var _wait_ticks := 0
 
 func setup(node: AnimatedSprite2D, seq: FrameSequence, rec: EntityRecord) -> void:
 	animated = node
@@ -92,6 +90,7 @@ func configure_ani() -> bool:
 	_anim_name = "ani"
 	_play("ani")
 	animated.frame = clampi(record.ani_current, 0, maxi(0, total - 1))
+	_sync_ani_frame()
 	_reset_clock()
 	return true
 
@@ -144,11 +143,13 @@ func set_ani(block: int, start: int, end: int, current: int,
 	_cycle_wait = record.cycle_wait
 	_play("ani")
 	animated.frame = record.ani_current
+	_sync_ani_frame()
 
-## 行走：按方向切序列并推进 ticks 拍（原版一拍一帧）。
-func advance_walk(direction: int, ticks: int = 1) -> void:
-	if animated == null or record == null or sequence == null or record.uses_ani() or _paused:
+## 4077E4：转向只重算方向组，保留d17行走相位。
+func face(direction: int) -> void:
+	if animated == null or record == null or sequence == null or record.uses_ani():
 		return
+	var phase := record.ani_current
 	record.direction = direction
 	if record.raw.size() > 13:
 		record.raw[13] = direction
@@ -156,7 +157,15 @@ func advance_walk(direction: int, ticks: int = 1) -> void:
 	if name != _anim_name:
 		_anim_name = name
 		_play(name)
-		animated.frame = 0
+	animated.frame = clampi(phase, 0,
+		maxi(0, animated.sprite_frames.get_frame_count(_anim_name) - 1))
+	_sync_cha_frame_global()
+
+## 行走：按方向切序列并推进 ticks 拍（原版一拍一帧）。
+func advance_walk(direction: int, ticks: int = 1) -> void:
+	if animated == null or record == null or sequence == null or record.uses_ani() or _paused:
+		return
+	face(direction)
 	var total: int = maxi(1, animated.sprite_frames.get_frame_count(_anim_name))
 	var advance := maxi(0, ticks)
 	# 407AA8：d17到d16时回1；0仅用于4078FC停止/转向。
@@ -169,44 +178,38 @@ func advance_walk(direction: int, ticks: int = 1) -> void:
 func rest(direction: int) -> void:
 	if animated == null or record == null or sequence == null or record.uses_ani():
 		return
-	var name := _direction_name(direction, record.dir_mode)
-	if name != _anim_name:
-		_anim_name = name
-		_play(name)
+	face(direction)
 	animated.pause()
 	animated.frame = 0
 	_sync_cha_frame_global()
 
-## 原版409618/408704：60ms主拍→d3等待→d4 tick计数→Ani帧。
+## 无地图宿主的工具入口；正式地图由409618/40944C统一消费实体计数。
 func tick_ani(delta: float) -> void:
 	if animated == null or not _is_ani_mode() or _paused:
 		return
 	_elapsed += delta
 	while _elapsed + 0.0000001 >= TICK_SECONDS:
 		_elapsed = maxf(0.0, _elapsed - TICK_SECONDS)
-		if _wait_ticks < 0:
-			continue
-		if _wait_ticks > 0:
-			_wait_ticks -= 1
-			continue
-		_tick_count += 1
-		if _tick_count < record.tick_frames:
-			continue
-		_tick_count = 0
-		_advance_ani_frame()
+		if record.enabled and record.advance_tick():
+			advance_ani_tick()
+
+## wait/tick已经由地图门控消费，本方法只执行408704的帧/循环停顿。
+func advance_ani_tick() -> void:
+	if animated == null or not _is_ani_mode() or _paused:
+		return
+	_advance_ani_frame()
 
 func _advance_ani_frame() -> void:
 	var next := animated.frame + 1
 	if next > _ani_end:
 		if _loop or _cycle_wait < 0:
 			next = _ani_end if not _loop and _hold_last else _ani_start
-			_wait_ticks = _cycle_wait if _cycle_wait <= 0 else _rng.randi_range(0, _cycle_wait - 1)
+			record.script_wait_ticks = _cycle_wait if _cycle_wait <= 0 \
+				else _rng.randi_range(0, _cycle_wait - 1)
 		else:
 			next = _ani_end
 	animated.frame = next
-	record.ani_current = next
-	if record.raw.size() > 17:
-		record.raw[17] = next
+	_sync_ani_frame()
 
 func set_paused(on: bool) -> void:
 	_paused = on
@@ -215,8 +218,6 @@ func set_paused(on: bool) -> void:
 
 func _reset_clock() -> void:
 	_elapsed = 0.0
-	_tick_count = EntityRecord._at(record.raw, 5, 0)
-	_wait_ticks = EntityRecord._at(record.raw, 3, 0)
 
 func current_offsets() -> Array:
 	return _offsets.get(_anim_name, [])
@@ -265,7 +266,18 @@ func _sync_cha_frame_global() -> void:
 	var group := _group_index(record.direction, record.dir_mode)
 	var base := GameData.cha_block_base(record.cha_block)
 	record.frame_global = base + group * _per_direction + animated.frame
+	record.ani_current = animated.frame
 	record.raw[14] = record.frame_global
 	record.raw[16] = _per_direction
 	record.raw[17] = animated.frame
 	record.raw[52] = base
+
+func _sync_ani_frame() -> void:
+	var base := sequence.block_base("Ani", record.ani_block)
+	record.ani_current = animated.frame
+	record.frame_global = base + animated.frame
+	if record.raw.size() > 17:
+		record.raw[14] = record.frame_global
+		record.raw[17] = record.ani_current
+	if record.raw.size() > 65:
+		record.raw[65] = base

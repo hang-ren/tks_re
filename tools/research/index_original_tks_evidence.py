@@ -68,7 +68,7 @@ def build() -> dict:
             if isinstance(raw.get("targets"), list):
                 entry["addresses"] = [target["address"] for target in raw["targets"]]
             artifacts.append(entry)
-    return {
+    result = {
         "target": "source/真三国群侠传/TKS.exe", "sha256": ORIGINAL,
         "provider": "REA 6.8.0 / Ghidra 12.1.4; separate headless exports",
         "scope": "Original loader, derived Security.dll, placeholder scaffold, and restored original gameplay PE. Scaffold misses are retained as failed attempts, not gameplay evidence.",
@@ -93,6 +93,14 @@ def build() -> dict:
         "headless_incomplete_function_count": sum(r["status"] != "complete" for r in headless),
         "records": records, "headless_records": headless, "artifacts": artifacts,
     }
+    corpus_file = ARCHIVE / "corpus/index.json"
+    if corpus_file.exists():
+        corpus = json.loads(corpus_file.read_text())
+        result["corpus"] = {"file": "corpus/index.json", "record_sha256": sha256(corpus_file),
+            "targets": corpus["targets"],
+            "scope": corpus["limitations"],
+            "evidence_id": None}
+    return result
 
 
 def main() -> None:

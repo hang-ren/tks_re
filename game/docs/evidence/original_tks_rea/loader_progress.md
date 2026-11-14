@@ -44,13 +44,13 @@ SetFunctionAddresses(100020AA) 把原版 403C40 构造、404318 销毁、404332 
 
 从仓库根目录运行（输出目录必须不存在）：
 
-    python3 tools/research/unpack_original_tks.py source/真三国群侠传/TKS.exe /tmp/sanguo-original-chain-new --loader-chain
+    python3 tools/research/unpack_original_tks.py source/真三国群侠传/TKS.exe tools/research/workspaces/original_tks/artifacts-new --loader-chain
     python3 tools/research/index_original_tks_evidence.py
     python3 tools/research/index_original_tks_evidence.py --check
 
 解包脚本校验原样本SHA-256、拒绝覆写目录，manifest记录每块解密与各级解压哈希。解包产物保存在临时目录；复现脚本和manifest随仓库提交。Ghidra必须导入game_restored.exe；scaffold虽有PE节区/导入表，玩法地址仍是占位。
 
-已用工程：外层 /tmp/tks-ghidra.0RFJ/TKS.gpr；恢复后 /tmp/sanguo-restored-ghidra-v1/OriginalRestored.gpr。缓存不得跨样本复用：先查index的target_sha256 + requested_address + function_entry。旧REA请求40118B、403B6E、403C4A实际返回入口4010AA、403ACC、403C40，索引已分列。headless结果没有REA Evidence ID。
+2026-11-14 已将原有工程完整迁入工作区：外层 `tools/research/workspaces/original_tks/loader-ghidra/TKS.gpr`，恢复玩法 `tools/research/workspaces/original_tks/ghidra/OriginalRestored.gpr`；派生样本同级 `artifacts/`。当前查询优先用 `corpus/` 全量缓存，命令见 [TOOLCHAIN](TOOLCHAIN.md)。缓存不得跨样本复用：先查index的target_sha256 + requested_address + function_entry。旧REA请求40118B、403B6E、403C4A实际返回入口4010AA、403ACC、403C40，索引已分列。headless和corpus结果没有REA Evidence ID。
 
 ## 后续清单
 

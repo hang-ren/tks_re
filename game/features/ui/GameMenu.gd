@@ -5,6 +5,8 @@ extends Control
 signal load_requested
 signal closed
 signal member_dismissed(member_id: int)
+signal scene_change_requested(scene_id: int, x: int, y: int, direction: int)
+signal travel_denied
 
 const PAGE_KEYS := ["status", "skills", "items", "equip", "party", "system"]
 
@@ -93,6 +95,7 @@ var _detail_item: int:
 @onready var _chrome: GameMenuPage = %Chrome
 @onready var _pages: Control = %Pages
 @onready var _save_view: GameMenuPage = %Save
+@onready var _travel_view: GameMenuTravelPage = %Travel
 
 func _ready() -> void:
 	_sprites.load_sprites()
@@ -101,6 +104,7 @@ func _ready() -> void:
 	for page: GameMenuPage in _pages.get_children():
 		page.configure(_state, _data, _sprites)
 	_save_view.configure(_state, _data, _sprites)
+	_travel_view.configure(_state, _data, _sprites)
 	# 保留原调试入口对 Canvas.queue_redraw() 的支持。
 	_canvas.draw.connect(_refresh_pages)
 	_canvas.gui_input.connect(_on_canvas_input)
@@ -118,6 +122,8 @@ func _refresh_pages() -> void:
 	_save_view.visible = _save_mode > 0
 	if _save_view.visible:
 		_save_view.queue_redraw()
+	if _travel_view.visible:
+		_travel_view.queue_redraw()
 
 func open(page: String = "") -> void:
 	if visible:
@@ -143,6 +149,11 @@ func open(page: String = "") -> void:
 
 func close() -> void:
 	if not visible:
+		return
+	if _travel_view.visible:
+		_travel_view.hide()
+		_state.travel_choice = 0
+		_refresh_pages()
 		return
 	if _save_mode > 0:
 		_save_mode = 0
@@ -195,7 +206,9 @@ func _on_canvas_input(event: InputEvent) -> void:
 	elif event is InputEventMouseButton:
 		var mouse := event as InputEventMouseButton
 		if mouse.button_index == MOUSE_BUTTON_RIGHT and mouse.pressed:
-			if _page == 2 or _page == 3:
+			if _travel_view.visible:
+				close()
+			elif _page == 2 or _page == 3:
 				var row := _row_at(mouse.position)
 				_detail_item = _row_item(row) if row >= 0 else -1
 				_refresh_pages()
@@ -299,6 +312,10 @@ func _row_item(row: int) -> int:
 	return -1
 
 func _update_hover() -> void:
+	if _travel_view.visible:
+		_state.travel_choice = _travel_view.choice_at(_hover)
+		_travel_view.queue_redraw()
+		return
 	var tab := _tab_at(_hover)
 	var row := _roster_at(_hover)
 	if tab >= 0 or row >= 0:
@@ -324,6 +341,8 @@ func _update_hover() -> void:
 	_refresh_pages()
 
 func _scroll(delta: int) -> void:
+	if _travel_view.visible:
+		return
 	if _save_mode > 0:
 		_save_page = clampi(_save_page + delta, 0, 2)
 		_refresh_pages()
@@ -341,6 +360,8 @@ func _scroll(delta: int) -> void:
 	_refresh_pages()
 
 func _move_horizontal(delta: int) -> void:
+	if _travel_view.visible:
+		return
 	if _save_mode > 0:
 		return
 	if _page == 1 and _skill_focus >= 4:
@@ -352,6 +373,8 @@ func _move_horizontal(delta: int) -> void:
 	_refresh_pages()
 
 func _move_vertical(delta: int) -> void:
+	if _travel_view.visible:
+		return
 	if _save_mode > 0:
 		return
 	match _page:
@@ -371,6 +394,9 @@ func _move_vertical(delta: int) -> void:
 	_refresh_pages()
 
 func _on_click(pos: Vector2) -> void:
+	if _travel_view.visible:
+		_confirm_travel(_travel_view.choice_at(pos))
+		return
 	var tab := _tab_at(pos)
 	if tab >= 0:
 		_page = tab
@@ -495,6 +521,12 @@ func _on_item_click(pos: Vector2) -> void:
 	_item_row = index
 	var item_id := int(rows[index])
 	Audio.play_menu_sfx()
+	if item_id == 8073 and GameState.item_count(item_id) > 0:
+		_state.travel_choice = 0
+		_detail_item = -1
+		_travel_view.show()
+		_refresh_pages()
+		return
 	var target := _member_id()
 	if GameState.item_usable(item_id) and GameState.use_item_on(target, item_id):
 		Audio.play_menu_sfx()
@@ -502,6 +534,19 @@ func _on_item_click(pos: Vector2) -> void:
 	elif GameData.item_is_equipment(item_id) and GameState.equip_item(target, item_id):
 		Audio.play_menu_sfx()
 		_detail_item = item_id
+
+func _confirm_travel(choice: int) -> void:
+	close()
+	if choice < 1 or choice > GameMenuTravelPage.DESTINATIONS.size() \
+			or GameState.item_count(8073) <= 0:
+		return
+	close()
+	# 原版只检查当前场景为0；物品说明中的四地是目的地，不能作为白名单。
+	if GameState.current_scene != 0:
+		travel_denied.emit()
+		return
+	var destination: Array = GameMenuTravelPage.DESTINATIONS[choice - 1]
+	scene_change_requested.emit(destination[0], destination[1], destination[2], destination[3])
 
 func _on_equip_click(pos: Vector2) -> void:
 	if pos.x >= 478 and pos.x <= 630 and pos.y >= 58:
@@ -629,6 +674,9 @@ func _on_save_click(pos: Vector2) -> void:
 	_refresh_pages()
 
 func _activate() -> void:
+	if _travel_view.visible:
+		_confirm_travel(_state.travel_choice)
+		return
 	if _save_mode > 0:
 		return
 	if _page == 2:

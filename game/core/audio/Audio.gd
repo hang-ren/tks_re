@@ -16,8 +16,8 @@ const MENU_SFX := 0
 ## 原版同一音效可叠加；Polyphonic 的最大同时发声数，够覆盖一屏特效。
 const MAX_VOICES := 32
 ## AudioServer 异步删除停止的播放实例，退出前留出一次短暂的混音清理窗口。
-## 本工程 4.7.2 的 data_save 路径已复现并回归；证据见 audio_lifecycle_20261113.txt。
-const SHUTDOWN_DRAIN_SECONDS := 0.1
+## 4.7.2 在数据自检退出时，0.6 秒仍可能留下 MP3 播放实例。
+const SHUTDOWN_DRAIN_SECONDS := 2.0
 
 @onready var _sfx: AudioStreamPlayer = %SFX
 var _sfx_playback: AudioStreamPlaybackPolyphonic
@@ -41,6 +41,8 @@ func _release_audio() -> void:
 	_bgm.stream = null
 	_voice_sounds.clear()
 	_sfx_playback = null
+	if Assets != null and Assets.has_method("clear_audio_cache"):
+		Assets.clear_audio_cache()
 
 func shutdown() -> void:
 	## 调用者 await 后再退出；autoload 由 SceneTree 正常销毁。

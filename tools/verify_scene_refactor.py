@@ -8,6 +8,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import tempfile
@@ -15,6 +16,37 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 GAME = ROOT / "game"
+
+
+def check_script_command_lengths() -> tuple[str, bool, list[str], list[str], list[str]]:
+    section = ""
+    expected: dict[str, int] = {}
+    for line in (ROOT / "source/真三国群侠传/DEFCMD.LST").read_text(
+            encoding="big5").splitlines():
+        stripped = line.strip()
+        if stripped.startswith("[") and stripped.endswith("]"):
+            section = stripped[1:-1]
+            continue
+        fields = stripped.split()
+        if len(fields) != 3 or section not in ("Normal", "Special"):
+            continue
+        name, arg_count, _command_id = fields
+        base_length = int(arg_count) + 1
+        expected[name] = base_length + (1 if section == "Special" else 0)
+
+    source = (GAME / "features/story/script_runtime/ScriptVM.gd").read_text()
+    table = source.split("const COMMAND_WORD_LENGTHS: Dictionary = {", 1)[1]
+    table = table.split("}\n\nstatic var _ast_cache", 1)[0]
+    actual = {name: int(length) for name, length in re.findall(
+        r'"([A-Za-z]\w*)":\s*(\d+)', table)}
+    errors = []
+    for name in sorted(expected.keys() | actual.keys()):
+        if expected.get(name) != actual.get(name):
+            errors.append(
+                f"{name}: expected {expected.get(name)} WORD, actual {actual.get(name)}")
+    if len(expected) != 64:
+        errors.append(f"DEFCMD.LST yielded {len(expected)} executable commands, expected 64")
+    return ("script_command_lengths", not errors, errors, [], [])
 
 
 @dataclass(frozen=True)
@@ -44,22 +76,60 @@ CHECKS = (
     Check("map_collision", "map_collision_probe", ("MAP_COLLISION PASS checks=13412",)),
     Check("map_gate", "map_gate_probe", ("MAP_GATE PASS checks=",)),
     Check("entity_animation", "entity_animation_probe", ("ENTITY_ANIMATION PASS checks=65",)),
+    Check("entity_tick", "entity_tick_probe", ("ENTITY_TICK_PROBE PASS",)),
+    Check("tkact_action", "tkact_action_probe", ("TKACT_ACTION PASS",)),
     Check("battle_navigation", "battle_navigation_probe", ("BATTLE_NAV PASS maps=100 cases=404",), (
         ("SANGUO_NAV_EXPECT", "res://tests/baseline/battle_navigation_20261112.txt"),
     )),
     Check("battle_player", "battle_behavior_probe", ("BATTLE_PROBE PASS",), (
         ("SANGUO_PROBE_MODE", "player"),
-        ("SANGUO_PROBE_EXPECT", "res://tests/baseline/arch_battle_player_20261112.txt"),
+        ("SANGUO_PROBE_EXPECT", "res://tests/baseline/original_queue_battle_player_20261114.txt"),
+        ("SANGUO_REWARD_TRACE", "1"),
     )),
     Check("battle_ai", "battle_behavior_probe", ("BATTLE_PROBE PASS",), (
         ("SANGUO_PROBE_MODE", "ai"),
-        ("SANGUO_PROBE_EXPECT", "res://tests/baseline/arch_battle_ai_20261112.txt"),
+        ("SANGUO_PROBE_EXPECT", "res://tests/baseline/original_queue_battle_ai_20261114.txt"),
+        ("SANGUO_REWARD_TRACE", "1"),
     )),
     Check("ui", "ui_scene_probe", ("UI_SCENE_PASS groups=40",)),
     Check("menu", "menu_scene_probe", ("MENU_SCENE_PROBE PASS snapshots=33",)),
     Check("world_battle", "world_battle_scene_probe", ("WORLD_BATTLE_SCENE PASS",)),
     Check("play", "play_harness", ("[harness] done failures=0",)),
     Check("original_logic", "original_logic_probe", ("ORIGINAL_LOGIC PASS",)),
+    Check("script_pc", "script_pc_probe", ("SCRIPT_PC_PROBE PASS",)),
+    Check("dynamic_gate_script", "dynamic_gate_script_probe", (
+        "DYNAMIC_GATE_SCRIPT PASS",
+    )),
+    Check("story_gate_1026", "story_gate_1026_probe", (
+        "STORY_GATE_1026 PASS",
+    )),
+    Check("story_gate_888", "story_gate_888_probe", (
+        "STORY_GATE_888 PASS",
+    )),
+    Check("story_gate_2429", "story_gate_2429_probe", (
+        "STORY_GATE_2429 PASS",
+    )),
+    Check("story_gate_75_opening", "story_gate_75_opening_probe", (
+        "STORY_GATE_75_OPENING PASS",
+    )),
+    Check("setnowdef_stage", "setnowdef_stage_probe", ("SETNOWDEF_STAGE PASS",)),
+    Check("main_setwait_save_load", "main_setwait_save_load_probe", (
+        "MAIN_SETWAIT_SAVE_LOAD_PROBE PASS",
+    ), (("SANGUO_SCENE", "6"),)),
+    Check("main_save_load", "main_save_load_probe", (
+        "MAIN_SAVE_LOAD_PROBE PASS",
+    ), (("SANGUO_SCENE", "6"),)),
+    Check("main_disabled_entity_save_load", "main_disabled_entity_save_load_probe", (
+        "MAIN_DISABLED_ENTITY_SAVE_LOAD_PROBE PASS",
+    )),
+    Check("main_redraw", "main_redraw_probe", ("MAIN_REDRAW_PROBE PASS",)),
+    Check("main_modal_clock", "main_modal_clock_probe", ("MAIN_MODAL_CLOCK_PROBE PASS",)),
+    Check("main_shop_modal_clock", "main_shop_modal_clock_probe", (
+        "MAIN_SHOP_MODAL_CLOCK_PROBE PASS",
+    )),
+    Check("main_ending", "main_ending_probe", ("MAIN_ENDING_PROBE PASS",)),
+    Check("main_waitwalk", "main_waitwalk_probe", ("MAIN_WAITWALK_PROBE PASS",)),
+    Check("main_world_travel", "main_world_travel_probe", ("MAIN_WORLD_TRAVEL_PROBE PASS",)),
     Check("sequence", "", (
         "Cha block147 dir1 frames=9 offsets=9 fps=16.67 mismatch=0",
         "Cha block147 dir5 frames=9 offsets=9 fps=16.67 mismatch=0",
@@ -125,7 +195,11 @@ def main() -> int:
     generator = run("map_generator", ["python3", str(ROOT / "tools/gen_map_scenes.py"), "--check"],
                     environment, ("scenes=206 written=0 stale=0 orphans=0 entity_nodes=3089",))
     print(f"{'PASS' if generator[1] else 'FAIL'} map_generator", flush=True)
-    results = [editor, generator]
+    command_lengths = check_script_command_lengths()
+    print(f"{'PASS' if command_lengths[1] else 'FAIL'} {command_lengths[0]}", flush=True)
+    if not command_lengths[1]:
+        print("\n".join(command_lengths[2]))
+    results = [editor, generator, command_lengths]
 
     def run_check(check: Check) -> tuple:
         env = environment | dict(check.environment)
@@ -138,12 +212,30 @@ def main() -> int:
         env["SANGUO_OCCLUSION_OUTPUT"] = str(output / "map_occlusion.json")
         env["SANGUO_PORTAL_LANDING_OUTPUT"] = str(output / "map_portal_landing.json")
         env["SANGUO_PROBE_OUTPUT"] = str(output / (check.name + ".txt"))
+        if check.name in ("battle_player", "battle_ai"):
+            env["SANGUO_PROBE_TRACE"] = str(output / (check.name + "_trace.json"))
         env["SANGUO_UI_OUTPUT"] = str(output / "ui_digest.json")
         env["SANGUO_MENU_PROBE_OUTPUT"] = str(output / "menu_snapshots.json")
         env["SANGUO_WORLD_OUTPUT"] = str(output / "world_attributes.json")
         env["SANGUO_ORIGINAL_LOGIC_OUTPUT"] = str(output / "original_logic_assertions.json")
         arguments = command + ([f"tests/{check.scene}.tscn"] if check.scene else [])
-        return run(check.name, arguments, env, check.markers)
+        result = run(check.name, arguments, env, check.markers)
+        if result[1] and check.name in ("battle_player", "battle_ai"):
+            audits = (
+                ("queue", "verify_original_battle_queue_trace.py",
+                 output / (check.name + "_trace.json"), "Queue trace: checks=34 failures=0"),
+                ("reward", "verify_original_reward_trace.py",
+                 output / (check.name + ".log"), "Reward trace: events=4 passed=True"),
+            )
+            for kind, script, source, marker in audits:
+                audited = run(check.name + "_" + kind + "_audit", [
+                    "python3", str(ROOT / "tools/research" / script), str(source),
+                    "--output", str(output / (check.name + "_" + kind + "_audit.json")),
+                ], env, (marker,))
+                result = (result[0], result[1] and audited[1],
+                          result[2] + audited[2], result[3] + audited[3],
+                          result[4] + audited[4])
+        return result
 
     selected = [check for check in CHECKS if not args.only or check.name in args.only]
     with ThreadPoolExecutor(max_workers=max(1, args.jobs)) as pool:

@@ -43,6 +43,8 @@ func _process(delta: float) -> void:
 	var map: MapScene = main.current_map
 	if main.dialogue != null and main.dialogue.visible:
 		main.dialogue.advance_now()
+	if map.speech_bubbles != null and map.speech_bubbles.is_waiting_for_talk_b():
+		map.speech_bubbles.confirm_talk_b()
 	match phase:
 		0:
 			_begin_branch2(map)
@@ -295,8 +297,10 @@ func _fail(message: String) -> void:
 
 func _finish() -> void:
 	phase = 15
+	set_process(false)
 	for error in errors.slice(0, 20):
 		push_error(error)
 	print("STORY_GATE_2429 ", "PASS" if errors.is_empty() else "FAIL",
 		" checks=", checks, " errors=", errors.size())
+	await Audio.shutdown()
 	get_tree().quit(0 if errors.is_empty() else 1)

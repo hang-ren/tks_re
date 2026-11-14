@@ -63,6 +63,7 @@ const W_EQUIP_ID := 73
 const W_EQUIP_SKILL := 82
 const W_PASSIVE := 86
 const W_SKILL_LEARN := 88
+const W_PHYSICAL_RESIST := 267
 
 
 # ============================================================ LZSS
@@ -411,7 +412,8 @@ static func _warpc_to_character(character_id: int, record: PackedByteArray) -> D
 		"status": 0,
 		"growth_early": 27, "growth_mid": 24, "growth_late": 21,
 		"passive_atk_count": 0, "mp_reduce": 0, "special_flags": 0,
-		"immunity": 0, "magic_def": 0, "exp_bonus": 0, "jp_bonus": 0,
+		"immunity": 0, "magic_def": 0, "physical_resist": read_i16(record, W_PHYSICAL_RESIST * 2),
+		"exp_bonus": 0, "jp_bonus": 0,
 	}
 	for i in 4:
 		var item_id := read_i16(record, W_EQUIP_ID * 2 + i * 2)
@@ -517,6 +519,8 @@ static func from_state(state: Dictionary, block_a: PackedByteArray, block_b: Pac
 		write_i16(c, base + W_HP_BASE * 2, int(character.get("base_hp", character.get("max_hp", 1))))
 		write_i16(c, base + W_MP_BASE * 2, int(character.get("base_mp", character.get("max_mp", 0))))
 		write_i16(c, base + W_JP * 2, int(character.get("jp", 0)))
+		if character.has("physical_resist"):
+			write_i16(c, base + W_PHYSICAL_RESIST * 2, int(character["physical_resist"]))
 		# 原版空槽的填充值在“未入队角色=0 / 已入队=-1”两种写法间不统一，
 		# 空槽一律保持原字节，只有实际装备/技能才覆写。
 		for i in 4:

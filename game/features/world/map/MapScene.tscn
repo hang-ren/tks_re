@@ -1,9 +1,10 @@
-[gd_scene load_steps=5 format=3 uid="uid://c0mapscene0002"]
+[gd_scene load_steps=6 format=3 uid="uid://c0mapscene0002"]
 
 [ext_resource type="Script" path="res://features/world/map/MapScene.gd" id="1_scene"]
 [ext_resource type="Script" path="res://features/world/map/FrameSequence.gd" id="2_frames"]
 [ext_resource type="PackedScene" path="res://features/world/map/MapAmbient.tscn" id="3_ambient"]
 [ext_resource type="Script" path="res://features/world/map/MapClickWalk.gd" id="4_click_walk"]
+[ext_resource type="PackedScene" path="res://features/world/map/MapSpeechBubbles.tscn" id="5_speech"]
 
 [node name="MapScene" type="Node2D"]
 script = ExtResource("1_scene")
@@ -43,6 +44,9 @@ y_sort_enabled = true
 [node name="Camera" type="Camera2D" parent="."]
 unique_name_in_owner = true
 position_smoothing_enabled = false
+
+[node name="SpeechBubbles" parent="." instance=ExtResource("5_speech")]
+unique_name_in_owner = true
 
 [node name="Ambient" parent="." instance=ExtResource("3_ambient")]
 unique_name_in_owner = true

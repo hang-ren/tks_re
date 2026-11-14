@@ -155,10 +155,20 @@ func _ready() -> void:
 	opening.free()
 	var ending := make_ui("EndingScreen")
 	watch(ending, "closed")
+	ending.get("_video").speed_scale = 64.0
 	ending.show_ending(2)
-	await get_tree().process_frame
+	var ending_started := Time.get_ticks_msec()
+	while ending.get("_bg").texture == null \
+			and Time.get_ticks_msec() - ending_started < 20000:
+		await get_tree().process_frame
+	if ending.get("_bg").texture != null:
+		await get_tree().create_timer(0.95).timeout
+		await capture("ending", ending)
 	output.ending_image = normalized(ending.get("_bg").texture)
 	ending.call("_close")
+	ending_started = Time.get_ticks_msec()
+	while ending.visible and Time.get_ticks_msec() - ending_started < 1000:
+		await get_tree().process_frame
 	output.ending_closed = [signals_seen.closed, ending.visible]
 	ending.free()
 	for type in range(1,8):

@@ -2,13 +2,18 @@ class_name ScriptVM
 extends Node
 
 signal finished(mode: int)
+signal _redraw_frame_ready
+signal dispatch_resumed
+signal dispatch_returned
 
 const TICK_SECONDS := 1.0 / 60.0
+const REDRAW_FRAME_MSEC := 60
 
 ## 原版 SCE 每条命令按 WORD 读取：命令 ID 占 1 WORD，参数紧随其后。
-## 复刻端仍以 AST 执行，但保留同一套长度表，为每个 AST 节点生成稳定的
-## 逻辑 WORD PC。它不是声称恢复了原始字节码，而是让 wait/读档续播有
-## 可核对的、不会随递归深度改变的游标。
+## 414F64/414CC4 编译块时只输出命令与跳转长度；花括号不占 WORD。
+## Else 有独立的 opcode/长度两个 WORD。AST 只执行命令，游标包含这些头部。
+const PC_LAYOUT_LEGACY := 1
+const PC_LAYOUT_ORIGINAL := 2
 const COMMAND_WORD_LENGTHS: Dictionary = {
 	"End": 2, "TalkB": 5, "SetTalkB": 5, "DoTalkB": 1,
 	"SetNowDef": 4, "SysTalk": 7, "SetHint": 4, "MenuTalk": 3,
@@ -25,7 +30,7 @@ const COMMAND_WORD_LENGTHS: Dictionary = {
 	"Attribute": 4, "SetSwitch": 3, "BuyMenu": 4, "PlaySound": 3,
 	"StopSound": 2, "PlayMusic": 3, "SetMusic": 3, "TheEnd": 2,
 	"Fix": 2,
-	"CheckResult": 4, "CheckFlag": 5, "CheckItem": 5, "CheckTeam": 4,
+	"CheckResult": 4, "CheckFlag": 5, "CheckItem": 5, "CheckTeam": 5,
 	"MiniGame": 5, "CheckMember": 6, "War": 3,
 }
 
@@ -41,6 +46,9 @@ var minigame_ui
 var ending_ui
 var owner_entity_id: int = -1
 var end_mode: int = 0
+var dispatch_result: int = 0
+var invalid_end := false
+var preserve_dispatch_context := false
 
 ## 调度状态。`script_pc`/`script_saved_pc` 镜像到宿主 EntityRecord.raw[42/43]。
 var script_pc: int = -1
@@ -48,13 +56,17 @@ var script_saved_pc: int = -1
 var _resume_target_pc: int = -1
 var _active_next_pc: int = -1
 var _yielded_command := false
+var _waiting_for_talk_b := false
+var _waiting_for_menu_talk_refresh := false
 
 var _aborted := false
 var _ended := false
 var _finished_emitted := false
 var _locked := false
+var _abort_prepared := false
 var _menu_result := 0
-var _queued_talks: Array = []
+## 原版 40A220 的 pool 1：SetTalkB 只入池，TalkB/DoTalkB 才进入
+## 40AEF4 的确认循环。它与 TalkA 的 24 槽气泡池完全独立。
 var _unknown_commands: Dictionary = {}
 var _unknown_conditions: Dictionary = {}
 
@@ -67,7 +79,8 @@ func setup(map_node, dialogue_box, fade_node, shop_node = null, battle_node = nu
 	minigame_ui = minigame_node
 	ending_ui = ending_node
 
-func run(define_id: int, entity_id: int, start_pc: int = -1, saved_pc: int = -1) -> void:
+func run(define_id: int, entity_id: int, start_pc: int = -1, saved_pc: int = -1,
+		pc_layout: int = PC_LAYOUT_ORIGINAL) -> void:
 	owner_entity_id = entity_id
 	script_saved_pc = saved_pc
 	script_pc = 0 if start_pc < 0 else start_pc
@@ -75,26 +88,40 @@ func run(define_id: int, entity_id: int, start_pc: int = -1, saved_pc: int = -1)
 	_set_script_pc(script_pc)
 	_set_script_saved_pc(script_saved_pc)
 	var body := GameData.define_body(define_id)
-	var ast := _get_ast(define_id, body)
+	var ast := _get_ast(define_id, body, pc_layout)
 	print_verbose("[script] start define=", define_id, " entity=", entity_id,
 		" nodes=", ast.size(), " pc=", script_pc, " resume=", _resume_target_pc)
 	await _exec_nodes(ast)
 	print_verbose("[script] end define=", define_id, " mode=", end_mode)
 	_finish()
 
-func abort() -> void:
+func prepare_abort() -> void:
 	if _finished_emitted:
 		return
 	_aborted = true
+	_abort_prepared = true
+	dispatch_resumed.emit()
+
+func abort() -> void:
+	if _finished_emitted:
+		return
+	var cancel_walks := not _abort_prepared
+	_aborted = true
+	_abort_prepared = true
+	dispatch_resumed.emit()
 	if dialogue != null and dialogue.visible:
 		dialogue.stop_voice()
 		dialogue.hide()
 		if dialogue.has_method("cancel_choice"):
 			dialogue.cancel_choice()
 		dialogue.advanced.emit()
-	if map != null:
+	if map != null and cancel_walks and map.has_method("cancel_all_walks"):
 		map.cancel_all_walks()
+	if map != null:
+		if map.has_method("cancel_talk_b_wait"):
+			map.cancel_talk_b_wait()
 	_unlock_input()
+	_redraw_frame_ready.emit()
 
 func _finish() -> void:
 	if _finished_emitted:
@@ -102,21 +129,21 @@ func _finish() -> void:
 	_finished_emitted = true
 	_unlock_input()
 	finished.emit(end_mode)
+	dispatch_returned.emit()
 
-func _get_ast(define_id: int, body: String) -> Array:
-	if _ast_cache.has(define_id):
+func _get_ast(define_id: int, body: String, pc_layout: int = PC_LAYOUT_ORIGINAL) -> Array:
+	if pc_layout == PC_LAYOUT_ORIGINAL and _ast_cache.has(define_id):
 		return _ast_cache[define_id]
 	var tokens := _tokenize(body)
 	var parser := _Parser.new(tokens)
 	var ast := parser.parse_program()
-	_annotate_ast(ast, 0)
-	_ast_cache[define_id] = ast
+	_annotate_ast(ast, 0, pc_layout)
+	if pc_layout == PC_LAYOUT_ORIGINAL:
+		_ast_cache[define_id] = ast
 	return ast
 
-## 为 AST 节点分配稳定的原版 WORD 游标。
-## 条件节点自身占条件命令长度，随后按正文、Else 正文顺序布局；运行时选择
-## 哪个分支时不会改变其它节点的游标，因此可从已保存 PC 找到续播位置。
-func _annotate_ast(nodes: Array, start_pc: int) -> int:
+## 旧 JSON 的活跃 PC 保留旧布局，直到该实体的保存上下文结束。
+func _annotate_ast(nodes: Array, start_pc: int, pc_layout: int = PC_LAYOUT_ORIGINAL) -> int:
 	var pc := start_pc
 	for statement in nodes:
 		var name := String(statement.get("name", ""))
@@ -127,11 +154,15 @@ func _annotate_ast(nodes: Array, start_pc: int) -> int:
 		var body = statement.get("body", null)
 		if body is Array:
 			statement["body_start_pc"] = cursor
-			cursor = _annotate_ast(body, cursor)
+			cursor = _annotate_ast(body, cursor, pc_layout)
 			statement["body_end_pc"] = cursor
 			var else_body: Array = statement.get("else_body", [])
+			var has_else := bool(statement.get("has_else", not else_body.is_empty()))
+			statement["else_pc"] = cursor if has_else else -1
+			if has_else and pc_layout == PC_LAYOUT_ORIGINAL:
+				cursor += 2
 			statement["else_start_pc"] = cursor
-			cursor = _annotate_ast(else_body, cursor)
+			cursor = _annotate_ast(else_body, cursor, pc_layout)
 			statement["else_end_pc"] = cursor
 		statement["next_pc"] = cursor
 		statement["end_pc"] = cursor
@@ -145,6 +176,37 @@ func _command_word_length(name: String, args: Array) -> int:
 
 func _pc_in_range(pc: int, start_pc: int, end_pc: int) -> bool:
 	return pc >= start_pc and pc < end_pc
+
+## Native saves cannot carry the replica JSON layout tag.
+static func original_pc_from_legacy(define_id: int, pc: int) -> int:
+	if pc < 0:
+		return pc
+	var source := GameData.define_body(define_id)
+	if source.is_empty():
+		return -1
+	var vm: ScriptVM = load("res://features/story/script_runtime/ScriptVM.tscn").instantiate()
+	var legacy := vm._get_ast(define_id, source, PC_LAYOUT_LEGACY)
+	var original := vm._get_ast(define_id, source, PC_LAYOUT_ORIGINAL)
+	var translated := vm._translate_legacy_pc(legacy, original, pc)
+	if translated < 0 and not legacy.is_empty() and pc == int(legacy[-1].end_pc):
+		translated = int(original[-1].end_pc)
+	vm.free()
+	return translated
+
+func _translate_legacy_pc(legacy: Array, original: Array, pc: int) -> int:
+	for index in legacy.size():
+		var old: Dictionary = legacy[index]
+		var current: Dictionary = original[index]
+		if int(old.pc) == pc:
+			return int(current.pc)
+		if old.get("body") is Array:
+			var translated := _translate_legacy_pc(old.body, current.body, pc)
+			if translated >= 0:
+				return translated
+			translated = _translate_legacy_pc(old.else_body, current.else_body, pc)
+			if translated >= 0:
+				return translated
+	return -1
 
 func _tokenize(source: String) -> Array:
 	var tokens: Array = []
@@ -222,7 +284,9 @@ class _Parser:
 				body = _parse_statements(true)
 				has_body = true
 			var else_body: Array = []
+			var has_else := false
 			if has_body and _peek_string("Else"):
+				has_else = true
 				_pos += 1
 				if _peek_string("{"):
 					_pos += 1
@@ -232,6 +296,7 @@ class _Parser:
 				"args": args,
 				"body": null if not has_body else body,
 				"else_body": else_body,
+				"has_else": has_else,
 			})
 		return result
 
@@ -270,27 +335,63 @@ func _exec_nodes(nodes: Array) -> void:
 				continue
 			if _resume_target_pc < statement_pc:
 				_resume_target_pc = -1
-		if name == "War" and body is Array:
-			_set_script_pc(statement_pc)
-			if _resume_target_pc == statement_pc:
+			# 40EBD4 resets the branch marker on entry. A saved Else opcode
+			# therefore skips its block, including after a yielding true body.
+			var else_pc := int(statement.get("else_pc", -1))
+			if else_pc >= 0 and _pc_in_range(_resume_target_pc, else_pc,
+					int(statement.get("else_start_pc", else_pc))):
 				_resume_target_pc = -1
-			var won := await _run_war(args)
-			if _aborted or _ended:
-				return
-			var war_branch: Array = body if won else Array(statement.get("else_body", []))
+				_set_script_pc(next_pc)
+				continue
+		if name == "War" and body is Array:
+			var war_branch: Array = []
+			var resumed_war_branch := false
+			if _resume_target_pc >= 0:
+				if _pc_in_range(_resume_target_pc,
+					int(statement.get("body_start_pc", next_pc)),
+					int(statement.get("body_end_pc", next_pc))):
+					war_branch = body
+					resumed_war_branch = true
+				elif _pc_in_range(_resume_target_pc,
+					int(statement.get("else_start_pc", next_pc)),
+					int(statement.get("else_end_pc", next_pc))):
+					war_branch = Array(statement.get("else_body", []))
+					resumed_war_branch = true
+			if not resumed_war_branch:
+				_set_script_pc(statement_pc)
+				if _resume_target_pc == statement_pc:
+					_resume_target_pc = -1
+				var won := await _run_war(args)
+				if _aborted or _ended:
+					return
+				war_branch = body if won else Array(statement.get("else_body", []))
 			await _exec_nodes(war_branch)
 			continue
 		if name == "MiniGame" and body is Array:
-			_set_script_pc(statement_pc)
-			if _resume_target_pc == statement_pc:
-				_resume_target_pc = -1
-			var score := await _run_minigame(args)
-			if _aborted or _ended:
-				return
-			var target := _arg(args, 1, 1)
-			var compare := _arg(args, 2, 1)
-			var passed := (target <= score) if compare == 1 else (target > score)
-			var game_branch: Array = body if passed else Array(statement.get("else_body", []))
+			var game_branch: Array = []
+			var resumed_game_branch := false
+			if _resume_target_pc >= 0:
+				if _pc_in_range(_resume_target_pc,
+					int(statement.get("body_start_pc", next_pc)),
+					int(statement.get("body_end_pc", next_pc))):
+					game_branch = body
+					resumed_game_branch = true
+				elif _pc_in_range(_resume_target_pc,
+					int(statement.get("else_start_pc", next_pc)),
+					int(statement.get("else_end_pc", next_pc))):
+					game_branch = Array(statement.get("else_body", []))
+					resumed_game_branch = true
+			if not resumed_game_branch:
+				_set_script_pc(statement_pc)
+				if _resume_target_pc == statement_pc:
+					_resume_target_pc = -1
+				var score := await _run_minigame(args)
+				if _aborted or _ended:
+					return
+				var target := _arg(args, 1, 1)
+				var compare := _arg(args, 2, 1)
+				var passed := (target <= score) if compare == 1 else (target > score)
+				game_branch = body if passed else Array(statement.get("else_body", []))
 			await _exec_nodes(game_branch)
 			continue
 		if body is Array:
@@ -332,18 +433,19 @@ func _exec_nodes(nodes: Array) -> void:
 func _exec_cmd(name: String, args: Array) -> void:
 	if _aborted or _ended:
 		return
+	if not _interpreter_arguments_valid(name, args):
+		_reject_instruction()
+		return
 	match name:
-		"TalkB", "TalkA":
-			await _talk(args)
+		"TalkB":
+			_queue_talk_b(args)
+			await _do_talk_b()
+		"TalkA":
+			_talk_a(args)
 		"SetTalkB":
-			_queued_talks.append(args)
+			_queue_talk_b(args)
 		"DoTalkB":
-			var queued := _queued_talks.duplicate()
-			_queued_talks.clear()
-			for talk_args in queued:
-				if _aborted:
-					return
-				await _talk(talk_args)
+			await _do_talk_b()
 		"MenuTalk":
 			await _menu_talk(args)
 		"SysTalk":
@@ -351,13 +453,13 @@ func _exec_cmd(name: String, args: Array) -> void:
 		"BlackTalk":
 			await _black_talk(args)
 		"SetWalk":
-			var walker = _entity(_arg(args, 0, -2))
+			var walker = _script_entity(_arg(args, 0, -2))
 			if walker != null:
 				walker.walk_to(float(_arg(args, 1, 0)), float(_arg(args, 2, 0)))
 		"WaitWalk":
 			await _wait_walk(args)
 		"StopWalk":
-			var stopper = _entity(_arg(args, 0, -2))
+			var stopper = _script_entity(_arg(args, 0, -2))
 			if stopper != null:
 				stopper.stop_walk()
 		"SetPos":
@@ -414,7 +516,7 @@ func _exec_cmd(name: String, args: Array) -> void:
 			if shadowed != null:
 				shadowed.set_shadow(_arg(args, 1, 0))
 		"SetWait":
-			await _wait_ticks(_arg(args, 1, 0), _arg(args, 2, _arg(args, 1, 0)), _arg(args, 0, -2))
+			await _set_wait(args)
 		"PlaySound":
 			Audio.play_sfx(_arg(args, 0))
 		"StopSound":
@@ -502,20 +604,30 @@ func _exec_cmd(name: String, args: Array) -> void:
 		"BuyMenu":
 			await _buy_menu(args)
 		"Redraw":
-			await _wait_ticks(_arg(args, 0, 1), _arg(args, 0, 1), -2)
+			await _redraw(_arg(args, 0, 1))
 		"End":
-			# TKD 文本把 16 位无符号 End 操作数显示成有符号十进制：
-			# 0xFFFF/0xFFFC 在源码中分别写作 End(-1)/End(-4)，但原版
-			# 执行器按 1/4 解释。只解码已知的 1..6 区间，未知负值仍保留
-			# 原值，避免把非法模式静默变成另一种合法模式。
-			end_mode = _decode_end_mode(_arg(args, 0))
+			var raw_mode := ((_arg(args, 0) + 32768) & 0xffff) - 32768
+			var decoded := _decode_end_mode(raw_mode)
+			# 40EF16错误出口不恢复d42/d43，也不改变链阶段。
+			if decoded < 0 or decoded > 6:
+				invalid_end = true
+				dispatch_result = -1
+				_ended = true
+				return
+			end_mode = decoded
 			# 原版 LABEL_16：无论结束模式为何，先从 d43 恢复 d42，
 			# 再清空 saved_PC。A 链通常恢复到 -1；B/C 链则返回
 			# 启动交互链前保存的 A/B 上下文。
 			_restore_saved_pc()
+			# 40EF81在阶段更新和PC恢复后检查原WORD的符号。
+			dispatch_result = -1 if raw_mode < 0 else 0
 			_ended = true
 		"TheEnd":
-			await _show_ending(_arg(args, 0, 0))
+			dispatch_result = -1
+			preserve_dispatch_context = true
+			var ending_id := _arg(args, 0, 0)
+			GameState.begin_ending(ending_id)
+			await _show_ending(ending_id)
 		"SetHint":
 			var hinted = _entity(_arg(args, 0, -2))
 			if hinted != null and hinted.has_method("set_hint"):
@@ -538,11 +650,12 @@ func _exec_cmd(name: String, args: Array) -> void:
 			# 原版 opcode 15「保存 PC 并出让」：脚本交还控制权、下一 tick 继续。
 			# Black 开场三仙的闪烁（SetVisible/Nop/SetVisible…）就靠它逐帧生效。
 			_yield_to_next_pc()
-			await get_tree().process_frame
+			await _await_script_dispatch(_script_dispatch_revision(owner_entity_id))
 		_:
 			if not _unknown_commands.has(name):
 				_unknown_commands[name] = true
 				print_verbose("ScriptVM: unsupported command ", name)
+			_reject_instruction()
 
 func _run_war(args: Array) -> bool:
 	var battle_id := _arg(args, 0, -1)
@@ -581,7 +694,31 @@ func _show_ending(ending_id: int) -> void:
 	await ending_ui.show_ending(ending_id)
 	print("[ending] finished id=", ending_id)
 
+func _interpreter_arguments_valid(name: String, args: Array) -> bool:
+	# 40EBD4 rejects these operands before any state change or PC advance.
+	match name:
+		"SetVar":
+			return _arg(args, 0) >= 0 and _arg(args, 0) < 250
+		"Random":
+			return _arg(args, 0) >= 0 and _arg(args, 0) < 256 \
+				and _arg(args, 2) > _arg(args, 1)
+		"SetFlagVar", "AddFlagVar":
+			return _arg(args, 1) >= 0 and _arg(args, 1) < 256
+		"SetSwitch":
+			return _arg(args, 0) >= 0 and _arg(args, 0) < 32
+		"CheckResult":
+			return _arg(args, 0) >= 0 and _arg(args, 0) < 24
+	return true
+
+func _reject_instruction() -> void:
+	dispatch_result = -1
+	preserve_dispatch_context = true
+	_ended = true
+
 func _eval_condition(name: String, args: Array) -> bool:
+	if not _interpreter_arguments_valid(name, args):
+		_reject_instruction()
+		return false
 	match name:
 		"CheckFlag":
 			return GameState.check_flag(_arg(args, 0), _arg(args, 1), _arg(args, 2))
@@ -613,25 +750,46 @@ func _eval_condition(name: String, args: Array) -> bool:
 			if not _unknown_conditions.has(name):
 				_unknown_conditions[name] = true
 				print_verbose("ScriptVM: unsupported condition ", name)
+			_reject_instruction()
 			return false
 
-func _talk(args: Array) -> void:
-	if args.size() < 2:
+func _talk_a(args: Array) -> void:
+	# 40EBD4 opcode 0x22 只入队并 PC+6；不进入 40AEF4 的确认循环。
+	if args.size() < 2 or map == null:
 		return
-	var speaker_id := _arg(args, 0, -1)
-	var text_id := _arg(args, 1)
-	var speaker := _speaker_for(speaker_id)
-	var text := GameData.display_text(text_id)
-	if text.is_empty():
-		text = "……"
-	print_verbose("[talk] speaker=", speaker_id, " text=", text_id, " ", text.left(24))
+	var speaker := _script_entity(_arg(args, 0, -2))
+	if speaker != null and map.has_method("show_speech_bubble"):
+		map.show_speech_bubble(speaker, _arg(args, 1), _arg(args, 2, 1),
+			_arg(args, 3, -1), _arg(args, 4, 0))
+
+func _queue_talk_b(args: Array) -> void:
+	if args.size() < 2 or map == null or not map.has_method("show_talk_bubble"):
+		return
+	var speaker := _script_entity(_arg(args, 0, -2))
+	if speaker != null:
+		map.show_talk_bubble(speaker, _arg(args, 1), _arg(args, 2, 1),
+			_arg(args, 3, -1))
+
+func talk_b_pool_count() -> int:
+	return map.speech_bubbles.talk_b_count() if map != null \
+		and map.get("speech_bubbles") != null else 0
+
+func _do_talk_b() -> void:
+	var bubble_layer: MapSpeechBubbles = map.get("speech_bubbles") \
+		if map != null and map.get("speech_bubbles") != null else null
+	if bubble_layer == null or bubble_layer.talk_b_count() == 0:
+		return
 	_lock_input()
-	if dialogue == null:
-		return
-	dialogue.show_line(speaker, text, speaker_id, text_id)
-	await dialogue.advanced
+	_waiting_for_talk_b = true
+	await bubble_layer.wait_for_talk_b()
+	_waiting_for_talk_b = false
+	# 40AEF4 只在确认循环内接管输入；后续 SetWait/WaitWalk 不继承模态锁。
+	_unlock_input()
 	if _aborted:
 		return
+
+func is_waiting_for_talk_b() -> bool:
+	return _waiting_for_talk_b
 
 func _menu_talk(args: Array) -> void:
 	var text_id := _arg(args, 0)
@@ -640,20 +798,27 @@ func _menu_talk(args: Array) -> void:
 	_lock_input()
 	if dialogue == null:
 		GameState.results[result_slot] = 0
+		_unlock_input()
 		return
 	var options := _parse_menu_options(text)
 	var question := _menu_question(text)
 	if dialogue.has_method("show_choice"):
+		_waiting_for_menu_talk_refresh = true
 		_menu_result = await dialogue.show_choice(question, options)
 	else:
+		_waiting_for_menu_talk_refresh = true
 		dialogue.show_line("", text)
 		await dialogue.advanced
 		_menu_result = 0
+	_waiting_for_menu_talk_refresh = false
 	if _aborted:
 		return
 	if _menu_result < 0:
 		_menu_result = 0
 	GameState.results[result_slot] = _menu_result
+
+func is_waiting_for_menu_talk_refresh() -> bool:
+	return _waiting_for_menu_talk_refresh
 
 func _menu_question(text: String) -> String:
 	var lines: Array = []
@@ -729,6 +894,7 @@ func _sys_talk(args: Array) -> void:
 		return
 	_lock_input()
 	if dialogue == null:
+		_unlock_input()
 		return
 	dialogue.show_line("", GameData.display_text(text_id))
 	await dialogue.advanced
@@ -737,6 +903,7 @@ func _black_talk(args: Array) -> void:
 	var text_id := _arg(args, 0)
 	_lock_input()
 	if dialogue == null:
+		_unlock_input()
 		return
 	await dialogue.show_center(GameData.display_text(text_id), 2.4)
 
@@ -752,42 +919,176 @@ func _speaker_for(speaker_id: int) -> String:
 ## 主角之外的环境脚本（如「南华在房中走路」）会在 Amax 内反复重跑；
 ## 若在这里全局锁输入，玩家会被永久锁死（实测：换装后按方向键也动不了）。
 func _wait_walk(args: Array) -> void:
-	var entity = _entity(_arg(args, 0, 0))
-	if entity == null or not entity.moving:
-		return
-	_yield_to_next_pc()
-	await entity.walk_finished
+	var target_arg := _arg(args, 0, -2)
+	var flag := _arg(args, 1, 0)
+	var retry_pc := script_pc
+	var yielded := false
+	# 40EBD4 在 flag=0 时把当前命令 PC 留在原地，下一次实体逻辑拍重试；
+	# 40BCC0 的范围/类型错误也返回0，不能继续执行后续命令。
+	while not _aborted:
+		var target: EntityRoot = _script_entity(target_arg) \
+			if target_arg >= -2 and target_arg <= 5999 else null
+		var valid_target := is_instance_valid(target) \
+			and target.entity_type == EntityRecord.TYPE_CHARACTER \
+			and target.record != null
+		if not valid_target:
+			_set_script_pc(retry_pc)
+			_yielded_command = true
+			yielded = true
+			var revision := _script_dispatch_revision(owner_entity_id)
+			dispatch_returned.emit()
+			await _await_script_dispatch(revision)
+			continue
+		# 409B30 updates/draws once even when idle. Only later busy passes
+		# claim 4E7CD0. A target repaired after an invalid dispatch uses it too.
+		if flag != 0 and is_instance_valid(map) \
+				and map.has_method("begin_script_redraw"):
+			map.begin_script_redraw(self)
+			while not _aborted and is_instance_valid(target):
+				map.script_redraw_tick(self)
+				await _redraw_frame()
+				if _aborted or not is_instance_valid(target) or not target.record.busy:
+					break
+				while not _aborted and not map.claim_logic_frame():
+					await get_tree().process_frame
+			if is_instance_valid(map):
+				map.end_script_redraw(self)
+			if yielded and not _aborted:
+				_set_script_pc(_active_next_pc)
+			return
+		if not target.record.busy:
+			if yielded:
+				_set_script_pc(_active_next_pc)
+			return
+		if not yielded:
+			_set_script_pc(retry_pc)
+			_yielded_command = true
+			yielded = true
+		dispatch_returned.emit()
+		if flag != 0 and target.moving:
+			# Tool hosts without MapScene have no synchronous world loop.
+			await target.walk_finished
+			continue
+		if flag == 0 and target.moving and target.entity_id == owner_entity_id:
+			await target.walk_finished
+		var revision := _script_dispatch_revision(owner_entity_id)
+		await _await_script_dispatch(revision)
 
-func _wait_ticks(min_ticks: int, max_ticks: int, wait_entity_id: int = -2) -> void:
-	var ticks := min_ticks
-	if max_ticks > min_ticks:
-		ticks = randi_range(min_ticks, max_ticks)
-	var target_id := owner_entity_id if wait_entity_id == -2 else _resolve_entity_id(wait_entity_id)
-	if ticks > 0:
-		_yield_to_next_pc()
+func _set_wait(args: Array) -> void:
+	var minimum := _arg(args, 1, 0)
+	var maximum := _arg(args, 2, minimum)
+	var ticks := minimum
+	if maximum > minimum:
+		ticks = randi_range(minimum, maximum)
+	var raw_target := _arg(args, 0, -2)
+	var target_id := _resolve_script_entity_id(raw_target)
+	var waits_for_current_entity := raw_target == -2 or raw_target == owner_entity_id
+	var revision := _script_dispatch_revision(owner_entity_id) if waits_for_current_entity else -1
 	if map != null and map.has_method("set_script_wait"):
 		map.set_script_wait(target_id, ticks)
-	if ticks > 0 and map != null and map.has_method("script_wait_remaining"):
-		# 原版 SetWait 的完成条件是实体 d[3] 被 sub_409618 按逻辑拍递减到 0，
-		# 不是经过多少渲染秒数。这样输入锁/模态期间逻辑拍暂停时，脚本也不会追赶。
+	if waits_for_current_entity:
+		_yield_to_next_pc()
+		await _wait_for_entity_ticks(target_id, ticks)
+		await _await_script_dispatch(revision)
+
+func _script_dispatch_revision(entity_id: int) -> int:
+	if map != null and map.has_method("script_dispatch_revision"):
+		return int(map.script_dispatch_revision(entity_id))
+	return -1
+
+func _await_script_dispatch(after_revision: int) -> void:
+	if map != null and is_instance_valid(map) \
+			and map.has_method("wait_for_script_dispatch") and after_revision >= 0:
+		await map.wait_for_script_dispatch(owner_entity_id, after_revision, self)
+		return
+	if is_inside_tree():
+		await get_tree().process_frame
+
+func _resolve_script_entity_id(id: int) -> int:
+	if id == -2:
+		return owner_entity_id
+	if id == -1:
+		if map != null:
+			var controlled = map.get("player")
+			if controlled != null and is_instance_valid(controlled):
+				return int(controlled.entity_id)
+		return int(GameState.controlled_entity)
+	return id
+
+func _script_entity(id: int) -> EntityRoot:
+	if map == null:
+		return null
+	var entities = map.get("entities")
+	if entities is Dictionary:
+		return entities.get(_resolve_script_entity_id(id))
+	return null
+
+func _redraw(frames: int) -> void:
+	# 40C6EC always updates once, then paces subsequent passes at 60ms.
+	# It does not assign d3/d5; nested entity ticks can advance those counters.
+	# 40EBD4 advances the current PC only after this command returns.
+	if _aborted or not is_inside_tree():
+		return
+	var redraw_map = map if is_instance_valid(map) \
+		and map.has_method("begin_script_redraw") else null
+	if redraw_map != null:
+		redraw_map.begin_script_redraw(self)
+	var next_frame_at := Time.get_ticks_msec()
+	for _frame in range(maxi(1, frames)):
+		if is_instance_valid(redraw_map) and _frame > 0:
+			while not _aborted and not redraw_map.claim_logic_frame():
+				await get_tree().process_frame
+		elif redraw_map == null:
+			while not _aborted and Time.get_ticks_msec() < next_frame_at:
+				await get_tree().process_frame
+		if _aborted:
+			break
+		next_frame_at = Time.get_ticks_msec() + REDRAW_FRAME_MSEC
+		if is_instance_valid(redraw_map):
+			redraw_map.script_redraw_tick(self)
+		await _redraw_frame()
+	if is_instance_valid(redraw_map):
+		redraw_map.end_script_redraw(self)
+
+func _redraw_frame() -> void:
+	# process_frame precedes _process and rendering. Cross a complete update
+	# before continuing; a pre-process yield alone can skip the actual draw.
+	if _aborted or not is_inside_tree():
+		return
+	if DisplayServer.get_name() == "headless":
+		await get_tree().process_frame
+		if not _aborted:
+			await get_tree().process_frame
+		return
+	var mark_drawn := func() -> void: _redraw_frame_ready.emit()
+	RenderingServer.frame_post_draw.connect(mark_drawn, CONNECT_ONE_SHOT)
+	await _redraw_frame_ready
+	if RenderingServer.frame_post_draw.is_connected(mark_drawn):
+		RenderingServer.frame_post_draw.disconnect(mark_drawn)
+
+func _wait_for_entity_ticks(target_id: int, ticks: int) -> void:
+	if ticks <= 0:
+		return
+	if map != null and map.has_method("script_wait_remaining"):
+		# 原版完成条件是实体 d[3] 被 sub_409618 按逻辑拍递减到 0，
+		# 不是经过多少渲染秒数。这样输入锁或模态期间逻辑拍暂停时，
+		# 脚本等待也不会追赶。
 		while not _aborted:
-			var remaining := int(map.script_wait_remaining(target_id))
-			if remaining <= 0:
-				break
+			if int(map.script_wait_remaining(target_id)) <= 0:
+				return
 			await get_tree().process_frame
-	elif ticks > 0:
-		# 仅保留无 MapScene 宿主时的单元测试/工具脚本回退路径。
-		var remaining := maxf(0.0, float(ticks) * TICK_SECONDS)
-		while remaining > 0.0 and not _aborted:
-			await get_tree().process_frame
-			remaining -= get_process_delta_time()
-	if map != null and map.has_method("set_script_wait"):
-		map.set_script_wait(target_id, 0)
+		return
+	# 仅保留无 MapScene 宿主时的单元测试/工具脚本回退路径。
+	var remaining := maxf(0.0, float(ticks) * TICK_SECONDS)
+	while remaining > 0.0 and not _aborted:
+		await get_tree().process_frame
+		remaining -= get_process_delta_time()
 
 func _yield_to_next_pc() -> void:
 	## 原版等待类命令在返回主循环前保存“下一条命令”的 WORD PC。
 	_yielded_command = true
 	_set_script_pc(_active_next_pc)
+	dispatch_returned.emit()
 
 func _restore_saved_pc() -> void:
 	var restored_pc := script_saved_pc
@@ -814,6 +1115,7 @@ func _fade(args: Array, out: bool) -> void:
 	var duration := maxf(0.01, float(_arg(args, 3, 200)) / 1000.0)
 	_lock_input()
 	if fader == null:
+		_unlock_input()
 		return
 	if out:
 		await fader.fade_out(color, duration)
@@ -860,7 +1162,7 @@ func _arg(args: Array, index: int, fallback: int = 0) -> int:
 
 ## 原版 End 参数在 TKD 文本层允许用负数书写 16 位无符号值。
 ## 0xFFFF..0xFFFA 对应模式 1..6；End(0) 保持 0。
-## 这个解码发生在 VM 边界，MapScene 只接收原版的模式编号。
+## 链阶段模式和执行器返回码分开传给MapScene。
 func _decode_end_mode(raw_mode: int) -> int:
 	if raw_mode >= -6 and raw_mode <= -1:
 		return -raw_mode

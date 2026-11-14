@@ -30,11 +30,11 @@ func _ready() -> void:
 		_fail("Main.tscn has no GameMenu", 5)
 		return
 
-	_roundtrip(_main, menu, map, target, 1, false)
+	await _roundtrip(_main, menu, map, target, 1, false)
 	if errors.is_empty():
 		map = _main.get("current_map") as MapScene
 		target = _find_runtime_entity(map)
-		_roundtrip(_main, menu, map, target, 2, true)
+		await _roundtrip(_main, menu, map, target, 2, true)
 	_finish()
 
 func _find_runtime_entity(map: MapScene) -> EntityRoot:
@@ -49,7 +49,14 @@ func _roundtrip(main: Node, menu: GameMenu, map: MapScene, target: EntityRoot,
 	if target == null or map.player == null:
 		_check("roundtrip_entities_present_slot_%d" % slot, false)
 		return
+	# 本探针只验证存档编解码与重挂载，不验证剧情脚本时序。场景6的开场DEFINE
+	# 65601536 含 SetPos(-1,290,576,*)，读档后第一次逻辑拍会合法地把受控实体
+	# 搬回剧情起点。若不隔离，读档断言会把"脚本按原版执行"误判成存档丢失。
+	# 因此先中止脚本并停表，再由本探针独占受控实体位置。
+	map._abort_scripts_and_walks()
+	map.set_process(false)
 	var player_id := map.player.entity_id
+	var scene_id := map.scene_id
 	var player_pos := Vector2i(roundi(map.player.position.x) + slot,
 		 roundi(map.player.position.y) + slot * 2)
 	var player_dir := posmod(map.player.direction + slot, 8) + 1
@@ -65,11 +72,13 @@ func _roundtrip(main: Node, menu: GameMenu, map: MapScene, target: EntityRoot,
 		"defunit": 1 + slot,
 	}
 	menu.open("save")
+	await get_tree().create_timer(0.1, true, false, true).timeout
 	map.player.set_map_position(player_pos)
 	map.player.set_direction_value(player_dir)
 	target.set_direction_value(entity_dir)
 	_set_runtime_marker(target, entity_pos, marker)
 	menu._on_click(Vector2(470, 128 + 150 * (slot - 1)))
+	await get_tree().create_timer(0.1, true, false, true).timeout
 	var json_path := GameState.save_path(slot)
 	var native_path := GameState.native_save_path(slot)
 	_check("slot_%d_json_written" % slot, FileAccess.file_exists(json_path))
@@ -94,8 +103,26 @@ func _roundtrip(main: Node, menu: GameMenu, map: MapScene, target: EntityRoot,
 	menu._on_click(Vector2(270, 310))
 	_check("slot_%d_load_mode_selected" % slot, menu._save_mode == 1)
 	menu._on_click(Vector2(470, 128 + 150 * (slot - 1)))
-	var restored_map := main.get("current_map") as MapScene
-	_check("slot_%d_loaded_scene" % slot, restored_map != null and restored_map.scene_id == map.scene_id)
+	# 逐帧等待重挂载完成，并在挂载后的第一帧立刻冻结新实例：
+	# 开场DEFINE 65601536 的 SetPos(-1,290,576,*) 会在第一次逻辑拍把受控
+	# 实体搬回剧情起点（原版正确行为），若放任它跑，本探针就无法区分
+	# "存档位置已恢复"与"脚本按剧情覆盖"。这里只读快照值做断言。
+	var restored_map: MapScene = null
+	var previous_map := map
+	for _frame in 120:
+		await get_tree().process_frame
+		var candidate := main.get("current_map") as MapScene
+		if candidate != null and candidate != previous_map:
+			candidate._abort_scripts_and_walks()
+			candidate.set_process(false)
+			restored_map = candidate
+			break
+	if restored_map == null:
+		restored_map = main.get("current_map") as MapScene
+		if restored_map != null and is_instance_valid(restored_map):
+			restored_map._abort_scripts_and_walks()
+			restored_map.set_process(false)
+	_check("slot_%d_loaded_scene" % slot, restored_map != null and restored_map.scene_id == scene_id)
 	_check("slot_%d_controlled_entity" % slot, GameState.controlled_entity == player_id)
 	if restored_map == null:
 		return
@@ -182,19 +209,12 @@ func _check(label: String, passed: bool) -> void:
 func _finish() -> void:
 	print("MAIN_SAVE_LOAD_PROBE ", "PASS" if errors.is_empty() else "FAIL",
 		" checks=", checks, " errors=", errors.size())
-	if not errors.is_empty():
-		get_tree().quit(1)
-		return
-	for child in Audio.get_children():
-		if child is AudioStreamPlayer:
-			child.stop()
-	Audio.set("_sfx_playback", null)
 	GameState.set_active_map(null)
 	if is_instance_valid(_main):
 		_main.queue_free()
 		await get_tree().process_frame
-	await get_tree().create_timer(0.1).timeout
-	get_tree().quit()
+	await Audio.shutdown()
+	get_tree().quit(0 if errors.is_empty() else 1)
 
 func _fail(message: String, code: int) -> void:
 	push_error("MAIN_SAVE_LOAD_PROBE " + message)

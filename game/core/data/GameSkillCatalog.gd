@@ -56,6 +56,11 @@ func tkact_action(tkact_id: int) -> Dictionary:
 		return {}
 	var act: Dictionary = tkact_records[tkact_id]
 	var param16: Array = act.get("param16", [])
+	var dirs: Array = act.get("dirs", []).duplicate(true)
+	# 原始76/170的左上序重复slot4，遗漏唯一角色层slot1；只修已核对的原始行。
+	if tkact_id in [76, 170] and dirs.size() == 4 \
+			and PackedInt32Array(dirs[3]) == PackedInt32Array([3, 4, 5, 4, 2, 0, 0, 0]):
+		dirs[3][3] = 1
 	var layers: Array = []
 	for slot_index in range(8):
 		var raw: Array = act.get("layers", [])[slot_index] if slot_index < act.get("layers", []).size() else []
@@ -89,7 +94,7 @@ func tkact_action(tkact_id: int) -> Dictionary:
 		})
 	return {
 		"tkact": tkact_id,
-		"dirs": act.get("dirs", []),
+		"dirs": dirs,
 		"param16": param16,
 		"total_frames": int(param16[2]) if param16.size() > 2 else 0,
 		"event_frames": param16.slice(4, 12) if param16.size() >= 12 else [],
@@ -187,7 +192,9 @@ func skill_kon(character_id: int, skill_id: int) -> Dictionary:
 ##   target_param 高字节 = 效果半径（<0 全场、-1 全场、-2 排除中心），低字节 0=扩散
 ##   target_filter 高字节 = 格子类型（0 全部/1 仅角色/2 仅空地），低字节 = 阵营（0 敌/1 同/2 任意）
 func skill_kon_shape(character_id: int, skill_id: int) -> Dictionary:
-	var kon := skill_kon(character_id, skill_id)
+	return kon_shape(skill_kon(character_id, skill_id))
+
+func kon_shape(kon: Dictionary) -> Dictionary:
 	if kon.is_empty():
 		return {}
 	var exec_mode := int(kon.get("exec_mode", 0))
@@ -252,20 +259,18 @@ func skill_passive_effect(skill_id: int) -> Dictionary:
 			return {"kind": "melee_counter", "chance": 60}
 		305:
 			return {"kind": "melee_counter", "chance": 90}
-		307:
-			return {"kind": "ranged_counter", "chance": 60}
-		308:
-			return {"kind": "ranged_counter", "chance": 90}
-		310:
-			return {"kind": "spell_reflect", "chance": 50}
-		314:
+		306, 307, 308:
+			return {"kind": "ranged_counter", "chance": int(skill(skill_id).get("trigger_prob", 0))}
+		309, 310, 311:
+			return {"kind": "spell_reflect", "chance": int(skill(skill_id).get("trigger_prob", 0))}
+		312, 313, 314:
 			return {"kind": "first_strike", "range": 6}
-		316:
-			return {"kind": "timing_gain", "chance": 35, "extra": 1}
-		329:
-			return {"kind": "share_heal", "pct": 50}
+		315, 316, 317:
+			return {"kind": "timing_gain", "chance": int(skill(skill_id).get("trigger_prob", 0)), "extra": 1}
+		327, 328, 329:
+			return {"kind": "share_heal", "pct": skill_id * 15 - 4885}
 		334:
-			return {"kind": "float_move", "eva_pct": 10}
+			return {"kind": "float_move"}
 		335:
 			return {"kind": "extra_move"}
 		337:
@@ -282,15 +287,40 @@ func skill_passive_effect(skill_id: int) -> Dictionary:
 			return {"kind": "move_mp", "pct": 3}
 	return {}
 
-## 角色已装备/已学会的所有被动效果（合并 chance 等字段）。
+## 422BBC type 2 overwrites one reaction group and its trigger WORD.
+func reaction_from_skills(skill_ids: Array, previous_trigger: int = 0) -> Dictionary:
+	var result := {"group": 0, "chance": previous_trigger, "skill_id": -1}
+	for value in skill_ids:
+		var skill_id := int(value)
+		var record := skill(skill_id)
+		if int(record.get("type", 0)) != 2:
+			continue
+		if skill_id >= 303:
+			result.group = mini(10, (skill_id - 303) / 3 + 1)
+		result.chance = int(record.get("trigger_prob", 0))
+		result.skill_id = skill_id
+	return result
+
+func character_reaction(character: Dictionary) -> Dictionary:
+	if character.has("reaction_skill"):
+		return {
+			"group": int(character.get("reaction_group", 0)),
+			"chance": int(character.get("reaction_trigger", 0)),
+			"skill_id": int(character.reaction_skill),
+		}
+	var slots: Array = character.get("skill_slots", [])
+	var equipped := slots.slice(2, 6) if character.has("skill_slots") else character.get("passives", [])
+	return reaction_from_skills(equipped, int(character.get("reaction_trigger", 0)))
+
+## Equipped passive/movement skills and the single final reaction.
 func character_passives(character: Dictionary) -> Array:
 	var ids: Array = []
 	for slot_skill in character.get("passives", []):
-		if int(slot_skill) > 0:
+		if int(slot_skill) > 0 and int(skill(int(slot_skill)).get("type", 0)) != 2:
 			ids.append(int(slot_skill))
-	for skill_id in character.get("skills", []):
-		if int(skill(skill_id).get("type", 0)) in [2, 3]:
-			ids.append(int(skill_id))
+	var reaction := character_reaction(character)
+	if int(reaction.group) > 0:
+		ids.append(int(reaction.skill_id))
 	var effects: Array = []
 	for skill_id in ids:
 		var effect := skill_passive_effect(skill_id)

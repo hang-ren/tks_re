@@ -75,6 +75,8 @@ unique_name_in_owner = true
 
 [connection signal="load_requested" from="UILayer/GameMenu" to="." method="_on_menu_load_requested"]
 [connection signal="member_dismissed" from="UILayer/GameMenu" to="." method="_on_menu_member_dismissed"]
+[connection signal="scene_change_requested" from="UILayer/GameMenu" to="." method="_on_scene_change_requested"]
+[connection signal="travel_denied" from="UILayer/GameMenu" to="." method="_on_menu_travel_denied"]
 [connection signal="load_requested" from="UILayer/Title" to="." method="_on_title_load"]
 [connection signal="new_game_requested" from="UILayer/Title" to="." method="_start_new_game" binds= [false]]
 [connection signal="quit_requested" from="UILayer/Title" to="." method="_on_title_quit"]

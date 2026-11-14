@@ -20,15 +20,21 @@ func facing_vector() -> Vector2:
 
 
 func advance(start: Vector2i, budget: int, bounds: Rect2i, edges_at: Callable) -> Dictionary:
+	return step(start, target, direction, budget, bounds, edges_at)
+
+
+## 点击行走与SetWalk都走407AA8，使用同一整数采样/滑动内核。
+static func step(start: Vector2i, destination: Vector2i, facing: int,
+		budget: int, bounds: Rect2i, edges_at: Callable) -> Dictionary:
 	var current := start
 	if budget <= 0:
 		return {"position": current, "moving": false}
 	var sampled_target := false
 	while budget > 0:
-		var points := line_points(current, target, budget)
+		var points := line_points(current, destination, budget)
 		if points.is_empty():
 			return {"position": current, "moving": false}
-		sampled_target = sampled_target or points[-1] == target
+		sampled_target = sampled_target or points[-1] == destination
 		var blocked_index := -1
 		var edges := 0
 		for index in points.size():
@@ -40,7 +46,7 @@ func advance(start: Vector2i, budget: int, bounds: Rect2i, edges_at: Callable) -
 				break
 		if blocked_index < 0:
 			return {"position": points[-1], "moving": not sampled_target}
-		var offset: Variant = slide_offset(direction, edges)
+		var offset: Variant = slide_offset(facing, edges)
 		if offset == null:
 			return {"position": current, "moving": false}
 		var corrected: Vector2i = points[blocked_index] + Vector2i(offset)
@@ -49,7 +55,7 @@ func advance(start: Vector2i, budget: int, bounds: Rect2i, edges_at: Callable) -
 			return {"position": current, "moving": false}
 		current = corrected
 		budget -= blocked_index + 1
-	return {"position": current, "moving": not sampled_target and current != target}
+	return {"position": current, "moving": not sampled_target and current != destination}
 
 
 ## 407430：不包含起点，每个主轴像素一项，误差从0开始。

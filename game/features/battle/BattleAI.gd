@@ -3,10 +3,21 @@ extends RefCounted
 ## AI 只决定目标、路径和技能，不访问场景节点，不执行动画或改战斗状态。
 ## 保留既有 sub_4359A4 简化评估与 43D8B0 阵营筛选。
 
+static func _zero_score_summon(unit: Dictionary, skill_id: int) -> bool:
+	if skill_id not in [222, 224, 225, 226, 227, 228, 229, 230, 231, 251]:
+		return false
+	var kon := GameData.skill_kon(int(unit.get("warpc_id", unit["id"])), skill_id)
+	# These released records have zero values for every field scored by 43E980.
+	return int(kon.get("index", -1)) in [55, 311, 392, 407, 638, 636, 252]
+
 ## AI 能用的最远技能射程，用于移动寻路时优先靠近到可施法位置。
 static func skill_reach(unit: Dictionary) -> int:
 	var reach := 0
 	for skill_id in unit.get("skills", []):
+		if int(skill_id) == 197:
+			continue
+		if _zero_score_summon(unit, int(skill_id)):
+			continue
 		var record := GameData.skill(int(skill_id))
 		if record.is_empty():
 			continue
@@ -54,12 +65,18 @@ static func choose_skill(unit: Dictionary, target: Dictionary, units: Array, rng
 		return {}
 	var candidates: Array = []
 	for skill_id in BattleRules.usable_skills(unit):
+		# 发行版技能197的 TKKon 175/502 评分字段均为零，43E980 返回零。
+		# 在选候选时排除，避免它遮住其他可用技能。
+		if int(skill_id) == 197:
+			continue
+		if _zero_score_summon(unit, int(skill_id)):
+			continue
 		var record := GameData.skill(int(skill_id))
 		var cost := int(record.get("mp_cost", 0))
 		if cost <= 0 or int(unit["mp"]) < cost:
 			continue
 		var desc := GameData.skill_description(int(skill_id))
-		var shape := GameData.skill_kon_shape(int(unit["id"]), int(skill_id))
+		var shape := GameData.skill_kon_shape(int(unit.get("warpc_id", unit["id"])), int(skill_id))
 		var heal := int(shape.get("hp_restore", 0)) > 0
 		if shape.is_empty():
 			heal = BattleRules.desc_has_any(desc, ["恢复", "治疗", "回复"]) and not BattleRules.desc_has_any(desc, ["恢复体力", "恢复内力"])
@@ -93,7 +110,7 @@ static func choose_skill(unit: Dictionary, target: Dictionary, units: Array, rng
 	var pick := int(candidates[0][0])
 	var record := GameData.skill(pick)
 	var desc := GameData.skill_description(pick)
-	var shape := GameData.skill_kon_shape(int(unit["id"]), pick)
+	var shape := GameData.skill_kon_shape(int(unit.get("warpc_id", unit["id"])), pick)
 	var heal_pick := int(shape.get("hp_restore", 0)) > 0 or int(shape.get("mp_restore", 0)) > 0
 	if shape.is_empty():
 		heal_pick = BattleRules.desc_has_any(desc, ["恢复", "治疗", "回复"]) and not BattleRules.desc_has_any(desc, ["恢复体力", "恢复内力"])

@@ -18,10 +18,15 @@ func _ready() -> void:
 	if errors.is_empty():
 		await _run_route(4, true)
 	_restore_define()
+	if errors.is_empty():
+		await _run_frozen_animation_route(5, false)
+	if errors.is_empty():
+		await _run_frozen_animation_route(6, true)
 	print("MAIN_SETWAIT_SAVE_LOAD_PROBE ", "PASS" if errors.is_empty() else "FAIL",
 		" checks=", checks, " errors=", errors.size())
 	for error in errors:
 		push_error(error)
+	await Audio.shutdown()
 	get_tree().quit(0 if errors.is_empty() else 1)
 
 func _run_route(slot: int, native_only: bool) -> void:
@@ -124,6 +129,82 @@ func _run_route(slot: int, native_only: bool) -> void:
 		" route=", "native" if native_only else "json",
 		" entity=", restored_entity_id, " wait=", wait_before)
 	await _cleanup_main()
+
+func _run_frozen_animation_route(slot: int, native_only: bool) -> void:
+	GameState.reset_new_game()
+	_main = MAIN_SCENE.instantiate()
+	add_child(_main)
+	var map := await _wait_for_map()
+	if map == null:
+		_check("slot_%d_animation_map" % slot, false)
+		return
+	map._abort_scripts_and_walks()
+	var target := map.player
+	var entity_id := target.entity_id
+	target.set_ani(60, 2, 4, 3, 1, 0)
+	target.set_walk_mode(1)
+	target.set_tick(3)
+	target.record.script_wait_ticks = -3
+	target.record.script_tick_count = 2
+	var ani_base := map.frame_sequence.block_base("Ani", 60)
+	var expected := [-3, 2, 4, ani_base + 3, 3, 60, ani_base, 1]
+	_check("slot_%d_Ani_initial_fields" % slot,
+		_animation_fields(target.record.raw) == expected)
+
+	var menu := _main.get_node("%GameMenu") as GameMenu
+	menu.open("save")
+	menu._save_page = int((slot - 1) / 3)
+	menu._on_click(Vector2(470, 128 + 150 * ((slot - 1) % 3)))
+	var parsed = JSON.parse_string(FileAccess.get_file_as_string(GameState.save_path(slot)))
+	var saved: Dictionary = parsed.get("entity_overrides", {}).get(str(entity_id), {}) \
+		if parsed is Dictionary else {}
+	_check("slot_%d_json_negative_wait_and_Ani" % slot,
+		_animation_fields(saved.get("runtime_raw", [])) == expected)
+	var native := TKSSaveCodec.load_sav(GameState.native_save_path(slot))
+	var mats: PackedByteArray = native.get("tkmats", PackedByteArray())
+	var offset := entity_id * GameState.TKMAT_RECORD_SIZE
+	var raw: Array = []
+	if mats.size() >= offset + GameState.TKMAT_RECORD_SIZE:
+		for index in 96:
+			raw.append(mats.decode_s32(offset + index * 4))
+	_check("slot_%d_native_negative_wait_and_Ani" % slot,
+		_animation_fields(raw) == expected)
+	if native_only:
+		_check("slot_%d_json_removed" % slot,
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(
+				GameState.save_path(slot))) == OK)
+	target.record.script_wait_ticks = 0
+	target.set_walk_mode(0)
+	menu.close()
+	menu._on_click(Vector2(270, 310))
+	menu._save_page = int((slot - 1) / 3)
+	menu._on_click(Vector2(470, 128 + 150 * ((slot - 1) % 3)))
+	var restored_map := await _wait_for_map()
+	var restored: EntityRoot = restored_map.entities.get(entity_id) \
+		if restored_map != null else null
+	_check("slot_%d_Ani_restored" % slot, restored != null)
+	if restored != null:
+		_check("slot_%d_restored_negative_wait_and_Ani" % slot,
+			_animation_fields(restored.record.raw) == expected)
+		_check("slot_%d_restored_sprite_Ani" % slot,
+			restored.sprite.animation == &"ani" and restored.sprite.frame == 3)
+		for _pass in 5:
+			restored_map._run_auto_script_tick(false)
+		_check("slot_%d_negative_wait_freezes_after_load" % slot,
+			_animation_fields(restored.record.raw) == expected
+				and restored.sprite.frame == 3)
+	print("MAIN_SETWAIT_SAVE_LOAD_PROBE slot=", slot,
+		" route=", "native" if native_only else "json",
+		" negative_wait=-3 Ani_frame=3")
+	await _cleanup_main()
+
+func _animation_fields(raw: Array) -> Array:
+	if raw.size() < 96:
+		return []
+	var fields: Array = []
+	for index in [3, 5, 9, 14, 17, 64, 65, 70]:
+		fields.append(int(raw[index]))
+	return fields
 
 func _find_script_entity(map: MapScene) -> EntityRoot:
 	for value in map.entities.values():

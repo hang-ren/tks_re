@@ -32,6 +32,13 @@
 
 解释决策时要引用具体的文档/常量。
 
+## 反编译工作流（2026-11-14）
+
+- Ghidra 工程、派生样本、反编译、汇编、引用、日志及索引统一保存在本工作区。恢复玩法工程在 `tools/research/workspaces/original_tks/ghidra/`，外层工程在 `loader-ghidra/`，样本在同级 `artifacts/`；历史临时输出已复制至同级 `legacy/`。不再打开 `/tmp` 工程或把临时目录作为证据存放处。
+- 全量缓存位于 `game/docs/evidence/original_tks_rea/corpus/`，按 `game_restored`、`loader`、`security` 隔离样本。先用 `python3 tools/research/original_tks_corpus.py show/refs/callers/callees` 按地址查索引，再直接读 `functions/*.c`、`*.asm`、`*.json`。完整命令见该证据目录的 `TOOLCHAIN.md`。
+- 复用现有工程并使用 `-process -noanalysis -readOnly`。日常查询不启动 Ghidra；只有修正函数边界或类型后，才以精确入口和修正原因显式 `export --refresh`。续跑跳过已有成功及失败结果，指纹变化标为 `stale`，旧版本留在 `history/`。
+- 同时查 `failures.json` 和 `warnings.json`。`complete` 仅表示反编译器返回了 C，不代表函数边界、跳转表或语义已正确；外部符号无函数体，计算调用目标和未识别代码仍有覆盖边界。旧 `headless/` 与 REA Evidence ID 保留，不能跨样本复用缓存。
+
 ## 怎么真正跑起来验证
 
 这个项目的视觉/行为验证都走游戏本体：`game/src/main/Main.gd`（主场景 `res://src/main/Main.tscn`）的调试入口读取 `SANGUO_*` 环境变量，无头或开窗驱动会话。

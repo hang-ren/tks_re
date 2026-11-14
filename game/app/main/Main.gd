@@ -130,6 +130,9 @@ func _on_menu_member_dismissed(member_id: int) -> void:
 	if linked > 0:
 		current_map.restore_entity_at_origin(linked)
 
+func _on_menu_travel_denied() -> void:
+	float_text.push(8, 18, 60, true, true)
+
 ## 地图 = 独立场景（`res://features/world/map/scenes/map_NNN.tscn`，全部继承 MapScene.tscn）。
 ## 换地图就是换场景实例：不再对同一个 MapScene 反复 load_scene 改内部状态。
 func _mount_scene(scene_id: int, spawn: Vector2i, direction: int) -> void:
@@ -144,7 +147,7 @@ func _mount_scene(scene_id: int, spawn: Vector2i, direction: int) -> void:
 	var map_scene: PackedScene = load(scene_path)
 	var map = map_scene.instantiate()
 	map.name = "Map"
-	map.setup(dialogue, fader, shop_ui, battle_ui, minigame_ui, ending_ui)
+	map.setup(dialogue, fader, shop_ui, battle_ui, minigame_ui, ending_ui, game_menu)
 	map.float_text = float_text
 	# 原版指针在 Main 里只有一份（0x8242C8 等全局），地图只负责决定块号。
 	map.game_cursor = game_cursor

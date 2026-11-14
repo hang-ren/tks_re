@@ -1,0 +1,2 @@
+Scene regression: 38/38 passed
+Logs: /private/tmp/sanguo_redraw_dispatch_full_20261114

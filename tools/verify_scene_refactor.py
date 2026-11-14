@@ -130,6 +130,8 @@ CHECKS = (
     Check("a15_pickup_rate", "a15_pickup_rate_probe", ("A15_PICKUP_RATE_PROBE PASS",)),
     Check("a14_zhanling_text_conflict", "a14_zhanling_text_conflict_probe",
         ("A14_ZHANLING_TEXT_CONFLICT PASS",)),
+    Check("b03_weapon_hidden_stats", "b03_weapon_hidden_stats_probe",
+        ("B03_WEAPON_HIDDEN_STATS PASS",)),
     Check("main_shop_modal_clock", "main_shop_modal_clock_probe", (
         "MAIN_SHOP_MODAL_CLOCK_PROBE PASS",
     )),

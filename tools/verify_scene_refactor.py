@@ -154,6 +154,7 @@ CHECKS = (
         ("A01_TEXT_BASELINE PASS",)),
     Check("b03d_accessory_text_conflict", "b03d_accessory_text_conflict_probe",
         ("B03D_ACCESSORY_TEXT_CONFLICT PASS",)),
+    Check("skills_jp_gate", "skills_jp_gate_probe", ("SKILLS_JP_GATE PASS",)),
     Check("main_shop_modal_clock", "main_shop_modal_clock_probe", (
         "MAIN_SHOP_MODAL_CLOCK_PROBE PASS",
     )),

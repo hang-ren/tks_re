@@ -54,7 +54,14 @@ func _draw_skills() -> void:
 		var selected := _state.skill_scroll + row == _state.skill_row
 		if selected:
 			_blit(80, 228, 31 * row + 143, 15.0 / 32.0)
-		var color := 1 if state >= 20 else (2 if selected else 16)
+		# 原版 41EFA8 的列表着色：已学(state>=20) 与 **JP 不足以支付学习成本**
+		# 的技能同用灰色，玩家一眼能看出"点了也学不了"；只有当前可学的才亮白，
+		# 选中项用暗红。成本按 41E248 的 (jp_cost*(250-wis)/200) 现算。
+		var affordable := true
+		if state < 20 and _state.skill_focus < 4:
+			affordable = int(_character().get("jp", 0)) \
+				>= GameState.learn_skill_cost(_member_id(), skill_id)
+		var color := 1 if (state >= 20 or not affordable) else (2 if selected else 16)
 		# 组头（sub_count>0，如「武术技能」）在原版列表里固定用红色标题行
 		if int(GameData.skill(skill_id).get("sub_count", -1)) > 0:
 			color = 2

@@ -464,10 +464,11 @@ func _on_skill_click(pos: Vector2) -> void:
 				Audio.play_menu_sfx()
 				return
 		if state < 20:
-			if GameState.learn_skill(_member_id(), skill_id):
-				Audio.play_menu_sfx()
-			else:
-				Audio.play_menu_sfx()
+			# 原版 41EFA8 在进入 41E248(技能学习) 前固定播放 8 号音效，
+			# 与成功/失败无关；复刻此前成功与失败都只播 MENU_SFX，听感相同，
+			# 玩家无法分辨"点了没学到"。这里按原版改用 8 号。
+			Audio.play_sfx(8)
+			GameState.learn_skill(_member_id(), skill_id)
 		elif state < 40:
 			# 焦点在右侧槽位时直接装入该槽，否则装入第一个同类型空槽（原版 420844 case 3）。
 			var target := _assign_slot_for(skill_id, _skill_focus - 4 if _skill_focus >= 4 else -1)

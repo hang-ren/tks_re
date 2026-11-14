@@ -142,6 +142,8 @@ CHECKS = (
         ("A16_XIULUO_SELF_DAMAGE PASS",)),
     Check("a17_seven_stars_timing", "a17_seven_stars_timing_probe",
         ("A17_SEVEN_STARS_TIMING PASS",)),
+    Check("a23_wardata_offset70", "a23_wardata_offset70_probe",
+        ("A23_WARDATA_OFFSET70 PASS",)),
     Check("main_shop_modal_clock", "main_shop_modal_clock_probe", (
         "MAIN_SHOP_MODAL_CLOCK_PROBE PASS",
     )),

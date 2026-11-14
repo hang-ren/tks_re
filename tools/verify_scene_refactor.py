@@ -138,6 +138,8 @@ CHECKS = (
         ("A13_HEAL_OVERFLOW_GUARD PASS",)),
     Check("a18_clear_slots", "a18_clear_slots_probe",
         ("A18_RAINBOW_KNIFE_CLEAR PASS",)),
+    Check("a16_xiuluo_self_damage", "a16_xiuluo_self_damage_probe",
+        ("A16_XIULUO_SELF_DAMAGE PASS",)),
     Check("main_shop_modal_clock", "main_shop_modal_clock_probe", (
         "MAIN_SHOP_MODAL_CLOCK_PROBE PASS",
     )),

@@ -2170,6 +2170,14 @@ func _resolve_skill_effects(caster: Dictionary, target: Dictionary, skill: Dicti
 			BattleRules.remove_status(unit, int(entry.cure))
 			_queue_popup_event(action_events, action, unit, "解除", Color(0.6, 0.9, 1.0))
 	var skill_id := int(skill.get("id", -1))
+	# 4458B0:53 在扣完内力后，若本次技能是修罗刀(136)，施术者额外失去 50 点
+	# 当前生命；原版此处不设下限，随后统一把负值钳到 0。TKT 9237 说明
+	# 「损伤自身50点生命值」与此一致。
+	if skill_id == 136 and not _battle_finished():
+		var caster_hp := int(caster["hp"]) - 50
+		caster["hp"] = maxi(0, caster_hp)
+		_popup(caster, "-50", RED)
+		_log_battle("  修罗刀自损 50，施术者剩余 %d" % int(caster["hp"]))
 	# 4458B0 clears slots after 4434BC, retaining their effects for the current hit.
 	if skill_id == 140 and not _battle_finished() \
 			and targets.any(func(unit: Dictionary) -> bool: return bool(unit.get("alive", false))):

@@ -302,3 +302,14 @@ A18后续（2026-11-13）：140分支已对效果目标列表清除两个槽，�
 ### R01 第一批（2026-11-12）
 
 修复地图双时钟、每步重置行走帧、八方向、停止/恢复、Ani节拍、SetAni/Switch及战斗待机hold泄漏，55项专项断言与20张真实Main开窗动作采样已归档。原版6个函数的完整反编译/汇编加入索引。技能TKAct完整表现、受击/死亡等尚未完成，R01继续开放；详见`evidence/original_tks_r01_animation.md`。
+
+### 战斗基线状态订正（2026-11-14 复核）
+
+历史条目里多处写「两条战斗轨迹与旧基线不同 / 基线未更新」。本轮实测复核：
+基线文件 `game/tests/baseline/original_queue_battle_player_20261114.txt` 与
+`original_queue_battle_ai_20261114.txt` 已在提交 `0e45c2110` 更新，
+`python3 tools/verify_scene_refactor.py --only battle_player battle_ai`
+实测 **5/5 通过**（含 editor/map_generator/script_command_lengths 前置）。
+
+因此上述「基线未更新」的记录**已过期**，不再作为开放缺陷。
+若后续再次出现签名不符，应视为新的回归而非历史遗留。

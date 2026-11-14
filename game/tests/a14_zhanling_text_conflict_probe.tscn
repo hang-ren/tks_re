@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://tests/a14_zhanling_text_conflict_probe.gd" id="1"]
+
+[node name="A14ZhanlingTextConflictProbe" type="Node"]
+script = ExtResource("1")

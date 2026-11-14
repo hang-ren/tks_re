@@ -128,6 +128,8 @@ CHECKS = (
     Check("main_redraw_cursor", "main_redraw_cursor_probe", ("MAIN_REDRAW_CURSOR_PROBE PASS",)),
     Check("a22_enter_type_guard", "a22_enter_type_guard_probe", ("A22_ENTER_TYPE_GUARD PASS",)),
     Check("a15_pickup_rate", "a15_pickup_rate_probe", ("A15_PICKUP_RATE_PROBE PASS",)),
+    Check("a14_zhanling_text_conflict", "a14_zhanling_text_conflict_probe",
+        ("A14_ZHANLING_TEXT_CONFLICT PASS",)),
     Check("main_shop_modal_clock", "main_shop_modal_clock_probe", (
         "MAIN_SHOP_MODAL_CLOCK_PROBE PASS",
     )),

@@ -140,6 +140,8 @@ CHECKS = (
         ("A18_RAINBOW_KNIFE_CLEAR PASS",)),
     Check("a16_xiuluo_self_damage", "a16_xiuluo_self_damage_probe",
         ("A16_XIULUO_SELF_DAMAGE PASS",)),
+    Check("a17_seven_stars_timing", "a17_seven_stars_timing_probe",
+        ("A17_SEVEN_STARS_TIMING PASS",)),
     Check("main_shop_modal_clock", "main_shop_modal_clock_probe", (
         "MAIN_SHOP_MODAL_CLOCK_PROBE PASS",
     )),

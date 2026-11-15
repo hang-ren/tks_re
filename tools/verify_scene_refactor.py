@@ -178,6 +178,7 @@ CHECKS = (
     Check("a13_item_status", "a13_item_status_probe", ("A13_ITEM_STATUS PASS",)),
     Check("a16_xiuluo", "a16_xiuluo_probe", ("A16_XIULUO PASS",)),
     Check("a08_restore", "a08_restore_probe", ("A08_RESTORE PASS",)),
+    Check("a19_a20_targets", "a19_a20_targets_probe", ("A19_A20_TARGETS PASS",)),
     Check("main_shop_modal_clock", "main_shop_modal_clock_probe", (
         "MAIN_SHOP_MODAL_CLOCK_PROBE PASS",
     )),

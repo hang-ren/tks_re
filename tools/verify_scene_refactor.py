@@ -157,6 +157,8 @@ CHECKS = (
     Check("skills_jp_gate", "skills_jp_gate_probe", ("SKILLS_JP_GATE PASS",)),
     Check("battle_menu_category", "battle_menu_category_probe",
         ("BATTLE_MENU_CATEGORY PASS",)),
+    Check("menu_detail_drag", "menu_detail_drag_probe",
+        ("MENU_DETAIL_DRAG PASS",)),
     Check("main_shop_modal_clock", "main_shop_modal_clock_probe", (
         "MAIN_SHOP_MODAL_CLOCK_PROBE PASS",
     )),

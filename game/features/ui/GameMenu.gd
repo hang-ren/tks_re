@@ -199,9 +199,25 @@ func _save_index(slot: int) -> Dictionary:
 func _native_save_index(slot: int) -> Dictionary:
 	return _data.native_save_index(slot)
 
+## 原版交互（用户实测）：物品页/装备页在列表区**按住右键**显示选中项说明；
+## 按住不放**上下滑动**会切换到其他项并同步换说明；**松开右键**说明框消失。
+## 因此按下时置 _detail_dragging，拖动时按当前指针所在行重算 _detail_item，
+## 松手时清空。其它页右键仍是"关闭菜单"。
+var _detail_dragging := false
+
 func _on_canvas_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
 		_hover = (event as InputEventMouseMotion).position
+		# 按住右键拖动 = 连续切换说明项（原版按住右键上下滑动切项）
+		if _detail_dragging and (_page == 2 or _page == 3):
+			var drag_row := _row_at((event as InputEventMouseMotion).position)
+			# 指针滑出列表区时保持上一项，不让说明框闪没（原版按住期间说明框常驻）。
+			if drag_row >= 0:
+				var drag_item := _row_item(drag_row)
+				if drag_item >= 0 and drag_item != _detail_item:
+					_detail_item = drag_item
+					_refresh_pages()
+			return
 		_update_hover()
 	elif event is InputEventMouseButton:
 		var mouse := event as InputEventMouseButton
@@ -211,6 +227,7 @@ func _on_canvas_input(event: InputEvent) -> void:
 			elif _page == 2 or _page == 3:
 				var row := _row_at(mouse.position)
 				_detail_item = _row_item(row) if row >= 0 else -1
+				_detail_dragging = _detail_item >= 0
 				_refresh_pages()
 			else:
 				close()
@@ -221,6 +238,7 @@ func _on_canvas_input(event: InputEvent) -> void:
 		elif mouse.button_index == MOUSE_BUTTON_LEFT and mouse.pressed:
 			_on_click(mouse.position)
 		elif mouse.button_index == MOUSE_BUTTON_RIGHT and not mouse.pressed:
+			_detail_dragging = false
 			_detail_item = -1
 			_refresh_pages()
 

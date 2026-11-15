@@ -890,15 +890,26 @@ static func ai_score_skill_branch(skill_id: int, base_score: int, stat_value: in
 ##   bit0 → 伤害 <<= 2（×4）；bit1 → 伤害 <<= 1（×2）
 ## 互斥判定（bit0 优先），**不是相加** —— 两者同时置位仍是 ×4。
 ##
-## ⚠ 该字段的完整语义尚未定论：`WarPC[0xCC]` 在存档里实测只有 4 种取值
-## （0x1414 ×81 / 0x0000 ×56 / 0x0101 ×5 / 0x0106 ×1），
-## bit0 仅命中 5/143，与「伤害倍率标记」的直觉不符；
-## 而 `warpc_schema` 把 `COMBAT_FLAG_BITS` 绑在这里是**绑定错误**
-## （该常量实际对应偏移 66 的 `special_flag`，实测全 0）。
-## 详见 `validation/win11_realtest_20261115/word102_analysis.md`。
-## 因此本函数**保留但未接入 choose_skill**：复刻端还缺 `WarPC[0xCC]` 的
-## 运行时来源（`4307CC` 的 16 位复制逻辑），贸然接入会用错数据。
-## 这与 `9E04A4` 的翻倍（见 ai_score_damage_doubled）是不同标记。
+## ## 实机结论（2026-11-16）：这是**死代码**，正常游戏中不会命中
+##
+## 原版 `4307CC` 的数据流（回读反编译确认）：
+## ```c
+## local_38 = &DAT_009df7c2;      // short*
+## *local_38 = 0;                 // ← 先把这个数组清零
+## local_38 = local_38 + 1;
+## ...
+## local_38 = &DAT_009537fa;      // ← 第 219 行指针**被整个改写**
+## *local_3c = local_38[0xcc];    // 此时读的是 0x9537FA + 204*2 = 0x953992
+## ```
+## 也就是说：`9DF7C2[i]` 先被清 0，之后从 `0x953992` 复制，而该处实测也是 0。
+##
+## **Win11 实机采样**：战斗待机 / 点「攻」/ 选中敌人 / 点选目标框，
+## 四个时刻共 13 次采样，`0x9DF7C2[0..63]` **恒为全 0**。
+##
+## 因此 `43E980` 的两个 `TEST`/`SHL` 分支永远不命中，本函数仅供文档留存，
+## **不应接入 `choose_skill`**。此前关于「语义未定论」的悬案到此关闭：
+## 不是字段含义不明，是这个数组在运行时根本没有有效值。
+## 详见 `docs/evidence/hardware_verification/A12_dead_code.md`。
 static func ai_score_weakness_multiplier(damage: int, flag_byte: int) -> int:
 	if flag_byte & 1:
 		return damage << 2

@@ -235,6 +235,55 @@ static func debate_succeeds(skill_id: int, level: int, random_encounter: bool, r
 	var threshold := (176 - skill_id) * level + 30 if random_encounter else 0
 	return roll < threshold
 
+## 技能类别：TKSkill.type==0 且 sub_count>0 的组头，覆盖范围是
+## [组头id+1, 组头id+sub_count]。全表共 20 个（兵法/仙术/方术/异术/武术技能/
+## 射击技能/辅助技能/飞虹六式/心剑/奇谋/天变/仙云游步…）。
+## 独立技能 98「脱离战场」/99「使用物品」不在任何组覆盖范围内、
+## 自身也不是组头（TKT 9599/9600 文本写「独立技能」），因此不算类别。
+##
+## 返回角色**实际拥有**的类别，按组头 id 升序：
+##   [{id, name, skills}, ...]
+static func skill_categories(unit: Dictionary) -> Array:
+	var owned: Dictionary = {}
+	for skill_id in unit.get("skills", []):
+		owned[int(skill_id)] = true
+	var result: Array = []
+	for head_id in _category_heads():
+		var record := GameData.skill(int(head_id))
+		if record.is_empty():
+			continue
+		var count := int(record.get("sub_count", 0))
+		if count <= 0:
+			continue
+		var members: Array = []
+		for offset in range(1, count + 1):
+			var child := int(head_id) + offset
+			if owned.has(child):
+				members.append(child)
+		if members.is_empty():
+			continue
+		result.append({
+			"id": int(head_id),
+			"name": GameData.skill_display_name(int(head_id)),
+			"skills": members,
+		})
+	return result
+
+## type==0 且 sub_count>0 的组头 id 列表，按 id 升序。
+static func _category_heads() -> Array:
+	var heads: Array = []
+	for key in GameData.skill_records.keys():
+		var record = GameData.skill_records[key]
+		if not (record is Dictionary):
+			continue
+		if int(record.get("type", -1)) != 0:
+			continue
+		if int(record.get("sub_count", -1)) <= 0:
+			continue
+		heads.append(int(record.get("index", -1)))
+	heads.sort()
+	return heads
+
 ## 禁制(18) 禁指令技(type0)；封印(21) 禁仙术/方术/异术三页。
 static func usable_skills(unit: Dictionary) -> Array:
 	var sealed := has_status(unit, 21)
@@ -242,6 +291,11 @@ static func usable_skills(unit: Dictionary) -> Array:
 	var result: Array = []
 	for skill_id in unit.get("skills", []):
 		var record := GameData.skill(int(skill_id))
+		# 技能 98「脱离战场」与 99「使用物品」是**独立技能**，原版 447DAC
+		# 对它们有显式分支（0x62 / 99），不是"不可用技能"。
+		# 旧实现在这里把它们排除，导致战斗中无法逃跑、也没有"使用物品"技能项。
+		# 它们不出现在技能选择列表里，而是提升为**动作菜单项**，
+		# 由 BattleScene._open_action_menu() 依据角色是否拥有该技能来显示。
 		if record.is_empty() or int(skill_id) in [98, 99]:
 			continue
 		if forbidden and int(record.get("type", 0)) == 0:

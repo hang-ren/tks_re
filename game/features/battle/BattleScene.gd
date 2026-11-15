@@ -1243,15 +1243,41 @@ func _open_action_menu(unit: Dictionary) -> void:
 	_clear_commands()
 	_show_action_name("")
 	# 原版命令菜单矩形 sub_452658(&dword_9D6DE8, 434, 129, 136, 28*n)
-	cmd_root.show_commands([
+	# 菜单项**由角色拥有的技能动态决定**（用户确认 + 447DAC 验证）：
+	#   技能 99「使用物品」→ 出现「物品」项（447DAC:106 走 9D6D4A 效果列表）
+	#   技能 98「脱离战场」→ 出现「脱离」项（447DAC:88 概率判定 + 951940=0xFFFE）
+	cmd_root.show_commands(_battle_command_rows(unit))
+	hint_label.text = "选择行动"
+
+## 按角色拥有的技能生成动作菜单。
+##
+## 原版的层级（用户说明 + 数据验证）：
+##   菜单项 = 基础项 + **技能类别** + **独立技能**，三者在同一层平级。
+##   - 技能类别：TKSkill.type==0 且 sub_count>0 的组头（全表 20 个），如
+##     「武术技能」sub_count=25、「辅助技能」sub_count=14。角色拥有该类
+##     任一子技能时，菜单显示一条类别项。
+##   - 独立技能：TKT 9599/9600 文本明确写「独立技能」——技能 98「脱离战场」、
+##     99「使用物品」。它们既不在任何组头的子项范围内，自身也不是组头，
+##     因此与类别平级，各占一条菜单项。
+##   - 原版 447DAC 对 98 有 `== 0x62` 分支、对 99 有 `== 99` 分支。
+func _battle_command_rows(unit: Dictionary) -> Array:
+	var skills: Array = unit.get("skills", [])
+	var rows := [
 		[&"move", "移 动"],
 		[&"attack", "攻 击"],
-		[&"skill", "技 能"],
-		[&"item", "物 品"],
-		[&"defend", "防 御"],
-		[&"wait", "待 机"],
-	])
-	hint_label.text = "选择行动"
+	]
+	# 技能类别：每个拥有的组头占一条
+	for category in BattleRules.skill_categories(unit):
+		rows.append([StringName("skill:%d" % int(category.id)), String(category.name)])
+	# 447DAC:106 —— 独立技能 99「使用物品」
+	if int(99) in skills:
+		rows.append([&"item", "物 品"])
+	rows.append([&"defend", "防 御"])
+	# 447DAC:88 —— 独立技能 98「脱离战场」
+	if int(98) in skills:
+		rows.append([&"escape", "脱 离"])
+	rows.append([&"wait", "待 机"])
+	return rows
 
 func _on_move_pressed() -> void:
 	if _state != "menu":
@@ -1318,11 +1344,23 @@ func _resources_available(skill_id: int) -> bool:
 		return false
 	return true
 
-func _open_skill_menu() -> void:
+## category_head >= 0 时只列出该类别（组头及其 sub_count 个成员）内的技能；
+## -1 表示不限类别（兼容"技 能"总入口）。
+func _open_skill_menu(category_head: int = -1) -> void:
 	_clear_commands()
 	_popup_kind = &"skill"
-	popup_panel.begin("选择武功", 196)
+	var title := "选择武功"
+	var allowed: Dictionary = {}
+	if category_head >= 0:
+		var head := GameData.skill(category_head)
+		var count := int(head.get("sub_count", 0))
+		for offset in range(0, count + 1):
+			allowed[int(category_head) + offset] = true
+		title = GameData.skill_display_name(category_head)
+	popup_panel.begin(title, 196)
 	for skill_id in BattleRules.usable_skills(active):
+		if category_head >= 0 and not allowed.has(int(skill_id)):
+			continue
 		var name := GameData.skill_name(int(skill_id))
 		var cost := int(_skill_cost_for(int(skill_id))["mp"])
 		var text := "%s   内力 %d" % [name, cost]
@@ -1690,9 +1728,24 @@ func _on_wait_pressed() -> void:
 	_add_action_time(active, -50)
 	_end_player_turn()
 
+## 技能 98「脱离战场」。原版 447DAC:88-105：
+##   DAT_009df894 == 0 时直接成功；否则抽随机与单位阈值比较，
+##   成功写 951940 = 0xFFFE（-2，逃跑结果码），失败仍消耗本回合行动。
 func _on_flee_pressed() -> void:
-	_fleeing = true
-	hint_label.text = "撤退……"
+	var threshold := int(active.get("escape_threshold", 0))
+	if threshold <= 0:
+		# 无阈值信息时按原版"直接成功"分支处理，保持既有行为不变。
+		_fleeing = true
+		hint_label.text = "撤退……"
+		_end_player_turn()
+		return
+	var roll := _rng.randi_range(0, 0xffff)
+	if roll < threshold:
+		_fleeing = true
+		hint_label.text = "脱离战场成功……"
+	else:
+		hint_label.text = "脱离失败……"
+		_popup(active, "脱离失败", DIM_TEXT)
 	_end_player_turn()
 
 func _end_player_turn() -> void:
@@ -3521,6 +3574,12 @@ func _on_command_selected(command: StringName) -> void:
 		&"defend": _on_defend_pressed()
 		&"wait": _on_wait_pressed()
 		&"flee": _on_flee_pressed()
+		&"escape": _on_flee_pressed()
+		_:
+			# 技能类别项形如 skill:<组头id>，按该类成员过滤技能列表。
+			var cmd := String(command)
+			if cmd.begins_with("skill:"):
+				_open_skill_menu(int(cmd.substr(6)))
 
 func _redraw_board() -> void:
 	overlay.update_markers(_trap_cells, _obstacle_cells, units, _treasure_revealed)

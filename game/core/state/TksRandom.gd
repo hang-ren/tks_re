@@ -139,6 +139,16 @@ func state_value() -> int:
 func randi_range(from: int, to: int) -> int:
 	return range_int(from, to)
 
+## Fisher-Yates 洗牌，用**本类的原版流**而不是 Godot 内置流。
+## 原版不需要洗牌函数：它用 452AC0 抽下标来做同样的事，
+## 这里保持"从同一条流取数"的语义，不引入第二个随机源。
+func shuffle_array(arr: Array) -> void:
+	for i in range(arr.size() - 1, 0, -1):
+		var j := next_mod(i + 1)
+		var tmp = arr[i]
+		arr[i] = arr[j]
+		arr[j] = tmp
+
 ## 与 `RandomNumberGenerator.randomize` 同名：用当前时间重新播种。
 ## 原版每次进战斗都会初始化一次 PRNG（4529D8），对应这里。
 func randomize() -> void:

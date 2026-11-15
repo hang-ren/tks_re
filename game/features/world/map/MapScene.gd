@@ -1377,10 +1377,10 @@ func _pickup_entity(entity: EntityRoot) -> void:
 			continue
 		var item_id := item_min
 		if item_max > item_min:
-			item_id = randi_range(item_min, item_max)
+			item_id = GameState.rng.range_int(item_min, item_max)
 		var qty := qty_min
 		if qty_max > qty_min:
-			qty = randi_range(qty_min, qty_max)
+			qty = GameState.rng.range_int(qty_min, qty_max)
 		if qty <= 0:
 			continue
 		if OS.get_environment("SANGUO_MAP_DEBUG") == "1":
@@ -1968,7 +1968,7 @@ func _update_encounters(delta: float) -> void:
 			var threshold: int = group.threshold
 			if battle_id <= 0 or threshold <= 0:
 				continue
-			if randi_range(0, roll_range - 1) < threshold:
+			if GameState.rng.range_int(0, roll_range - 1) < threshold:
 				chosen = battle_id
 				break
 		var cooldown_frames: int = entity.record.encounter_interval

@@ -36,6 +36,9 @@ func _ready() -> void:
 	menu.member_dismissed.connect(func(member_id): counts.dismissed.append(member_id))
 	shop.closed.connect(func(): counts.shop_closed += 1)
 	seed(1337)
+	# 商店库存来自原版 PRNG（GameState.rng），必须一起固定，
+	# 否则每次运行库存顺序都不同，stock 快照不可复现。
+	GameState.rng.reseed(1337)
 	GameState.reset_new_game()
 	GameState.add_character(1)
 	GameState.add_character(11)

@@ -558,7 +558,7 @@ func _exec_cmd(name: String, args: Array) -> void:
 		"SetSwitch":
 			GameState.set_switch(_arg(args, 0), _arg(args, 1))
 		"Random":
-			GameState.set_var(_arg(args, 0), randi_range(_arg(args, 1), _arg(args, 2)))
+			GameState.set_var(_arg(args, 0), GameState.rng.range_int(_arg(args, 1), _arg(args, 2)))
 		"GetItem":
 			var item_id := _arg(args, 0)
 			var count := _arg(args, 1, 1)
@@ -979,7 +979,7 @@ func _set_wait(args: Array) -> void:
 	var maximum := _arg(args, 2, minimum)
 	var ticks := minimum
 	if maximum > minimum:
-		ticks = randi_range(minimum, maximum)
+		ticks = GameState.rng.range_int(minimum, maximum)
 	var raw_target := _arg(args, 0, -2)
 	var target_id := _resolve_script_entity_id(raw_target)
 	var waits_for_current_entity := raw_target == -2 or raw_target == owner_entity_id

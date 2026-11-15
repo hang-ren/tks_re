@@ -100,13 +100,13 @@ func _refresh_stock() -> void:
 			random_pool.append(item_id)
 			seen[item_id] = true
 		elif condition > 1:
-			if randi_range(0, 99) < clampi(max_luck - condition, 0, 100):
+			if GameState.rng.range_int(0, 99) < clampi(max_luck - condition, 0, 100):
 				always.append(item_id)
 				seen[item_id] = true
 		else:
 			always.append(item_id)
 			seen[item_id] = true
-	random_pool.shuffle()
+	GameState.rng.shuffle_array(random_pool)
 	var picked := random_pool.slice(0, mini(5, random_pool.size()))
 	_stock_items = always + picked
 	_stock_cache[key] = {"time": now, "items": _stock_items.duplicate()}

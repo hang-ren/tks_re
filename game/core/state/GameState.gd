@@ -31,6 +31,12 @@ var intro_stage: int = 0
 ## 原版 word_951940：TheEnd(id) 写入 100 + id，主循环据此进入结局处理。
 var ending_result_code: int = 0
 
+## 全局随机源（原版 `452968`/`452AC0` 的复刻）。
+## 脚本 VM 的 `Random` 命令、地图掉落、小游戏、商店判定都从这一个流里取数，
+## 与原版"全游戏共用一个 PRNG"一致；战斗内另有 BattleScene._rng，
+## 因为原版每次进战斗都会重新播种（4529D8）。
+var rng := TksRandom.new()
+
 ## 当前挂载的地图实例。存档前由 Main/地图卸载边界捕获 TKMat 运行态；
 ## GameState 只持有弱语义的 Node 引用，不让存档层反向依赖场景树路径。
 var _active_map: Node = null

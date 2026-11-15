@@ -93,7 +93,14 @@ static func choose_skill(unit: Dictionary, target: Dictionary, units: Array, rng
 				continue
 			if int(wounded["hp"]) * 10 >= int(wounded["max_hp"]) * 6:
 				continue
-			candidates.append([int(skill_id), 100 - int(wounded["hp"]) * 100 / maxi(1, int(wounded["max_hp"]))])
+			# 原版 43E980 §5.3：同阵营目标走减号分支。
+			# 治疗量按缺口比例折算成"伤害"项，命中项用命中率。
+			var heal_amount: int = int(wounded["max_hp"]) - int(wounded["hp"])
+			var heal_hit: int = BattleRules.ai_score_hit_chance(
+				int(unit.get("atk", 0)), int(wounded.get("def", 0)), range_value)
+			candidates.append([int(skill_id),
+				BattleRules.ai_score_faction_sign(100, heal_hit, heal_amount,
+					true, wounded == unit, int(wounded["hp"]) <= heal_amount)])
 		else:
 			# 原版 TKKon：hp_damage==0 且 faction==1 的纯增益（集中/刚体/云身…）不是攻击，
 			# 不能拿敌方距离做射程判定，也不能当敌对目标去选。修前它们与普通攻击同样处理。
@@ -127,8 +134,14 @@ static func choose_skill(unit: Dictionary, target: Dictionary, units: Array, rng
 					0)
 				if branch >= 0:
 					base_score = branch
-			candidates.append([int(skill_id),
-				BattleRules.ai_score_status_adjust(unit, base_score)])
+			# 原版 43E980 §5.3：敌对目标走加号分支，命中与伤害各作独立增减项。
+			var atk_hit: int = BattleRules.ai_score_hit_chance(
+				int(unit.get("atk", 0)), int(target.get("def", 0)), range_value)
+			var lethal: bool = base_score >= int(target.get("hp", 1))
+			var scored := BattleRules.ai_score_faction_sign(
+				BattleRules.ai_score_status_adjust(unit, base_score),
+				atk_hit, base_score, false, target == unit, lethal)
+			candidates.append([int(skill_id), scored])
 	if candidates.is_empty():
 		return {}
 	candidates.sort_custom(func(a, b): return int(a[1]) > int(b[1]))

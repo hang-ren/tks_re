@@ -89,6 +89,9 @@ func _run() -> void:
 	# ---- 11. 平手 50% 随机替换 ----
 	_run_tie_checks()
 
+	# ---- 12. 命中/敌我/状态价值三段 ----
+	_run_score_model_checks()
+
 ## 彩虹系列（101..106）在 43E980 里有独立评分分支，倍率 1/4/7/10/13，
 ## 106 例外：直接把评分替换成 sVar3 << 4（赋值而非累加）。
 func _run_rainbow_checks() -> void:
@@ -173,6 +176,55 @@ func _run_tie_checks() -> void:
 	# 各 1000 期望，给宽松区间
 	_check("tie_pick_covers_both", a > 60 and b > 60)
 	_check("tie_pick_roughly_even", absi(a - b) < 60)
+
+## 命中段（§5.2）、敌我正负号段（§5.3）、状态效果价值段（§5.4）。
+func _run_score_model_checks() -> void:
+	var R := BattleRules
+	# ---- 命中段 ----
+	# 攻击 80 + 50 - 防御 50 = 80；range_type 1 无递减（低于上限 95）
+	_check("hit_type1_no_penalty", R.ai_score_hit_chance(80, 50, 1), 80)
+	# type2: -5% → 80-4=76
+	_check("hit_type2_minus_5pct", R.ai_score_hit_chance(80, 50, 2), 76)
+	# type3: -15% → 80-12=68
+	_check("hit_type3_minus_15pct", R.ai_score_hit_chance(80, 50, 3), 68)
+	# type4: -25% → 80-20=60
+	_check("hit_type4_minus_25pct", R.ai_score_hit_chance(80, 50, 4), 60)
+	# type5: -50% → 80-40=40
+	_check("hit_type5_minus_50pct", R.ai_score_hit_chance(80, 50, 5), 40)
+	# 钳制下限 10
+	_check("hit_clamped_low", R.ai_score_hit_chance(0, 500, 1), 10)
+	# 钳制上限 95
+	_check("hit_clamped_high", R.ai_score_hit_chance(500, 0, 1), 95)
+
+	# ---- 敌我正负号段 ----
+	# 敌对：base 100 + hit 30 + damage 50 = 180
+	_check("faction_enemy_nonlethal",
+		R.ai_score_faction_sign(100, 30, 50, false, false, false), 180)
+	# 敌对致命：100 + 30 + 150 = 280
+	_check("faction_enemy_lethal",
+		R.ai_score_faction_sign(100, 30, 50, false, false, true), 280)
+	# 同阵营：100 - 30 - 50 = 20
+	_check("faction_ally_nonlethal",
+		R.ai_score_faction_sign(100, 30, 50, true, false, false), 20)
+	# 同阵营致命：100 - 30 - 150 = -80
+	_check("faction_ally_lethal",
+		R.ai_score_faction_sign(100, 30, 50, true, false, true), -80)
+	# 目标是自身：额外 -300
+	_check("self_target_nonlethal",
+		R.ai_score_faction_sign(1000, 0, 0, true, true, false), 700)
+	# 目标是自身且致命：额外 -3000
+	_check("self_target_lethal",
+		R.ai_score_faction_sign(5000, 0, 0, true, true, true), 2000)
+
+	# ---- 状态效果价值段 ----
+	# 对敌减益：-(属性 * tier)
+	_check("status_enemy_debuff", R.ai_score_status_value(10, 3, false, 0), -30)
+	# 对友增益：+(属性 * tier)
+	_check("status_ally_buff", R.ai_score_status_value(10, 3, true, 0), 30)
+	# 0x2000 掩码额外 5 倍
+	_check("status_mask_2000_x5", R.ai_score_status_value(10, 2, true, 0x2000), 100)
+	# 0x4000 掩码额外 8 倍
+	_check("status_mask_4000_x8", R.ai_score_status_value(10, 2, true, 0x4000), 160)
 
 func _check(label: String, actual: Variant, expected: Variant = true) -> void:
 	checks += 1

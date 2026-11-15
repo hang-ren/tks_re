@@ -881,6 +881,56 @@ static func ai_score_skill_branch(skill_id: int, base_score: int, stat_value: in
 			return (attribute + 1) / 2 * stat_value
 	return -1
 
+## 原版 `43E980` 的**命中段**（AI_decision_analysis.md §5.2）。
+##   命中 = 攻击力 + 50 - 目标防御
+##   按动作范围类型递减：1 无、2 -5%、3 -15%、4 -25%、5+ -50%
+##   钳制 10..95
+static func ai_score_hit_chance(attack: int, target_def: int, range_type: int) -> int:
+	var hit := attack + 50 - target_def
+	match range_type:
+		2: hit -= int(hit * 5 / 100)
+		3: hit -= int(hit * 15 / 100)
+		4: hit -= int(hit * 25 / 100)
+		_:
+			if range_type >= 5:
+				hit -= int(hit * 50 / 100)
+	return clampi(hit, 10, 95)
+
+## 原版 `43E980` 的**敌我正负号段**（同文档 §5.3）。
+##   敌对阵营：v42 = v41 + 命中；非致命 v41 = v42 + 伤害；致命 v41 = v42 + 3*伤害
+##   同一阵营：v42 = v41 - 命中；非致命 v41 = v42 - 伤害；致命 v41 = v42 - 3*伤害
+##   目标是自己：非致命 -300；致命 -3000
+## 注意：命中与伤害是**两个独立增减项**，都会叠加到同一个分数上。
+static func ai_score_faction_sign(base_value: int, hit: int, damage: int,
+		same_side: bool, is_self: bool, lethal: bool) -> int:
+	var value := base_value
+	if same_side:
+		value -= hit
+		value -= damage * 3 if lethal else damage
+	else:
+		value += hit
+		value += damage * 3 if lethal else damage
+	if is_self:
+		value -= 3000 if lethal else 300
+	return value
+
+## 原版 `43E980` 的**状态效果价值段**（同文档 §5.4）。
+##   对敌减益：-2/3/5 × 敌方属性
+##   对友增益：+2/3/5 × 友军属性
+##   0x2000/0x4000 掩码有额外 5/6/8 倍加成
+## `tier` 取 2/3/5（调用方按状态强度给出）；`mask` 是状态掩码。
+static func ai_score_status_value(attribute: int, tier: int, friendly: bool,
+		mask: int) -> int:
+	var value := attribute * tier
+	if mask & 0x2000:
+		value *= 5
+	elif mask & 0x4000:
+		value *= 8
+	else:
+		# 无额外掩码时按文档的基准档位（2/3/5 已由 tier 给出），保持原值。
+		pass
+	return value if friendly else -value
+
 ## 该技能是否属于彩虹系列（评分走 `ai_score_rainbow_bonus` 而非通用 atk_pct 路径）。
 static func is_rainbow_skill(skill_id: int) -> bool:
 	return skill_id >= 101 and skill_id <= 106

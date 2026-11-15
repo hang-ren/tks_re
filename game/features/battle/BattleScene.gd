@@ -2663,6 +2663,18 @@ func _ai_turn(unit: Dictionary) -> void:
 			await _attack(unit, target)
 			if generation != _battle_generation:
 				return
+	else:
+		# 原版 AI_decision_analysis.md §7：无有效行动且移动不了时，
+		# 50% 待机 / 50% 防御（`452AC0(1000) < 0x1F4` 之类二分）。
+		# 旧实现一律直接结束回合，AI 少了一次可能生效的防御。
+		if _rng.randi_range(0, 1) == 0:
+			_add_action_time(unit, -50)          # 待机：行动时间 -50
+			_popup(unit, "待机", DIM_TEXT)
+		else:
+			_add_action_time(unit, 20)           # 防御：+20 并挂 0x1000
+			unit["defending"] = true
+			unit["battle_flags"] = int(unit.get("battle_flags", 0)) | 0x1000
+			_popup(unit, "防御", BLUE)
 	_end_ai_turn()
 
 ## sub_4458B0 / 43E980 中按技能索引硬编码的独特机制。

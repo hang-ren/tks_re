@@ -171,6 +171,7 @@ CHECKS = (
     Check("a25_negate", "a25_negate_probe", ("A25_NEGATE PASS",)),
     Check("b04_rainbow_status", "b04_rainbow_status_probe", ("B04_RAINBOW PASS",)),
     Check("a11e_intel", "a11e_intel_probe", ("A11E_INTEL PASS",)),
+    Check("a11a_intel_bits", "a11a_intel_bits_probe", ("A11A_INTEL_BITS PASS",)),
     Check("main_shop_modal_clock", "main_shop_modal_clock_probe", (
         "MAIN_SHOP_MODAL_CLOCK_PROBE PASS",
     )),

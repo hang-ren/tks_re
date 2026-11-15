@@ -219,7 +219,7 @@ ShopUI此前仅按代码对称性推断的未核项已关闭。DSH提交了其�
 
 | 编号 | 候选方向 | 原版核查入口 | 状态 |
 | --- | --- | --- | --- |
-| B02 | 枪、矛武器图标 | 原版 TKItem 图标索引及发行资源 | **已核对，数据层无缺口**：蝎尾矛 `index=204 icon=3`、天妖戟 `index=234 icon=2`，UI 直接沿用 TKItem 图标索引，无额外映射表。两值由 `b03_weapon_hidden_stats_probe` 锁定；实际视觉截图待补。 |
+| B02 | 枪、矛武器图标 | 原版 TKItem 图标索引及发行资源 | **已核对，数据层无缺口**：蝎尾矛 `index=204 icon=3`、天妖戟 `index=234 icon=2`，UI 直接沿用 TKItem 图标索引，无额外映射表。两值由 `b03_weapon_hidden_stats_probe` 锁定。**2026-11-15 补齐视觉**：装备页截图 `validation/win11_realtest_20261115/shots/b02_equip.png`（2626×1970），八项属性对比（攻击/防御/命中/闪避/速度/幸运/悟性/移动）逐项可读，未选候选时全显示 `0`；`b02_visual_probe` 14 项锁定属性项数、名称顺序、0 值显示与升降箭头帧，并确认对比基准是"当前已装备那件"。 |
 | B03a | 蝎尾矛隐藏属性 | 原版 TKItem/TKKon 记录与装备表现 | **已核对，无代码缺口**：`index=204` 显式字段 `atk=14 hit=20`，`attach_skill=259` 存在并提供命中被动。由 `b03_weapon_hidden_stats_probe` 锁定（含 attach_skill 记录存在性）。 |
 | B03b | 天妖戟隐藏属性 | 原版 TKItem/TKKon 记录与装备表现 | **已核对，无代码缺口**：`index=234` 显式字段 `atk=18 hit=8`，`attach_skill=292` 存在并提供经验被动。由 `b03_weapon_hidden_stats_probe` 锁定。 |
 | B03c | 烽火石内力加成与说明 | 原版物品记录及原始文本 | **已核实原版文本/字段冲突，保留数据行为**：`index=443` 字段为 `atk=5 hit=5 dodge=0 mp_inc=0`，与复刻数据一致；TKT 11045 文案写“装备：攻击＋5、闪避＋5”，既把 `hit`（命中）误作闪避，也不涉及 `mp_inc`（内力）。`b03_weapon_hidden_stats_probe` 断言 `dodge==0`、`mp_inc==0` 且文案含“闪避＋5”不含“命中”，反向验证：把 dodge 改成 5 即失败。不据此臆改为闪避或内力加成。 |

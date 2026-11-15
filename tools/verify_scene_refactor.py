@@ -180,6 +180,7 @@ CHECKS = (
     Check("a08_restore", "a08_restore_probe", ("A08_RESTORE PASS",)),
     Check("a19_a20_targets", "a19_a20_targets_probe", ("A19_A20_TARGETS PASS",)),
     Check("a21_a27", "a21_a27_probe", ("A21_A27_TRAVEL PASS",)),
+    Check("b02_visual", "b02_visual_probe", ("B02_VISUAL PASS",)),
     Check("main_shop_modal_clock", "main_shop_modal_clock_probe", (
         "MAIN_SHOP_MODAL_CLOCK_PROBE PASS",
     )),

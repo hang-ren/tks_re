@@ -158,8 +158,14 @@ static func choose_skill(unit: Dictionary, target: Dictionary, units: Array, rng
 				# 敌对目标需整体取反（43E980 的正负号段最后统一翻转）。
 				base_score += -status_value
 			# 原版 43E980 §5.3：敌对目标走加号分支，命中与伤害各作独立增减项。
+			# 命中段：目标防御先过三处掩码修正（43E980:190-200）
+			var tgt_def := BattleRules.ai_score_target_defense(
+				int(target.get("def", 0)),
+				BattleRules.has_status(target, 1),    # 破兵：防御 -30%
+				BattleRules.has_status(target, 6),    # 刚体：防御 +30%
+				BattleRules.has_status(target, 24))   # 虚弱：防御 -15%
 			var atk_hit: int = BattleRules.ai_score_hit_chance(
-				int(unit.get("atk", 0)), int(target.get("def", 0)), range_value)
+				int(unit.get("atk", 0)), tgt_def, range_value)
 			var lethal: bool = base_score >= int(target.get("hp", 1))
 			var scored := BattleRules.ai_score_faction_sign(
 				BattleRules.ai_score_status_adjust(unit, base_score),

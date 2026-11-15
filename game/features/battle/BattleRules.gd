@@ -912,20 +912,51 @@ static func is_ai_instant_kill_skill(skill_id: int) -> bool:
 static func ai_score_damage_doubled(damage: int, target_has_mark: bool) -> int:
 	return damage * 2 if target_has_mark else damage
 
-## 原版 `43E980` 的**命中段**（AI_decision_analysis.md §5.2）。
-##   命中 = 攻击力 + 50 - 目标防御
-##   按动作范围类型递减：1 无、2 -5%、3 -15%、4 -25%、5+ -50%
-##   钳制 10..95
-static func ai_score_hit_chance(attack: int, target_def: int, range_type: int) -> int:
+## 原版 `43E980:185-232` 的**命中段**（AI 评分侧）。
+##
+##   if ((9D6C76 & 4) == 0)  hit = 100;          ← 无命中判定，直接满值
+##   else:
+##     def = 9D709E[target]                      ← 目标防御
+##     9E0491[target] ? def -= def*3/10          ← 目标防御 -30%
+##     9E0496[target] ? def += def*3/10          ← 目标防御 +30%
+##     9E04A7[target] ? def -= def*0xF/100       ← 目标防御 -15%
+##     hit = (atk + 50) - def
+##     按 9D70BA[attacker] 范围类型递减：
+##       2: -5%   3: -15%   4: -25%（用 >>2 实现）   5+: -50%（用 >>1 实现）
+##     钳制 10..95
+##
+## 注意 `9D6C76 & 4` 分支**不钳制**，直接 100。
+## `def` 的三处百分比都基于**原始防御**（iVar9），不是累加后的值。
+static func ai_score_hit_chance(attack: int, target_def: int, range_type: int,
+		has_hit_check: bool = true) -> int:
+	if not has_hit_check:
+		return 100
 	var hit := attack + 50 - target_def
 	match range_type:
-		2: hit -= int(hit * 5 / 100)
-		3: hit -= int(hit * 15 / 100)
-		4: hit -= int(hit * 25 / 100)
+		2:
+			hit -= hit * 5 / 100
+		3:
+			hit -= hit * 15 / 100
+		4:
+			# 原版用 >>2 实现 -25%
+			hit -= hit >> 2
 		_:
 			if range_type >= 5:
-				hit -= int(hit * 50 / 100)
+				hit -= hit >> 1
 	return clampi(hit, 10, 95)
+
+## 目标防御的三处掩码修正（`43E980:190-200`），都基于原始防御值。
+## 复刻端用状态位表达，参数是三个 bool。
+static func ai_score_target_defense(base_def: int, def_down: bool, def_up: bool,
+		def_weak: bool) -> int:
+	var value := base_def
+	if def_down:
+		value -= base_def * 3 / 10
+	if def_up:
+		value += base_def * 3 / 10
+	if def_weak:
+		value -= base_def * 15 / 100
+	return value
 
 ## 原版 `43E980` 的**敌我正负号段**（同文档 §5.3）。
 ##   敌对阵营：v42 = v41 + 命中；非致命 v41 = v42 + 伤害；致命 v41 = v42 + 3*伤害

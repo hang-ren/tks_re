@@ -201,6 +201,20 @@ func _run_score_model_checks() -> void:
 	_check("hit_clamped_low", R.ai_score_hit_chance(0, 500, 1), 10)
 	# 钳制上限 95
 	_check("hit_clamped_high", R.ai_score_hit_chance(500, 0, 1), 95)
+	# 9D6C76 & 4 == 0 时不判定命中，直接 100（且不钳制）
+	_check("hit_no_check_returns_100", R.ai_score_hit_chance(0, 999, 1, false), 100)
+	# 类型 4 用 >>2（-25%）：80-20=60
+	_check("hit_type4_shift2", R.ai_score_hit_chance(80, 50, 4), 60)
+	# 类型 5 用 >>1（-50%）：80-40=40
+	_check("hit_type5_shift1", R.ai_score_hit_chance(80, 50, 5), 40)
+	# 目标防御掩码：破兵 -30%
+	_check("def_mask_down", R.ai_score_target_defense(100, true, false, false), 70)
+	# 刚体 +30%
+	_check("def_mask_up", R.ai_score_target_defense(100, false, true, false), 130)
+	# 虚弱 -15%
+	_check("def_mask_weak", R.ai_score_target_defense(100, false, false, true), 85)
+	# 三者都基于原始值叠加：100 -30 +30 -15 = 85
+	_check("def_mask_combined", R.ai_score_target_defense(100, true, true, true), 85)
 
 	# ---- 敌我正负号段 ----
 	# 敌对：base 100 + hit 30 + damage 50 = 180

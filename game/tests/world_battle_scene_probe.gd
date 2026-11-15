@@ -35,7 +35,7 @@ func _run() -> void:
 	_battle = BATTLE_SCENE.instantiate()
 	add_child(_battle)
 	_battle.show()
-	_battle._rng.seed = FIXED_SEED
+	_battle._rng.reseed(FIXED_SEED)
 	OS.set_environment("SANGUO_BATTLE_COUNT", "18")
 	_battle._setup_battle(101)
 	OS.unset_environment("SANGUO_BATTLE_COUNT")

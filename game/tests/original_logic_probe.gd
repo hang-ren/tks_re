@@ -219,21 +219,21 @@ func _test_player_stat_derivation() -> void:
 
 func _test_skill_status_probability() -> void:
 	var seeds := {}
-	var sampler := RandomNumberGenerator.new()
+	var sampler := TksRandom.new()
 	for candidate in 2000:
-		sampler.seed = candidate
+		sampler.reseed(candidate)
 		var roll := sampler.randi_range(0, 99)
 		if roll in [5, 6, 15, 16, 20, 21, 25, 26, 40, 41, 50, 51, 85, 86, 99] and not seeds.has(roll):
 			seeds[roll] = candidate
 	_check("status_probability_boundary_seeds", seeds.size(), 15)
-	var rng := RandomNumberGenerator.new()
+	var rng := TksRandom.new()
 	for test_case in [[50, 50, true], [50, 51, false], [75, 25, true], [75, 26, false], [0, 99, true]]:
 		var resistances: Array = []
 		resistances.resize(32)
 		resistances.fill(0)
 		resistances[0] = test_case[0]
 		var unit := {"hp": 100, "status": 0, "status_turns": {}, "status_resistances": resistances}
-		rng.seed = int(seeds[int(test_case[1])])
+		rng.reseed(int(seeds[int(test_case[1])]))
 		var applied := BattleRules.apply_skill_status(unit, 1, rng, 0)
 		_check("status_probability_%s_%s" % [test_case[0], test_case[1]], applied != 0, test_case[2])
 	for test_case in [[75, 20, true], [75, 21, false], [50, 40, true], [50, 41, false], [0, 85, true], [0, 86, false]]:
@@ -242,28 +242,28 @@ func _test_skill_status_probability() -> void:
 		resistances.fill(0)
 		resistances[0] = test_case[0]
 		var unit := {"hp": 100, "status": 0, "status_turns": {}, "status_resistances": resistances}
-		rng.seed = int(seeds[int(test_case[1])])
+		rng.reseed(int(seeds[int(test_case[1])]))
 		var applied := BattleRules.apply_skill_status(unit, 1, rng, 0, 115)
 		_check("item_status_probability_%s_%s" % [test_case[0], test_case[1]], applied != 0, test_case[2])
 	for item_id in [8071, 8089, 8037]:
 		var unit := {"hp": 100, "status": 0, "status_turns": {}}
-		rng.seed = int(seeds[99])
+		rng.reseed(int(seeds[99]))
 		_check("item_special_or_index_zero_%d" % item_id, BattleRules.apply_skill_status(unit, 1, rng, 0, item_id), 1)
 	for test_case in [[2, 15, true], [2, 16, false], [3, 5, true], [3, 6, false], [4, 5, false]]:
 		var unit := {"hp": 100, "status": 0, "status_turns": {}, "enemy_power": test_case[0]}
-		rng.seed = int(seeds[int(test_case[1])])
+		rng.reseed(int(seeds[int(test_case[1])]))
 		var applied := BattleRules.apply_skill_status(unit, 1 << 13, rng, 0)
 		_check("status_power_%s_%s" % [test_case[0], test_case[1]], applied != 0, test_case[2])
 	var immune := {"hp": 100, "status": 0, "status_turns": {}, "immunity": 1}
-	rng.seed = 42
-	var before := rng.state
-	_check("status_immunity_no_roll", [BattleRules.apply_skill_status(immune, 1, rng, 0), rng.state], [0, before])
+	rng.reseed(42)
+	var before := rng.state_value()
+	_check("status_immunity_no_roll", [BattleRules.apply_skill_status(immune, 1, rng, 0), rng.state_value()], [0, before])
 	var mirror := {"hp": 100, "status": 1 << 29, "status_turns": {29: 3}}
-	_check("status_mirror_no_roll", [BattleRules.apply_skill_status(mirror, 1, rng, 0), rng.state], [0, before])
+	_check("status_mirror_no_roll", [BattleRules.apply_skill_status(mirror, 1, rng, 0), rng.state_value()], [0, before])
 	var marked := {"hp": 100, "status": 0, "status_turns": {}, "status_source_slot": -3}
-	_check("status_source_guard_no_roll", [BattleRules.apply_skill_status(marked, 1 << 16, rng, 0), rng.state], [0, before])
+	_check("status_source_guard_no_roll", [BattleRules.apply_skill_status(marked, 1 << 16, rng, 0), rng.state_value()], [0, before])
 	marked.status_source_slot = -2
-	_check("status_source_minus_two_no_roll", [BattleRules.apply_skill_status(marked, 1 << 16, rng, 0), rng.state], [0, before])
+	_check("status_source_minus_two_no_roll", [BattleRules.apply_skill_status(marked, 1 << 16, rng, 0), rng.state_value()], [0, before])
 	var charm := {"hp": 100, "alive": true, "status": 1 << 28, "status_turns": {28: 1}, "status_source_slot": 4}
 	BattleRules.tick_statuses(charm)
 	_check("status_charm_expiry_sets_marker", [charm.status, charm.status_source_slot], [0, -3])
@@ -545,18 +545,18 @@ func _test_original_weather_damage_branches() -> void:
 	_check("a16_xiaoxiong_wounded_target_bonus_sun", BattleRules.skill_flat_damage(caster, target, 137, 1), 200)
 
 func _test_rocket_percent_rules() -> void:
-	var rng := RandomNumberGenerator.new()
-	var comparison := RandomNumberGenerator.new()
-	rng.seed = FIXED_SEED
-	comparison.seed = FIXED_SEED
+	var rng := TksRandom.new()
+	var comparison := TksRandom.new()
+	rng.reseed(FIXED_SEED)
+	comparison.reseed(FIXED_SEED)
 	comparison.randi_range(0, 99)
 	var target := {"hp": 99, "physical_resist": 25, "status": 0}
 	var caster := {"status": 0}
 	_check("fixed_effect_guaranteed_damage", BattleRules.resolve_fixed_effect_damage(caster, target, 20, rng), 20)
-	_check("fixed_effect_guaranteed_consumes_hit_roll", rng.state, comparison.state)
-	rng.seed = FIXED_SEED
+	_check("fixed_effect_guaranteed_consumes_hit_roll", rng.state_value(), comparison.state_value())
+	rng.reseed(FIXED_SEED)
 	_check("a04_percent_resistance_rounding", BattleRules.rocket_damage(caster, target, 1005, 0, rng), 3)
-	_check("a04_percent_consumes_hit_roll", rng.state, comparison.state)
+	_check("a04_percent_consumes_hit_roll", rng.state_value(), comparison.state_value())
 	_check("a04_percent_weather_before_resistance", BattleRules.rocket_damage(caster, target, 1005, 1, rng), 6)
 	target.hp = 19
 	_check("a04_percent_zero_damage", BattleRules.rocket_damage(caster, target, 1005, 0, rng), 0)
@@ -603,8 +603,8 @@ func _test_five_peaks_rules() -> void:
 	caster.status = 0
 	target.status = 0
 	caster.hit = 999
-	var rng := RandomNumberGenerator.new()
-	rng.seed = FIXED_SEED
+	var rng := TksRandom.new()
+	rng.reseed(FIXED_SEED)
 	var damage := BattleRules.five_peaks_damage(caster, target, 20, 0, rng)
 	_check("a05_current_hp_resistance", damage, 149)
 	target.hp = 31
@@ -617,7 +617,7 @@ func _test_five_peaks_battle(battle: BattleScene) -> void:
 	var target: Dictionary = battle.enemies[0]
 	var saved_caster := caster.duplicate(true)
 	var saved_target := target.duplicate(true)
-	var saved_rng_state := battle._rng.state
+	var saved_rng_snap := battle._rng.snapshot()
 	var shape := GameData.skill_kon_shape(0, 113)
 	_check("a05_real_kon_51_damage", int(shape.get("hp_damage", 0)), 1200)
 	caster.hit = 999
@@ -632,9 +632,9 @@ func _test_five_peaks_battle(battle: BattleScene) -> void:
 	_check("a05_battle_percent_ignores_defense", int(target.hp), 49)
 	# Select a seed that would trigger the old pre-damage 50% reflection.
 	var seed_value := 0
-	var sample := RandomNumberGenerator.new()
+	var sample := TksRandom.new()
 	for candidate in range(1, 1000):
-		sample.seed = candidate
+		sample.reseed(candidate)
 		if sample.randi_range(0, 99) <= 95 and sample.randi_range(1, 100) <= 50:
 			seed_value = candidate
 			break
@@ -643,18 +643,18 @@ func _test_five_peaks_battle(battle: BattleScene) -> void:
 	target.hp = 99
 	target.alive = true
 	var caster_hp := int(caster.hp)
-	battle._rng.seed = seed_value
+	battle._rng.reseed(seed_value)
 	battle._resolve_skill_effects(caster, target, skill, {}, [])
 	_check("a05_physical_skill_damages_reflector", int(target.hp), 49)
 	_check("a05_physical_skill_does_not_reflect", int(caster.hp), caster_hp)
 	target.hp = 99
 	battle._weather_state = 0
 	skill = {"id": 70, "name": "火箭", "shape": GameData.skill_kon_shape(6, 70), "status": 0, "atk_type": 0}
-	battle._rng.seed = seed_value
+	battle._rng.reseed(seed_value)
 	battle._resolve_skill_effects(caster, target, skill, {}, [])
 	_check("a04_physical_skill_damages_reflector", int(target.hp), 98)
 	_check("a04_physical_skill_does_not_reflect", int(caster.hp), caster_hp)
-	battle._rng.state = saved_rng_state
+	battle._rng.restore(saved_rng_snap)
 	caster.clear()
 	caster.merge(saved_caster, true)
 	target.clear()
@@ -663,8 +663,8 @@ func _test_five_peaks_battle(battle: BattleScene) -> void:
 func _test_combo_rules() -> void:
 	var caster := {"atk": 100, "hit": 999, "status": 0, "atk_count": 1}
 	var target := {"def": 0, "eva": 0, "physical_resist": 25, "status": 0}
-	var rng := RandomNumberGenerator.new()
-	rng.seed = FIXED_SEED
+	var rng := TksRandom.new()
+	rng.reseed(FIXED_SEED)
 	_check("a06_base_attack_plus_sixty_and_resistance", BattleRules.combo_damage(caster, target, 50, 1, rng), 120)
 	caster.status = (1 << 5) | (1 << 0) | (1 << 24)
 	target.status = 1 << 22
@@ -672,12 +672,12 @@ func _test_combo_rules() -> void:
 	caster.hit = -999
 	caster.status = 0
 	target.status = 0
-	var sample := RandomNumberGenerator.new()
+	var sample := TksRandom.new()
 	var miss_seed := 0
 	var glance_seed := 0
 	var expected_glance := 0
 	for candidate in range(1, 1000):
-		sample.seed = candidate
+		sample.reseed(candidate)
 		if sample.randi_range(0, 99) <= 10:
 			continue
 		var second := sample.randi_range(0, 99)
@@ -689,37 +689,37 @@ func _test_combo_rules() -> void:
 		if miss_seed > 0 and glance_seed > 0:
 			break
 	_check("a06_hit_fixture_seeds", miss_seed > 0 and glance_seed > 0, true)
-	rng.seed = miss_seed
+	rng.reseed(miss_seed)
 	_check("a06_two_failed_rolls_miss", BattleRules.combo_damage(caster, target, 50, 1, rng), -1)
-	rng.seed = glance_seed
+	rng.reseed(glance_seed)
 	_check("a06_second_roll_glancing_damage", BattleRules.combo_damage(caster, target, 50, 1, rng), expected_glance)
 	caster.hit = 999
 	target.def = 100
 	target.defending = true
 	target.status = (1 << 6) | (1 << 1) | (1 << 24)
-	sample.seed = FIXED_SEED
+	sample.reseed(FIXED_SEED)
 	_check("a06_defense_fixture_normal_hit", sample.randi_range(0, 99) <= 95, true)
 	# power=120; defense=100+60+30-30-15=145: low=25, high=35.
 	var expected_defense_damage := 25 + sample.randi_range(0, 10)
-	rng.seed = FIXED_SEED
+	rng.reseed(FIXED_SEED)
 	_check("a06_defense_status_and_integer_range", BattleRules.combo_damage(caster, target, 50, 1, rng), expected_defense_damage)
 	caster.status_source_slot = -3
 	target.def = 0
 	target.defending = false
 	target.status = 0
-	rng.seed = FIXED_SEED
+	rng.reseed(FIXED_SEED)
 	_check("a06_source_marker_before_flat_bonus", BattleRules.combo_damage(caster, target, 50, 1, rng), 154)
 
 func _test_dragon_charge_rules() -> void:
 	var caster := {"atk": 100, "status": 0}
 	var target := {"physical_resist": 25, "status": 0}
-	var rng := RandomNumberGenerator.new()
-	var sample := RandomNumberGenerator.new()
-	rng.seed = FIXED_SEED
-	sample.seed = FIXED_SEED
+	var rng := TksRandom.new()
+	var sample := TksRandom.new()
+	rng.reseed(FIXED_SEED)
+	sample.reseed(FIXED_SEED)
 	sample.randi_range(0, 99)
 	_check("a07_attack_plus_130_resistance", BattleRules.dragon_charge_damage(caster, target, rng), 173)
-	_check("a07_consumes_one_hit_roll", rng.state, sample.state)
+	_check("a07_consumes_one_hit_roll", rng.state_value(), sample.state_value())
 	caster.status = (1 << 5) | (1 << 24)
 	target.status = 1 << 22
 	_check("a07_status_resistance_burn_order", BattleRules.dragon_charge_damage(caster, target, rng), 398)
@@ -739,7 +739,7 @@ func _test_dragon_charge_battle(battle: BattleScene) -> void:
 	var saved_target := target.duplicate(true)
 	var saved_neighbor := neighbor.duplicate(true)
 	var saved_units := battle.units.duplicate()
-	var saved_rng_state := battle._rng.state
+	var saved_rng_snap := battle._rng.snapshot()
 	var saved_neighbor_terrain: int = battle._effect_terrain[5 * 32 + 6]
 	battle._effect_terrain[5 * 32 + 6] = 0
 	var shape := GameData.skill_kon_shape(0, 112)
@@ -773,7 +773,7 @@ func _test_dragon_charge_battle(battle: BattleScene) -> void:
 	_check("a07_zero_damage_not_delayed", int(target.next_time), 20)
 	_check("a07_dead_target_not_delayed", [bool(neighbor.alive), int(neighbor.next_time)], [false, 30])
 	battle.units = saved_units
-	battle._rng.state = saved_rng_state
+	battle._rng.restore(saved_rng_snap)
 	battle._effect_terrain[5 * 32 + 6] = saved_neighbor_terrain
 	caster.clear()
 	caster.merge(saved_caster, true)
@@ -787,7 +787,7 @@ func _test_rainbow_battle(battle: BattleScene) -> void:
 	var target: Dictionary = battle.enemies[0]
 	var saved_caster := caster.duplicate(true)
 	var saved_target := target.duplicate(true)
-	var saved_rng_state := battle._rng.state
+	var saved_rng_snap := battle._rng.snapshot()
 	for character_id in [0, 36, 141, 142]:
 		for index in 6:
 			var shape := GameData.skill_kon_shape(character_id, 101 + index)
@@ -815,7 +815,7 @@ func _test_rainbow_battle(battle: BattleScene) -> void:
 		var shape := GameData.skill_kon_shape(0, 101 + index)
 		var skill := {"id": 101 + index, "name": "飞虹", "shape": shape, "status": 0, "atk_type": 0}
 		target.hp = 10000
-		battle._rng.seed = FIXED_SEED
+		battle._rng.reseed(FIXED_SEED)
 		battle._resolve_skill_effects(caster, target, skill, {}, [])
 		_check("b04_real_skill_damage_%d" % index, 10000 - int(target.hp), [114, 156, 198, 240, 282, 224][index])
 		_check("b04_physical_skill_no_reflection_%d" % index, int(caster.hp), caster_hp)
@@ -825,7 +825,7 @@ func _test_rainbow_battle(battle: BattleScene) -> void:
 	target.hp = 10000
 	target.physical_resist = 25
 	target.status = 1 << 22
-	battle._rng.seed = FIXED_SEED
+	battle._rng.reseed(FIXED_SEED)
 	battle._resolve_skill_effects(caster, target, skill, {}, [])
 	_check("b04_power_status_resistance_burn_order", 10000 - int(target.hp), 198)
 	caster.status = 0
@@ -835,60 +835,60 @@ func _test_rainbow_battle(battle: BattleScene) -> void:
 	caster.character = {}
 	caster.battle_record = {"equip_idx0": 153}
 	target.hp = 10000
-	battle._rng.seed = FIXED_SEED
+	battle._rng.reseed(FIXED_SEED)
 	battle._resolve_skill_effects(caster, target, skill, {}, [])
 	_check("b04_enemy_weapon_uses_cached_index", 10000 - int(target.hp), 114)
 	caster.battle_record.equip_idx0 = -1
 	target.hp = 10000
-	battle._rng.seed = FIXED_SEED
+	battle._rng.reseed(FIXED_SEED)
 	battle._resolve_skill_effects(caster, target, skill, {}, [])
 	_check("b04_unarmed_first_form_keeps_character_attack", 10000 - int(target.hp), 100)
 	skill = {"id": 106, "name": "紫破", "shape": GameData.skill_kon_shape(0, 106), "status": 0, "atk_type": 0}
 	target.hp = 10000
 	target.status = 1 << 26
-	battle._rng.seed = FIXED_SEED
-	var zero_rng_state := battle._rng.state
+	battle._rng.reseed(FIXED_SEED)
+	var zero_rng_state := battle._rng.state_value()
 	battle._resolve_skill_effects(caster, target, skill, {}, [])
 	_check("b04_unarmed_last_form_zero_damage", int(target.hp), 10000)
-	_check("b04_zero_power_skips_hit_roll", battle._rng.state, zero_rng_state)
+	_check("b04_zero_power_skips_hit_roll", battle._rng.state_value(), zero_rng_state)
 	_check("b04_zero_power_keeps_sleep", BattleRules.has_status(target, 26), true)
 	target.status = 0
 	caster.battle_record.equip_idx0 = 153
 	caster.hit = -999
 	target.def = 9999
 	target.eva = 9999
-	var oracle := RandomNumberGenerator.new()
-	oracle.seed = FIXED_SEED
+	var oracle := TksRandom.new()
+	oracle.reseed(FIXED_SEED)
 	oracle.randi_range(0, 99)
-	battle._rng.seed = FIXED_SEED
+	battle._rng.reseed(FIXED_SEED)
 	battle._resolve_skill_effects(caster, target, skill, {}, [])
 	_check("b04_last_form_ignores_evasion_and_defense", 10000 - int(target.hp), 224)
-	_check("b04_last_form_only_one_hit_roll", battle._rng.state, oracle.state)
+	_check("b04_last_form_only_one_hit_roll", battle._rng.state_value(), oracle.state_value())
 	caster.hit = 40
 	target.def = 0
 	target.eva = 50
 	skill = {"id": 101, "name": "赤血", "shape": GameData.skill_kon_shape(0, 101), "status": 0, "atk_type": 0}
 	var boundary_seed := -1
 	for candidate in 20000:
-		oracle.seed = candidate
+		oracle.reseed(candidate)
 		if oracle.randi_range(0, 99) == 50 and oracle.randi_range(0, 99) >= 35:
 			boundary_seed = candidate
 			break
 	_check("b04_hit_boundary_fixture", boundary_seed >= 0, true)
 	target.hp = 10000
-	battle._rng.seed = boundary_seed
+	battle._rng.reseed(boundary_seed)
 	battle._resolve_skill_effects(caster, target, skill, {}, [])
 	_check("b04_accuracy_included_in_hit_threshold", 10000 - int(target.hp), 114)
 	skill.shape = skill.shape.duplicate()
 	skill.shape.accuracy = 0
 	target.hp = 10000
-	battle._rng.seed = boundary_seed
+	battle._rng.reseed(boundary_seed)
 	battle._resolve_skill_effects(caster, target, skill, {}, [])
 	_check("b04_without_accuracy_same_roll_misses", int(target.hp), 10000)
-	oracle.seed = boundary_seed
+	oracle.reseed(boundary_seed)
 	oracle.randi_range(0, 99)
 	oracle.randi_range(0, 99)
-	_check("b04_miss_consumes_two_rolls", battle._rng.state, oracle.state)
+	_check("b04_miss_consumes_two_rolls", battle._rng.state_value(), oracle.state_value())
 	skill.shape.accuracy = 10
 	caster.hit = 999
 	target.eva = 0
@@ -896,38 +896,38 @@ func _test_rainbow_battle(battle: BattleScene) -> void:
 	target.defending = true
 	target.status = (1 << 6) | (1 << 1) | (1 << 24)
 	target.hp = 10000
-	oracle.seed = FIXED_SEED
+	oracle.reseed(FIXED_SEED)
 	_check("b04_normal_hit_fixture", oracle.randi_range(0, 99) <= 95, true)
 	# power114, defense145: low23, high32.
 	var normal_damage := 23 + oracle.randi_range(0, 9)
-	battle._rng.seed = FIXED_SEED
+	battle._rng.reseed(FIXED_SEED)
 	battle._resolve_skill_effects(caster, target, skill, {}, [])
 	_check("b04_defense_status_integer_range", 10000 - int(target.hp), normal_damage)
-	_check("b04_normal_hit_rng", battle._rng.state, oracle.state)
+	_check("b04_normal_hit_rng", battle._rng.state_value(), oracle.state_value())
 	caster.hit = -999
 	var glance_seed := -1
 	var glance_damage := 0
 	for candidate in 1000:
-		oracle.seed = candidate
+		oracle.reseed(candidate)
 		if oracle.randi_range(0, 99) > 10 and oracle.randi_range(0, 99) < 35:
 			glance_seed = candidate
 			glance_damage = maxi(1, oracle.randi_range(0, 10))
 			break
 	_check("b04_glancing_fixture", glance_seed >= 0, true)
 	target.hp = 10000
-	battle._rng.seed = glance_seed
+	battle._rng.reseed(glance_seed)
 	battle._resolve_skill_effects(caster, target, skill, {}, [])
 	_check("b04_failed_hit_can_glance", 10000 - int(target.hp), glance_damage)
-	_check("b04_glancing_hit_rng", battle._rng.state, oracle.state)
+	_check("b04_glancing_hit_rng", battle._rng.state_value(), oracle.state_value())
 	target.character = {}
 	target.reaction_group = 10
 	target.hp = 10000
-	battle._rng.seed = FIXED_SEED
-	var immune_rng_state := battle._rng.state
+	battle._rng.reseed(FIXED_SEED)
+	var immune_rng_state := battle._rng.state_value()
 	battle._resolve_skill_effects(caster, target, skill, {}, [])
 	_check("b04_reaction_ten_resists_physical_skill", int(target.hp), 10000)
-	_check("b04_reaction_ten_skips_hit_roll", battle._rng.state, immune_rng_state)
-	battle._rng.state = saved_rng_state
+	_check("b04_reaction_ten_skips_hit_roll", battle._rng.state_value(), immune_rng_state)
+	battle._rng.restore(saved_rng_snap)
 	caster.clear()
 	caster.merge(saved_caster, true)
 	target.clear()
@@ -1072,7 +1072,7 @@ func _test_combo_battle(battle: BattleScene) -> void:
 	var target: Dictionary = battle.enemies[0]
 	var saved_caster := caster.duplicate(true)
 	var saved_target := target.duplicate(true)
-	var saved_rng_state := battle._rng.state
+	var saved_rng_snap := battle._rng.snapshot()
 	var shape := GameData.skill_kon_shape(0, 50)
 	_check("a06_real_kon_damage", int(shape.get("hp_damage", 0)), 2050)
 	_check("a06_real_kon_accuracy", int(shape.get("accuracy", 0)), 50)
@@ -1087,10 +1087,10 @@ func _test_combo_battle(battle: BattleScene) -> void:
 	target.status = 0
 	target.alive = true
 	target.character = {"passives": [310], "skills": []}
-	var sample := RandomNumberGenerator.new()
+	var sample := TksRandom.new()
 	var seed_value := 0
 	for candidate in range(1, 1000):
-		sample.seed = candidate
+		sample.reseed(candidate)
 		if sample.randi_range(0, 99) > 95:
 			continue
 		sample.randi_range(0, 0)
@@ -1098,13 +1098,13 @@ func _test_combo_battle(battle: BattleScene) -> void:
 			seed_value = candidate
 			break
 	_check("a06_two_hits_fixture_seed", seed_value > 0, true)
-	battle._rng.seed = seed_value
+	battle._rng.reseed(seed_value)
 	var caster_hp := int(caster.hp)
 	var skill := {"id": 50, "name": "连击", "shape": shape, "status": 0, "atk_type": 0}
 	battle._resolve_skill_effects(caster, target, skill, {}, [])
 	_check("a06_two_independent_damage_transactions", int(target.hp), 760)
 	_check("a06_physical_combo_does_not_reflect", int(caster.hp), caster_hp)
-	battle._rng.state = saved_rng_state
+	battle._rng.restore(saved_rng_snap)
 	caster.clear()
 	caster.merge(saved_caster, true)
 	target.clear()
@@ -1161,11 +1161,11 @@ func _test_rocket_percent_battle(battle: BattleScene) -> void:
 	_check("a04_burn_applied", BattleRules.has_status(target, 22), true)
 	_check("a04_burn_original_duration", int(target.status_turns.get(22, -99)), 4)
 	_check("a04_burn_popup_on_application", events.any(func(event): return event.text == "燃烧"), true)
-	var saved_rng := battle._rng.state
-	var sampler := RandomNumberGenerator.new()
+	var saved_rng := battle._rng.state_value()
+	var sampler := TksRandom.new()
 	var seeds := {}
 	for candidate in 5000:
-		sampler.seed = candidate
+		sampler.reseed(candidate)
 		sampler.randi_range(0, 32)
 		sampler.randi_range(0, 24)
 		var roll := sampler.randi_range(0, 99)
@@ -1183,10 +1183,9 @@ func _test_rocket_percent_battle(battle: BattleScene) -> void:
 		target.hp = 99
 		target.status = 0
 		target.status_turns = {}
-		battle._rng.seed = int(seeds[roll])
+		battle._rng.reseed(int(seeds[roll]))
 		battle._resolve_skill_effects(caster, target, skill, {}, [])
 		_check("status_skill_queue_boundary_%d" % roll, BattleRules.has_status(target, 22), roll == 50)
-	battle._rng.state = saved_rng
 	var immune_target := {"status": 0, "status_turns": {}, "immunity": 1 << 22}
 	_check("status_partial_immunity_reports_applied", BattleRules.add_status(immune_target, (1 << 22) | (1 << 23), 3), 1 << 23)
 	_check("status_partial_immunity_only_records_applied", [immune_target.status, immune_target.status_turns], [1 << 23, {23: 3}])
@@ -1244,12 +1243,12 @@ func _test_enemy_initialization() -> void:
 	_check("enemy_resistance_full_immunity", [resistant.status_resistances.slice(0, 2), resistant.immunity & 3], [[100, 100], 3])
 
 func _test_random_enemy_slots(battle: BattleScene) -> void:
-	var expected_rng := RandomNumberGenerator.new()
+	var expected_rng := TksRandom.new()
 	var cases := 0
 	for party_size in range(1, 7):
 		for seed_value in range(100):
-			expected_rng.seed = seed_value
-			battle._rng.seed = seed_value
+			expected_rng.reseed(seed_value)
+			battle._rng.reseed(seed_value)
 			var branch := expected_rng.randi_range(0, 999)
 			var bound := party_size + party_size / 2 if branch < 300 else party_size * 2 - 2
 			var roll := expected_rng.randi_range(0, bound - 1) if bound > 0 else 0
@@ -1257,14 +1256,14 @@ func _test_random_enemy_slots(battle: BattleScene) -> void:
 			if BattleRules.enemy_slot_limit(party_size, battle._rng) != expected:
 				_report("a23_enemy_slot_limit", false, "party=%d seed=%d" % [party_size, seed_value])
 				return
-			if expected_rng.state != battle._rng.state:
+			if expected_rng.state_value() != battle._rng.state_value():
 				_report("a23_enemy_slot_rng", false, "party=%d seed=%d" % [party_size, seed_value])
 				return
 			cases += 1
 	_check("a23_enemy_slot_limit_600_cases", cases, 600)
 	var boundary_seeds := {}
 	for seed_value in 20000:
-		expected_rng.seed = seed_value
+		expected_rng.reseed(seed_value)
 		var branch := expected_rng.randi_range(0, 999)
 		if branch == 299 or branch == 300:
 			if not boundary_seeds.has(branch):
@@ -1273,15 +1272,15 @@ func _test_random_enemy_slots(battle: BattleScene) -> void:
 				break
 	_check("a23_both_branch_boundary_seeds_found", boundary_seeds.size(), 2)
 	if boundary_seeds.size() == 2:
-		battle._rng.seed = int(boundary_seeds[299])
+		battle._rng.reseed(int(boundary_seeds[299]))
 		_check("a23_branch_299_one_party", BattleRules.enemy_slot_limit(1, battle._rng), 1)
-		battle._rng.seed = int(boundary_seeds[300])
-		expected_rng.seed = int(boundary_seeds[300])
+		battle._rng.reseed(int(boundary_seeds[300]))
+		expected_rng.reseed(int(boundary_seeds[300]))
 		expected_rng.randi_range(0, 999)
 		_check("a23_branch_300_one_party", BattleRules.enemy_slot_limit(1, battle._rng), 3)
-		_check("a23_zero_bound_does_not_consume_rng", battle._rng.state, expected_rng.state)
-	battle._rng.seed = 426
-	expected_rng.seed = 426
+		_check("a23_zero_bound_does_not_consume_rng", battle._rng.state_value(), expected_rng.state_value())
+	battle._rng.reseed(426)
+	expected_rng.reseed(426)
 	var limit := BattleRules.enemy_slot_limit(GameState.party.size(), expected_rng)
 	var data := GameData.battle(101)
 	var expected_count := 0
@@ -1344,14 +1343,14 @@ func _test_death_match(battle: BattleScene) -> void:
 	target.hp = 1
 	target.hit = 1000
 	caster.eva = 1
-	var oracle := RandomNumberGenerator.new()
+	var oracle := TksRandom.new()
 	var seed_value := 0
 	while true:
-		oracle.seed = seed_value
+		oracle.reseed(seed_value)
 		if BattleRules.roll_damage(target, caster, 1.0, oracle) > 0:
 			break
 		seed_value += 1
-	battle._rng.seed = seed_value
+	battle._rng.reseed(seed_value)
 	await battle._death_match(caster, target)
 	_check("a19_target_attacks_first", [caster.alive, target.alive], [false, true])
 	_check("a19_duel_does_not_add_status", [caster.status, target.status], [0, 0])
@@ -1373,7 +1372,7 @@ func _test_death_match(battle: BattleScene) -> void:
 	target.atk = 1
 	target.def = 10000
 	target.hit = 1
-	battle._rng.seed = 426
+	battle._rng.reseed(426)
 	await battle._death_match(caster, target)
 	_check("a19_duel_continues_past_six_rounds", [caster.alive, target.alive], [true, false])
 	_check("a19_duel_kill_attributed", int(battle._rewards.personal_exp.get(int(caster.id), 0)) > 0, true)
@@ -1467,16 +1466,16 @@ func _test_battle_item_status(battle: BattleScene) -> void:
 	target.immunity = 0
 	target.status_resistances = []
 	target.enemy_power = 0
-	var oracle := RandomNumberGenerator.new()
-	oracle.seed = 1234
+	var oracle := TksRandom.new()
+	oracle.reseed(1234)
 	oracle.randi_range(0, 32)
 	oracle.randi_range(0, 24)
 	var expected := BattleRules.apply_skill_status(target.duplicate(true), 31, oracle, battle.units.find(caster), 115)
-	battle._rng.seed = 1234
+	battle._rng.reseed(1234)
 	GameState.add_item(115, 1)
 	var count_before := GameState.item_count(115)
 	await battle._use_battle_item_on(115, target)
-	_check("item_115_mirror_and_status", [target.status, battle._rng.state], [expected, oracle.state])
+	_check("item_115_mirror_and_status", [target.status, battle._rng.state_value()], [expected, oracle.state_value()])
 	_check("item_status_consumed_once", GameState.item_count(115), count_before - 1)
 	for ally: Dictionary in battle.allies:
 		ally.alive = ally == caster
@@ -1487,13 +1486,13 @@ func _test_battle_item_status(battle: BattleScene) -> void:
 	caster.immunity = 0
 	caster.status_resistances = []
 	caster.enemy_power = 0
-	oracle.seed = 5678
+	oracle.reseed(5678)
 	oracle.randi_range(0, 32)
 	oracle.randi_range(0, 24)
 	expected = BattleRules.apply_skill_status(caster.duplicate(true), 1, oracle, battle.units.find(caster))
-	battle._rng.seed = 5678
+	battle._rng.reseed(5678)
 	battle._apply_public_dice_effect(caster, caster, 242, {"status_lo": 1})
-	_check("dice_status_queue_and_roll", [caster.status, battle._rng.state], [expected, oracle.state])
+	_check("dice_status_queue_and_roll", [caster.status, battle._rng.state_value()], [expected, oracle.state_value()])
 	battle._cleanup()
 
 func _test_whole_field_item(battle: BattleScene) -> void:
@@ -1567,25 +1566,25 @@ func _test_sleep_field_item(battle: BattleScene) -> void:
 	battle._on_item_pressed()
 	_check("item_8089_visible_in_menu", battle.popup_panel._list.get_children().any(
 		func(button: Node) -> bool: return button is Button and GameData.item_name(8089) in (button as Button).text), true)
-	var oracle := RandomNumberGenerator.new()
-	oracle.seed = 12345
+	var oracle := TksRandom.new()
+	oracle.reseed(12345)
 	for ignored in 2:
 		oracle.randi_range(0, 32)
 		oracle.randi_range(0, 24)
 	for ignored in 2:
 		oracle.randi_range(0, 99)
-	battle._rng.seed = 12345
+	battle._rng.reseed(12345)
 	battle._state = "busy"
 	battle._choose_battle_item(8089)
 	_check("item_8089_status_and_exclusions", [ally.status, enemy.status, caster.status, protected.status],
 		[1 << 26, 1 << 26, 0, 1 << 10])
-	_check("item_8089_rng_and_consumption", [battle._rng.state, GameState.item_count(8089)],
-		[oracle.state, count_before - 1])
+	_check("item_8089_rng_and_consumption", [battle._rng.state_value(), GameState.item_count(8089)],
+		[oracle.state_value(), count_before - 1])
 	for other: Dictionary in [protected, enemy]:
 		other.alive = false
 	var seeds := {}
 	for candidate in 2000:
-		oracle.seed = candidate
+		oracle.reseed(candidate)
 		oracle.randi_range(0, 32)
 		oracle.randi_range(0, 24)
 		var roll := oracle.randi_range(0, 99)
@@ -1601,7 +1600,7 @@ func _test_sleep_field_item(battle: BattleScene) -> void:
 		ally.status_turns = {}
 		ally.erase("status_slots")
 		ally.status_resistances = resistances
-		battle._rng.seed = int(seeds[roll])
+		battle._rng.reseed(int(seeds[roll]))
 		GameState.add_item(8089, 1)
 		battle._state = "busy"
 		battle._choose_battle_item(8089)
@@ -1609,15 +1608,15 @@ func _test_sleep_field_item(battle: BattleScene) -> void:
 	battle._cleanup()
 
 func _test_special_item_damage() -> void:
-	var rng := RandomNumberGenerator.new()
-	var oracle := RandomNumberGenerator.new()
+	var rng := TksRandom.new()
+	var oracle := TksRandom.new()
 	var caster := {"status": (1 << 5) | (1 << 0) | (1 << 24), "status_source_slot": -3}
 	var target := {"physical_resist": 25, "magic_def": 30, "status": 1 << 22, "battle_flags": 0}
-	rng.seed = FIXED_SEED
-	oracle.seed = FIXED_SEED
+	rng.reseed(FIXED_SEED)
+	oracle.reseed(FIXED_SEED)
 	oracle.randi_range(0, 99)
 	_check("item_8071_fixed_damage_and_status_order", BattleRules.special_item_damage(caster, target, 8071, rng), 864)
-	_check("item_8071_consumes_hit_roll", rng.state, oracle.state)
+	_check("item_8071_consumes_hit_roll", rng.state_value(), oracle.state_value())
 	_check("item_8098_unmarked_zero_damage", BattleRules.special_item_damage(caster, target, 8098, rng), 0)
 	target.battle_flags = 0x4000
 	_check("item_8098_marked_magic_resistance_override", BattleRules.special_item_damage(caster, target, 8098, rng), 350)
@@ -1654,8 +1653,8 @@ func _test_special_damage_items(battle: BattleScene) -> void:
 	enemy.status = 1 << 26
 	enemy.status_turns = {26: 4}
 	var center := Vector2i(12, 10)
-	var oracle := RandomNumberGenerator.new()
-	oracle.seed = 321
+	var oracle := TksRandom.new()
+	oracle.reseed(321)
 	oracle.randi_range(0, 99)
 	oracle.randi_range(0, 99)
 	oracle.randi_range(0, 32)
@@ -1665,7 +1664,7 @@ func _test_special_damage_items(battle: BattleScene) -> void:
 		oracle.randi_range(0, 24)
 	for ignored in 2:
 		oracle.randi_range(0, 99)
-	battle._rng.seed = 321
+	battle._rng.reseed(321)
 	GameState.add_item(8071, 1)
 	var before := GameState.item_count(8071)
 	battle._state = "menu"
@@ -1677,7 +1676,7 @@ func _test_special_damage_items(battle: BattleScene) -> void:
 	await battle._on_board_click(center)
 	_check("item_8071_area_damage_and_burn", [friend.hp, enemy.hp, caster.hp, friend.status, enemy.status],
 		[500, 500, 1000, 1 << 22, 1 << 22])
-	_check("item_8071_queue_rng_and_consumption", [battle._rng.state, GameState.item_count(8071)], [oracle.state, before - 1])
+	_check("item_8071_queue_rng_and_consumption", [battle._rng.state_value(), GameState.item_count(8071)], [oracle.state_value(), before - 1])
 	friend.battle_faction = 0
 	friend.status = 1 << 26
 	friend.status_turns = {26: 4}
@@ -1689,7 +1688,7 @@ func _test_special_damage_items(battle: BattleScene) -> void:
 	enemy.erase("status_slots")
 	enemy.battle_flags = 0x4000
 	enemy.magic_def = 30
-	oracle.seed = 654
+	oracle.reseed(654)
 	oracle.randi_range(0, 99)
 	oracle.randi_range(0, 32)
 	oracle.randi_range(0, 24)
@@ -1697,7 +1696,7 @@ func _test_special_damage_items(battle: BattleScene) -> void:
 	oracle.randi_range(0, 32)
 	oracle.randi_range(0, 24)
 	oracle.randi_range(0, 99)
-	battle._rng.seed = 654
+	battle._rng.reseed(654)
 	GameState.add_item(8098, 1)
 	before = GameState.item_count(8098)
 	battle._state = "menu"
@@ -1707,21 +1706,21 @@ func _test_special_damage_items(battle: BattleScene) -> void:
 	battle._choose_battle_item(8098)
 	_check("item_8098_marked_damage_unmarked_wakes", [enemy.hp, enemy.status, friend.hp, friend.status],
 		[650, 1 << 25, 1000, 0])
-	_check("item_8098_queue_rng_and_consumption", [battle._rng.state, GameState.item_count(8098)], [oracle.state, before - 1])
+	_check("item_8098_queue_rng_and_consumption", [battle._rng.state_value(), GameState.item_count(8098)], [oracle.state_value(), before - 1])
 	enemy.hp = 100
 	enemy.status = 1 << 26
 	enemy.status_turns = {26: 4}
 	enemy.erase("status_slots")
 	enemy.drops = []
-	oracle.seed = 987
+	oracle.reseed(987)
 	oracle.randi_range(0, 99)
 	oracle.randi_range(0, 32)
 	oracle.randi_range(0, 24)
-	battle._rng.seed = 987
+	battle._rng.reseed(987)
 	var shape := GameData.skill_catalog.kon_shape(GameData.tkkon_records[551])
 	battle._resolve_special_damage_item(8071, [enemy], shape)
-	_check("item_8071_lethal_skips_wake_and_status_roll", [enemy.alive, enemy.status, battle._rng.state],
-		[false, 1 << 26, oracle.state])
+	_check("item_8071_lethal_skips_wake_and_status_roll", [enemy.alive, enemy.status, battle._rng.state_value()],
+		[false, 1 << 26, oracle.state_value()])
 	battle._cleanup()
 
 func _test_skill_cleanup_guards(battle: BattleScene) -> void:
@@ -1832,14 +1831,14 @@ func _test_death_match_item_and_cleanup(battle: BattleScene) -> void:
 	target.hit = 1000
 	GameState.add_item(6001, 1)
 	var count_before := GameState.item_count(6001)
-	var oracle := RandomNumberGenerator.new()
+	var oracle := TksRandom.new()
 	var seed_value := 0
 	while true:
-		oracle.seed = seed_value
+		oracle.reseed(seed_value)
 		if BattleRules.roll_damage(target, caster, 1.0, oracle) > 0:
 			break
 		seed_value += 1
-	battle._rng.seed = seed_value
+	battle._rng.reseed(seed_value)
 	await battle._use_battle_item_on(6001, target)
 	_check("a19_item_heals_before_duel", int(target.hp), 11)
 	_check("a19_item_consumed_before_duel", GameState.item_count(6001), count_before - 1)
@@ -1876,11 +1875,11 @@ func _test_death_match_item_and_cleanup(battle: BattleScene) -> void:
 	GameState.add_item(6001, 1)
 	seed_value = 0
 	while true:
-		oracle.seed = seed_value
+		oracle.reseed(seed_value)
 		if BattleRules.roll_damage(caster, caster, 1.0, oracle) >= 11:
 			break
 		seed_value += 1
-	battle._rng.seed = seed_value
+	battle._rng.reseed(seed_value)
 	await battle._use_battle_item_on(6001, caster)
 	_check("a19_self_target_does_not_loop_forever", [caster.hp, caster.alive], [0, false])
 	battle._cleanup()
@@ -1922,15 +1921,15 @@ func _test_death_match_attack_and_skill(battle: BattleScene) -> void:
 	target.def = 10000
 	target.hit = 1000
 	target.eva = 1
-	var oracle := RandomNumberGenerator.new()
+	var oracle := TksRandom.new()
 	var seed_value := 0
 	while true:
-		oracle.seed = seed_value
+		oracle.reseed(seed_value)
 		if BattleRules.roll_damage(caster, target, 1.0, oracle) > 0 \
 				and BattleRules.roll_damage(target, caster, 1.0, oracle) > 0:
 			break
 		seed_value += 1
-	battle._rng.seed = seed_value
+	battle._rng.reseed(seed_value)
 	await battle._attack(caster, target)
 	_check("a20_attack_then_death_match", [caster.alive, target.hp], [false, 99])
 	battle._cleanup()
@@ -1954,11 +1953,11 @@ func _test_death_match_attack_and_skill(battle: BattleScene) -> void:
 	battle._pending_skill = {"id": 130, "name": "浴血奋战", "cost": 0, "shape": shape, "status": 0}
 	seed_value = 0
 	while true:
-		oracle.seed = seed_value
+		oracle.reseed(seed_value)
 		if BattleRules.roll_damage(caster, target, 1.0, oracle) > 0:
 			break
 		seed_value += 1
-	battle._rng.seed = seed_value
+	battle._rng.reseed(seed_value)
 	await battle._execute_skill(target)
 	_check("a20_skill_130_effect_precedes_duel", [caster.alive, target.alive], [true, false])
 	battle._cleanup()
@@ -1984,12 +1983,12 @@ func _test_death_match_attack_and_skill(battle: BattleScene) -> void:
 		battle._pending_skill = {"id": 130, "name": "浴血奋战", "cost": 0, "shape": shape, "status": 0}
 		seed_value = 0
 		while true:
-			oracle.seed = seed_value
+			oracle.reseed(seed_value)
 			if BattleRules.roll_damage(caster, target, 1.0, oracle) > 0 \
 					and BattleRules.roll_damage(target, caster, 1.0, oracle) > 0:
 				break
 			seed_value += 1
-		battle._rng.seed = seed_value
+		battle._rng.reseed(seed_value)
 		await battle._execute_skill(target)
 		_check("a20_skill_130_initial_effect_" + str(confused), int(target.hp) < 5000, not confused)
 		_check("a20_skill_130_confusion_guard_" + str(confused), bool(caster.alive), confused)
@@ -2042,14 +2041,14 @@ func _test_broken_weapon_attack(battle: BattleScene) -> void:
 	battle._move_unit_to_cell(attacker, Vector2i(10, 10))
 	battle._move_unit_to_cell(target, Vector2i(11, 10))
 	battle.active = attacker
-	var oracle := RandomNumberGenerator.new()
+	var oracle := TksRandom.new()
 	var seed_value := 0
 	while true:
-		oracle.seed = seed_value
+		oracle.reseed(seed_value)
 		if BattleRules.roll_damage(attacker, target, 1.0, oracle) > 0:
 			break
 		seed_value += 1
-	battle._rng.seed = seed_value
+	battle._rng.reseed(seed_value)
 	await battle._ai_turn(attacker)
 	_check("a12_broken_weapon_ai_attacks", int(target.hp) < 1000, true)
 	battle._cleanup()
@@ -2358,10 +2357,10 @@ func _test_obstacle_selection(battle: BattleScene) -> void:
 	caster.mp = 100
 	caster.warpc_id = 16
 	caster.skills = [197, 101]
-	var decision := BattleAI.choose_skill(caster, enemy, battle.units, RandomNumberGenerator.new())
+	var decision := BattleAI.choose_skill(caster, enemy, battle.units, TksRandom.new())
 	_check("a09_obstacle_ai_keeps_other_candidate", int(decision.get("skill", {}).get("id", -1)), 101)
 	caster.skills = [197]
-	_check("a09_obstacle_ai_zero_score", BattleAI.choose_skill(caster, enemy, battle.units, RandomNumberGenerator.new()).is_empty(), true)
+	_check("a09_obstacle_ai_zero_score", BattleAI.choose_skill(caster, enemy, battle.units, TksRandom.new()).is_empty(), true)
 	_check("a09_obstacle_ai_not_movement_reach", BattleAI.skill_reach(caster), 0)
 	battle._cleanup()
 
@@ -2481,10 +2480,10 @@ func _test_summon_selection(battle: BattleScene) -> void:
 	ai_caster.skills = [224]
 	var enemy: Dictionary = battle.enemies[0]
 	battle._move_unit_to_cell(enemy, Vector2i(10, 11))
-	_check("summon_ai_zero_score", BattleAI.choose_skill(ai_caster, enemy, battle.units, RandomNumberGenerator.new()).is_empty(), true)
+	_check("summon_ai_zero_score", BattleAI.choose_skill(ai_caster, enemy, battle.units, TksRandom.new()).is_empty(), true)
 	_check("summon_ai_zero_score_not_reach", BattleAI.skill_reach(ai_caster), 0)
 	ai_caster.skills = [224, 101]
-	var ai_decision := BattleAI.choose_skill(ai_caster, enemy, battle.units, RandomNumberGenerator.new())
+	var ai_decision := BattleAI.choose_skill(ai_caster, enemy, battle.units, TksRandom.new())
 	_check("summon_ai_other_candidate", int(ai_decision.get("skill", {}).get("id", -1)), 101)
 	_check("summon_ai_uses_warpc_shape", ai_decision.get("skill", {}).get("shape", {}), GameData.skill_kon_shape(character_id, 101))
 	_check("summon_ai_exception_not_suppressed", BattleAI._zero_score_summon({"id": 31, "warpc_id": 66}, 222), false)
@@ -2711,8 +2710,8 @@ func _test_pofengdao(battle: BattleScene) -> void:
 	target.immunity = int(original_character.immunity)
 	var rewards := BattleRewards.new()
 	rewards.exp_pool = 100
-	var rng := RandomNumberGenerator.new()
-	rng.seed = FIXED_SEED
+	var rng := TksRandom.new()
+	rng.reseed(FIXED_SEED)
 	rewards.grant_rewards([target, summon], rng)
 	_check("a18_summon_excluded_from_reward_share", rewards.shared_exp, 100)
 	_check("a18_summon_has_no_party_reward", rewards.granted_exp.has(int(summon.id)), false)
@@ -2884,8 +2883,8 @@ func _reward_column(units: Array, column: String) -> Array:
 
 func _test_original_rewards() -> void:
 	# Expected values are hand-worked from the archived current-release 43B7FC.
-	var rng := RandomNumberGenerator.new()
-	rng.seed = FIXED_SEED
+	var rng := TksRandom.new()
+	rng.reseed(FIXED_SEED)
 	var units := _reward_fixture()
 	var rewards := _reward_transaction()
 	rewards.gold_pool = 20000
@@ -2990,15 +2989,15 @@ func _test_original_rewards() -> void:
 	GameState.add_item(549, 1)
 	GameState.equip_item(1, 549, 2)
 	units[0].character.special_flags = 1
-	var expected_rng := RandomNumberGenerator.new()
-	expected_rng.seed = FIXED_SEED
+	var expected_rng := TksRandom.new()
+	expected_rng.reseed(FIXED_SEED)
 	var expected_jp := 7 * expected_rng.randi_range(2, 3)
-	rng.seed = FIXED_SEED
+	rng.reseed(FIXED_SEED)
 	rewards = _reward_transaction()
 	rewards.grant_rewards(units, rng)
 	_check("a03_personal_jp_random_overrides_team_double", int(units[0].character.jp), expected_jp)
 	_check("a03_other_jp_still_team_double", int(units[2].character.jp), 14)
-	_check("a03_personal_jp_random_draw_count", rng.state, expected_rng.state)
+	_check("a03_personal_jp_random_draw_count", rng.state_value(), expected_rng.state_value())
 
 	units = _reward_fixture()
 	GameState.add_item(549, 1)
@@ -3007,14 +3006,14 @@ func _test_original_rewards() -> void:
 	GameState.equip_item(0, 548, 3)
 	units[0].alive = false
 	units[0].hp = 0
-	expected_rng.seed = FIXED_SEED
+	expected_rng.reseed(FIXED_SEED)
 	var expected_gold := 100 * expected_rng.randi_range(2, 5)
-	rng.seed = FIXED_SEED
+	rng.reseed(FIXED_SEED)
 	rewards = _reward_transaction()
 	rewards.gold_pool = 100
 	rewards.grant_rewards([units[1], units[2]], rng)
 	_check("a03_dead_money_ring_overrides_stone_multiplier", GameState.money, expected_gold)
-	_check("a03_gold_random_draw_count", rng.state, expected_rng.state)
+	_check("a03_gold_random_draw_count", rng.state_value(), expected_rng.state_value())
 
 
 func _combat_reward_target(power: int = 1) -> Dictionary:
@@ -3024,7 +3023,7 @@ func _combat_reward_target(power: int = 1) -> Dictionary:
 
 
 func _test_reward_accumulation() -> void:
-	var rng := RandomNumberGenerator.new()
+	var rng := TksRandom.new()
 	var attacker := {"id": 1, "ally": true, "battle_faction": 100}
 	# 手算样例：HP5/power1先得B=6，再得k=9，不能合并成5*(1+3)/2。
 	for row: Array in [[0, 7, 14, 2, 4], [1, 9, 18, 2, 4], [2, 12, 24, 3, 6],
@@ -3032,12 +3031,12 @@ func _test_reward_accumulation() -> void:
 			[128, -312, -624, -83, -166], [255, 6, 12, 2, 4]]:
 		var rewards := BattleRewards.new()
 		var target := _combat_reward_target(int(row[0]))
-		rng.seed = FIXED_SEED
-		var rng_before := rng.state
+		rng.reseed(FIXED_SEED)
+		var rng_before := rng.state_value()
 		rewards.accumulate_enemy_reward(target, attacker, rng)
 		_check("reward_kill_power_%d" % int(row[0]),
 			[int(rewards.personal_exp[1]), rewards.exp_pool, rewards.jp_pool, rewards.gold_pool], row.slice(1))
-		_check("reward_no_drop_no_rng_power_%d" % int(row[0]), rng.state, rng_before)
+		_check("reward_no_drop_no_rng_power_%d" % int(row[0]), rng.state_value(), rng_before)
 	var rewards := BattleRewards.new()
 	var target := _combat_reward_target()
 	rewards.hit_exp(attacker, target, 2)
@@ -3062,12 +3061,12 @@ func _test_reward_accumulation() -> void:
 		target = _combat_reward_target()
 		target.battle_faction = pair[1]
 		target.drops = [6001, 6002, 6003]
-		rng.seed = FIXED_SEED
-		var rng_before := rng.state
+		rng.reseed(FIXED_SEED)
+		var rng_before := rng.state_value()
 		rewards.hit_exp(source, target, 2)
 		rewards.accumulate_enemy_reward(target, source, rng)
 		_check("reward_gate_%d_%d" % [pair[0], pair[1]],
-			[rewards.exp_pool, rewards.jp_pool, rewards.gold_pool, rewards.personal_exp, rewards.drop_queue, rng.state],
+			[rewards.exp_pool, rewards.jp_pool, rewards.gold_pool, rewards.personal_exp, rewards.drop_queue, rng.state_value()],
 			[0, 0, 0, {}, [], rng_before])
 	rewards.accumulate_enemy_reward(target, {}, rng)
 	_check("reward_no_killer_no_rewards", [rewards.exp_pool, rewards.drop_queue], [0, []])
@@ -3091,7 +3090,7 @@ func _test_reward_accumulation() -> void:
 			[2, 49, true], [2, 50, false], [2, 999, false]]:
 		var found_seed := -1
 		for candidate in range(100000):
-			rng.seed = candidate
+			rng.reseed(candidate)
 			if rng.randi_range(0, 999) == int(boundary[1]):
 				found_seed = candidate
 				break
@@ -3100,13 +3099,13 @@ func _test_reward_accumulation() -> void:
 		target = _combat_reward_target()
 		target.drops = [0, 0, 0]
 		target.drops[int(boundary[0])] = 6001
-		rng.seed = found_seed
+		rng.reseed(found_seed)
 		rng.randi_range(0, 999)
-		var expected_state := rng.state
-		rng.seed = found_seed
+		var expected_state := rng.state_value()
+		rng.reseed(found_seed)
 		rewards.accumulate_enemy_reward(target, attacker, rng)
 		_check("reward_drop_boundary_%d_%d" % [boundary[0], boundary[1]],
-			[rewards.drop_queue.size(), rng.state], [1 if bool(boundary[2]) else 0, expected_state])
+			[rewards.drop_queue.size(), rng.state_value()], [1 if bool(boundary[2]) else 0, expected_state])
 	rewards.reset()
 	GameState.reset_new_game()
 	GameState.items.clear()
@@ -3126,13 +3125,13 @@ func _test_reward_accumulation() -> void:
 	_check("reward_queue_capacity_counts_duplicates", [rewards.drop_queue.size(), rewards.drop_queue.back().item_id], [64, 6001])
 	target = _combat_reward_target()
 	target.drops = [6001, 6002, 6003]
-	rng.seed = FIXED_SEED
+	rng.reseed(FIXED_SEED)
 	rng.randi_range(0, 999)
 	rng.randi_range(0, 999)
-	var expected_state := rng.state
-	rng.seed = FIXED_SEED
+	var expected_state := rng.state_value()
+	rng.reseed(FIXED_SEED)
 	rewards.accumulate_enemy_reward(target, attacker, rng)
-	_check("reward_full_queue_still_draws_optional_drops", [rewards.drop_queue.size(), rng.state, rewards.exp_pool], [64, expected_state, 18])
+	_check("reward_full_queue_still_draws_optional_drops", [rewards.drop_queue.size(), rng.state_value(), rewards.exp_pool], [64, expected_state, 18])
 	rewards.reset()
 	_check("reward_reset_clears_pending_entries", [rewards.drop_queue, rewards.personal_exp, rewards.exp_pool], [[], {}, 0])
 
@@ -3239,13 +3238,13 @@ func _test_mulberry(battle: BattleScene) -> void:
 		battle._rewards.drop_queue = [{"item_id": 6001, "count": 1}]
 		var rewards_before := _mulberry_reward_state(battle)
 		var kills_before := battle._kills
-		battle._rng.seed = FIXED_SEED
-		var rng_before := battle._rng.state
+		battle._rng.reseed(FIXED_SEED)
+		var rng_before := battle._rng.state_value()
 		_check("mulberry_power_%d_timing_passive_fixture" % power, BattleRules.passive_chance(enemy, "timing_gain"), 35)
 		await battle._special_skill(caster, enemy, 167)
 		_check("mulberry_power_%d_preserves_damage_status" % power, [enemy.status, enemy.status_turns, enemy.next_time], [1 << 26, {26: 4}, 100.0])
 		_check("mulberry_power_%d_preserves_reward_pools" % power, _mulberry_reward_state(battle), rewards_before)
-		_check("mulberry_power_%d_preserves_combat_rng" % power, battle._rng.state, rng_before)
+		_check("mulberry_power_%d_preserves_combat_rng" % power, battle._rng.state_value(), rng_before)
 		_check("mulberry_power_%d_kill_counter" % power, battle._kills - kills_before, 1 if power == 2 else 0)
 		enemy.character = {}
 	# 真实召唤入口追加的单位power=0，既参与选取也不抢并列的较早参战者。
@@ -3310,26 +3309,26 @@ func _capture_mulberry(battle: BattleScene, selected: Dictionary) -> void:
 
 
 func _seed_for_die_value(value: int) -> int:
-	var rng := RandomNumberGenerator.new()
+	var rng := TksRandom.new()
 	for seed_value in 4096:
-		rng.seed = seed_value
+		rng.reseed(seed_value)
 		if rng.randi_range(0, 999) == value:
 			return seed_value
 	return -1
 
 
 func _seed_for_eighteen_roll(value: int) -> int:
-	var rng := RandomNumberGenerator.new()
+	var rng := TksRandom.new()
 	for seed_value in 4096:
-		rng.seed = seed_value
+		rng.reseed(seed_value)
 		if rng.randi_range(0, 8) == value:
 			return seed_value
 	return -1
 
 func _seed_for_dice_roll(value: int) -> int:
-	var rng := RandomNumberGenerator.new()
+	var rng := TksRandom.new()
 	for seed_value in 4096:
-		rng.seed = seed_value
+		rng.reseed(seed_value)
 		if rng.randi_range(0, 5) == value:
 			return seed_value
 	return -1
@@ -3338,8 +3337,8 @@ func _seed_for_dice_roll(value: int) -> int:
 func _test_eighteen(battle: BattleScene) -> void:
 	# 4400DC: skill243抽0..8并生成0或40..110；不调用42A690四骰规则。
 	for roll in range(0, 9):
-		var rng := RandomNumberGenerator.new()
-		rng.seed = _seed_for_eighteen_roll(roll)
+		var rng := TksRandom.new()
+		rng.reseed(_seed_for_eighteen_roll(roll))
 		var transaction := BattleRules.eighteen_transaction(rng, 0)
 		var expected_damage := 0 if roll == 0 else (roll + 3) * 10
 		_check("eighteen_roll_%d_base_damage" % roll, [transaction.roll, transaction.temporary_hp_damage], [roll, expected_damage])
@@ -3358,7 +3357,7 @@ func _test_eighteen(battle: BattleScene) -> void:
 		caster.hp = 100
 		target.hp = 500
 		var seed_value := _seed_for_eighteen_roll(roll)
-		battle._rng.seed = seed_value
+		battle._rng.reseed(seed_value)
 		var target_hp_before := int(target.hp)
 		await battle._special_skill(caster, target, 243)
 		var expected_target_hp: int = target_hp_before - (0 if roll == 0 else (roll + 3) * 10)
@@ -3373,28 +3372,28 @@ func _test_eighteen(battle: BattleScene) -> void:
 	target.erase("status_slots")
 	target.reaction_group = 3
 	target.reaction_trigger = 100
-	var oracle := RandomNumberGenerator.new()
+	var oracle := TksRandom.new()
 	var reflected_seed := _seed_for_eighteen_roll(1)
-	oracle.seed = reflected_seed
+	oracle.reseed(reflected_seed)
 	oracle.randi_range(0, 8)
 	oracle.randi_range(0, 99)
 	oracle.randi_range(0, 32)
 	oracle.randi_range(0, 24)
 	oracle.randi_range(0, 99)
-	battle._rng.seed = reflected_seed
+	battle._rng.reseed(reflected_seed)
 	await battle._special_skill(caster, target, 243)
 	# 40 -> resistance 30 -> reaction 20 -> burning 40, then reflect20 and recoil60.
 	_check("eighteen_public_damage_wake_reflect_recoil",
-		[target.hp, BattleRules.has_status(target, 26), caster.hp, battle._rng.state],
-		[460, false, 120, oracle.state])
+		[target.hp, BattleRules.has_status(target, 26), caster.hp, battle._rng.state_value()],
+		[460, false, 120, oracle.state_value()])
 	target.reaction_group = 0
 	target.reaction_trigger = 0
 	target.magic_def = 0
 	_reset_mulberry_units(battle)
 	caster.hp = 100
 	target.hp = 40
-	battle._rng.seed = _seed_for_eighteen_roll(8)
-	oracle.seed = _seed_for_eighteen_roll(8)
+	battle._rng.reseed(_seed_for_eighteen_roll(8))
+	oracle.reseed(_seed_for_eighteen_roll(8))
 	oracle.randi_range(0, 8)
 	oracle.randi_range(0, 99)
 	# Rewards may consume drop draws; use a same-faction target to isolate early return.
@@ -3405,7 +3404,7 @@ func _test_eighteen(battle: BattleScene) -> void:
 	_reset_mulberry_units(battle)
 	caster.hp = 100
 	target.hp = 40
-	battle._rng.seed = _seed_for_eighteen_roll(8)
+	battle._rng.reseed(_seed_for_eighteen_roll(8))
 	await battle._special_skill(caster, target, 243)
 	_check("eighteen_all_effect_targets_dead_skips_recoil",
 		[target.alive, caster.hp, battle._battle_finished()], [false, 100, false])
@@ -3418,14 +3417,14 @@ func _test_eighteen(battle: BattleScene) -> void:
 			enemy.alive = false
 			enemy.hp = 0
 	var kill_seed := _seed_for_eighteen_roll(8)
-	battle._rng.seed = kill_seed
+	battle._rng.reseed(kill_seed)
 	await battle._special_skill(caster, target, 243)
 	_check("eighteen_last_enemy_skips_recoil", [target.alive, caster.hp], [false, 100])
 	caster["id"] = caster_id_before
 	caster["warpc_id"] = caster_warpc_before
 
 func _test_dice_reactions(battle: BattleScene) -> void:
-	var rng := RandomNumberGenerator.new()
+	var rng := TksRandom.new()
 	var caster := {"status": (1 << 5) | (1 << 24), "status_source_slot": -3}
 	var target := {"status": 1 << 22, "magic_def": 25, "reaction_group": 3}
 	# 50 + 15 + 15 - 7 = 73; resistance -> 55; reaction -> 36; burning -> 72.
@@ -3435,14 +3434,14 @@ func _test_dice_reactions(battle: BattleScene) -> void:
 	_check("dice_overridden_reflection_has_no_reduction",
 		BattleRules.odd_even_damage(caster, target, 50, rng), 110)
 	target.reaction_group = 10
-	rng.seed = 777
-	var state_before := rng.state
+	rng.reseed(777)
+	var state_before := rng.state_value()
 	_check("dice_group10_cancels_before_hit_roll",
-		[BattleRules.odd_even_damage(caster, target, 50, rng), rng.state], [-1, state_before])
+		[BattleRules.odd_even_damage(caster, target, 50, rng), rng.state_value()], [-1, state_before])
 	var seeds := {}
-	var oracle := RandomNumberGenerator.new()
+	var oracle := TksRandom.new()
 	for candidate in 10000:
-		oracle.seed = candidate
+		oracle.reseed(candidate)
 		oracle.randi_range(0, 99)
 		var roll := oracle.randi_range(0, 99)
 		if roll in [49, 50] and not seeds.has(roll):
@@ -3463,19 +3462,19 @@ func _test_dice_reactions(battle: BattleScene) -> void:
 		unit.character = {"passives": [310]}
 		unit.magic_def = 0
 		unit.hp = 200
-		oracle.seed = int(seeds[roll])
+		oracle.reseed(int(seeds[roll]))
 		oracle.randi_range(0, 99)
 		oracle.randi_range(0, 99)
-		battle._rng.seed = int(seeds[roll])
+		battle._rng.reseed(int(seeds[roll]))
 		var rewards_before := _mulberry_reward_state(battle)
 		battle._apply_public_dice_effect(unit, unit, 242, {"hp_damage": 50})
 		_check("dice_self_reflect_roll_%d" % roll,
-			[unit.hp, battle._rng.state, _mulberry_reward_state(battle)],
-			[151 if roll == 49 else 167, oracle.state, rewards_before])
+			[unit.hp, battle._rng.state_value(), _mulberry_reward_state(battle)],
+			[151 if roll == 49 else 167, oracle.state_value(), rewards_before])
 	_reset_mulberry_units(battle)
 	unit.character = {"passives": [310]}
 	unit.hp = 40
-	battle._rng.seed = int(seeds[49])
+	battle._rng.reseed(int(seeds[49]))
 	battle._apply_public_dice_effect(unit, unit, 242, {"hp_damage": 50})
 	_check("dice_reflect_direct_death", [unit.hp, unit.alive], [0, false])
 	_reset_mulberry_units(battle)
@@ -3485,30 +3484,30 @@ func _test_dice_reactions(battle: BattleScene) -> void:
 	# Seed with a reaction draw below 20.
 	var timing_seed := -1
 	for candidate in 1000:
-		oracle.seed = candidate
+		oracle.reseed(candidate)
 		oracle.randi_range(0, 99)
 		if oracle.randi_range(0, 99) < 20:
 			timing_seed = candidate
 			break
-	battle._rng.seed = timing_seed
+	battle._rng.reseed(timing_seed)
 	battle._apply_public_dice_effect(unit, unit, 242, {"hp_damage": 50})
 	_check("dice_timing_reaction_signed_word", [unit.hp, unit.next_time], [450, 32756])
 	_reset_mulberry_units(battle)
 	unit.character = {}
 	unit.reaction_group = 0
 	unit.reaction_trigger = 0
-	battle._rng.seed = 777
-	oracle.seed = 777
+	battle._rng.reseed(777)
+	oracle.reseed(777)
 	oracle.randi_range(0, 99)
 	oracle.randi_range(0, 99)
 	battle._apply_public_dice_effect(unit, unit, 242, {"hp_damage": 50})
-	_check("dice_nonreactor_still_draws", battle._rng.state, oracle.state)
+	_check("dice_nonreactor_still_draws", battle._rng.state_value(), oracle.state_value())
 	_reset_mulberry_units(battle)
 	unit.reaction_group = 10
-	battle._rng.seed = 777
-	state_before = battle._rng.state
+	battle._rng.reseed(777)
+	state_before = battle._rng.state_value()
 	battle._apply_public_dice_effect(unit, unit, 242, {"hp_damage": 50})
-	_check("dice_group10_preserves_hp_rng", [unit.hp, battle._rng.state], [500, state_before])
+	_check("dice_group10_preserves_hp_rng", [unit.hp, battle._rng.state_value()], [500, state_before])
 	for amount in [31767, 31768]:
 		_reset_mulberry_units(battle)
 		unit.hp = 32767
@@ -3516,14 +3515,14 @@ func _test_dice_reactions(battle: BattleScene) -> void:
 		unit.reaction_group = 0
 		unit.reaction_trigger = 0
 		unit.status_source_slot = -1
-		oracle.seed = 777
+		oracle.reseed(777)
 		oracle.randi_range(0, 99)
 		if amount == 31767:
 			oracle.randi_range(0, 99)
-		battle._rng.seed = 777
+		battle._rng.reseed(777)
 		battle._apply_public_dice_effect(unit, unit, 242, {"hp_damage": amount})
 		_check("dice_damage_marker_signed_word_%d" % amount,
-			[unit.hp, battle._rng.state], [32767 - amount, oracle.state])
+			[unit.hp, battle._rng.state_value()], [32767 - amount, oracle.state_value()])
 	var side: Array = battle.allies
 	var saved: Array = []
 	for ally: Dictionary in side:
@@ -3542,7 +3541,7 @@ func _test_dice_reactions(battle: BattleScene) -> void:
 	battle._move_unit_to_cell(side[1], Vector2i(1, 1))
 	var roster_seed := -1
 	for candidate in 1000:
-		oracle.seed = candidate
+		oracle.reseed(candidate)
 		for _ally in side:
 			oracle.randi_range(0, 99)
 		var first := oracle.randi_range(0, 99)
@@ -3550,13 +3549,13 @@ func _test_dice_reactions(battle: BattleScene) -> void:
 		if first < 50 and second >= 50:
 			roster_seed = candidate
 			break
-	oracle.seed = roster_seed
+	oracle.reseed(roster_seed)
 	for _draw in side.size() * 2:
 		oracle.randi_range(0, 99)
-	battle._rng.seed = roster_seed
+	battle._rng.reseed(roster_seed)
 	battle._apply_public_dice_effect(unit, {"cell": Vector2i.ZERO}, 242, {"hp_damage": 50})
 	_check("dice_reactions_follow_roster_not_target_cells",
-		[unit.hp, unit.next_time, side[1].hp, battle._rng.state], [450, 80, 467, oracle.state])
+		[unit.hp, unit.next_time, side[1].hp, battle._rng.state_value()], [450, 80, 467, oracle.state_value()])
 	for index in side.size():
 		for key in saved[index]:
 			side[index][key] = saved[index][key]
@@ -3580,7 +3579,7 @@ func _test_dice_remaining_reactions(battle: BattleScene) -> void:
 	var neighbor: Dictionary = battle.allies[1]
 	var diagonal: Dictionary = battle.allies[2]
 	var enemy: Dictionary = battle.enemies[0]
-	var oracle := RandomNumberGenerator.new()
+	var oracle := TksRandom.new()
 	_reset_mulberry_units(battle)
 	caster.id = 24
 	caster.warpc_id = 24
@@ -3600,15 +3599,15 @@ func _test_dice_remaining_reactions(battle: BattleScene) -> void:
 		diagonal.hp = 100
 		enemy.hp = 100
 		var exp_before: Dictionary = battle._rewards.personal_exp.duplicate()
-		battle._rng.seed = 777
-		var rng_before := battle._rng.state
+		battle._rng.reseed(777)
+		var rng_before := battle._rng.state_value()
 		battle._apply_public_dice_effect(caster, caster, 242, {"hp_restore": 50, "mp_restore": 100})
 		var hp_share: int = {327: 10, 328: 17, 329: 25}[skill_id]
 		var mp_share: int = {327: 20, 328: 35, 329: 50}[skill_id]
 		_check("dice_share_%d_full_recipient_still_shares" % skill_id,
 			[caster.hp, caster.mp, neighbor.hp, neighbor.mp], [500, 500, 100 + hp_share, 100 + mp_share])
 		_check("dice_share_%d_cardinal_same_faction_no_recursion" % skill_id,
-			[diagonal.hp, enemy.hp, battle._rewards.personal_exp, battle._rng.state],
+			[diagonal.hp, enemy.hp, battle._rewards.personal_exp, battle._rng.state_value()],
 			[100, 100, exp_before, rng_before])
 	# Sharing is keyed by +AC, even when another equipped slot supplied group 9.
 	caster.character = {"skill_slots": [-1, -1, -1, -1, 328, 327]}
@@ -3635,33 +3634,33 @@ func _test_dice_remaining_reactions(battle: BattleScene) -> void:
 	caster.status_resistances.resize(32)
 	caster.status_resistances.fill(0)
 	caster.status_resistances[28] = 75
-	oracle.seed = 777
+	oracle.reseed(777)
 	for _draw in 3:
 		oracle.randi_range(0, 99)
-	battle._rng.seed = 777
+	battle._rng.reseed(777)
 	battle._apply_public_dice_effect(caster, enemy, 243, {"hp_damage": 50})
 	_check("dice_charm_targets_caster_with_explicit_probability",
 		[BattleRules.has_status(caster, 28), caster.status_turns.get(28, -1),
-			caster.status_source_slot, battle._rng.state],
-		[true, 2, battle.units.find(enemy), oracle.state])
+			caster.status_source_slot, battle._rng.state_value()],
+		[true, 2, battle.units.find(enemy), oracle.state_value()])
 	for guarded in ["mirror", "immune"]:
 		caster.status = (1 << 29) if guarded == "mirror" else 0
 		caster.status_slots = []
 		caster.status_turns = {}
 		caster.status_resistances[28] = 100 if guarded == "immune" else 0
-		battle._rng.seed = 777
-		oracle.seed = 777
+		battle._rng.reseed(777)
+		oracle.reseed(777)
 		oracle.randi_range(0, 99)
 		oracle.randi_range(0, 99)
 		battle._apply_public_dice_effect(caster, enemy, 243, {"hp_damage": 50})
 		_check("dice_charm_%s_prevents_status_roll" % guarded,
-			[BattleRules.has_status(caster, 28), battle._rng.state], [false, oracle.state])
+			[BattleRules.has_status(caster, 28), battle._rng.state_value()], [false, oracle.state_value()])
 	caster.status_resistances[28] = 0
 	caster.enemy_power = 2
 	for roll in [15, 16]:
 		var boundary_seed := -1
 		for candidate in 4096:
-			oracle.seed = candidate
+			oracle.reseed(candidate)
 			oracle.randi_range(0, 99)
 			oracle.randi_range(0, 99)
 			if oracle.randi_range(0, 99) == roll:
@@ -3671,10 +3670,10 @@ func _test_dice_remaining_reactions(battle: BattleScene) -> void:
 		caster.status_slots = []
 		caster.status_turns = {}
 		enemy.hp = 500
-		battle._rng.seed = boundary_seed
+		battle._rng.reseed(boundary_seed)
 		battle._apply_public_dice_effect(caster, enemy, 243, {"hp_damage": 50})
 		_check("dice_charm_power2_boundary_%d" % roll,
-			[BattleRules.has_status(caster, 28), battle._rng.state], [roll == 15, oracle.state])
+			[BattleRules.has_status(caster, 28), battle._rng.state_value()], [roll == 15, oracle.state_value()])
 	caster.enemy_power = 0
 	# Group 6 writes the silver DWORD and excludes the two original training ranges.
 	enemy.reaction_group = 6
@@ -3778,7 +3777,7 @@ func _test_odd_even(battle: BattleScene) -> void:
 		else:
 			side[0].hp = 140
 			side[1].hp = 60
-		battle._rng.seed = _seed_for_die_value(value)
+		battle._rng.reseed(_seed_for_die_value(value))
 		await battle._special_skill(caster, caster, 242)
 		var opposing_state: Array = []
 		for unit: Dictionary in opposing:
@@ -3795,12 +3794,12 @@ func _test_odd_even(battle: BattleScene) -> void:
 	_check("odd_even_alternate_original_range", [alternate_shape.range, alternate_shape.aoe_radius, alternate_shape.faction], [0, 0, 0])
 	caster.hp = 100
 	side[1].hp = 100
-	battle._rng.seed = _seed_for_die_value(0)
+	battle._rng.reseed(_seed_for_die_value(0))
 	await battle._special_skill(caster, caster, 242)
 	_check("odd_even_alternate_faction_override", [caster.hp, side[1].hp], [150, 100])
 	caster.status = 1 << 17
 	caster.hp = 100
-	battle._rng.seed = _seed_for_die_value(0)
+	battle._rng.reseed(_seed_for_die_value(0))
 	await battle._special_skill(caster, caster, 242)
 	_check("odd_even_confusion_filters_caster", caster.hp, 100)
 	caster.status = 0
@@ -3811,11 +3810,11 @@ func _test_odd_even(battle: BattleScene) -> void:
 	side[1].hp = 100
 	battle.active = caster
 	battle._state = "menu"
-	battle._rng.seed = _seed_for_die_value(0)
+	battle._rng.reseed(_seed_for_die_value(0))
 	await battle._choose_skill(242)
 	_check("odd_even_auto_cast_only_caster", [caster.hp, side[1].hp], [150, 100])
-	var damage_rng := RandomNumberGenerator.new()
-	damage_rng.seed = 123
+	var damage_rng := TksRandom.new()
+	damage_rng.reseed(123)
 	var damage_caster := {"status": (1 << 5) | (1 << 0) | (1 << 24), "status_source_slot": -3}
 	var damage_target := {"status": 1 << 22, "magic_def": 25}
 	_check("odd_even_damage_status_resistance_burning_order",
@@ -3831,28 +3830,28 @@ func _test_odd_even(battle: BattleScene) -> void:
 	var original_character: Dictionary = caster.character
 	caster.character = {"passives": [316]}
 	caster.next_time = 100
-	var oracle := RandomNumberGenerator.new()
+	var oracle := TksRandom.new()
 	for protected in [false, true]:
 		caster.hp = 200
 		caster.status = (1 << 26) | ((1 << 29) if protected else 0)
 		caster.status_turns = {26: 4, 29: 4} if protected else {26: 4}
 		caster.erase("status_slots")
-		oracle.seed = 321
+		oracle.reseed(321)
 		oracle.randi_range(0, 99)
 		oracle.randi_range(0, 32)
 		oracle.randi_range(0, 24)
 		var reaction_roll := oracle.randi_range(0, 99)
-		battle._rng.seed = 321
+		battle._rng.reseed(321)
 		battle._apply_public_dice_effect(caster, caster, 242, {"hp_damage": 50})
 		_check("odd_even_wake_queue_protected_%s" % protected,
-			[caster.hp, BattleRules.has_status(caster, 26), caster.next_time, battle._rng.state],
-			[150, protected, 100 - (int(caster.spd) if reaction_roll < 35 else 0), oracle.state])
+			[caster.hp, BattleRules.has_status(caster, 26), caster.next_time, battle._rng.state_value()],
+			[150, protected, 100 - (int(caster.spd) if reaction_roll < 35 else 0), oracle.state_value()])
 	caster.hp = 200
 	caster.magic_def = 100
 	caster.status = 1 << 26
 	caster.status_turns = {26: 4}
 	caster.erase("status_slots")
-	battle._rng.seed = 321
+	battle._rng.reseed(321)
 	battle._apply_public_dice_effect(caster, caster, 242, {"hp_damage": 50})
 	_check("odd_even_zero_damage_wakes", [caster.hp, BattleRules.has_status(caster, 26)], [200, false])
 	caster.magic_def = 0
@@ -3860,12 +3859,12 @@ func _test_odd_even(battle: BattleScene) -> void:
 	caster.status = 1 << 26
 	caster.status_turns = {26: 4}
 	caster.erase("status_slots")
-	oracle.seed = 321
+	oracle.reseed(321)
 	oracle.randi_range(0, 99)
-	battle._rng.seed = 321
+	battle._rng.reseed(321)
 	battle._apply_public_dice_effect(caster, caster, 242, {"hp_damage": 50})
-	_check("odd_even_lethal_skips_wake_queue", [caster.alive, BattleRules.has_status(caster, 26), battle._rng.state],
-		[false, true, oracle.state])
+	_check("odd_even_lethal_skips_wake_queue", [caster.alive, BattleRules.has_status(caster, 26), battle._rng.state_value()],
+		[false, true, oracle.state_value()])
 	caster.alive = true
 	caster.status = 0
 	caster.character = original_character
@@ -3873,8 +3872,8 @@ func _test_odd_even(battle: BattleScene) -> void:
 	caster.warpc_id = caster_warpc_id
 	for skill_id in [244, 245, 246, 247]:
 		for roll in range(0, 6):
-			var rng := RandomNumberGenerator.new()
-			rng.seed = _seed_for_dice_roll(roll)
+			var rng := TksRandom.new()
+			rng.reseed(_seed_for_dice_roll(roll))
 			var effect := BattleRules.dice_transaction(skill_id, rng)
 			_check("dice_%d_roll_%d" % [skill_id, roll], int(effect.roll), roll)
 			if skill_id == 247:
@@ -3895,7 +3894,7 @@ func _test_odd_even(battle: BattleScene) -> void:
 		enemy.mp = 20 if enemy == dice_target else 0
 		enemy.max_mp = 100
 	battle._rewards.reset()
-	battle._rng.seed = _seed_for_dice_roll(1)
+	battle._rng.reseed(_seed_for_dice_roll(1))
 	await battle._special_skill(dice_caster, dice_target, 247)
 	_check("wood_dice_hp_restore_public", dice_target.hp, 200)
 	_check("wood_dice_restore_personal_exp", int(battle._rewards.personal_exp.get(24, 0)), 12)
@@ -3912,7 +3911,7 @@ func _test_odd_even(battle: BattleScene) -> void:
 	enemy_caster.max_hp = 300
 	ally_target.hp = 100
 	ally_target.max_hp = 300
-	battle._rng.seed = _seed_for_dice_roll(1)
+	battle._rng.reseed(_seed_for_dice_roll(1))
 	await battle._special_skill(enemy_caster, ally_target, 247)
 	_check("wood_dice_enemy_uses_warpc_target_record", [ally_target.hp, enemy_caster.hp], [200, 100])
 	enemy_caster.id = enemy_id_before

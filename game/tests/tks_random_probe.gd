@@ -119,7 +119,23 @@ func _run() -> void:
 			high += 1
 	_check("buffer_high_bit_applied", high > 50 and high < 200)
 
-	# ---- 9. 快照/恢复往返 ----
+	# ---- 9. 端到端：用实机采集的真实 250 项缓冲校验初始化 ----
+	# 数据来源：Win11 上运行原版 TKS.TMP0，读 0xA2C6AC 起 500 字节，
+	# 对应 idx=64、LCG=0x13BF6B9D。初始种子由 LCG 反推 500 步得到 0x4AE1。
+	var real: Array = R.REAL_BUFFER if "REAL_BUFFER" in R else []
+	if real.is_empty():
+		errors.append("REAL_BUFFER not accessible")
+		return
+	var e2e = R.new(0x4AE1)
+	var got: PackedInt32Array = e2e.snapshot()["buf"]
+	var mismatch := 0
+	for i in 250:
+		if int(got[i]) != int(real[i]):
+			mismatch += 1
+	_check("e2e_real_buffer_match", mismatch, 0)
+	_check("e2e_final_lcg_state", int(e2e.snapshot()["seed"]), 0x13BF6B9D)
+
+	# ---- 10. 快照/恢复往返 ----
 	var r6 = R.new(31337)
 	for i in 10:
 		r6.next_raw()

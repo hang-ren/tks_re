@@ -49,7 +49,7 @@ static func participating_party_slots(party: Array, required: Array) -> Array[in
 	return slots
 
 ## 430C07–430C6A：随机的是扫描槽数，而不是有效敌人数量。
-static func enemy_slot_limit(party_size: int, rng: RandomNumberGenerator) -> int:
+static func enemy_slot_limit(party_size: int, rng: TksRandom) -> int:
 	var branch := rng.randi_range(0, 999)
 	var bound := party_size + party_size / 2 if branch < 300 else party_size * 2 - 2
 	var roll := rng.randi_range(0, bound - 1) if bound > 0 else 0
@@ -405,7 +405,7 @@ static func first_passive_slot(unit: Dictionary) -> int:
 ## 原版 4400DC:case 0xf3（战斗技能243“十八啦”）：
 ## 452AC0(9) 返回0..8；加3后小于4写入0，否则写入40..110。
 ## 这里返回的是事务中的临时基础值，不是最终掉血，也不调用赌博小游戏42A690。
-static func eighteen_transaction(rng: RandomNumberGenerator, restored_hp_damage: int) -> Dictionary:
+static func eighteen_transaction(rng: TksRandom, restored_hp_damage: int) -> Dictionary:
 	var roll := rng.randi_range(0, 8)
 	var rolled_value := roll + 3
 	var temporary_hp_damage := 0 if rolled_value < 4 else rolled_value * 10
@@ -416,7 +416,7 @@ static func eighteen_transaction(rng: RandomNumberGenerator, restored_hp_damage:
 	}
 
 ## 原版 43D8B0：452AC0(1000) 返回0..999，只检查最低位。
-static func odd_even_transaction(rng: RandomNumberGenerator) -> Dictionary:
+static func odd_even_transaction(rng: TksRandom) -> Dictionary:
 	var roll := rng.randi_range(0, 999)
 	return {
 		"roll": roll,
@@ -426,7 +426,7 @@ static func odd_even_transaction(rng: RandomNumberGenerator) -> Dictionary:
 	}
 
 ## 原版 4400DC:0xf4..0xf7 的0..5临时字段。
-static func dice_transaction(skill_id: int, rng: RandomNumberGenerator) -> Dictionary:
+static func dice_transaction(skill_id: int, rng: TksRandom) -> Dictionary:
 	var roll := rng.randi_range(0, 5)
 	var result := {
 		"roll": roll,
@@ -468,7 +468,7 @@ static func resolve_fixed_effect_damage(
 		attacker: Dictionary,
 		target: Dictionary,
 		base_damage: int,
-		rng: RandomNumberGenerator,
+		rng: TksRandom,
 		exec_flags: int = 0
 	) -> int:
 	if base_damage <= 0:
@@ -486,7 +486,7 @@ static func resolve_fixed_effect_damage(
 	return damage
 
 ## 242/243 use fixed TKKon damage, magical resistance, then burning (4400DC).
-static func dice_damage(caster: Dictionary, target: Dictionary, base: int, rng: RandomNumberGenerator) -> int:
+static func dice_damage(caster: Dictionary, target: Dictionary, base: int, rng: TksRandom) -> int:
 	var reaction := reaction_profile(target)
 	if int(reaction.group) == 10:
 		return -1
@@ -509,11 +509,11 @@ static func dice_damage(caster: Dictionary, target: Dictionary, base: int, rng: 
 		damage *= 2
 	return damage
 
-static func odd_even_damage(caster: Dictionary, target: Dictionary, base: int, rng: RandomNumberGenerator) -> int:
+static func odd_even_damage(caster: Dictionary, target: Dictionary, base: int, rng: TksRandom) -> int:
 	return dice_damage(caster, target, base, rng)
 
 ## 4400DC item TKKon 550/551: guaranteed hit, then the item-specific damage path.
-static func special_item_damage(caster: Dictionary, target: Dictionary, item_id: int, rng: RandomNumberGenerator) -> int:
+static func special_item_damage(caster: Dictionary, target: Dictionary, item_id: int, rng: TksRandom) -> int:
 	rng.randi_range(0, 99)
 	var base := 500
 	var damage := base
@@ -534,7 +534,7 @@ static func special_item_damage(caster: Dictionary, target: Dictionary, item_id:
 		return base - int(target.get("magic_def", 0)) * base / 100
 	return damage
 
-static func roll_damage(attacker: Dictionary, target: Dictionary, multiplier: float, rng: RandomNumberGenerator) -> int:
+static func roll_damage(attacker: Dictionary, target: Dictionary, multiplier: float, rng: TksRandom) -> int:
 	var hit_chance := clampi(50 + stat(attacker, "hit") - stat(target, "eva"), 10, 95)
 	if rng.randi_range(1, 100) > hit_chance:
 		return -1
@@ -562,7 +562,7 @@ static func weather_skill_multiplier(skill_id: int, weather_state: int) -> float
 	return 2.0 if boosted.has(skill_id) else 1.0
 
 ## 4400DC: rocket's fixed and percentage records skip the physical defense formula.
-static func rocket_damage(caster: Dictionary, target: Dictionary, value: int, weather_state: int, rng: RandomNumberGenerator) -> int:
+static func rocket_damage(caster: Dictionary, target: Dictionary, value: int, weather_state: int, rng: TksRandom) -> int:
 	rng.randi_range(0, 99)
 	var damage: int
 	if value == 1005:
@@ -585,7 +585,7 @@ static func rocket_damage(caster: Dictionary, target: Dictionary, value: int, we
 	return damage
 
 ## 4400DC: skill 112 / TKKon 50 uses attack + 130 and no defense roll.
-static func dragon_charge_damage(caster: Dictionary, target: Dictionary, rng: RandomNumberGenerator) -> int:
+static func dragon_charge_damage(caster: Dictionary, target: Dictionary, rng: TksRandom) -> int:
 	rng.randi_range(0, 99)
 	var base := int(caster.get("atk", 0)) + 130
 	var damage := base
@@ -639,7 +639,7 @@ static func five_peaks_hit_chance(caster: Dictionary, target: Dictionary, accura
 		chance -= chance / 5
 	return clampi(chance, 10, 95)
 
-static func five_peaks_damage(caster: Dictionary, target: Dictionary, accuracy: int, attack_range: int, rng: RandomNumberGenerator) -> int:
+static func five_peaks_damage(caster: Dictionary, target: Dictionary, accuracy: int, attack_range: int, rng: TksRandom) -> int:
 	var chance := five_peaks_hit_chance(caster, target, accuracy, attack_range)
 	if rng.randi_range(0, 99) > chance and rng.randi_range(0, 99) >= 35:
 		return -1
@@ -651,7 +651,7 @@ static func five_peaks_damage(caster: Dictionary, target: Dictionary, accuracy: 
 
 ## 4400DC skill 50 / TKKon 590: attack+50, status adjustments, then +10.
 ## Each of the two hits runs its own hit and physical-defense transaction.
-static func combo_damage(caster: Dictionary, target: Dictionary, accuracy: int, attack_range: int, rng: RandomNumberGenerator) -> int:
+static func combo_damage(caster: Dictionary, target: Dictionary, accuracy: int, attack_range: int, rng: TksRandom) -> int:
 	var chance := five_peaks_hit_chance(caster, target, accuracy, attack_range)
 	var normal_hit := rng.randi_range(0, 99) <= chance
 	if not normal_hit and rng.randi_range(0, 99) >= 35:
@@ -672,7 +672,7 @@ static func combo_damage(caster: Dictionary, target: Dictionary, accuracy: int, 
 
 ## 4400DC: 101..105 add weapon attack; 106 replaces character attack.
 ## -2 skips the damage transaction (nonpositive power or reaction group 10).
-static func rainbow_damage(caster: Dictionary, target: Dictionary, skill_id: int, weapon_attack: int, accuracy: int, attack_range: int, rng: RandomNumberGenerator) -> int:
+static func rainbow_damage(caster: Dictionary, target: Dictionary, skill_id: int, weapon_attack: int, accuracy: int, attack_range: int, rng: TksRandom) -> int:
 	var factor := 1 + (skill_id - 101) * 3
 	var base := _signed_word(weapon_attack * factor + (0 if skill_id == 106 else int(caster.get("atk", 0))))
 	var power := base
@@ -695,7 +695,7 @@ static func rainbow_damage(caster: Dictionary, target: Dictionary, skill_id: int
 		return _physical_defense_damage(target, power, normal_hit, rng)
 	return power * 2 if has_status(target, 22) else power
 
-static func _physical_defense_damage(target: Dictionary, power: int, normal_hit: bool, rng: RandomNumberGenerator) -> int:
+static func _physical_defense_damage(target: Dictionary, power: int, normal_hit: bool, rng: TksRandom) -> int:
 	var defense_base := int(target.get("def", 0))
 	var defense := defense_base
 	if bool(target.get("defending", false)):
@@ -909,7 +909,7 @@ static func add_original_status(unit: Dictionary, bits: int, allow_mirror: bool 
 	return accepted
 
 ## 442D44, as called by the 4400DC status queue (param_3=0, param_5=1).
-static func apply_skill_status(unit: Dictionary, bits: int, rng: RandomNumberGenerator, source_slot: int, item_id: int = -1, explicit_probability: int = 0) -> int:
+static func apply_skill_status(unit: Dictionary, bits: int, rng: TksRandom, source_slot: int, item_id: int = -1, explicit_probability: int = 0) -> int:
 	var allow_mirror := item_id == 115
 	if int(unit.get("hp", 0)) <= 0 or (has_status(unit, 29) and not allow_mirror):
 		return 0

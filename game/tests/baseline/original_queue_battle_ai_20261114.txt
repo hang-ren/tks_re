@@ -1,34 +1,40 @@
 CASE battle=101 mode=ai seed=20261112 party=0,1,11
-TURN 0 active=none rng=7655877873218105417 snapshot=1afa552e48d8fa5d02cfab12a3903b079fdae3d409dea624ed2a8804a0eef51b
-TURN 1 active=true:1:1 rng=7655877873218105417 snapshot=515bc2101be97479e19986a799fb22ec8cc6fe7c9d4af79f7acf0f68d6f555f8
-TURN 2 active=true:11:2 rng=7655877873218105417 snapshot=cc1eb6ad48b7c0713b896938db7d9064c61a31926a6ab0b0928d9fe7bdd6862b
-TURN 3 active=true:0:0 rng=7655877873218105417 snapshot=9ae61509e61fb9f2ab422c69ef6ce0f67ccd9a832368e892f1787530b4b7740a
-TURN 4 active=false:76:0 rng=5068634044040263284 snapshot=9407c9535c1c3623258802aa748723727bc5e086f2c40ff792865d90b31dad90
-TURN 5 active=false:76:1 rng=7946317086422658125 snapshot=9ddc39dc6f941d7c19389d8fcee338f303f2fc6fbb6517bc70dc44cac9e90f44
-TURN 6 active=false:76:2 rng=-8350583967220015878 snapshot=da8317d3a87ff5f29d6ee5de458359c7bce7cdc4743f9052c69a6230f0e34f92
-TURN 7 active=false:76:3 rng=-830086370322420144 snapshot=5325392f876ab81df8c3cde620ca6dd4fce12f38038faa1af2d746813b668412
-TURN 8 active=true:1:1 rng=7509991930967081433 snapshot=9746f1fb6389ca3c873c0056a7f1e969660131b8dd4eec8ed49af792df60675a
-TURN 9 active=true:11:2 rng=7509991930967081433 snapshot=c48deee41072292d7239bf23968e80cdd03b241c353c075313a8e720420fd2af
-TURN 10 active=true:0:0 rng=7509991930967081433 snapshot=1c3b308013e8832226a6ad3bf61a953170ac49defe6c689539c4ac906b73968c
-TURN 11 active=false:76:0 rng=7946673746467646739 snapshot=a212d66992a8f1efdbf45e6fb28564d627a85394968c194118528dafe86d561a
-TURN 12 active=false:76:1 rng=7946673746467646739 snapshot=110025c51842178eba00044f1184813dbb02d2cca3fa3df7e7acecda55ae41ea
-TURN 13 active=false:76:3 rng=7946673746467646739 snapshot=b280c96a296e26b53a1245d1fded729fc9a686f803d07ef2c0238994e2ae2997
-TURN 14 active=true:1:1 rng=7946673746467646739 snapshot=92f08e9d0db97393697619672d35bc272246c011803024cfd397e2bdbe0c6225
-TURN 15 active=true:11:2 rng=7946673746467646739 snapshot=23b916a671beb06b92deb021b01184cb567527e3dcc5066a55329d0c0dcdc1ef
-TURN 16 active=true:0:0 rng=7946673746467646739 snapshot=1b0e4ca7efe180bc5970226c547341f030c8137df15bb0b33ebf902e66f3fd40
-TURN 17 active=false:76:0 rng=7946673746467646739 snapshot=6669549796a3e9b4f78fae3d40ee0212ba209632629d94f2f591e5b406ef62a3
-TURN 18 active=false:76:1 rng=-5054925292441667875 snapshot=528458b8b03c8f723bdbd3ab7d5a8157aafe10ca969e85a6efe6da09b4ec30a5
-TURN 19 active=false:76:3 rng=-4211967947329183305 snapshot=e2771edc924600810424fd0a268e988f294c72b744bad9ed78f2b625aec9e90b
-TURN 20 active=true:1:1 rng=-4211967947329183305 snapshot=ef0e0d2f45491402b8a71ee4d21e2dea35f1c236aea041420798c0b3b5bc2e3d
-TURN 21 active=true:11:2 rng=1942497644163070154 snapshot=4f4176d21ad65ca0b1c29ba8396ab163c6184fafcc197095baf2cb6efc90daf3
-TURN 22 active=true:0:0 rng=1942497644163070154 snapshot=50e4169adde84d2ab04e37145fadad3cd81638f97137aff8355594c48a8d3f0a
-TURN 23 active=false:76:1 rng=-3863867966371804308 snapshot=083cf50a20256984fb513d06406fed7dd1278f1da5540e15e254b669c18be1c1
-TURN 24 active=false:76:3 rng=-5460200648773698850 snapshot=fe3f668a0baf9a14a0f95ac2e3390f9313900232b150c68f25bc06f889aff77e
-TURN 25 active=true:1:1 rng=8105418213394756512 snapshot=d3454368cac1d4bb6f7bcd839699c5ecbfb817cb3d047963369f4b0cc4b3df90
-TURN 26 active=true:11:2 rng=-4283461341079112142 snapshot=8fd7094c85104025474df39f8544e2b8f040a19d7cc3ba03f7f1cbd78c33b33a
-TURN 27 active=true:0:0 rng=-4283461341079112142 snapshot=0b3d8822ef3935ecbac54b92b93066dc8be7e8de96da623a7c8fbaaa07c728c0
-FINAL units=2313033a6aae599050df7e79fd882f21bf4fcfd35e4b81c1e66a53041c03bb2e rng=-674221054448650476
-REWARDS {"drop_queue":[],"drops":[],"exp":168,"gold":172,"jp":8,"kills":4,"levels":["天翔 升到了 Lv2！"],"personal":{"0":69,"1":15},"rounds":4}
-STATE d8faeb42d135d37865743fee76e7f5f57efa03b13d7cc78715b5dfbedc021bbc
-LOG ["天翔 攻击 盗贼喽喽","  盗贼喽喽 闪避了攻击","盗贼喽喽 施展 集  中","盗贼喽喽 施展 集  中","盗贼喽喽 施展 突  击","盗贼喽喽 施展 集  中","天翔 攻击 盗贼喽喽","  盗贼喽喽 被击破","  盗贼喽喽 受到 22 点伤害","盗贼喽喽 攻击 天翔","  天翔 受到 3 点伤害","盗贼喽喽 攻击 天翔","  天翔 受到 3 点伤害","曹操 攻击 盗贼喽喽","  盗贼喽喽 闪避了攻击","天翔 攻击 盗贼喽喽","  盗贼喽喽 被击破","  盗贼喽喽 受到 20 点伤害","盗贼喽喽 攻击 天翔","  天翔 受到 5 点伤害","盗贼喽喽 攻击 曹操","  曹操 受到 1 点伤害","曹操 攻击 盗贼喽喽","  盗贼喽喽 被击破","  盗贼喽喽 受到 27 点伤害","天翔 攻击 盗贼喽喽","  盗贼喽喽 被击破","  盗贼喽喽 受到 21 点伤害"]
-RESULT_TEXT ["[color=#8ff0f0]获得 Exp[/color]  [color=#ffe066]56[/color]\n[color=#8ff0f0]获得 JP [/color]  [color=#ffe066]8[/color]\n[color=#8ff0f0]获得金钱[/color]  [color=#ffe066]172[/color]\n[color=#9fd6ff]天翔 升到了 Lv2！[/color]","","天翔 攻击 盗贼喽喽\n  盗贼喽喽 被击破\n  盗贼喽喽 受到 21 点伤害"]
+TURN 0 active=none rng=2109856295 snapshot=728b0fcc61cd64bb9dbdaf63a27d5d6e5f0bd44f8ed718a8543b37fd6278c8c3
+TURN 1 active=true:1:1 rng=2109856295 snapshot=da25abdcb28be8cce1db1b57e0dbf12dfdf50b84997e03c5163ad5c0e9dbe394
+TURN 2 active=true:11:2 rng=2109856295 snapshot=b142369dd4c619afa333ea88f10086599796bccb60e5d96eedbf821ed0e38e87
+TURN 3 active=true:0:0 rng=2109856295 snapshot=014fc83c3a46cbcc16d714e4cb6814d0b7de1cd98ee7bc32d8b46a778f397e0b
+TURN 4 active=false:76:0 rng=1172106761 snapshot=6cc7500dc425486306569303e00f15f32466e0c817e2f77e8e4a749225b4b7c1
+TURN 5 active=false:76:1 rng=1172106761 snapshot=4757382117f62e06a39e04620db3ad8c1a76bb02ce2d7634e07d5840c47e0c18
+TURN 6 active=false:76:2 rng=1172106761 snapshot=9f0de8dcf5c4dcd6689f9193448c4ba9676282faa7e528e1c61d29d574fae246
+TURN 7 active=false:76:3 rng=500223023 snapshot=30ceae1f2688bc05d8fdfdf97be5e4b13bd31e558293e1727cdec2e92a486a36
+TURN 8 active=true:1:1 rng=500223023 snapshot=3659c5559d77e277881034b37eb9728153c99a8f4a8dd6fd2d06bdd784c33a34
+TURN 9 active=true:11:2 rng=500223023 snapshot=6cd2d24e417e84d63d94dd08b11efc9e34cea88480d88b65e182f084200b77f0
+TURN 10 active=true:0:0 rng=500223023 snapshot=b678122a175250da8933fbab627939a28a33344f4aa5bc1b153773fb01611402
+TURN 11 active=false:76:0 rng=953107089 snapshot=047eb53613f32815e4e8122fab71ec740f8d7edb513b18248c00b3a5a78cce80
+TURN 12 active=false:76:1 rng=953107089 snapshot=8b53fab51e94ef136fe4cc2b159ed1be4e9edf6dd309d17e708c938ee3dcf215
+TURN 13 active=false:76:3 rng=953107089 snapshot=fd0b1afd4f90cfe086540b24e2c702bc42696ac30d15c7148e11b43862fbcf0d
+TURN 14 active=true:1:1 rng=953107089 snapshot=768ef9cb051a6a090f901a91293c0846baa793aba1bff6cbd97239f7e7b1925d
+TURN 15 active=true:11:2 rng=953107089 snapshot=95c0bd663141a7710d6a44fe5da1cdf51bb379134b3473a3eaf84ff2b84fee31
+TURN 16 active=true:0:0 rng=953107089 snapshot=41ede2a29875d7ceaf9557445c009dd51d614192370c2c7f0409787de8a42e62
+TURN 17 active=false:76:0 rng=953107089 snapshot=e18c992ad51dd2f66a121d79d41bc6295df09be88a08dcaef5f0b90c66599b2f
+TURN 18 active=false:76:1 rng=1631862138 snapshot=754bc70065f487b3da3418aa5626b227b52ed5a7d70bacbbaa16f03357cb1d57
+TURN 19 active=false:76:3 rng=1009730524 snapshot=e26765d68a0aa1f199ba32518ed3dfd4891aeeddefde64dc2377cd7fe55da701
+TURN 20 active=true:1:1 rng=1009730524 snapshot=ddb7a99602e13f65c60c611f8e9c3c7f01bb0158fcf4244d047ba2c63138999f
+TURN 21 active=true:11:2 rng=931513549 snapshot=92764974fd56125f82764ad5b5eb1c86081b4a928714cca15751990a597f1b04
+TURN 22 active=true:0:0 rng=931513549 snapshot=1719dfbfe482c4427972cb8a7e1dff33458322ba247a79d3d2ca0a3fef015806
+TURN 23 active=false:76:0 rng=473923014 snapshot=cb61b86878c53e425813e83b525e2cdad798e61bb2207cbdfb5a6011c7c787f2
+TURN 24 active=false:76:1 rng=408977960 snapshot=c8216d600292d4598bdfab39b958976ac575df63eebf48f32c1cfd3c992ec893
+TURN 25 active=false:76:3 rng=1870332418 snapshot=e5b3070bcf898c2226b681ec810b5064f43646058dbe821393cf796dc0842973
+TURN 26 active=true:1:1 rng=250091108 snapshot=06e3f2dca0a0733722449966c3574d507262c8a801ad1255bb5b3b2abea11f92
+TURN 27 active=true:11:2 rng=991846990 snapshot=52ca8137b202425e2b0844b935d4cd86bae9f113b6509efbb69bb4b75f6fa2c0
+TURN 28 active=true:0:0 rng=991846990 snapshot=b69741ad4473925d6c89141b58338e8359fdeb1951bb1a84e75605a54917f7bb
+TURN 29 active=true:1:1 rng=353428287 snapshot=8993f8491c25c7edcab7d8555fa0ba32aa38da49eb6b4579f4e1bce67b7b8df7
+TURN 30 active=true:11:2 rng=1973647777 snapshot=485e728696c5fd89ffca56574c60924d61ba002c7dbd06d8b11bd14a45d418e4
+TURN 31 active=false:76:0 rng=1973647777 snapshot=967a393a41133be8840b3cf8574806bfc5ac3c45e4110d4694d0d51b2fc5ed76
+TURN 32 active=true:0:0 rng=1789154442 snapshot=be34fdcb0e97f3655baf321afb7eff18606ab1818429c1dbf74ca9eb2f406a41
+TURN 33 active=true:1:1 rng=1268283259 snapshot=f78d5cfc6068f700aba96ec3aef3d6d0b8d6d562bd892a70baa5a62c1f8342ec
+FINAL units=96595321d19368de281a9f5b32964d597d4f7070e9bc8a5e05c74fcbd562730d rng=665938909
+REWARDS {"drop_queue":[],"drops":[],"exp":182,"gold":172,"jp":8,"kills":4,"levels":[],"personal":{"0":25,"1":45},"rounds":5}
+STATE fd6ff4566e4f82dffce295a7cdf1d4ced7f84a331d16957ddfb3589a9719423d
+LOG ["天翔 攻击 盗贼喽喽","  盗贼喽喽 受到 16 点伤害","盗贼喽喽 施展 自  疗","盗贼喽喽 施展 自  疗","盗贼喽喽 施展 突  击","盗贼喽喽 施展 自  疗","天翔 攻击 盗贼喽喽","  盗贼喽喽 被击破","  盗贼喽喽 受到 22 点伤害","盗贼喽喽 攻击 天翔","  天翔 闪避了攻击","盗贼喽喽 攻击 天翔","  天翔 受到 5 点伤害","曹操 攻击 盗贼喽喽","  盗贼喽喽 闪避了攻击","天翔 攻击 盗贼喽喽","  盗贼喽喽 闪避了攻击","盗贼喽喽 攻击 天翔","  天翔 受到 3 点伤害","盗贼喽喽 攻击 天翔","  天翔 受到 5 点伤害","盗贼喽喽 攻击 曹操","  曹操 受到 1 点伤害","曹操 攻击 盗贼喽喽","  盗贼喽喽 被击破","  盗贼喽喽 受到 29 点伤害","天翔 攻击 盗贼喽喽","  盗贼喽喽 闪避了攻击","曹操 攻击 盗贼喽喽","  盗贼喽喽 被击破","  盗贼喽喽 受到 27 点伤害","盗贼喽喽 攻击 天翔","  天翔 闪避了攻击","天翔 攻击 盗贼喽喽","  盗贼喽喽 闪避了攻击","曹操 攻击 盗贼喽喽","  盗贼喽喽 被击破","  盗贼喽喽 受到 27 点伤害"]
+RESULT_TEXT ["[color=#8ff0f0]获得 Exp[/color]  [color=#ffe066]61[/color]\n[color=#8ff0f0]获得 JP [/color]  [color=#ffe066]8[/color]\n[color=#8ff0f0]获得金钱[/color]  [color=#ffe066]172[/color]","","曹操 攻击 盗贼喽喽\n  盗贼喽喽 被击破\n  盗贼喽喽 受到 27 点伤害"]

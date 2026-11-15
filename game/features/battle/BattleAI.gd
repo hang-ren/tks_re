@@ -58,7 +58,7 @@ static func nearest_foe(unit: Dictionary, units: Array) -> Dictionary:
 	return best
 
 ## AI 施法：优先使用消耗得起、且在射程内的技能。
-static func choose_skill(unit: Dictionary, target: Dictionary, units: Array, rng: RandomNumberGenerator) -> Dictionary:
+static func choose_skill(unit: Dictionary, target: Dictionary, units: Array, rng: TksRandom) -> Dictionary:
 	if BattleRules.has_status(unit, 19) or BattleRules.has_status(unit, 23) or BattleRules.has_status(unit, 26):
 		return {}
 	if BattleRules.has_status(unit, 20) and rng.randi_range(1, 100) <= 50:

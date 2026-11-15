@@ -58,7 +58,7 @@ func _ready() -> void:
 	_main = MAIN_SCENE.instantiate()
 	add_child(_main)
 	_battle = _main.battle_ui
-	_battle._rng.seed = FIXED_SEED
+	_battle._rng.reseed(FIXED_SEED)
 	_append("CASE battle=101 mode=%s seed=%d party=0,1,11" % [_mode, FIXED_SEED])
 
 
@@ -76,10 +76,10 @@ func _process(delta: float) -> void:
 	if turn != _last_turn:
 		_last_turn = turn
 		_append("TURN %d active=%s rng=%s snapshot=%s" % [
-			turn, _active_key(), str(_battle._rng.state), _hash(_units())])
+			turn, _active_key(), str(_battle._rng.state_value()), _hash(_units())])
 		if not _trace_path.is_empty():
 			_trace.append({
-				"turn": turn, "active": _active_key(), "rng": str(_battle._rng.state),
+				"turn": turn, "active": _active_key(), "rng": str(_battle._rng.state_value()),
 				"units": _trace_units(), "rewards": _trace_rewards(),
 				"log": _battle._battle_log.duplicate(),
 			})
@@ -99,7 +99,7 @@ func _process(delta: float) -> void:
 	var state: Dictionary = {}
 	for key in STATE_FIELDS:
 		state[key] = GameState.get(key)
-	_append("FINAL units=" + _hash(_units()) + " rng=" + str(_battle._rng.state))
+	_append("FINAL units=" + _hash(_units()) + " rng=" + str(_battle._rng.state_value()))
 	_append("REWARDS " + JSON.stringify(rewards))
 	_append("STATE " + _hash(state))
 	if OS.get_environment("SANGUO_PROBE_STATE_DIAGNOSTIC") == "1":
@@ -120,7 +120,7 @@ func _process(delta: float) -> void:
 			return
 		trace_file.store_string(JSON.stringify({
 			"battle": 101, "mode": _mode, "seed": FIXED_SEED, "turns": _trace,
-			"final": {"units": _trace_units(), "rng": str(_battle._rng.state),
+			"final": {"units": _trace_units(), "rng": str(_battle._rng.state_value()),
 				"rewards": rewards, "state": state},
 		}, "\t", true, true) + "\n")
 	var output: String = OS.get_environment("SANGUO_PROBE_OUTPUT")

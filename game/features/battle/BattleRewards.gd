@@ -34,7 +34,7 @@ func reset() -> void:
 ## B(v)=v+trunc(v*signed_byte(enemy_power)/3)，与人物等级无关。
 ## 击杀个人经验为 B(剩余HP)+(B(剩余HP)>>1)，公共经验为其两倍。
 ## 逐条公式、字段与队列依据见 docs/evidence/original_tks_a03_accumulation.md。
-func accumulate_enemy_reward(enemy: Dictionary, killer: Dictionary, rng: RandomNumberGenerator) -> void:
+func accumulate_enemy_reward(enemy: Dictionary, killer: Dictionary, rng: TksRandom) -> void:
 	if not _earns_combat_reward(killer, enemy):
 		return
 	var hp := int(enemy.get("_hp_before_death", enemy["hp"]))
@@ -124,7 +124,7 @@ func note_drop(item_id: int, count: int) -> void:
 	var line := "获得 %s ×%d" % [GameData.item_name(item_id), count]
 	drop_lines.append(line)
 
-func grant_rewards(living: Array, rng: RandomNumberGenerator) -> void:
+func grant_rewards(living: Array, rng: TksRandom) -> void:
 	# 43B7FC 结算的是存活队员；召唤单位没有队员 WarPC，不参与分配。
 	living = living.filter(func(unit: Dictionary) -> bool: return not unit.get("character", {}).is_empty())
 	if living.is_empty():

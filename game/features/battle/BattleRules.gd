@@ -881,6 +881,20 @@ static func ai_score_skill_branch(skill_id: int, base_score: int, stat_value: in
 			return (attribute + 1) / 2 * stat_value
 	return -1
 
+## 原版 `43E980:355-358`：技能 200「必杀一击」/219「刺客豫让」在**评分**里
+## 直接当作"能打掉目标当前 HP+1"，即 AI 认为这两招必定击杀。
+## 注意这是**评分侧的乐观估计**，不是真实伤害（真实结算仍走 4458B0）。
+static func ai_score_instant_kill_value(target_hp: int) -> int:
+	return target_hp + 1
+
+## 该技能在评分里是否走"必杀"路径。
+static func is_ai_instant_kill_skill(skill_id: int) -> bool:
+	return skill_id == 200 or skill_id == 219
+
+## 原版 `43E980:351-353`：目标带 `9E04A4` 标记时，评分伤害翻倍。
+static func ai_score_damage_doubled(damage: int, target_has_mark: bool) -> int:
+	return damage * 2 if target_has_mark else damage
+
 ## 原版 `43E980` 的**命中段**（AI_decision_analysis.md §5.2）。
 ##   命中 = 攻击力 + 50 - 目标防御
 ##   按动作范围类型递减：1 无、2 -5%、3 -15%、4 -25%、5+ -50%

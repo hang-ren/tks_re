@@ -92,6 +92,9 @@ func _run() -> void:
 	# ---- 12. 命中/敌我/状态价值三段 ----
 	_run_score_model_checks()
 
+	# ---- 13. 必杀评分与翻倍 ----
+	_run_instant_kill_checks()
+
 ## 彩虹系列（101..106）在 43E980 里有独立评分分支，倍率 1/4/7/10/13，
 ## 106 例外：直接把评分替换成 sVar3 << 4（赋值而非累加）。
 func _run_rainbow_checks() -> void:
@@ -240,6 +243,20 @@ func _run_score_model_checks() -> void:
 	_check("status_remove_4000", R.ai_score_status_value(10, 0, 0x4000), -80)
 	# 无掩码 → 0
 	_check("status_no_mask", R.ai_score_status_value(10, 0, 0), 0)
+
+## 200/219 必杀评分与 9E04A4 翻倍（§5.2 / 43E980:351-358）。
+func _run_instant_kill_checks() -> void:
+	var R := BattleRules
+	_check("instant_kill_value_is_hp_plus_1", R.ai_score_instant_kill_value(300), 301)
+	_check("instant_kill_value_min", R.ai_score_instant_kill_value(1), 2)
+	_check("skill_200_is_instant_kill", R.is_ai_instant_kill_skill(200))
+	_check("skill_219_is_instant_kill", R.is_ai_instant_kill_skill(219))
+	_check("skill_201_not_instant_kill", R.is_ai_instant_kill_skill(201), false)
+	_check("damage_doubled_with_mark", R.ai_score_damage_doubled(50, true), 100)
+	_check("damage_single_without_mark", R.ai_score_damage_doubled(50, false), 50)
+	var src := FileAccess.get_file_as_string("res://features/battle/BattleAI.gd")
+	_check("choose_skill_uses_instant_kill",
+		src.contains("BattleRules.is_ai_instant_kill_skill(int(skill_id))"))
 
 func _check(label: String, actual: Variant, expected: Variant = true) -> void:
 	checks += 1

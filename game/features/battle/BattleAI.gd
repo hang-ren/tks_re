@@ -134,6 +134,9 @@ static func choose_skill(unit: Dictionary, target: Dictionary, units: Array, rng
 					0)
 				if branch >= 0:
 					base_score = branch
+			# 原版 43E980:355-358：200/219 在评分里直接算"必杀"。
+			if BattleRules.is_ai_instant_kill_skill(int(skill_id)):
+				base_score = BattleRules.ai_score_instant_kill_value(int(target.get("hp", 1)))
 			# 原版 43E980 §5.3：敌对目标走加号分支，命中与伤害各作独立增减项。
 			var atk_hit: int = BattleRules.ai_score_hit_chance(
 				int(unit.get("atk", 0)), int(target.get("def", 0)), range_value)

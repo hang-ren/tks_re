@@ -914,22 +914,48 @@ static func ai_score_faction_sign(base_value: int, hit: int, damage: int,
 		value -= 3000 if lethal else 300
 	return value
 
-## 原版 `43E980` 的**状态效果价值段**（同文档 §5.4）。
-##   对敌减益：-2/3/5 × 敌方属性
-##   对友增益：+2/3/5 × 友军属性
-##   0x2000/0x4000 掩码有额外 5/6/8 倍加成
-## `tier` 取 2/3/5（调用方按状态强度给出）；`mask` 是状态掩码。
-static func ai_score_status_value(attribute: int, tier: int, friendly: bool,
-		mask: int) -> int:
-	var value := attribute * tier
-	if mask & 0x2000:
-		value *= 5
-	elif mask & 0x4000:
-		value *= 8
-	else:
-		# 无额外掩码时按文档的基准档位（2/3/5 已由 tier 给出），保持原值。
-		pass
-	return value if friendly else -value
+## 原版 `43E980` 的**状态效果价值段**（§5.4）。
+##
+## 文档写的是「-2/3/5 × 属性」，但反编译显示 **2/3/5 不是档位选择**，
+## 而是四张状态掩码表各自的系数（`43E980:595-640`）：
+##
+##   for i in 0..6:
+##     (TABLE_748[i] & 施加掩码) ? += attr * 2   ← 增益类
+##     (TABLE_756[i] & 移除掩码) ? += attr * 3   ← 解负面
+##     (TABLE_764[i] & 移除掩码) ? += attr * 5   ← 解强控
+##     (TABLE_772[i] & 施加掩码) ? += attr * -3  ← 施加负面
+##   再叠加高位掩码：
+##     施加 & 0x2000 ? += attr * 5
+##     移除 & 0x2000 ? += attr * -6
+##     移除 & 0x4000 ? += attr * -8
+##
+## 四张表从 game_restored.exe 的 0x4EB748 起直接读出（各 7 个 word）：
+const AI_STATUS_ADD_TABLE := [0x1, 0x2, 0x4, 0x8, 0x10, 0x0, 0x0]
+const AI_STATUS_REMOVE_A := [0x1, 0x10, 0x40, 0x80, 0x100, 0x200, 0x800]
+const AI_STATUS_REMOVE_B := [0x2, 0x4, 0x8, 0x20, 0x400, 0x1000, 0x0]
+const AI_STATUS_ADD_NEG := [0x20, 0x40, 0x80, 0x100, 0x1000, 0x4000, 0x0]
+
+## `attribute` 取目标单位该技能作用的属性值（原版 `word_9D707E[target]`）。
+## `add_mask` / `remove_mask` 分别是本次动作**施加**和**移除**的状态掩码
+## （原版 `DAT_009d6c3c` / `DAT_009d6c3e`）。
+static func ai_score_status_value(attribute: int, add_mask: int, remove_mask: int) -> int:
+	var value := 0
+	for i in 7:
+		if (AI_STATUS_ADD_TABLE[i] & add_mask) != 0:
+			value += attribute * 2
+		if (AI_STATUS_REMOVE_A[i] & remove_mask) != 0:
+			value += attribute * 3
+		if (AI_STATUS_REMOVE_B[i] & remove_mask) != 0:
+			value += attribute * 5
+		if (AI_STATUS_ADD_NEG[i] & add_mask) != 0:
+			value -= attribute * 3
+	if add_mask & 0x2000:
+		value += attribute * 5
+	if remove_mask & 0x2000:
+		value -= attribute * 6
+	if remove_mask & 0x4000:
+		value -= attribute * 8
+	return value
 
 ## 该技能是否属于彩虹系列（评分走 `ai_score_rainbow_bonus` 而非通用 atk_pct 路径）。
 static func is_rainbow_skill(skill_id: int) -> bool:

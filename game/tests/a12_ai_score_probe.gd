@@ -216,15 +216,30 @@ func _run_score_model_checks() -> void:
 	_check("self_target_lethal",
 		R.ai_score_faction_sign(5000, 0, 0, true, true, true), 2000)
 
-	# ---- 状态效果价值段 ----
-	# 对敌减益：-(属性 * tier)
-	_check("status_enemy_debuff", R.ai_score_status_value(10, 3, false, 0), -30)
-	# 对友增益：+(属性 * tier)
-	_check("status_ally_buff", R.ai_score_status_value(10, 3, true, 0), 30)
-	# 0x2000 掩码额外 5 倍
-	_check("status_mask_2000_x5", R.ai_score_status_value(10, 2, true, 0x2000), 100)
-	# 0x4000 掩码额外 8 倍
-	_check("status_mask_4000_x8", R.ai_score_status_value(10, 2, true, 0x4000), 160)
+	# ---- 状态效果价值段（真实掩码表）----
+	# 表内容必须与 game_restored.exe 0x4EB748 起读出的 7 个 word 一致
+	_check("mask_table_add", R.AI_STATUS_ADD_TABLE, [0x1, 0x2, 0x4, 0x8, 0x10, 0x0, 0x0])
+	_check("mask_table_remove_a", R.AI_STATUS_REMOVE_A, [0x1, 0x10, 0x40, 0x80, 0x100, 0x200, 0x800])
+	_check("mask_table_remove_b", R.AI_STATUS_REMOVE_B, [0x2, 0x4, 0x8, 0x20, 0x400, 0x1000, 0x0])
+	_check("mask_table_add_neg", R.AI_STATUS_ADD_NEG, [0x20, 0x40, 0x80, 0x100, 0x1000, 0x4000, 0x0])
+	# 施加状态位 0x1（TABLE_748[0]）→ +attr*2
+	_check("status_add_bit1", R.ai_score_status_value(10, 0x1, 0), 20)
+	# 施加 0x2（TABLE_748[1] 命中 2；同时 REMOVE_B[0]=2 但那是移除掩码，不适用）→ +20
+	_check("status_add_bit2", R.ai_score_status_value(10, 0x2, 0), 20)
+	# 移除 0x1（TABLE_REMOVE_A[0]）→ +attr*3 = 30
+	_check("status_remove_bit1", R.ai_score_status_value(10, 0, 0x1), 30)
+	# 移除 0x2（TABLE_REMOVE_B[0]）→ +attr*5 = 50
+	_check("status_remove_bit2", R.ai_score_status_value(10, 0, 0x2), 50)
+	# 施加 0x20（TABLE_ADD_NEG[0]）→ -attr*3 = -30
+	_check("status_add_negative_bit20", R.ai_score_status_value(10, 0x20, 0), -30)
+	# 施加 0x2000 → +attr*5 = 50
+	_check("status_add_2000", R.ai_score_status_value(10, 0x2000, 0), 50)
+	# 移除 0x2000 → -attr*6 = -60
+	_check("status_remove_2000", R.ai_score_status_value(10, 0, 0x2000), -60)
+	# 移除 0x4000 → -attr*8 = -80
+	_check("status_remove_4000", R.ai_score_status_value(10, 0, 0x4000), -80)
+	# 无掩码 → 0
+	_check("status_no_mask", R.ai_score_status_value(10, 0, 0), 0)
 
 func _check(label: String, actual: Variant, expected: Variant = true) -> void:
 	checks += 1

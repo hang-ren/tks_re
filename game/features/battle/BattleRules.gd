@@ -881,11 +881,24 @@ static func ai_score_skill_branch(skill_id: int, base_score: int, stat_value: in
 			return (attribute + 1) / 2 * stat_value
 	return -1
 
-## 原版 `43E980:373-382`：目标带 `word_9DF7C2` 的弱点标记时，评分伤害翻倍。
-##   9DF7C2 & 1 → 伤害 <<= 2（×4）
-##   9DF7C2 & 2 → 伤害 <<= 1（×2）
-## 两者互斥判定（先看 bit0，再看 bit1），不是叠加。
-## 这与 `9E04A4` 的翻倍（另一处，见 ai_score_damage_doubled）是不同标记。
+## 原版 `43E980` 的**目标标记伤害倍率**。
+##
+## 汇编实证（两处都 ×2，故 `9DF7C2` 每单位 2 字节）：
+##   `TEST byte ptr [EAX*0x2 + 0x9df7c2], 0x1`
+##   `TEST byte ptr [EDX*0x2 + 0x9df7c2], 0x2`
+## 语义按 `sub_43E980_formula_analysis.md`：
+##   bit0 → 伤害 <<= 2（×4）；bit1 → 伤害 <<= 1（×2）
+## 互斥判定（bit0 优先），**不是相加** —— 两者同时置位仍是 ×4。
+##
+## ⚠ 该字段的完整语义尚未定论：`WarPC[0xCC]` 在存档里实测只有 4 种取值
+## （0x1414 ×81 / 0x0000 ×56 / 0x0101 ×5 / 0x0106 ×1），
+## bit0 仅命中 5/143，与「伤害倍率标记」的直觉不符；
+## 而 `warpc_schema` 把 `COMBAT_FLAG_BITS` 绑在这里是**绑定错误**
+## （该常量实际对应偏移 66 的 `special_flag`，实测全 0）。
+## 详见 `validation/win11_realtest_20261115/word102_analysis.md`。
+## 因此本函数**保留但未接入 choose_skill**：复刻端还缺 `WarPC[0xCC]` 的
+## 运行时来源（`4307CC` 的 16 位复制逻辑），贸然接入会用错数据。
+## 这与 `9E04A4` 的翻倍（见 ai_score_damage_doubled）是不同标记。
 static func ai_score_weakness_multiplier(damage: int, flag_byte: int) -> int:
 	if flag_byte & 1:
 		return damage << 2

@@ -798,6 +798,49 @@ static func skill_flat_damage(caster: Dictionary, target: Dictionary, skill_id: 
 			flat += 10
 	return flat
 
+## 原版 `43E980` 对彩虹系列（101..106）的**评分加成**。
+## `FUN_0042f86c(unit)` 读 `unit+0x8A` 指向的 `0x77CBE0` 表（每项 0x40 字节）的
+## 首字段——该字段在 `42234C` 里累加进 `param_2+0x18`（攻击力），
+## 即「该技能提供的攻击加成」。下面倍率逐条来自反编译：
+##
+##   0x65 (101 赤血)  += sVar3
+##   0x66 (102 幻橙)  += sVar3 * 4
+##   0x67 (103 金曦)  += sVar3 * 7
+##   0x68 (104 绿杀)  += sVar3 * 10
+##   0x69 (105 蓝断)  += sVar3 * 13
+##   0x6A (106 紫破)   = sVar3 << 4        ← **赋值**，不是累加
+##
+## 101..105 是等差 +3（1/4/7/10/13）；106 特殊：直接把评分替换为 sVar3*16。
+## `sVar3 == 0`（无该字段）时按原版 `42F86C` 提前返回 0 处理。
+static func ai_score_rainbow_bonus(skill_id: int, skill_attack: int) -> int:
+	if skill_attack == 0:
+		return 0
+	if skill_id == 106:
+		return skill_attack << 4
+	if skill_id >= 101 and skill_id <= 105:
+		return skill_attack * (1 + (skill_id - 101) * 3)
+	return 0
+
+## 取 `sVar3`：原版 `42F86C(unit)` 读 `unit+0x8A` 指向的 TKItem 记录的**首字段**，
+## 该字段在 `42234C` 里累加进 `+0x18`（攻击力），语义是「这件装备提供的攻击」。
+## 复刻端对应 `_weapon_attack()`：装备槽 0 的 TKItem.atk。
+## 敌方（无 character）时按 battle_record 的 equip_idx0 取，与 `_weapon_attack` 一致。
+static func rainbow_skill_attack(unit: Dictionary, _skill_id: int) -> int:
+	var character: Dictionary = unit.get("character", {})
+	if not character.is_empty():
+		var equipment: Array = character.get("equipment", [])
+		if equipment.is_empty() or int(equipment[0]) <= 0:
+			return 0
+		return int(GameData.item(int(equipment[0])).get("atk", 0))
+	var record: Dictionary = unit.get("battle_record", {})
+	if record.is_empty():
+		return 0
+	return int(GameData.item_at_index(int(record.get("equip_idx0", -1))).get("atk", 0))
+
+## 该技能是否属于彩虹系列（评分走 `ai_score_rainbow_bonus` 而非通用 atk_pct 路径）。
+static func is_rainbow_skill(skill_id: int) -> bool:
+	return skill_id >= 101 and skill_id <= 106
+
 ## 原版 `43E980` 的**状态修正段**（该函数被 `4359A4` 唯一调用，属 AI 评分）。
 ## 注意这与 `stat()` 里的效果侧修正是**两套独立规则**：
 ##   - 效果侧（stat）：破兵 -30%、蓄力 +30%、虚弱 -15%

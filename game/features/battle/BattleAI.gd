@@ -106,6 +106,14 @@ static func choose_skill(unit: Dictionary, target: Dictionary, units: Array, rng
 			# 原版 43E980 在算出基础评分后再过一遍状态修正
 			#（破兵 -300%、蓄力 +30%、虚弱 -15%，与效果侧的 -30% 是两套规则）。
 			var base_score := int(record.get("atk_pct", 0)) + 50
+			# 彩虹系列（101..106）在 43E980 里走独立分支：
+			# 101..105 按 sVar3*(1/4/7/10/13) 累加，106 直接 = sVar3<<4。
+			if BattleRules.is_rainbow_skill(int(skill_id)):
+				var skill_attack := BattleRules.rainbow_skill_attack(unit, int(skill_id))
+				if int(skill_id) == 106:
+					base_score = int(skill_attack) << 4
+				else:
+					base_score += BattleRules.ai_score_rainbow_bonus(int(skill_id), skill_attack)
 			candidates.append([int(skill_id),
 				BattleRules.ai_score_status_adjust(unit, base_score)])
 	if candidates.is_empty():

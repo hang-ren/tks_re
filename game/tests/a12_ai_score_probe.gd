@@ -80,6 +80,37 @@ func _run() -> void:
 	_check("constant_3_for_30pct", rules.contains("snapshot * 3 / 10"))
 	_check("constant_15_for_15pct", rules.contains("snapshot * 15 / 100"))
 
+	# ---- 9. 彩虹系列评分分支 ----
+	_run_rainbow_checks()
+
+## 彩虹系列（101..106）在 43E980 里有独立评分分支，倍率 1/4/7/10/13，
+## 106 例外：直接把评分替换成 sVar3 << 4（赋值而非累加）。
+func _run_rainbow_checks() -> void:
+	var R := BattleRules
+	_check("rainbow_101_factor_1", R.ai_score_rainbow_bonus(101, 100), 100)
+	_check("rainbow_102_factor_4", R.ai_score_rainbow_bonus(102, 100), 400)
+	_check("rainbow_103_factor_7", R.ai_score_rainbow_bonus(103, 100), 700)
+	_check("rainbow_104_factor_10", R.ai_score_rainbow_bonus(104, 100), 1000)
+	_check("rainbow_105_factor_13", R.ai_score_rainbow_bonus(105, 100), 1300)
+	# 106 是 << 4 = *16，且语义是"替换"不是"相加"，由调用方处理
+	_check("rainbow_106_shift_4", R.ai_score_rainbow_bonus(106, 100), 1600)
+	# 非彩虹技能返回 0
+	_check("non_rainbow_returns_0", R.ai_score_rainbow_bonus(50, 100), 0)
+	# sVar3 == 0 时原版 42F86C 提前返回 0，所有倍率都应为 0
+	_check("zero_attack_101", R.ai_score_rainbow_bonus(101, 0), 0)
+	_check("zero_attack_106", R.ai_score_rainbow_bonus(106, 0), 0)
+	# 等差 +3 的规律
+	var ok_arith := true
+	for i in range(101, 106):
+		if R.ai_score_rainbow_bonus(i, 1) != 1 + (i - 101) * 3:
+			ok_arith = false
+	_check("rainbow_arithmetic_step_3", ok_arith)
+	# 归属判定
+	_check("skill_101_is_rainbow", R.is_rainbow_skill(101))
+	_check("skill_106_is_rainbow", R.is_rainbow_skill(106))
+	_check("skill_100_not_rainbow", R.is_rainbow_skill(100), false)
+	_check("skill_107_not_rainbow", R.is_rainbow_skill(107), false)
+
 func _check(label: String, actual: Variant, expected: Variant = true) -> void:
 	checks += 1
 	if actual != expected:

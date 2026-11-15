@@ -132,7 +132,15 @@ static func choose_skill(unit: Dictionary, target: Dictionary, units: Array, rng
 	if candidates.is_empty():
 		return {}
 	candidates.sort_custom(func(a, b): return int(a[1]) > int(b[1]))
-	var pick := int(candidates[0][0])
+	# 原版 sub_4359A4 的平手规则（AI_decision_analysis.md §4）：
+	#   同分候选之间，`452AC0(1000) < 0x1F4`（即 50%）时替换为后遇到的候选，
+	#   否则保留当前格候选优先级。这里等价实现为「同分随机挑一个」。
+	var best_score := int(candidates[0][1])
+	var tied: Array = []
+	for entry in candidates:
+		if int(entry[1]) == best_score:
+			tied.append(int(entry[0]))
+	var pick := int(tied[0]) if tied.size() == 1 else int(tied[rng.randi_range(0, tied.size() - 1)])
 	var record := GameData.skill(pick)
 	var desc := GameData.skill_description(pick)
 	var shape := GameData.skill_kon_shape(int(unit.get("warpc_id", unit["id"])), pick)

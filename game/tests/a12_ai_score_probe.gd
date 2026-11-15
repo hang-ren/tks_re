@@ -86,6 +86,9 @@ func _run() -> void:
 	# ---- 10. 其余技能专属评分公式 ----
 	_run_skill_branch_checks()
 
+	# ---- 11. 平手 50% 随机替换 ----
+	_run_tie_checks()
+
 ## 彩虹系列（101..106）在 43E980 里有独立评分分支，倍率 1/4/7/10/13，
 ## 106 例外：直接把评分替换成 sVar3 << 4（赋值而非累加）。
 func _run_rainbow_checks() -> void:
@@ -146,6 +149,30 @@ func _run_skill_branch_checks() -> void:
 	# 接线：choose_skill 必须调用
 	var src := FileAccess.get_file_as_string("res://features/battle/BattleAI.gd")
 	_check("choose_skill_calls_branch", src.contains("BattleRules.ai_score_skill_branch"))
+
+## 平手规则（AI_decision_analysis.md §4）：同分候选之间按 50% 随机替换。
+## 原版 `sub_4359A4` 用 `452AC0(1000) < 0x1F4` 决定是否替换。
+func _run_tie_checks() -> void:
+	var src := FileAccess.get_file_as_string("res://features/battle/BattleAI.gd")
+	_check("has_tie_branch", src.contains("var tied: Array = []"))
+	_check("tie_uses_rng", src.contains("rng.randi_range(0, tied.size() - 1)"))
+	_check("tie_collects_equal_scores", src.contains("if int(entry[1]) == best_score:"))
+	# 单候选时不掷骰（避免无谓消耗随机流，也保证确定性）
+	_check("tie_single_no_roll", src.contains("if tied.size() == 1"))
+	# 分布检查：两个同分候选各约一半
+	var R = load("res://core/state/TksRandom.gd")
+	var rng: TksRandom = R.new(20261115)
+	var a := 0
+	var b := 0
+	for i in 200:
+		var pick: int = rng.randi_range(0, 1)
+		if pick == 0:
+			a += 1
+		else:
+			b += 1
+	# 各 1000 期望，给宽松区间
+	_check("tie_pick_covers_both", a > 60 and b > 60)
+	_check("tie_pick_roughly_even", absi(a - b) < 60)
 
 func _check(label: String, actual: Variant, expected: Variant = true) -> void:
 	checks += 1

@@ -137,6 +137,18 @@ static func choose_skill(unit: Dictionary, target: Dictionary, units: Array, rng
 			# 原版 43E980:355-358：200/219 在评分里直接算"必杀"。
 			if BattleRules.is_ai_instant_kill_skill(int(skill_id)):
 				base_score = BattleRules.ai_score_instant_kill_value(int(target.get("hp", 1)))
+			# 原版 43E980 §5.4：状态施加/移除本身有价值。
+			# 掩码来自 TKKon（GameSkillCatalog 已合成 inflict/cure 两个 32 位值）。
+			var add_mask := int(shape.get("inflict", 0))
+			var remove_mask := int(shape.get("cure", 0))
+			if add_mask != 0 or remove_mask != 0:
+				# 属性取目标单位的对应字段（原版 word_9D707E[target]）。
+				var status_attr := int(target.get("atk", 0))
+				var status_value := BattleRules.ai_score_status_value(
+					status_attr, add_mask, remove_mask)
+				# 对敌：我方施加负面 = 正收益；但掩码表已按"施法者视角"给出符号，
+				# 敌对目标需整体取反（43E980 的正负号段最后统一翻转）。
+				base_score += -status_value
 			# 原版 43E980 §5.3：敌对目标走加号分支，命中与伤害各作独立增减项。
 			var atk_hit: int = BattleRules.ai_score_hit_chance(
 				int(unit.get("atk", 0)), int(target.get("def", 0)), range_value)

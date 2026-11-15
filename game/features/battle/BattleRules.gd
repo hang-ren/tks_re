@@ -1076,6 +1076,10 @@ static func ai_score_status_adjust(unit: Dictionary, base_score: int) -> int:
 	var status := int(unit.get("status", 0))
 	var score := base_score
 	var snapshot := base_score
+	# 原版 43E980:160：`9D6F84 == -3`（迷恋刚结束）评分 +30%。
+	# 注意这与伤害侧 4400DC:339 的 +30% 是**同一标记的两处独立加成**，都要实现。
+	if int(unit.get("status_source_slot", -1)) == -3:
+		score += snapshot * 3 / 10
 	if status & (1 << 5):                 # 蓄力：0x9E0493+0 = status 6
 		score += snapshot * 3 / 10
 	if status & (1 << 0):                 # 破兵：0x9E048E+0 = status 1，-300%

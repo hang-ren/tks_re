@@ -1062,7 +1062,13 @@ func _test_reverse_timing(battle: BattleScene) -> void:
 	caster.next_time = 0.0
 	battle.units = [caster, other, dead]
 	_check("reverse_timing_handled", await battle._special_skill(caster, other, 125), true)
-	_check("reverse_timing_all_active", [caster.next_time, other.next_time, dead.next_time], [0, -10, 25.0])
+	# 4458B0:608-615 对**活跃参战列表全体**取反，没有 alive 过滤；
+	# 死亡单位仍在该列表内（43C734 只读不删），因此也取反。
+	# 旧断言期望 dead 保持 25.0，与反编译不符，已按原版订正为 -25.
+	# 注意：_signed_word 返回 int，故取反后是整数值；
+	# 断言的期望值必须同为 int，否则 GDScript 数组比较会因 int/float 类型不同而不等。
+	_check("reverse_timing_all_active",
+		[int(caster.next_time), int(other.next_time), int(dead.next_time)], [0, -10, -25])
 	_check("reverse_timing_changes_next_actor", is_same(battle._pick_next_unit(), other), true)
 	caster.next_time = caster_time
 	battle.units = saved_units

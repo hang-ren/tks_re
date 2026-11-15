@@ -168,6 +168,7 @@ CHECKS = (
     Check("a09c_obstacle", "a09c_obstacle_probe", ("A09C_OBSTACLE PASS",)),
     Check("a23_faction", "a23_faction_probe", ("A23_FACTION PASS",)),
     Check("a24_debate", "a24_debate_probe", ("A24_DEBATE PASS",)),
+    Check("a25_negate", "a25_negate_probe", ("A25_NEGATE PASS",)),
     Check("main_shop_modal_clock", "main_shop_modal_clock_probe", (
         "MAIN_SHOP_MODAL_CLOCK_PROBE PASS",
     )),

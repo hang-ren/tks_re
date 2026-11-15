@@ -2771,10 +2771,14 @@ func _special_skill(caster: Dictionary, target: Dictionary, skill_id: int, swap_
 			_popup(caster, "情报", Color(0.8, 0.9, 0.85))
 			return true
 		125:
-			# 4458B0：对活跃参战列表中的每个单位取反。
+			# 4458B0:608-615：
+			#   for (i = 0; i < DAT_009df882; i++)
+			#     DAT_009df6ba[active[i]] = -DAT_009df6ba[active[i]];
+			# 遍历的是**活跃参战列表**（`9D705A` 前 `9DF882` 项），
+			# 且**没有存活过滤**——死亡单位仍留在该列表里（`43C734` 只读不删），
+			# 所以原版对它们同样取反。复刻端原先多加了 `alive` 判断，属于偏差。
 			for unit: Dictionary in units:
-				if bool(unit["alive"]):
-					unit["next_time"] = BattleRules._signed_word(-int(unit["next_time"]))
+				unit["next_time"] = BattleRules._signed_word(-int(unit["next_time"]))
 			_popup(caster, "逆势", Color(0.7, 0.9, 1.0))
 			return true
 		197:

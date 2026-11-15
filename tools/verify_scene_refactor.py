@@ -187,6 +187,7 @@ CHECKS = (
     Check("review_passives", "review_passives_probe", ("PASSIVE_REVIEW PASS",)),
     Check("review_skill_matrix", "review_skill_matrix_probe", ("SKILL_MATRIX PASS",)),
     Check("review_skill_categories", "review_skill_categories_probe", ("SKILL_CATEGORIES PASS",)),
+    Check("review_skill_wiring", "review_skill_wiring_probe", ("SKILL_WIRING PASS",)),
     Check("main_shop_modal_clock", "main_shop_modal_clock_probe", (
         "MAIN_SHOP_MODAL_CLOCK_PROBE PASS",
     )),

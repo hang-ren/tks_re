@@ -194,6 +194,7 @@ CHECKS = (
     Check("review_levelup_value", "review_levelup_value_probe", ("LEVELUP_VALUE PASS",)),
     Check("review_anim_timing", "review_anim_timing_probe", ("ANIM_TIMING PASS",)),
     Check("review_sprite_binding", "review_sprite_binding_probe", ("SPRITE_BINDING PASS",)),
+    Check("review_move_flags", "review_move_flags_probe", ("A09A_MOVE PASS",)),
     Check("main_shop_modal_clock", "main_shop_modal_clock_probe", (
         "MAIN_SHOP_MODAL_CLOCK_PROBE PASS",
     )),

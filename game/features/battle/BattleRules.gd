@@ -837,6 +837,50 @@ static func rainbow_skill_attack(unit: Dictionary, _skill_id: int) -> int:
 		return 0
 	return int(GameData.item_at_index(int(record.get("equip_idx0", -1))).get("atk", 0))
 
+## 原版 `43E980` 的其余技能专属评分公式。
+## 全部照 `tools/TKSSuite/docs/tksexe/sub_43E980_formula_analysis.md` §2 实现
+## （该文档由反编译 + 实机验证得出，本项目按其结论推进）：
+##
+##   56  += 3 * STAT
+##   58  += 属性 + 属性² / 10
+##   45   HP 未满: += 2 * 基础值 * (maxHP - HP) / maxHP
+##   53   byte_9537D5 非零: += byte_9537D5 * 基础值 / 2
+##   113  *= 3;  += 目标数 * 基础值 / 3
+##   114  = 10 * STAT
+##   118  = 3000
+##   128  = (属性 + 1) / 2 * STAT
+##
+## `stat_value` 即 STAT（`42F86C` 读出的技能属性字段）。
+## `attribute` 是技能 58/128 用到的「属性」值，由调用方给出（缺失按 0 处理）。
+## 返回 -1 表示该技能不走这些分支，调用方保留原基础值。
+static func ai_score_skill_branch(skill_id: int, base_score: int, stat_value: int,
+		hp: int, max_hp: int, attribute: int, target_count: int,
+		byte_9537d5: int) -> int:
+	match skill_id:
+		56:
+			return base_score + 3 * stat_value
+		58:
+			return base_score + attribute + attribute * attribute / 10
+		45:
+			if max_hp > 0 and hp < max_hp:
+				return base_score + 2 * base_score * (max_hp - hp) / max_hp
+			return base_score
+		53:
+			if byte_9537d5 != 0:
+				return base_score + byte_9537d5 * base_score / 2
+			return base_score
+		113:
+			# 先 *3，再加「目标数 * 已放大后的基础值 / 3」
+			var tripled := base_score * 3
+			return tripled + target_count * tripled / 3
+		114:
+			return 10 * stat_value
+		118:
+			return 3000
+		128:
+			return (attribute + 1) / 2 * stat_value
+	return -1
+
 ## 该技能是否属于彩虹系列（评分走 `ai_score_rainbow_bonus` 而非通用 atk_pct 路径）。
 static func is_rainbow_skill(skill_id: int) -> bool:
 	return skill_id >= 101 and skill_id <= 106

@@ -83,6 +83,9 @@ func _run() -> void:
 	# ---- 9. 彩虹系列评分分支 ----
 	_run_rainbow_checks()
 
+	# ---- 10. 其余技能专属评分公式 ----
+	_run_skill_branch_checks()
+
 ## 彩虹系列（101..106）在 43E980 里有独立评分分支，倍率 1/4/7/10/13，
 ## 106 例外：直接把评分替换成 sVar3 << 4（赋值而非累加）。
 func _run_rainbow_checks() -> void:
@@ -110,6 +113,39 @@ func _run_rainbow_checks() -> void:
 	_check("skill_106_is_rainbow", R.is_rainbow_skill(106))
 	_check("skill_100_not_rainbow", R.is_rainbow_skill(100), false)
 	_check("skill_107_not_rainbow", R.is_rainbow_skill(107), false)
+
+## 其余技能专属评分公式（sub_43E980_formula_analysis.md §2）。
+func _run_skill_branch_checks() -> void:
+	var R := BattleRules
+	# 56: += 3*STAT
+	_check("skill56_plus_3stat", R.ai_score_skill_branch(56, 100, 10, 50, 100, 0, 1, 0), 130)
+	# 58: += 属性 + 属性²/10
+	# attribute=20 → 20 + 400/10 = 60
+	_check("skill58_attr_plus_square", R.ai_score_skill_branch(58, 100, 0, 50, 100, 20, 1, 0), 160)
+	# 45: HP 未满 → += 2*base*(max-hp)/max
+	# base=100, hp=50, max=100 → 100 + 2*100*50/100 = 200
+	_check("skill45_wounded_bonus", R.ai_score_skill_branch(45, 100, 0, 50, 100, 0, 1, 0), 200)
+	# HP 满 → 不加
+	_check("skill45_full_hp_no_bonus", R.ai_score_skill_branch(45, 100, 0, 100, 100, 0, 1, 0), 100)
+	# 53: byte_9537D5 非零 → += byte*base/2
+	# byte=2, base=100 → 100 + 2*100/2 = 200
+	_check("skill53_flag_bonus", R.ai_score_skill_branch(53, 100, 0, 50, 100, 0, 1, 2), 200)
+	_check("skill53_no_flag", R.ai_score_skill_branch(53, 100, 0, 50, 100, 0, 1, 0), 100)
+	# 113: *=3 然后 += 目标数*三倍值/3
+	# base=100 → 300, targets=2 → 300 + 2*300/3 = 500
+	_check("skill113_triple_plus_targets", R.ai_score_skill_branch(113, 100, 0, 50, 100, 0, 2, 0), 500)
+	# 114: = 10*STAT（赋值）
+	_check("skill114_assign_10stat", R.ai_score_skill_branch(114, 999, 7, 50, 100, 0, 1, 0), 70)
+	# 118: = 3000（赋值）
+	_check("skill118_assign_3000", R.ai_score_skill_branch(118, 999, 7, 50, 100, 0, 1, 0), 3000)
+	# 128: = (属性+1)/2*STAT
+	# attribute=9 → (10)/2=5, STAT=7 → 35
+	_check("skill128_attr_half_stat", R.ai_score_skill_branch(128, 999, 7, 50, 100, 9, 1, 0), 35)
+	# 不适用技能返回 -1
+	_check("unlisted_returns_minus1", R.ai_score_skill_branch(50, 100, 10, 50, 100, 0, 1, 0), -1)
+	# 接线：choose_skill 必须调用
+	var src := FileAccess.get_file_as_string("res://features/battle/BattleAI.gd")
+	_check("choose_skill_calls_branch", src.contains("BattleRules.ai_score_skill_branch"))
 
 func _check(label: String, actual: Variant, expected: Variant = true) -> void:
 	checks += 1

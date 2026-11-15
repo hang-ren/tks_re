@@ -114,6 +114,19 @@ static func choose_skill(unit: Dictionary, target: Dictionary, units: Array, rng
 					base_score = int(skill_attack) << 4
 				else:
 					base_score += BattleRules.ai_score_rainbow_bonus(int(skill_id), skill_attack)
+			else:
+				# 其余技能专属公式（45/53/56/58/113/114/118/128），
+				# 见 sub_43E980_formula_analysis.md §2。返回 -1 表示不适用。
+				var branch := BattleRules.ai_score_skill_branch(
+					int(skill_id), base_score,
+					BattleRules.rainbow_skill_attack(unit, int(skill_id)),
+					int(unit.get("hp", 0)), int(unit.get("max_hp", 0)),
+					int(unit.get("wis", 0)), maxi(1, units.size() / 2),
+					# byte_9537D5 是全局「冲锋加成」标记，复刻端尚无对应来源，
+					# 无该数据时按 0 处理（即不追加），不臆造数值。
+					0)
+				if branch >= 0:
+					base_score = branch
 			candidates.append([int(skill_id),
 				BattleRules.ai_score_status_adjust(unit, base_score)])
 	if candidates.is_empty():

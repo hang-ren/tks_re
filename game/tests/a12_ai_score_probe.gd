@@ -95,6 +95,9 @@ func _run() -> void:
 	# ---- 13. 必杀评分与翻倍 ----
 	_run_instant_kill_checks()
 
+	# ---- 14. 基础值分级 ----
+	_run_base_tier_checks()
+
 ## 彩虹系列（101..106）在 43E980 里有独立评分分支，倍率 1/4/7/10/13，
 ## 106 例外：直接把评分替换成 sVar3 << 4（赋值而非累加）。
 func _run_rainbow_checks() -> void:
@@ -257,6 +260,26 @@ func _run_instant_kill_checks() -> void:
 	var src := FileAccess.get_file_as_string("res://features/battle/BattleAI.gd")
 	_check("choose_skill_uses_instant_kill",
 		src.contains("BattleRules.is_ai_instant_kill_skill(int(skill_id))"))
+
+## 基础值分级（43E980:141-154）。
+func _run_base_tier_checks() -> void:
+	var R := BattleRules
+	# >= 3001: ATK*(base-3000)/100 + ATK
+	# ATK=100, base=3500 → 100*500/100 + 100 = 600
+	_check("tier_ge_3001", R.ai_score_base_tier(3500, 100), [600, 0])
+	# 3001: ATK*(3001-3000)/100 + ATK = 100*1/100 + 100 = 101
+	_check("tier_exactly_3001", R.ai_score_base_tier(3001, 100), [101, 0])
+	# 2001..3000: ATK + base - 2000
+	_check("tier_2001_3000", R.ai_score_base_tier(2500, 100), [600, 0])
+	_check("tier_exactly_2001", R.ai_score_base_tier(2001, 100), [101, 0])
+	# 1001..2000: base 不变，extra = base - 1000
+	_check("tier_1001_2000", R.ai_score_base_tier(1500, 100), [1500, 500])
+	_check("tier_exactly_1001", R.ai_score_base_tier(1001, 100), [1001, 1])
+	# <= 1000: 全不变
+	_check("tier_le_1000", R.ai_score_base_tier(1000, 100), [1000, 0])
+	_check("tier_small", R.ai_score_base_tier(50, 100), [50, 0])
+	var src := FileAccess.get_file_as_string("res://features/battle/BattleAI.gd")
+	_check("choose_skill_uses_tier", src.contains("BattleRules.ai_score_base_tier"))
 
 func _check(label: String, actual: Variant, expected: Variant = true) -> void:
 	checks += 1

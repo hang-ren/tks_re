@@ -881,6 +881,23 @@ static func ai_score_skill_branch(skill_id: int, base_score: int, stat_value: in
 			return (attribute + 1) / 2 * stat_value
 	return -1
 
+## 原版 `43E980:141-154` 的**基础值分级修正**（AI 评分侧，非伤害结算）。
+##   base >= 3001 : base = ATK * (base - 3000) / 100 + ATK
+##   2001..3000   : base = ATK + base - 2000
+##   1001..2000   : base 不变，另记 extra = base - 1000（供后续 HP*extra/100 用）
+##   <= 1000      : base 不变
+## 返回 [修正后的 base, extra]；extra 为 0 表示无额外项。
+## 注意别与 `kon_hp_damage_multiplier` 混淆：那个把同一分级换算成**伤害倍率**，
+## 供 4458B0 结算用；本函数服务的是 43E980 的 AI 评分。
+static func ai_score_base_tier(base_value: int, attack: int) -> Array:
+	if base_value >= 3001:
+		return [attack * (base_value - 3000) / 100 + attack, 0]
+	if base_value >= 2001:
+		return [attack + base_value - 2000, 0]
+	if base_value > 1000:
+		return [base_value, base_value - 1000]
+	return [base_value, 0]
+
 ## 原版 `43E980:355-358`：技能 200「必杀一击」/219「刺客豫让」在**评分**里
 ## 直接当作"能打掉目标当前 HP+1"，即 AI 认为这两招必定击杀。
 ## 注意这是**评分侧的乐观估计**，不是真实伤害（真实结算仍走 4458B0）。

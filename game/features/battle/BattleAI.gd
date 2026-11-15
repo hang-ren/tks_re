@@ -134,6 +134,14 @@ static func choose_skill(unit: Dictionary, target: Dictionary, units: Array, rng
 					0)
 				if branch >= 0:
 					base_score = branch
+			# 原版 43E980:141-154：基础值按 1000/2001/3001 三段修正。
+			var tiered: Array = BattleRules.ai_score_base_tier(
+				base_score, int(unit.get("atk", 0)))
+			base_score = int(tiered[0])
+			var extra := int(tiered[1])
+			if extra != 0:
+				# 1001..2000 区间：额外项按目标 HP 比例叠加（43E980 后续使用 local_1c）
+				base_score += int(target.get("hp", 0)) * extra / 100
 			# 原版 43E980:355-358：200/219 在评分里直接算"必杀"。
 			if BattleRules.is_ai_instant_kill_skill(int(skill_id)):
 				base_score = BattleRules.ai_score_instant_kill_value(int(target.get("hp", 1)))

@@ -163,6 +163,7 @@ CHECKS = (
     Check("a12_ai_score", "a12_ai_score_probe", ("A12_AI_SCORE PASS",)),
     Check("a04_status_mark", "a04_status_mark_probe", ("A04_STATUS_MARK PASS",)),
     Check("a05_lianpo", "a05_lianpo_probe", ("A05_LIANPO PASS",)),
+    Check("a06_combo", "a06_combo_probe", ("A06_COMBO PASS",)),
     Check("main_shop_modal_clock", "main_shop_modal_clock_probe", (
         "MAIN_SHOP_MODAL_CLOCK_PROBE PASS",
     )),

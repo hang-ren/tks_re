@@ -165,6 +165,7 @@ CHECKS = (
     Check("a05_lianpo", "a05_lianpo_probe", ("A05_LIANPO PASS",)),
     Check("a06_combo", "a06_combo_probe", ("A06_COMBO PASS",)),
     Check("a07_dragon", "a07_dragon_probe", ("A07_DRAGON PASS",)),
+    Check("a09c_obstacle", "a09c_obstacle_probe", ("A09C_OBSTACLE PASS",)),
     Check("main_shop_modal_clock", "main_shop_modal_clock_probe", (
         "MAIN_SHOP_MODAL_CLOCK_PROBE PASS",
     )),

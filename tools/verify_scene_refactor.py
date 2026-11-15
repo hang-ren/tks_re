@@ -189,6 +189,7 @@ CHECKS = (
     Check("review_skill_categories", "review_skill_categories_probe", ("SKILL_CATEGORIES PASS",)),
     Check("review_skill_wiring", "review_skill_wiring_probe", ("SKILL_WIRING PASS",)),
     Check("review_jingsuan", "review_jingsuan_probe", ("JINGSUAN PASS",)),
+    Check("review_char_growth", "review_char_growth_probe", ("CHAR_GROWTH PASS",)),
     Check("main_shop_modal_clock", "main_shop_modal_clock_probe", (
         "MAIN_SHOP_MODAL_CLOCK_PROBE PASS",
     )),

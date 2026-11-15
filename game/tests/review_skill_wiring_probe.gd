@@ -124,11 +124,12 @@ func _run() -> void:
 		states[state] = true
 	_check("six_distinct_weather_states", states.size(), 6)
 	_check("deprecated_recorded", deprecated.size() > 0)
-	# 精算 181..192 共 12 个：8 个已在 L1/L2，剩下的是三段式待办
-	_check("composite_is_jingsuan", composite.size() > 0)
-	for skill_id: int in composite:
-		_check("composite_%d_in_jingsuan_range" % skill_id,
-			skill_id >= 181 and skill_id <= 192)
+	# 精算 181..192 共 12 个。2026-11-15 起三段式已实现（见 review_jingsuan_probe），
+	# 因此 composite 应为空、12 个全部落到 L1 硬编码。
+	_check("no_composite_pending", composite.size(), 0)
+	# 确认 181..192 全部在 L1（代码里有 ID）
+	for skill_id in range(181, 193):
+		_check("jingsuan_%d_in_code" % skill_id, _mentions(src, skill_id))
 	_check("l1_used", l1.size() > 100)
 	print("[detail] L1(硬编码)=", l1.size(), " L2(TKKon)=", l2.size(),
 		" L2b(天候)=", l2b.size(), " 废弃=", deprecated.size(),

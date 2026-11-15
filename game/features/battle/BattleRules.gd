@@ -1260,6 +1260,103 @@ static func remove_status(unit: Dictionary, bits: int) -> void:
 	if unit.has("status_slots"):
 		status_slots(unit)
 
+## ===== 精算（荀彧专属三段式技能，180..192）=====
+##
+## 原版 447DAC:136 把技能 180 当作**选择器**：选中后进入 `FUN_00447BA8`，
+## 该函数按段号取技能区间：
+##    段 0 → 181..184（精算目标）
+##    段 1 → 185..188（精算基数：3 / 5 / 7 / 11）
+##    段 2 → 189..192（精算结果：冰冻 / 燃烧 / 治愈 / 解除状态）
+## 即 `sVar4 = param_1 * 4 + 0xB5`，四选一推进三段。
+##
+## 命中判定在 `442B48`：把每个单位的**精算目标值**除以**基数**，
+## **只有整除的才命中**（余数非 0 直接排除）：
+##   ```c
+##   if (DAT_009e095c == 0xb5) {            // 181 生命
+##       v = HP / base;
+##       if (HP % base != 0) local_12 = -1; // 排除
+##   }
+##   ```
+## 四种目标：
+##   181 生命 `HP / base`、182 内力 `MP / base`、
+##   183 距离 `|dx|+|dy| / base`（距离 0 即自身，直接排除）、
+##   184 等级 `level / base`
+##
+## 命中的单位依次写入目标列表（`9D6FA4`），再执行所选「精算结果」。
+
+## 三段的技能区间起点与长度（每段 4 个）
+const JINGSUAN_TARGET_BASE := 181   # 精算目标 181..184
+const JINGSUAN_BASE_BASE := 185     # 精算基数 185..188
+const JINGSUAN_RESULT_BASE := 189   # 精算结果 189..192
+
+## 精算基数的实际数值（185→3、186→5、187→7、188→11）
+const JINGSUAN_BASE_VALUES := {185: 3, 186: 5, 187: 7, 188: 11}
+
+## 精算结果对应的状态位（189 冰冻 bit23、190 燃烧 bit22、192 解除状态）
+const JINGSUAN_RESULT_STATUS := {189: 1 << 23, 190: 1 << 22}
+
+## 把技能 ID 归到三段中的哪一段；不是精算技能返回 -1。
+static func jingsuan_segment(skill_id: int) -> int:
+	if skill_id >= JINGSUAN_TARGET_BASE and skill_id <= JINGSUAN_TARGET_BASE + 3:
+		return 0
+	if skill_id >= JINGSUAN_BASE_BASE and skill_id <= JINGSUAN_BASE_BASE + 3:
+		return 1
+	if skill_id >= JINGSUAN_RESULT_BASE and skill_id <= JINGSUAN_RESULT_BASE + 3:
+		return 2
+	return -1
+
+## 取精算基数数值；非基数技能返回 0。
+static func jingsuan_base_value(skill_id: int) -> int:
+	return int(JINGSUAN_BASE_VALUES.get(skill_id, 0))
+
+## 判定某单位是否命中精算（原版 442B48 的整除语义）。
+##
+## `target_skill` 是 181..184 之一，`base_value` 是 3/5/7/11。
+## 返回 `{"hit": bool, "value": int}`，`value` 是除出来的商
+## （原版会把它写进 `pcVar1`，但后续主要用 hit/排除）。
+static func jingsuan_matches(
+		unit: Dictionary,
+		caster_cell: Vector2i,
+		target_skill: int,
+		base_value: int
+	) -> Dictionary:
+	if base_value <= 0:
+		return {"hit": false, "value": 0}
+	var raw := 0
+	match target_skill:
+		JINGSUAN_TARGET_BASE:                 # 181 生命
+			raw = int(unit.get("hp", 0))
+		JINGSUAN_TARGET_BASE + 1:             # 182 内力
+			raw = int(unit.get("mp", 0))
+		JINGSUAN_TARGET_BASE + 2:             # 183 距离
+			var cell: Vector2i = unit.get("cell", Vector2i.ZERO)
+			raw = absi(cell.x - caster_cell.x) + absi(cell.y - caster_cell.y)
+			# 原版：距离为 0 直接排除（自己不算命中）
+			if raw == 0:
+				return {"hit": false, "value": 0}
+		JINGSUAN_TARGET_BASE + 3:             # 184 等级
+			raw = int(unit.get("level", 0))
+		_:
+			return {"hit": false, "value": 0}
+	# 整除才命中：余数非 0（含 raw 为 0）全部排除
+	if raw == 0 or raw % base_value != 0:
+		return {"hit": false, "value": 0}
+	return {"hit": true, "value": raw / base_value}
+
+## 把一段精算选择展开成 4 个候选技能 ID。
+static func jingsuan_choices(segment: int) -> Array:
+	var base := JINGSUAN_TARGET_BASE
+	if segment == 1:
+		base = JINGSUAN_BASE_BASE
+	elif segment == 2:
+		base = JINGSUAN_RESULT_BASE
+	elif segment != 0:
+		return []
+	var result: Array = []
+	for offset in 4:
+		result.append(base + offset)
+	return result
+
 static func status_label(bits: int) -> String:
 	for bit in STATUS_NAMES.size():
 		if bits & (1 << bit) != 0:

@@ -2685,6 +2685,80 @@ func _ai_turn(unit: Dictionary) -> void:
 
 ## sub_4458B0 / 43E980 中按技能索引硬编码的独特机制。
 ## 返回 true 表示该技能已完全处理，不再走通用伤害流程。
+## ===== 精算（荀彧 180..192）=====
+## 原版 447DAC:136 选中技能 180 后把状态推到 0x1E，再调 447BA8：
+##   `sVar4 = param_1 * 4 + 0xB5` → 段 0 取 181..184、段 1 取 185..188、段 2 取 189..192
+## 三段各自四选一，选满三段才结算。
+## 命中判定在 442B48：目标值 ÷ 基数，**整除才算命中**。
+
+var _jingsuan_active := false
+var _jingsuan_target_skill := 0
+var _jingsuan_base_value := 0
+
+func _jingsuan_begin(caster: Dictionary) -> void:
+	_jingsuan_active = true
+	_jingsuan_target_skill = 0
+	_jingsuan_base_value = 0
+	_popup(caster, "精算", Color(0.75, 0.85, 1.0))
+	_log_battle("  进入精算：请选择精算目标")
+
+func _jingsuan_pick_target(caster: Dictionary, skill_id: int) -> bool:
+	if not _jingsuan_active:
+		_popup(caster, "需先施展精算", DIM_TEXT)
+		return true
+	_jingsuan_target_skill = skill_id
+	_popup(caster, "精算目标已定", Color(0.75, 0.85, 1.0))
+	_log_battle("  精算目标：%s" % String(GameData.skill(skill_id).get("name", skill_id)))
+	return true
+
+func _jingsuan_pick_base(caster: Dictionary, skill_id: int) -> bool:
+	if not _jingsuan_active or _jingsuan_target_skill <= 0:
+		_popup(caster, "需先选精算目标", DIM_TEXT)
+		return true
+	_jingsuan_base_value = BattleRules.jingsuan_base_value(skill_id)
+	_popup(caster, "基数 %d" % _jingsuan_base_value, Color(0.75, 0.85, 1.0))
+	_log_battle("  精算基数：%d" % _jingsuan_base_value)
+	return true
+
+## 最后一段「精算结果」：按命中名单施加效果并结束精算。
+func _jingsuan_apply(caster: Dictionary, skill_id: int) -> bool:
+	if not _jingsuan_active or _jingsuan_target_skill <= 0 or _jingsuan_base_value <= 0:
+		_popup(caster, "精算未完成", DIM_TEXT)
+		return true
+	var caster_cell: Vector2i = caster.get("cell", Vector2i.ZERO)
+	var hit_units: Array = []
+	for unit: Dictionary in units:
+		if not bool(unit.get("alive", false)):
+			continue
+		var result := BattleRules.jingsuan_matches(
+			unit, caster_cell, _jingsuan_target_skill, _jingsuan_base_value)
+		if bool(result.get("hit", false)):
+			hit_units.append(unit)
+	if hit_units.is_empty():
+		_popup(caster, "无命中目标", DIM_TEXT)
+		_log_battle("  精算无命中")
+	else:
+		_log_battle("  精算命中 %d 个目标" % hit_units.size())
+		# 189 冰冻 / 190 燃烧 施加状态；191 治愈 / 192 解除状态
+		var status_bits := int(BattleRules.JINGSUAN_RESULT_STATUS.get(skill_id, 0))
+		for unit: Dictionary in hit_units:
+			if status_bits != 0:
+				BattleRules.add_original_status(unit, status_bits)
+				_popup(unit, BattleRules.status_label(status_bits), Color(0.78, 0.55, 0.95))
+			elif skill_id == 191:
+				# 治愈：恢复 30% 生命
+				var healed := maxi(1, int(int(unit.get("max_hp", 1)) * 30 / 100))
+				unit["hp"] = mini(int(unit.get("max_hp", 0)), int(unit.get("hp", 0)) + healed)
+				_popup(unit, "+%d" % healed, GREEN)
+			elif skill_id == 192:
+				# 解除状态：清空全部状态位
+				BattleRules.remove_status(unit, int(unit.get("status", 0)))
+				_popup(unit, "解除", Color(0.8, 0.9, 0.8))
+	_jingsuan_active = false
+	_jingsuan_target_skill = 0
+	_jingsuan_base_value = 0
+	return true
+
 func _special_skill(caster: Dictionary, target: Dictionary, skill_id: int, swap_first: Dictionary = {}) -> bool:
 	match skill_id:
 		196:
@@ -2820,6 +2894,18 @@ func _special_skill(caster: Dictionary, target: Dictionary, skill_id: int, swap_
 			if completed and restored_hp_damage == 0:
 				_apply_eighteen_recoil(caster)
 			return true
+		180:
+			# 精算三段式选择器（447DAC:136 → 447BA8）。
+			# 这里只处理"施放 180"这个动作本身：记录进入精算流程，
+			# 具体三段选择由 _jingsuan_step 推进，最终一段由 _jingsuan_apply 结算。
+			_jingsuan_begin(caster)
+			return true
+		181, 182, 183, 184:
+			return _jingsuan_pick_target(caster, skill_id)
+		185, 186, 187, 188:
+			return _jingsuan_pick_base(caster, skill_id)
+		189, 190, 191, 192:
+			return _jingsuan_apply(caster, skill_id)
 		172, 173, 174, 175:
 			# 4458B0: 0..449 与等级阈值比较；普通战斗阈值为零。
 			var roll := _rng.randi_range(0, 449)

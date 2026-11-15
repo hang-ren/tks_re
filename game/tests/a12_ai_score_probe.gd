@@ -101,6 +101,9 @@ func _run() -> void:
 	# ---- 15. 基础值 -1 = 读面板 ----
 	_run_panel_base_checks()
 
+	# ---- 16. 弱点标记倍率 ----
+	_run_weakness_checks()
+
 ## 彩虹系列（101..106）在 43E980 里有独立评分分支，倍率 1/4/7/10/13，
 ## 106 例外：直接把评分替换成 sVar3 << 4（赋值而非累加）。
 func _run_rainbow_checks() -> void:
@@ -312,6 +315,17 @@ func _run_panel_base_checks() -> void:
 		if int(record.get("hp_damage", 0)) == -1:
 			minus_one += 1
 	_check("kon_minus1_count_is_142", minus_one, 142)
+
+## 9DF7C2 弱点标记的伤害倍率（43E980:373-382）。
+func _run_weakness_checks() -> void:
+	var R := BattleRules
+	_check("weak_bit0_x4", R.ai_score_weakness_multiplier(100, 0x1), 400)
+	_check("weak_bit1_x2", R.ai_score_weakness_multiplier(100, 0x2), 200)
+	_check("weak_none", R.ai_score_weakness_multiplier(100, 0x0), 100)
+	# 两者同时存在时按 bit0 优先（互斥，不叠加 → 不是 800）
+	_check("weak_both_bit0_wins", R.ai_score_weakness_multiplier(100, 0x3), 400)
+	# 其他位不影响
+	_check("weak_other_bits_ignored", R.ai_score_weakness_multiplier(100, 0x4), 100)
 
 func _check(label: String, actual: Variant, expected: Variant = true) -> void:
 	checks += 1

@@ -881,6 +881,18 @@ static func ai_score_skill_branch(skill_id: int, base_score: int, stat_value: in
 			return (attribute + 1) / 2 * stat_value
 	return -1
 
+## 原版 `43E980:373-382`：目标带 `word_9DF7C2` 的弱点标记时，评分伤害翻倍。
+##   9DF7C2 & 1 → 伤害 <<= 2（×4）
+##   9DF7C2 & 2 → 伤害 <<= 1（×2）
+## 两者互斥判定（先看 bit0，再看 bit1），不是叠加。
+## 这与 `9E04A4` 的翻倍（另一处，见 ai_score_damage_doubled）是不同标记。
+static func ai_score_weakness_multiplier(damage: int, flag_byte: int) -> int:
+	if flag_byte & 1:
+		return damage << 2
+	if flag_byte & 2:
+		return damage << 1
+	return damage
+
 ## 原版 `43E980:57-58`：基础值为 -1 时改读**施法者面板值**
 ## （`word_9D7092[attacker]`，WarPC word 157）。
 ## 注意与 `kon_hp_damage_multiplier` 的 `value == -1 → 1.0` 不同：

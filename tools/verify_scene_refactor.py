@@ -175,6 +175,7 @@ CHECKS = (
     Check("a11b_oddeven", "a11b_oddeven_probe", ("A11B_ODDEVEN PASS",)),
     Check("a11c_dice", "a11c_dice_probe", ("A11C_DICE PASS",)),
     Check("a11d_eighteen", "a11d_eighteen_probe", ("A11D_EIGHTEEN PASS",)),
+    Check("a13_item_status", "a13_item_status_probe", ("A13_ITEM_STATUS PASS",)),
     Check("main_shop_modal_clock", "main_shop_modal_clock_probe", (
         "MAIN_SHOP_MODAL_CLOCK_PROBE PASS",
     )),

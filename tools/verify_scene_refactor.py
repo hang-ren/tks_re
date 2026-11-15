@@ -170,6 +170,7 @@ CHECKS = (
     Check("a24_debate", "a24_debate_probe", ("A24_DEBATE PASS",)),
     Check("a25_negate", "a25_negate_probe", ("A25_NEGATE PASS",)),
     Check("b04_rainbow_status", "b04_rainbow_status_probe", ("B04_RAINBOW PASS",)),
+    Check("a11e_intel", "a11e_intel_probe", ("A11E_INTEL PASS",)),
     Check("main_shop_modal_clock", "main_shop_modal_clock_probe", (
         "MAIN_SHOP_MODAL_CLOCK_PROBE PASS",
     )),

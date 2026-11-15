@@ -184,6 +184,7 @@ CHECKS = (
     Check("review_characters", "review_characters_probe", ("CHAR_WARPC PASS",)),
     Check("review_equipment", "review_equipment_probe", ("EQUIP_REVIEW PASS",)),
     Check("review_status", "review_status_probe", ("STATUS_REVIEW PASS",)),
+    Check("review_passives", "review_passives_probe", ("PASSIVE_REVIEW PASS",)),
     Check("main_shop_modal_clock", "main_shop_modal_clock_probe", (
         "MAIN_SHOP_MODAL_CLOCK_PROBE PASS",
     )),

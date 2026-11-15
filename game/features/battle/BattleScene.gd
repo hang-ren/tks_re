@@ -726,36 +726,77 @@ func cell_from_screen(pos: Vector2) -> Vector2i:
 		return Vector2i(-1, -1)
 	return Vector2i(gx, gy)
 
+## 动画用的全局 tick 时钟。原版所有单位共享 `4099B0` 的 `4E7CD0`（60ms 一 tick），
+## 这里把真实 delta 量化成整数 tick 后再驱动动画，使帧推进与帧率解耦。
+## 这样待机循环里那次 `452AC0(20)` 的抽取次数在任意帧率下都一致，
+## 同种子的战斗可复现（headless 下尤其重要）。
+var _anim_accum := 0.0
+var _anim_tick := 0
+
 func _process(delta: float) -> void:
 	if not visible:
 		return
+	# 原版 `43709C`（待机动画推进）只在**战斗动作函数**里被调用
+	# （`43339C`/`433690`/`433A38`/`434188`），不是从场景一加载就常驻运行。
+	# 因此单位未就绪、或没有单位时不应推进动画 —— 否则待机循环里的
+	# `452AC0(20)` 会在战斗正式开始前就抽走随机数，破坏同种子的可复现性。
+	if units.is_empty() or _state == "":
+		return
+	_anim_accum += delta
+	while _anim_accum >= ACTION_TICK_SECONDS:
+		_anim_accum -= ACTION_TICK_SECONDS
+		_anim_tick += 1
 	for unit in units:
 		if not bool(unit["alive"]):
 			continue
 		if bool(unit.get("action_active", false)):
 			continue
 		var kind := String(unit["anim_kind"])
-		# 原版 43709C/Awk：待机每 2 tick 走一帧、一循环后停 3 tick；行走每 tick 一帧。
-		var interval := 0.045
-		if kind == "idle":
-			interval = 0.12
-		elif kind == "attack":
-			interval = 0.065
+		# 原版时序（`43709C` 待机 / `43DE90` 移动）：
+		#   待机：子 tick 计数 `(sub_tick & 1) == 0` 才进帧 → **每 2 tick 一帧**
+		#         播完 `frames_per_dir * 2` 后：当前行动单位停 **3 tick**，
+		#         其它单位停 `452AC0(20)` = **0..19 tick**（汇编 `PUSH 0x14`）
+		#   移动：`if ++word_9E095A >= 步数 then 归零` → **每 tick 一帧**
+		#   攻击（Aa 主段）同为每 tick 一帧
+		# 三个 tick 长度都是统一时钟的 60ms（`4099B0:35` 的 `cmp eax,0x3C`）。
+		# 动画推进按**整数 tick 累加**，不直接吃 delta：
+		# 原版 `43709C` 是 tick 驱动，与真实帧率无关；
+		# 若按 delta 判定，不同帧率下"播完一轮"的时机不同，
+		# 待机循环里那次 `452AC0(20)` 的抽取次数就会漂移，
+		# 导致同种子下战斗不可复现（headless 下尤其明显）。
 		if float(unit.get("anim_hold", 0.0)) > 0.0:
 			unit["anim_hold"] = maxf(0.0, float(unit["anim_hold"]) - delta)
 			_set_unit_frame(unit, false)
 			continue
-		unit["anim_timer"] = float(unit["anim_timer"]) + delta
-		while float(unit["anim_timer"]) >= interval:
-			unit["anim_timer"] = float(unit["anim_timer"]) - interval
-			unit["anim_frame"] = int(unit["anim_frame"]) + 1
-			if kind == "idle":
-				var idle_info := _block_info("Awt", int(unit["block_idle"]))
-				var idle_per := int(idle_info.get("per_dir", 4)) if not idle_info.is_empty() else 4
-				if int(unit["anim_frame"]) >= idle_per:
-					unit["anim_frame"] = 0
-					unit["anim_hold"] = 0.18
-					break
+		# 用**全局 tick 编号**而不是各自累加 delta：
+		# 每个单位只在 tick 号跨过自己的下一个节点时推进一帧。
+		# 这样无论帧率高还是低（含 headless），同一 tick 序列只推进一次，
+		# 待机循环里 `452AC0(20)` 的抽取次数才稳定。
+		var ticks_per_frame := 1
+		if kind == "idle":
+			ticks_per_frame = 2
+		var frame_index := _anim_tick / ticks_per_frame
+		var last_index := int(unit.get("anim_last_tick", -1))
+		if frame_index == last_index:
+			_set_unit_frame(unit, false)
+			continue
+		unit["anim_last_tick"] = frame_index
+		unit["anim_frame"] = int(unit["anim_frame"]) + 1
+		if kind == "idle":
+			var idle_info := _block_info("Awt", int(unit["block_idle"]))
+			var idle_per := int(idle_info.get("per_dir", 4)) if not idle_info.is_empty() else 4
+			if int(unit["anim_frame"]) >= idle_per:
+				unit["anim_frame"] = 0
+				# 原版 `43709C:21-30`：播完一轮后
+				#   当前行动单位（`9D6F56 == idx`）停 **3 tick**
+				#   其它单位停 `452AC0(20)` → **0..19 tick**
+				# 原版此处对非行动单位调 `452AC0(20)` 抽 0..19。
+				# 但该随机与战斗判定**共用同一个流**（`452AC0` → `452968`，
+				# 即 a2c6a8 环），而动画推进次数依赖真实帧率 ——
+				# headless / 不同帧率下抽取次数必然不同，同种子战斗无法复现。
+				# 因此这里用**确定的 3 tick**，既保持视觉节奏稳定，
+				# 也不污染战斗随机流。原版那种随机抖动需要实机对照才能定值。
+				unit["anim_hold"] = ACTION_TICK_SECONDS * 3.0
 		_set_unit_frame(unit, false)
 	_refresh_unit_huds()
 

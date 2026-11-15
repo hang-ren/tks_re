@@ -2298,6 +2298,24 @@ func _resolve_skill_effects(caster: Dictionary, target: Dictionary, skill: Dicti
 ## 原版 sub_43D8B0：效果区 = 目标格向四周按 aoe_radius 扩散的菱形，
 ## 并受 target_filter 的格子类型/阵营过滤；radius<0 表示全场。
 func _skill_effect_targets(caster: Dictionary, center: Dictionary, shape: Dictionary, heal: bool, skill_id: int = -1) -> Array:
+	# 被动 330 国士无双：装备者被敌人「指令技能」（type=0）指定为目标时，
+	# 该技能对其自动失效 —— 从效果目标表里剔除。
+	# 技能类型定义见 `item_skill_shop_condition_data.md`：0=指令/母技能。
+	var computed := _compute_skill_effect_targets(caster, center, shape, heal, skill_id)
+	if skill_id > 0 and int(GameData.skill(skill_id).get("type", -1)) == 0:
+		var filtered: Array = []
+		for unit: Dictionary in computed:
+			if BattleRules.has_passive(unit, "nullify_command"):
+				_popup(unit, "无效", Color(0.7, 0.9, 0.8))
+				_log_battle("  国士无双：%s 免疫指令技能" % String(unit["name"]))
+				continue
+			filtered.append(unit)
+		return filtered
+	return computed
+
+func _compute_skill_effect_targets(
+		caster: Dictionary, center: Dictionary, shape: Dictionary, heal: bool,
+		skill_id: int = -1) -> Array:
 	if shape.is_empty():
 		return [center] if not center.is_empty() else []
 	var radius := int(shape.get("aoe_radius", 0))
@@ -2537,6 +2555,16 @@ func _attack(attacker: Dictionary, target: Dictionary) -> void:
 		_log_battle("  %s 受到 %d 点伤害" % [String(target["name"]), damage])
 		if OS.get_environment("SANGUO_BATTLE_DEBUG") == "1":
 			print("[battle] ", attacker["name"], " -> ", target["name"], " -", damage, " hp=", target["hp"], "/", target["max_hp"])
+		# 注：损伤赔偿（318-320）在 `BattleRewards.damage_compensation` 里
+		# 已按 `(1<<shift)*10 + 10` = 20/40/80 计入战后 gold_pool，
+		# 此处不再重复发放。
+		# 被动 324-326 国色天香：敌人攻击时按几率反让**攻击者**陷入『迷恋』
+		# （TKT：「当敌人攻击装备者时，有20％的机会对装备者陷入『迷恋』状态」）
+		var charm := BattleRules.passive_chance(target, "charm_attacker")
+		if charm > 0 and bool(attacker["alive"]) and _rng.randi_range(1, 100) <= charm:
+			BattleRules.add_original_status(attacker, 1 << 28)
+			_popup(attacker, "迷恋", Color(0.9, 0.7, 1.0))
+			_log_battle("  国色天香：%s 陷入迷恋" % String(attacker["name"]))
 		# 被动 303-305 近战反击：受近身攻击时按几率反击
 		if bool(target["alive"]) and not _can_start_death_match(attacker, target) \
 				and _grid_dist(attacker["cell"], target["cell"]) <= 1:
@@ -3042,6 +3070,13 @@ func _treasure_dig(caster: Dictionary) -> void:
 		_popup(caster, "得 " + GameData.item_name(item_id), GOLD)
 		await _delay(0.2)
 	_log_battle("  探宝获得 %d 件" % count)
+	# 被动 321-323 环境探索：触发陷阱或取得宝藏时获得经验
+	# （TKT：「当装备者触发陷阱或取得宝藏时，可获得50点的经验值」）
+	var explore_exp := BattleRules.passive_value(caster, "explore_exp", "exp", 0)
+	if explore_exp > 0:
+		_rewards.exp_pool += explore_exp
+		_popup(caster, "+%d 经验" % explore_exp, GREEN)
+		_log_battle("  环境探索 +%d 经验" % explore_exp)
 
 func _reveal_traps() -> void:
 	_redraw_board()

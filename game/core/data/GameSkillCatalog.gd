@@ -269,6 +269,23 @@ func skill_passive_effect(skill_id: int) -> Dictionary:
 			return {"kind": "timing_gain", "chance": int(skill(skill_id).get("trigger_prob", 0)), "extra": 1}
 		327, 328, 329:
 			return {"kind": "share_heal", "pct": skill_id * 15 - 4885}
+		# 以下四组此前缺失（反应组 6/7/8/10 无实现）。效果语义取自 TKT 描述文本：
+		#   #318-320 损伤赔偿：被攻击命中受伤时获得赔偿金
+		#   #321-323 环境探索：触发陷阱或取得宝藏时获得经验
+		#   #324-326 国色天香：敌人攻击时有几率反让其陷入『迷恋』
+		#   #330     国士无双：被敌人「指令技能」指定为目标时该技能自动失效
+		318, 319, 320:
+			# 数值与原版 `BattleRewards.damage_compensation` 一致：
+			# `(1 << (skill_id - 318)) * 10 + 10` → 20 / 30 / 50
+			return {"kind": "damage_compensation",
+				"gold": (1 << (skill_id - 318)) * 10 + 10}
+		321, 322, 323:
+			return {"kind": "explore_exp", "exp": [0, 50, 120, 300][skill_id - 320]}
+		324, 325, 326:
+			return {"kind": "charm_attacker",
+				"chance": int(skill(skill_id).get("trigger_prob", 0))}
+		330:
+			return {"kind": "nullify_command"}
 		334:
 			return {"kind": "float_move"}
 		335:

@@ -160,6 +160,7 @@ CHECKS = (
     Check("menu_detail_drag", "menu_detail_drag_probe",
         ("MENU_DETAIL_DRAG PASS",)),
     Check("tks_random", "tks_random_probe", ("TKS_RANDOM PASS",)),
+    Check("a12_ai_score", "a12_ai_score_probe", ("A12_AI_SCORE PASS",)),
     Check("main_shop_modal_clock", "main_shop_modal_clock_probe", (
         "MAIN_SHOP_MODAL_CLOCK_PROBE PASS",
     )),

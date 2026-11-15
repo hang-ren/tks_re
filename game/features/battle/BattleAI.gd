@@ -103,7 +103,11 @@ static func choose_skill(unit: Dictionary, target: Dictionary, units: Array, rng
 				continue
 			if grid_distance(unit["cell"], target["cell"]) > range_value:
 				continue
-			candidates.append([int(skill_id), int(record.get("atk_pct", 0)) + 50])
+			# 原版 43E980 在算出基础评分后再过一遍状态修正
+			#（破兵 -300%、蓄力 +30%、虚弱 -15%，与效果侧的 -30% 是两套规则）。
+			var base_score := int(record.get("atk_pct", 0)) + 50
+			candidates.append([int(skill_id),
+				BattleRules.ai_score_status_adjust(unit, base_score)])
 	if candidates.is_empty():
 		return {}
 	candidates.sort_custom(func(a, b): return int(a[1]) > int(b[1]))

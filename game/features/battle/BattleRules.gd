@@ -798,6 +798,28 @@ static func skill_flat_damage(caster: Dictionary, target: Dictionary, skill_id: 
 			flat += 10
 	return flat
 
+## 原版 `43E980` 的**状态修正段**（该函数被 `4359A4` 唯一调用，属 AI 评分）。
+## 注意这与 `stat()` 里的效果侧修正是**两套独立规则**：
+##   - 效果侧（stat）：破兵 -30%、蓄力 +30%、虚弱 -15%
+##   - AI 评分侧（本函数）：破兵 **-300%**、蓄力 +30%、虚弱 -15%
+## 破兵两处系数不同是发行版原样行为，不是笔误；已用 corpus 核对：
+##   43E980:163  `if ((&DAT_009e048e)[param_1 * 0x20] != '\0')`
+##               `DAT_009d6c58 -= (short)((iVar5 * 0x1e) / 10);`   ← 0x1E/10 = 300%
+##   状态字节数组下标 = status_id - 1，故 0x9E048E+0 对应状态 1（破兵）。
+## 三个系数的取值快照都在同一次调用开始时取（iVar5 = DAT_009d6c58），
+## 因此后一项基于**原始分**而非累加后的值。
+static func ai_score_status_adjust(unit: Dictionary, base_score: int) -> int:
+	var status := int(unit.get("status", 0))
+	var score := base_score
+	var snapshot := base_score
+	if status & (1 << 5):                 # 蓄力：0x9E0493+0 = status 6
+		score += snapshot * 3 / 10
+	if status & (1 << 0):                 # 破兵：0x9E048E+0 = status 1，-300%
+		score -= snapshot * 30 / 10
+	if status & (1 << 24):                # 虚弱：0x9E04A6+0 = status 25
+		score -= snapshot * 15 / 100
+	return score
+
 static func stat(unit: Dictionary, key: String) -> int:
 	var value := int(unit.get(key, 1))
 	var status := int(unit.get("status", 0))

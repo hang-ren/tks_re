@@ -98,6 +98,9 @@ func _run() -> void:
 	# ---- 14. 基础值分级 ----
 	_run_base_tier_checks()
 
+	# ---- 15. 基础值 -1 = 读面板 ----
+	_run_panel_base_checks()
+
 ## 彩虹系列（101..106）在 43E980 里有独立评分分支，倍率 1/4/7/10/13，
 ## 106 例外：直接把评分替换成 sVar3 << 4（赋值而非累加）。
 func _run_rainbow_checks() -> void:
@@ -294,6 +297,21 @@ func _run_base_tier_checks() -> void:
 	_check("tier_small", R.ai_score_base_tier(50, 100), [50, 0])
 	var src := FileAccess.get_file_as_string("res://features/battle/BattleAI.gd")
 	_check("choose_skill_uses_tier", src.contains("BattleRules.ai_score_base_tier"))
+
+## 基础值 -1 = 读面板（43E980:57-58）。
+func _run_panel_base_checks() -> void:
+	var R := BattleRules
+	_check("minus1_uses_panel", R.ai_score_uses_panel_base(-1))
+	_check("zero_not_panel", R.ai_score_uses_panel_base(0), false)
+	_check("hundred_not_panel", R.ai_score_uses_panel_base(100), false)
+	var unit := {"atk": 777}
+	_check("panel_base_reads_attack", R.ai_score_panel_base(unit), 777)
+	# 数据分布事实：142/650 条 TKKon 是 -1，这个分支不可省
+	var minus_one := 0
+	for record in GameData.tkkon_records:
+		if int(record.get("hp_damage", 0)) == -1:
+			minus_one += 1
+	_check("kon_minus1_count_is_142", minus_one, 142)
 
 func _check(label: String, actual: Variant, expected: Variant = true) -> void:
 	checks += 1

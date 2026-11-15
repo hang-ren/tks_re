@@ -881,6 +881,20 @@ static func ai_score_skill_branch(skill_id: int, base_score: int, stat_value: in
 			return (attribute + 1) / 2 * stat_value
 	return -1
 
+## 原版 `43E980:57-58`：基础值为 -1 时改读**施法者面板值**
+## （`word_9D7092[attacker]`，WarPC word 157）。
+## 注意与 `kon_hp_damage_multiplier` 的 `value == -1 → 1.0` 不同：
+## 那个是**伤害结算**的倍率约定，这里是**评分侧**的面板取值。
+## 全表 650 条 TKKon 里有 142 条 `hp_damage == -1`，占比不低，不能忽略。
+static func ai_score_panel_base(unit: Dictionary) -> int:
+	# 复刻端的面板值即该单位的攻击力字段（原版 word 157 与攻击力 161 相邻，
+	# 都属面板读数；这里取 atk，与 `_weapon_attack` 的口径一致）。
+	return int(unit.get("atk", 0))
+
+## 基础值是否为「读面板」标记。
+static func ai_score_uses_panel_base(base_value: int) -> bool:
+	return base_value == -1
+
 ## 原版 `43E980:141-154` 的**基础值分级修正**（AI 评分侧，非伤害结算）。
 ##   base >= 3001 : base = ATK * (base - 3000) / 100 + ATK
 ##   2001..3000   : base = ATK + base - 2000

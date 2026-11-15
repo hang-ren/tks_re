@@ -112,7 +112,14 @@ static func choose_skill(unit: Dictionary, target: Dictionary, units: Array, rng
 				continue
 			# 原版 43E980 在算出基础评分后再过一遍状态修正
 			#（破兵 -300%、蓄力 +30%、虚弱 -15%，与效果侧的 -30% 是两套规则）。
-			var base_score := int(record.get("atk_pct", 0)) + 50
+			# 原版 43E980:57-58：基础值为 -1 时改读施法者面板值。
+			# TKKon 的 hp_damage 有 142/650 条为 -1，这个分支不能省。
+			var raw_base := int(shape.get("hp_damage", 0))
+			var base_score: int
+			if BattleRules.ai_score_uses_panel_base(raw_base):
+				base_score = BattleRules.ai_score_panel_base(unit)
+			else:
+				base_score = int(record.get("atk_pct", 0)) + 50
 			# 彩虹系列（101..106）在 43E980 里走独立分支：
 			# 101..105 按 sVar3*(1/4/7/10/13) 累加，106 直接 = sVar3<<4。
 			if BattleRules.is_rainbow_skill(int(skill_id)):

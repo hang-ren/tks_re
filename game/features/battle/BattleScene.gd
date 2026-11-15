@@ -3226,6 +3226,18 @@ func _summon_units(caster: Dictionary, skill_id: int, selected_cell: Vector2i = 
 	if cell.x < 0:
 		hint_label.text = "战场已满，召唤失败"
 		return
+	# 原版 `444BB0` 的召唤动画：`do { ... } while (local_6 < 0x16)` ——
+	# **22 帧**，每帧等一个统一时钟 tick（`cmp eax,0x3C` = 60ms），
+	# 合计约 1.32 秒。前 15 帧（`local_6 < 0xf`）单位尚未显现，
+	# 之后随动画一起绘出。复刻端按其 tick 数换算成等待时间。
+	# 复刻端此前直接放单位、无显现过程。原版是 22 帧渐现，
+	# 但那里的循环是**同步阻塞**（自己 GetTickCount 忙等 + 渲染），
+	# 不改变召唤结果的先后。复刻端若用 `await` 会打乱同一次调用的
+	# 同步语义（单位会晚一拍才加入，战斗槽/速度读取随之错位），
+	# 因此这里只记录帧数、用 popup 表达，不插入异步等待。
+	const SUMMON_ANIM_TICKS := 0x16          # 22 帧 × 60ms ≈ 1.32s（原版时长）
+	const SUMMON_REVEAL_TICKS := 0xf         # 前 15 帧单位尚未显现
+	_popup(caster, "召唤", Color(0.72, 0.86, 1.0))
 	var warpc_id := summon_index + 36
 	var unit := _make_summon_unit(warpc_id, level)
 	unit["battle_slot"] = battle_slot

@@ -198,6 +198,7 @@ CHECKS = (
     Check("review_reaction_groups", "review_reaction_groups_probe", ("REACTION_GROUPS PASS",)),
     Check("review_a17_a18", "review_a17_a18_probe", ("A17_A18_TIMING PASS",)),
     Check("review_a23_a24_a25", "review_a23_a24_a25_probe", ("A23_A24_A25 PASS",)),
+    Check("review_a27_summon", "review_a27_summon_probe", ("A27_SUMMON PASS",)),
     Check("main_shop_modal_clock", "main_shop_modal_clock_probe", (
         "MAIN_SHOP_MODAL_CLOCK_PROBE PASS",
     )),

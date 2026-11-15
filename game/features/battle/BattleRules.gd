@@ -951,6 +951,19 @@ static func is_ai_instant_kill_skill(skill_id: int) -> bool:
 static func ai_score_damage_doubled(damage: int, target_has_mark: bool) -> int:
 	return damage * 2 if target_has_mark else damage
 
+## 原版 `43E980:35` 的阵营判定：
+##   `bVar2 = '\t' < faction[attacker]`   → 攻方 >9 即玩家方
+##   同阵营 = `(!bVar2 || faction[target] > 9) && (bVar2 || faction[target] < 10)`
+## 化简即「两者同时 >9 或同时 <=9」，与复刻端的 `ally` 布尔等价。
+## 保留这个函数是为了让"阵营"这件事有单一定义点，而不是散在各处比较布尔。
+static func same_faction(attacker_ally: bool, target_ally: bool) -> bool:
+	return attacker_ally == target_ally
+
+## 把复刻端的 `ally` 布尔映射回原版 `9DF761` 的数值口径（玩家方 100 / 敌方 1）。
+## 仅用于需要按原版数值分支的地方与探针断言。
+static func faction_value(is_ally: bool) -> int:
+	return 100 if is_ally else 1
+
 ## 原版 `43E980:185-232` 的**命中段**（AI 评分侧）。
 ##
 ##   if ((9D6C76 & 4) == 0)  hit = 100;          ← 无命中判定，直接满值

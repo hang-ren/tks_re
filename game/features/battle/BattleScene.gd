@@ -2207,7 +2207,13 @@ func _resolve_skill_effects(caster: Dictionary, target: Dictionary, skill: Dicti
 		var timing_mod := int(shape.get("timing_mod", 0))
 		if timing_mod != 0:
 			unit["next_time"] = BattleRules._signed_word(int(unit["next_time"]) + timing_mod)
-		var bits := int(skill.get("status", 0))
+		# 状态掩码来自 TKKon 的 inflict/remove 字段（GameSkillCatalog 合成为
+		# shape.inflict / shape.cure 两个 32 位值）。
+		# 旧代码取的是 `skill.status`，而 TKSkill **没有 status 字段**，
+		# 恒为 0 —— 导致所有技能的状态施加全部丢失。
+		# 例：B04 实测 TKKon#42(skill103) inflict=0x4 → 昏眩，
+		#     TKKon#44(skill105) inflict=0x3 → 破兵+碎甲，都会被这条静默吞掉。
+		var bits := int(shape.get("inflict", 0))
 		var cure := int(shape.get("cure", 0))
 		var mask_sum := BattleRules._signed_word(bits & 0xffff) + BattleRules._signed_word((bits >> 16) & 0xffff) + BattleRules._signed_word(cure & 0xffff) + BattleRules._signed_word((cure >> 16) & 0xffff)
 		if mask_sum != 0 and status_queue.size() < 32:

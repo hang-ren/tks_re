@@ -208,6 +208,93 @@ jingsuan_choices` + `BattleScene._jingsuan_begin/_pick_target/_pick_base/_apply`
 
 ---
 
+
+---
+
+## 七、人物初始属性 / 装备 / 入队（逐项核对）
+
+### WarPC.dat 的解码方式
+
+DAT 格式是 **12 字节头**，不是 4：
+
+```
+[4B total_size][4B block_size][4B total_size][LZSS stream]
+```
+
+只跳 4 字节会把头部喂进解码器，解出来是"看起来合理"的垃圾
+（`level` 读成 8268）。这是本轮踩到的第一个坑。
+
+### 字段偏移以 schema 为准
+
+| byte | 字段 |
+|---|---|
+| 0 | name_id |
+| 2 | **portrait**（不是 role！）|
+| 4 | level |
+| 6 | **role** |
+| 8 | exp_to_next |
+| 10 / 14 / 16 | cur_hp / hp_base / hp_max |
+| 146,148,150,152 | equip_id0..3 |
+
+**第二个坑**：我一开始读 byte 2 当 role，得到 0..89 的连续序号，
+与「只有 -1 / 0」矛盾。那个字节实际是 `portrait`。
+按 byte 6 重读后分布恰为 `{0: 113, -1: 30}`，与 schema 完全吻合。
+
+### 装备槽的类型分工
+
+| 槽 | 类别 | 已装配 |
+|---|---|---|
+| 0 | tab2 武器 | 24 |
+| 1 | tab3 防具 | 35 |
+| 2 | — | **全表全 0** |
+| 3 | — | **全表全 0** |
+
+模板与存档**完全一致**，且所有 `equip_id` 都能在物品表里找到。
+**饰品槽在原版数据里从未被写入**，所以"饰品没装备"不是遗漏。
+
+### 升级公式（`43066C`）
+
+```
+if (level < 0x3C) {
+  divisor = level<0x15 ? growth_early : (level<0x29 ? growth_mid : growth_late);
+  hp_base = hp_base/divisor + hp_base + 1     // 同样作用于 mp/atk/def/hit/eva
+  spd_base += 1                                 // 只 +1，不除以 divisor
+  level += 1;
+}
+current_exp = 0;
+exp_to_next = level*level*8 + 0x5C;             // 92
+if (9999 < hp_base) hp_base = 9999;             // mp 同理
+```
+
+分段阈值 `0x15`=21、`0x29`=41、`0x3C`=60，复刻端一致。
+
+两处位置差异但结果等价：
+
+| 项 | 原版位置 | 复刻位置 |
+|---|---|---|
+| 速度封顶 100 | `42234C:15` | 成长函数内 |
+| 60 级上限 | `43066C` 的 `if (level<0x3C)` | `gain_exp` 的 `while level<60` |
+
+### 入队状态
+
+模板 `role`：**113 个 0（已激活）+ 30 个 -1（未激活）**。
+存档同字段：112 个 0 + 20 个 -1 —— 有 10 个角色已从「未激活」翻成「已激活」，
+即游戏进度改变了入队状态。符合预期。
+
+### 结论
+
+| 项 | 结果 |
+|---|---|
+| 初始属性字段 | ✅ 齐全，三字段交叉验证通过 |
+| 技能槽 | ✅ 模板为空、存档有值（符合设计） |
+| 装备配备 | ✅ 类型全匹配，无缺物品 |
+| 升级公式 | ✅ 逐项一致 |
+| 入队条件 | ✅ role 语义与 schema 吻合 |
+
+探针：`review_char_growth_probe`（38）、`review_char_equip_probe`（20）
+
+---
+
 ## 复审结论
 
 | 项 | 状态 |

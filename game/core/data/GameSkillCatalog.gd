@@ -253,12 +253,10 @@ func weather_state_for_skill(skill_id: int) -> int:
 ## 338-340 自愈、341-342 回气。
 func skill_passive_effect(skill_id: int) -> Dictionary:
 	match skill_id:
-		303:
-			return {"kind": "melee_counter", "chance": 30}
-		304:
-			return {"kind": "melee_counter", "chance": 60}
-		305:
-			return {"kind": "melee_counter", "chance": 90}
+		303, 304, 305:
+			# 实测 trigger_prob = 30 / 60 / 90，与写死值一致；
+			# 改为读字段，避免以后调平衡时漏改。
+			return {"kind": "melee_counter", "chance": int(skill(skill_id).get("trigger_prob", 0))}
 		306, 307, 308:
 			return {"kind": "ranged_counter", "chance": int(skill(skill_id).get("trigger_prob", 0))}
 		309, 310, 311:

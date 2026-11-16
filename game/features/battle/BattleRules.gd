@@ -19,6 +19,27 @@ const SKILL_DAMAGE_SCALE := {
 
 const SKILL_FLAT_DAMAGE := {118: 3000}
 
+## 状态默认持续回合数。**实机实测**（2026-11-16）：原版静态表 `0x4EB790`，
+## 每状态 2 字节 WORD，按 `param_2 = 状态索引` 直接寻址。
+##
+## 施加时的值为 `(&DAT_004eb790)[param_2 * 2]`（`442D44`）。
+## **`0xFFFF` 表示无限持续**（诅咒 20、虚弱 24、麻痹 25、中毒 27）。
+##
+## 索引与 `STATUS_NAMES` 一一对应（同为 0-based）：
+##   `STATUS_NAMES[17]` = 混乱，表值 2 —— 实测施加后读到 1，证实已 tick 过一次
+##   `STATUS_NAMES[24]` = 虚弱，表值 0xFFFF —— 实测槽内为 `19 FF`，吻合
+##   （槽内存的是 `status_id + 1`，故 17 → 0x12）
+const STATUS_DURATIONS := [
+	# 0..7   破兵/碎甲/昏眩/封锁/羁绊/蓄力/刚体/集中
+	5, 5, 5, 5, 5, 5, 5, 5,
+	# 8..15  云身/神行/无视/伪装/御风/死战/连计/(空位)
+	5, 5, 3, 3, 5, 2, 5, 0,
+	# 16..23 误导/混乱/禁制/定身/诅咒/封印/燃烧/冰冻
+	2, 2, 2, 2, 0xFFFF, 3, 4, 4,
+	# 24..31 虚弱/麻痹/沈睡/中毒/迷恋/明镜/针灸/(未用)
+	0xFFFF, 0xFFFF, 4, 0xFFFF, 2, 3, 3, 0,
+]
+
 const STATUS_NAMES := [
 	"破兵", "碎甲", "昏眩", "封锁", "羁绊", "蓄力", "刚体", "集中",
 	"云身", "神行", "无视", "伪装", "御风", "死战", "连计", "（空位）",
@@ -1214,12 +1235,12 @@ static func add_status(unit: Dictionary, bits: int, turns: int, allow_mirror: bo
 
 ## 442D44 loads the duration byte for each status from 4EB790.
 static func add_original_status(unit: Dictionary, bits: int, allow_mirror: bool = false) -> int:
-	const DURATIONS := [5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 3, 3, 5, 2, 5, 0,
-		2, 2, 2, 2, -1, 3, 4, 4, -1, -1, 4, -1, 2, 3, 3, 0]
 	var accepted := add_status(unit, bits, 0, allow_mirror)
-	for bit in DURATIONS.size():
+	for bit in STATUS_DURATIONS.size():
 		if accepted & (1 << bit):
-			unit["status_turns"][bit] = DURATIONS[bit]
+			# 统一表用 0xFFFF 表示无限；复刻端内部沿用 -1 语义
+			var duration := int(STATUS_DURATIONS[bit])
+			unit["status_turns"][bit] = -1 if duration == 0xFFFF else duration
 	return accepted
 
 ## 442D44, as called by the 4400DC status queue (param_3=0, param_5=1).

@@ -200,6 +200,7 @@ CHECKS = (
     Check("review_a23_a24_a25", "review_a23_a24_a25_probe", ("A23_A24_A25 PASS",)),
     Check("review_a27_summon", "review_a27_summon_probe", ("A27_SUMMON PASS",)),
     Check("review_six_skill_slots", "review_six_skill_slots_probe", ("SIX_SKILL_SLOTS PASS",)),
+    Check("review_status_duration", "review_status_duration_probe", ("STATUS_DURATION PASS",)),
     Check("main_shop_modal_clock", "main_shop_modal_clock_probe", (
         "MAIN_SHOP_MODAL_CLOCK_PROBE PASS",
     )),

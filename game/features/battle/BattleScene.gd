@@ -1375,8 +1375,24 @@ func _on_skill_pressed() -> void:
 	_state = "menu"
 
 ## 原版 TKSkill 78-82：技能除内力外还可消耗金钱/兽元/灵魂，不足时不可施展。
+## 原版 TKSkill 78-82：技能除内力外还可消耗金钱/兽元/灵魂，不足时不可施展。
+##
+## **内力也在检查范围内** —— 实机 A17 证实：`438F28:66-70` 与 `438AFC:73-78`
+## 都用 `9D7086[unit] < FUN_00438A40()` 判断，内力不足时把
+## `9D6D32[index] = 0`（菜单项禁用、不显示）。
+## 实测：吕布 MP=60 时兵法组只显示 skill 4..9（各 40），
+## MP 提到 999 后 mp_cost=80 的七星阵才出现。
 func _resources_available(skill_id: int) -> bool:
 	var cost := GameData.skill_cost(0, skill_id)
+	return _resources_available_for(active, skill_id, cost)
+
+## 带施法者参数的版本（默认用 `active`）；`mp` 由 TKSkill.mp_cost 提供。
+func _resources_available_for(unit: Dictionary, skill_id: int, cost: Dictionary = {}) -> bool:
+	if cost.is_empty():
+		cost = GameData.skill_cost(0, skill_id)
+	# 内力门槛：与 438F28 / 438AFC 一致
+	if int(cost["mp"]) > int(unit.get("mp", 0)):
+		return false
 	if int(cost["gold"]) > GameState.money:
 		return false
 	if int(cost["res2"]) > GameState.get_counter(GameState.COUNTER_BEASTS):

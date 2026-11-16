@@ -1789,14 +1789,30 @@ func _on_wait_pressed() -> void:
 ##   DAT_009df894 == 0 时直接成功；否则抽随机与单位阈值比较，
 ##   成功写 951940 = 0xFFFE（-2，逃跑结果码），失败仍消耗本回合行动。
 func _on_flee_pressed() -> void:
-	var threshold := int(active.get("escape_threshold", 0))
+	# **实机 + 汇编核实（2026-11-16）**：
+	#   `447DAC` 的 0x62 分支在 `9DF894 != 0` 时走随机判定：
+	#   ```asm
+	#   0044811e  PUSH 0x64            ; 100
+	#   00448120  CALL 452AC0          ; → 掷 0..99
+	#   0044813c  MOVSX EDX,[9d70a6 + unit*0x41E]
+	#   00448144  CMP EAX,EDX
+	#   00448146  JGE 失败             ; roll >= 阈值 → 失败
+	#   00448148  MOV [951940],0xFFFE  ; roll <  阈值 → 成功
+	#   ```
+	# `9D70A6` 相对**战斗结构基址 `9D707A`** 是 word 22，
+	# 而 `9D707A` 与存档 word 0 对齐 —— 所以它就是 WarPC word 22，
+	# 即单位记录里的 `luk`（幸运，实测 20..55）。
+	#
+	# 旧实现读 `escape_threshold`（从未赋值 → 恒 0 → 永远直接成功），
+	# 且掷骰用了 `0xffff` 而不是 `100`。
+	var threshold := int(active.get("luk", 0))
 	if threshold <= 0:
-		# 无阈值信息时按原版"直接成功"分支处理，保持既有行为不变。
+		# 9DF894 == 0（剧情战不允许逃跑）时，原版走"直接成功"分支。
 		_fleeing = true
 		hint_label.text = "撤退……"
 		_end_player_turn()
 		return
-	var roll := _rng.randi_range(0, 0xffff)
+	var roll := _rng.randi_range(0, 99)
 	if roll < threshold:
 		_fleeing = true
 		hint_label.text = "脱离战场成功……"

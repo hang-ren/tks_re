@@ -29,7 +29,7 @@ B_BEASTS = BLOCK_B + 0x1686  # 兽元（counter 17）← 召唤技能需要
 
 W_LEVEL = 2
 W_ROLE = 3
-W_HP_MAX = 9
+W_HP_MAX = 7   # 实测 hp_max 在 word 7（word 9 是 mp_max）
 W_JP = 32
 W_SKILL_SLOTS = 82
 W_SKILL_LEARN = 88
@@ -434,6 +434,25 @@ def main():
         return 1
 
     targets = party[:6]
+    # A18 泼风刀需要甘宁（char19）+ 装备泼风刀（物品 183）
+    # 甘宁的武器权限 bit0 = 刀，泼风刀 equip_type=1 属于刀类
+    GANNING = 19
+    SPLASH_BLADE = 183
+    # 甘宁 char19 在原始档里 role=-1（未入队）、level=15、hp_max=35。
+    # 需要先激活（role=0）并补足 HP，否则他会以残血状态上场。
+    GANNING_LEVEL = 30
+    if all(t[0] != GANNING for t in targets):
+        gb = GANNING * REC
+        # WarPC 记录布局（实测 char19）：
+        #   word0=name_id  1=portrait  2=level  3=role
+        #   4=hp_base  5=hp_max  6=cur_hp  7=mp_base ...
+        wr16(gb + 2 * 2, GANNING_LEVEL)           # level
+        wr16(gb + 3 * 2, 0)                       # role = 0（入队）
+        wr16(gb + 5 * 2, 300)                     # hp_base
+        wr16(gb + 7 * 2, 300)                     # hp_max
+        wr16(gb + 8 * 2, 300)                     # cur_hp
+        print("加入甘宁 char19（level=%d, role=0, hp=300）" % GANNING_LEVEL)
+        targets.append((GANNING, GANNING_LEVEL, 300))
     # **槽位按类型约束**（实测 143 角色 0 例外）：
     #   槽0/1 = type 0（指令/组头，白色）
     #   槽2/3 = type 1（主动，蓝色）
@@ -454,10 +473,10 @@ def main():
         [171, 223, 284, 287, 304, 337],
         [193, 233, 289, 299, 329, 339],
         [241, 140, 302, 276, 310, 342],
-        [130, -1, 281, 284, 304, 335],
+        [130, 98, 281, 284, 304, 335],   # 槽1=脱离战场(98)，用 luk=55 测逃跑概率
     ]
     changes = []
-    for member_index, (i, level, hp) in enumerate(party):
+    for member_index, (i, level, hp) in enumerate(targets):
         b = i * REC
         old_jp = rd16(b + W_JP * 2)
         wr16(b + W_JP * 2, 9999)
@@ -472,6 +491,25 @@ def main():
             if cur <= 19:
                 wr16(woff, (word & ~(0xFF << shift)) | (30 << shift))
                 learned += 1
+        # **全员 HP/MP 拉高**：观察类战斗往往要撑很久（测逃跑概率、等特技触发），
+        # 原始档里孟获只有 75 HP、甘宁 35 HP，还没测就阵亡。
+        # WarPC 记录布局（实测 char31 交叉核对界面 345/345 140/140 ATK210）：
+        #   w0=name_id  w1=portrait  w2=level  w3=role
+        #   w4=exp_to_next（**不是 HP！5092**）
+        #   w5=hp_base  w6=mp_base
+        #   w7=hp_max   w8=cur_hp
+        #   w9=mp_max   w10=cur_mp
+        #   w12=atk_base w13=atk_cur w14=def_base w15=def_cur
+        wr16(b + 5 * 2, 900)      # hp_base
+        wr16(b + 7 * 2, 900)      # hp_max
+        wr16(b + 8 * 2, 900)      # cur_hp
+        wr16(b + 6 * 2, 500)      # mp_base
+        wr16(b + 9 * 2, 500)      # mp_max
+        wr16(b + 10 * 2, 500)     # cur_mp
+        # 甘宁装备泼风刀（武器槽 0）
+        if i == GANNING:
+            wr16(b + 73 * 2, SPLASH_BLADE)
+            print("  甘宁装备泼风刀（物品 %d）" % SPLASH_BLADE)
         plan = SLOT_PLANS[member_index % len(SLOT_PLANS)]
         for si in range(6):
             wr16(b + (W_SKILL_SLOTS + si) * 2, plan[si])

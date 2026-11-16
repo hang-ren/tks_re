@@ -78,6 +78,10 @@ func _run() -> void:
 	# ---- 4. 数值口径 ----
 	_check("ally_faction_100", BattleRules.faction_value(true), 100)
 	_check("enemy_faction_below_10", BattleRules.faction_value(false) < 10)
+	# **实机实测（2026-11-16）**：敌方 `9DF761` 精确为 **0**，不是 1。
+	_check("enemy_faction_exactly_0", BattleRules.faction_value(false), 0)
+	# 召唤兽例外：`431094:60` 写 0x14=20，同样 > 9 归入我方
+	_check("summon_faction_20", 20 > 9)
 
 	# ---- 5. 战斗网格 32x32 ----
 	var scene := FileAccess.get_file_as_string("res://features/battle/BattleScene.gd")

@@ -991,10 +991,15 @@ static func ai_score_damage_doubled(damage: int, target_has_mark: bool) -> int:
 static func same_faction(attacker_ally: bool, target_ally: bool) -> bool:
 	return attacker_ally == target_ally
 
-## 把复刻端的 `ally` 布尔映射回原版 `9DF761` 的数值口径（玩家方 100 / 敌方 1）。
-## 仅用于需要按原版数值分支的地方与探针断言。
+## 把复刻端的 `ally` 布尔映射回原版 `9DF761` 的数值口径。
+##
+## **实机实测**（2026-11-16）：玩家方 = **100**、敌方 = **0**。
+## 判定统一用 `> 9`（`43D53C:29` 的 `'\t' < value`），所以 0 与 1 行为等价，
+## 但数值口径要与实测一致 —— 探针会按原值断言。
+##
+## 召唤兽例外：`431094:60` 写 `0x14 = 20`，同样 `> 9` 归入我方。
 static func faction_value(is_ally: bool) -> int:
-	return 100 if is_ally else 1
+	return 100 if is_ally else 0
 
 ## 原版 `43E980:185-232` 的**命中段**（AI 评分侧）。
 ##

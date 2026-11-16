@@ -75,12 +75,16 @@ func make_character(character_id: int) -> Dictionary:
 	for i in 4:
 		if int(character.equipment[i]) <= 0:
 			character.equipment[i] = -1
-	for slot in [record.get("equip_skill0", -1), record.get("equip_skill1", -1), record.get("equip_skill2", -1), record.get("equip_skill3", -1)]:
-		if int(slot) >= 0:
-			_skills.add_character_skill(character, int(slot))
-	for slot in [record.get("passive1", -1), record.get("passive2", -1)]:
-		if int(slot) >= 0:
-			character.passives.append(int(slot))
+	# WarPC word 82..87 是**六个装备技能槽**（不是 4 技能 + 2 被动）。
+	# `warpc_schema` 把后两个命名为 passive1/passive2，但实测周三仓那 6 个槽
+	# 装的是 43/83/273/279/303/334 —— 全是可装备技能，没有纯被动标记。
+	# 用户确认「一共 6 个装备技能的槽位」，与此一致。
+	# 槽内技能统一计入已学集合；能否施放由战斗菜单按类别判断。
+	for slot_name in ["equip_skill0", "equip_skill1", "equip_skill2",
+			"equip_skill3", "passive1", "passive2"]:
+		var slot := int(record.get(slot_name, -1))
+		if slot >= 0:
+			_skills.add_character_skill(character, slot)
 	_skills.load_base_skills(character, record)
 	# WarPC[82..85] 装备技能槽与 [86..87] 被动槽以存档/记录为准，槽内技能也计入已学集合。
 	for i in 4:

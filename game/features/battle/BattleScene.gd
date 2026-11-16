@@ -2268,7 +2268,11 @@ func _resolve_skill_effects(caster: Dictionary, target: Dictionary, skill: Dicti
 			# 循环外统一结算一次：多段只落地最后一段的伤害。
 			if pending_hit and pending_damage >= 0:
 				if pending_reflect:
-					_apply_damage(caster, pending_damage, unit, action, false, action_events)
+					# **原版 `4458B0:441-450`：法术反弹只返回一半伤害**
+					#   `iVar10 = (short)(&DAT_009d7006)[sVar8] >> 1;`
+					#   施法者 HP -= iVar10（不足则归零并记一次击杀）
+					# 全额反射是错的 —— 实测反编译明确有 `>> 1`。
+					_apply_damage(caster, pending_damage / 2, unit, action, false, action_events)
 				else:
 					_apply_damage(unit, pending_damage, caster, action, false, action_events, original_physical_effect)
 		# 4429E8 adds the TKKon timing word to each effect target's queue.

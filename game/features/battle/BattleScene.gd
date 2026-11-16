@@ -2205,9 +2205,25 @@ func _resolve_skill_effects(caster: Dictionary, target: Dictionary, skill: Dicti
 			multiplier *= BattleRules.skill_scale(skill_id)
 			var flat_bonus := BattleRules.skill_flat_damage(caster, unit, skill_id, _weather_state)
 			var kon_multiplier := BattleRules.kon_hp_damage_multiplier(int(shape.get("hp_damage", 0)), caster, unit, skill_id)
+			# 多段技能：`local_3e` 是**独立命中判定次数**，不是伤害倍数。
+			#
+			# 实机实测（2026-11-16）：
+			#   突击(48) local_3e=1 → 伤害 49（击杀 u7）
+			#   连击(50) local_3e=2 → 伤害 50 / 53（打 u2 / u3）
+			# 单段与两段几乎相同，**不是两倍**。
+			#
+			# 原因在 `4458B0`：`9D7006` 只在 `0x9537D6` 非零时才累加，
+			# 而该标志由 `9D6C30` 驱动、`9D6C30` 又被 `9DFA93` 表相乘
+			# （`434C0C:19`）。普通技能该表项为 0，累积关闭。
+			#
+			# 所以循环里**每段都跑一次独立的命中/闪避判定**（可各自触发状态），
+			# 但**只有最后一段的伤害落地**。
 			var extra_hits := int(BattleRules.SKILL_EXTRA_HITS.get(skill_id, 1)) if is_damaging else 0
 			if extra_hits > 1:
 				_queue_popup_event(action_events, action, caster, "%d 段" % extra_hits, Color(1.0, 0.86, 0.5))
+			var pending_damage := 0
+			var pending_hit := false
+			var pending_reflect := false
 			for hit_index in extra_hits:
 				if not bool(unit["alive"]):
 					break
@@ -2239,11 +2255,22 @@ func _resolve_skill_effects(caster: Dictionary, target: Dictionary, skill: Dicti
 					if reflect_chance > 0 and _rng.randi_range(1, 100) <= reflect_chance:
 						_queue_popup_event(action_events, action, unit, "反弹", Color(0.75, 0.85, 1.0))
 						_log_battle("  %s 将法术反弹" % String(unit["name"]))
-						_apply_damage(caster, damage, unit, action, false, action_events)
+						pending_damage = damage
+						pending_hit = true
+						pending_reflect = true
 					else:
-						_apply_damage(unit, damage, caster, action, false, action_events, original_physical_effect)
+						# 每段覆盖前一段（不累积），与 `9D7006` 覆盖语义一致。
+						pending_damage = damage
+						pending_hit = true
+						pending_reflect = false
 						if skill_id == 112 and original_physical_effect and damage > 0:
 							dragon_damaged.append(unit)
+			# 循环外统一结算一次：多段只落地最后一段的伤害。
+			if pending_hit and pending_damage >= 0:
+				if pending_reflect:
+					_apply_damage(caster, pending_damage, unit, action, false, action_events)
+				else:
+					_apply_damage(unit, pending_damage, caster, action, false, action_events, original_physical_effect)
 		# 4429E8 adds the TKKon timing word to each effect target's queue.
 		var timing_mod := int(shape.get("timing_mod", 0))
 		if timing_mod != 0:

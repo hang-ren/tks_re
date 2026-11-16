@@ -1108,7 +1108,18 @@ func _test_combo_battle(battle: BattleScene) -> void:
 	var caster_hp := int(caster.hp)
 	var skill := {"id": 50, "name": "连击", "shape": shape, "status": 0, "atk_type": 0}
 	battle._resolve_skill_effects(caster, target, skill, {}, [])
-	_check("a06_two_independent_damage_transactions", int(target.hp), 760)
+	# **实机实测（2026-11-16）**：多段的 local_3e 是**独立命中判定次数**，
+	# 不是伤害倍数。连击(2 段)对 u2/u3 实测伤害 50/53，与单段技能突击(49)
+	# 几乎相同。
+	#
+	# 原因：`4458B0` 的累积受 `0x9537D6` 门控，而该标志由 `9D6C30` 驱动、
+	# `9D6C30` 又被 `9DFA93` 表相乘（`434C0C:19`）。普通技能该表项为 0，
+	# 所以**只有最后一段的伤害落地**。
+	#
+	# 旧断言期待 760（两次各 120，共 240）—— 那是「累积」语义，与实测不符。
+	var damage_done := 1000 - int(target.hp)
+	_check("a06_combo_single_settlement", damage_done, 120)
+	_check("a06_combo_not_doubled", damage_done < 240, true)
 	_check("a06_physical_combo_does_not_reflect", int(caster.hp), caster_hp)
 	battle._rng.restore(saved_rng_snap)
 	caster.clear()

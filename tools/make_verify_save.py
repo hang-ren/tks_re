@@ -29,6 +29,22 @@ W_HP_MAX = 9
 W_JP = 32
 W_SKILL_SLOTS = 82
 W_SKILL_LEARN = 88
+W_SKILL_KON = 273       # 273+skill_id -> TKKon 编号（**按角色预生成**）
+
+# 完整的技能→TKKon 映射（取自模板角色 char10）。
+# **队伍角色的存档里通常只填了武术段**，其余为 0 ——
+# 不补全的话，那些技能在战斗里拿不到参数块，点选后无法执行。
+SKILL_KON = {
+    # 仙术 11..20
+    11: 137, 12: 138, 14: 139, 15: 140, 16: 141, 17: 142, 18: 143, 19: 144, 20: 145,
+    # 武术 44..68
+    44: 584, 45: 585, 46: 586, 47: 587, 48: 588, 49: 589, 50: 590, 51: 591,
+    52: 592, 53: 593, 54: 594, 55: 595, 56: 596, 57: 597, 58: 598, 59: 599,
+    60: 600, 61: 601, 62: 602, 63: 603, 64: 604, 65: 605, 66: 606, 67: 607, 68: 608,
+    # 辅助 84..98
+    84: 569, 85: 570, 86: 571, 87: 572, 88: 573, 89: 574, 90: 575,
+    91: 576, 92: 577, 93: 578, 94: 579, 95: 580, 96: 581, 97: 582, 98: 583,
+}
 
 
 def decompress(data, total):
@@ -191,11 +207,23 @@ def main():
             woff = b + (W_SKILL_LEARN + sid // 2) * 2
             word = rd16(woff)
             shift = 8 * (sid % 2)
-            if (word >> shift) & 0xFF == 0:
-                wr16(woff, (word & ~(0xFF << shift)) | (10 << shift))
+            cur = (word >> shift) & 0xFF
+            # **关键**：438F28 的筛选是 `19 < state`，所以必须 > 19。
+            # 10 只表示"学会"但不进战斗菜单；20/30 才是可用。
+            if cur <= 19:
+                wr16(woff, (word & ~(0xFF << shift)) | (30 << shift))
                 learned += 1
         for si in range(6):
             wr16(b + (W_SKILL_SLOTS + si) * 2, SLOTS[si])
+        # 补全 skill → TKKon 映射，否则辅助/仙术技能在战斗里拿不到参数块
+        filled = 0
+        for sid, kon in SKILL_KON.items():
+            off = b + (W_SKILL_KON + sid) * 2
+            if off + 2 > len(warpc):
+                continue
+            if rd16(off) in (0, 0xFFFF):
+                wr16(off, kon)
+                filled += 1
         changes.append("char%d: jp %d->9999, 新学 %d, slots=%s"
                        % (i, old_jp, learned, SLOTS))
 

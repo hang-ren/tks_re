@@ -35,9 +35,25 @@ func learn_skill_cost(character: Dictionary, skill_id: int) -> int:
 	var wis := int(character.get("wis", 0))
 	return maxi(1, int(record.get("jp_cost", 0)) * (250 - wis) / 200)
 
+## 技能学习状态（实机 + 全量数据核实 2026-11-16）
+##
+## 用 143 个角色的武术段统计 `state` 取值：
+##
+## | state | 次数 | 含义 |
+## |---|---|---|
+## | **0** | 3099 | **不可学**（该角色没有这个技能树）|
+## | **1** | 40 | **可学**（前置已满足，等玩家花 JP）|
+## | 10 | 77 | 已学会（书本/剧情）|
+## | 20 | 359 | 已学会（装备加成）|
+## | 30 | — | 已学会（强化）|
+##
+## **所以「能学什么」是有限的** —— 由 `state` 决定，不是所有技能都能学。
+## 旧实现要求 `state >= 10` 才能学，而原版 `state == 1` 就是「可学」，
+## 导致可学列表恒为空。
 func learn_skill(character: Dictionary, skill_id: int) -> bool:
 	var state := int(character.skill_states.get(skill_id, 0))
-	if state < 10 or state >= 20 or character.skills.has(skill_id):
+	# 1 = 可学；10..19 也允许（兼容书本路径）；>= 20 已学会无需再学
+	if state < 1 or state >= 20 or character.skills.has(skill_id):
 		return false
 	if not _catalog.skill_tree_ready(character, skill_id):
 		return false

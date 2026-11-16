@@ -264,13 +264,62 @@ static func debate_succeeds(skill_id: int, level: int, random_encounter: bool, r
 ##
 ## 返回角色**实际拥有**的类别，按组头 id 升序：
 ##   [{id, name, skills}, ...]
+## 装备槽的**类型约束**（实机 + 全量数据核实 2026-11-16）。
+##
+## 用 143 个角色的装备槽统计「槽位 → 技能 type」，**0 例外**：
+##
+## | 槽 | 允许的 type | 含义 | 图标 |
+## |---|---|---|---|
+## | 0 | **0** | 指令 / 类别组头 | 白色 |
+## | 1 | **0** | 指令 / 类别组头 | 白色 |
+## | 2 | **1** | 主动技能 | 蓝色箭头 |
+## | 3 | **1** | 主动技能 | 蓝色箭头 |
+## | 4 | **2** | 被动 / 反应（近战反击等）| 黄色 |
+## | 5 | **3** | 移动加成 | 绿色 |
+##
+## 所以 6 个槽**不是任意技能都能放**，各槽接受固定的 type。
+const SKILL_SLOT_TYPES := [0, 0, 1, 1, 2, 3]
+
+## 判断某技能能否装进某槽。
+static func slot_accepts(slot_index: int, skill_id: int) -> bool:
+	if slot_index < 0 or slot_index >= SKILL_SLOT_TYPES.size():
+		return false
+	if skill_id < 0:
+		return false
+	var record := GameData.skill(skill_id)
+	if record.is_empty():
+		return false
+	return int(record.get("type", -1)) == int(SKILL_SLOT_TYPES[slot_index])
+
+## 战斗菜单里的技能类别。
+##
+## **实机核实（2026-11-16）**：`4307CC:163-164` 只把**装备槽 0 和槽 1**搬进战斗结构：
+## ```c
+## *local_30     = *(short*)(local_2c + 0x29);   // 槽0 ← 存档 word 82
+## local_30[1]   = *(short*)((int)local_2c + 0xa6);  // 槽1 ← 存档 word 83
+## local_30 += 2;                                // 每单位只写这两项
+## ```
+## `9D6C9A[2..5]`（槽 2..5）**既无写入者也无读取者** —— 它们不进战斗。
+##
+## `438AFC:45` 的菜单填充也只遍历 `&9D6C9A + unit*2` 这两项，
+## 所以**战斗菜单最多只显示 2 个技能类别**，与实机观察一致
+## （6 个槽只生效「兵法」「飞虹」两项）。
+##
+## 因此这里改为：**只取装备槽的前两位**，而不是按已学技能推导。
 static func skill_categories(unit: Dictionary) -> Array:
+	# `skill_slots` 挂在 `character` 子字典上，不在 unit 顶层
+	var character: Dictionary = unit.get("character", {})
+	var equipped: Array = character.get("skill_slots", [])
 	var owned: Dictionary = {}
 	for skill_id in unit.get("skills", []):
 		owned[int(skill_id)] = true
 	var result: Array = []
-	for head_id in _category_heads():
-		var record := GameData.skill(int(head_id))
+	# 原版只搬槽 0 和槽 1
+	for slot_index in mini(2, equipped.size()):
+		var head_id := int(equipped[slot_index])
+		if head_id < 0:
+			continue
+		var record := GameData.skill(head_id)
 		if record.is_empty():
 			continue
 		var count := int(record.get("sub_count", 0))

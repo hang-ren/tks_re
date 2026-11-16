@@ -204,6 +204,7 @@ CHECKS = (
     Check("review_status_slot", "review_status_slot_probe", ("STATUS_SLOT PASS",)),
     Check("review_target_cell", "review_target_cell_probe", ("TARGET_CELL PASS",)),
     Check("review_spell_reflect", "review_spell_reflect_probe", ("SPELL_REFLECT PASS",)),
+    Check("review_skill_slot_types", "review_skill_slot_types_probe", ("SLOT_TYPES PASS",)),
     Check("main_shop_modal_clock", "main_shop_modal_clock_probe", (
         "MAIN_SHOP_MODAL_CLOCK_PROBE PASS",
     )),

@@ -584,11 +584,47 @@ func skill_name(skill_id: int) -> String:
 		return "未知技能"
 	return display_text(int(record.skill_text_id))
 
+## 原版技能说明里「耗费内力／耗费兽元」的声明与实际参数不符共 5 处，
+## 全部经 `TKSkill.dat` 原始字节复核（`mp_cost` = word 43、`cost_res2` = word 40，
+## 全表 350 条零误差）—— 是**发行文案写错**，不是数据错。
+## 复刻版不照搬，展示层按真实参数改写。
+##
+## | skill | 名称 | 文案 | 实际 |
+## |---|---|---|---|
+## | 49 | 背击 | 内力 15 | **10** |
+## | 56 | 重锤 | 内力 25 | **30** |
+## | 97 | 战令 | 内力 40 | **30** |
+## | 166 | 佳人歌 | 内力 80 | **85** |
+## | 231 | 召唤金翅鸟 | 兽元 10 | **20** |
+## 另有一处状态名写错（台账 A14 已记录数据侧）：
+## 战令(97) 的 `TKKon#582.inflict_status_lo = 8192 = 0x2000` 是 **bit13 死战**，
+## 文案却写「明镜」(bit29)。且 `exec_mode = 0` 表示全场、不是「2 格之内」。
+const SKILL_DESCRIPTION_FIXES := {
+	49:  ["耗费内力：15", "耗费内力：10"],
+	56:  ["耗费内力：25", "耗费内力：30"],
+	97:  ["耗费内力：40", "耗费内力：30"],
+	166: ["耗费内力：80", "耗费内力：85"],
+	231: ["耗费兽元：10", "耗费兽元：20"],
+}
+
+## 战令的状态名与范围需整句改写（多处不一致，逐片段替换不干净）。
+const SKILL_DESCRIPTION_OVERRIDES := {
+	97: "《战令》辅助类技能\n耗费内力：30\n使全场所有己方人物获得『死战』状态。",
+}
+
 func skill_description(skill_id: int) -> String:
 	var record := skill(skill_id)
 	if record.is_empty():
 		return ""
-	return display_text(int(record.skill_desc_id))
+	var text := display_text(int(record.skill_desc_id))
+	# 整句改写优先（状态名/范围等多处不一致时用）。
+	if SKILL_DESCRIPTION_OVERRIDES.has(skill_id):
+		return String(SKILL_DESCRIPTION_OVERRIDES[skill_id])
+	# 只改该技能自己的说明文本，避免误伤其它技能的相同字样。
+	if SKILL_DESCRIPTION_FIXES.has(skill_id):
+		var fix: Array = SKILL_DESCRIPTION_FIXES[skill_id]
+		text = text.replace(String(fix[0]), String(fix[1]))
+	return text
 
 func warpc(character_id: int) -> Dictionary:
 	return skill_catalog.warpc(character_id)

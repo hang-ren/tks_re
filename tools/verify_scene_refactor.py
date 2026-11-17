@@ -207,6 +207,7 @@ CHECKS = (
     Check("review_skill_slot_types", "review_skill_slot_types_probe", ("SLOT_TYPES PASS",)),
     Check("review_escape", "review_escape_probe", ("ESCAPE PASS",)),
     Check("review_item_description_fix", "review_item_description_fix_probe", ("ITEM_DESC_FIX PASS",)),
+    Check("review_skill_description_fix", "review_skill_description_fix_probe", ("SKILL_DESC_FIX PASS",)),
     Check("main_shop_modal_clock", "main_shop_modal_clock_probe", (
         "MAIN_SHOP_MODAL_CLOCK_PROBE PASS",
     )),

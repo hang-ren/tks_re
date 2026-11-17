@@ -2026,3 +2026,59 @@ skill 93 解毒：remove_status_hi = 2048 = bit11 → 解除中毒 ✓
 
 `tk_code` 为 2/3/4 却 `equip_type=0` 的 210 件，`name_id` 全是 `"0"`、
 其余字段全空 —— 是数据表的未使用槽位，不是装备丢失。
+
+
+---
+
+## 三十九、怪物/NPC 属性：原版**没有**图鉴描述层
+
+### 结论先行
+
+**这一项不存在「属性 vs 描述」的可比对象** —— 原版 WarPC 记录里
+`history_text_id` 字段虽然占位存在，但 **143 条全部为 0**，
+即游戏从未为任何角色写过传记/图鉴文本。
+
+因此不存在「图鉴描述写错」这类问题，无需修正。
+
+### 数据链路
+
+```
+wardata.json（219 条战斗配置）
+  └─ enemy_ids[] → WarPC index（143 条角色表）
+```
+
+**实测战斗里出现 92 种敌人 id，全部落在 WarPC 表内** ——
+所谓「怪物」并没有独立的属性表，就是 WarPC 的角色记录。
+
+### 属性完整性核查
+
+| 检查项 | 结果 |
+|---|---|
+| 143 条都有名字 | ✓ |
+| 143 条都有基础属性 | ✓ |
+| 基础属性出现负值 | **0 条** |
+| 等级>0 但三段成长全零 | **0 条** |
+
+### 107 条 `atk_cur = 0` 不是缺陷
+
+**107 个 `atk_cur = 0` 的记录，`role` 全是 0、`level` 全是 1、名字是曹操/司马懿/典韦等
+剧情节点的 NPC。** 它们 `atk_base` 有正常值（24/30/12…），只是 `*_cur`
+字段未初始化 —— 模板占位，未真正登场。
+
+复刻端 `base_stat()` 的取值逻辑正确处理了这点：
+
+```gdscript
+func base_stat(record, short_name):
+    var base := int(record.get("%s_base" % short_name, 0))
+    if base > 0:
+        return base                    # ← 优先取 base
+    return int(record.get("%s_cur" % short_name, 0))
+```
+
+**`atk_base = 24 > 0` 时直接用 24，`atk_cur = 0` 被忽略，不会把攻击力算成 0。**
+
+### `tkdefunit.json` 不是属性表
+
+1541 条记录只有 `index / define_id / ptr / unk2 / next`，是**指针表**，
+`define_id` 取值到 291635200（未解析的指针）。复刻端只用它做
+`defunit` 索引（战斗脚本 `raw[44]`），不从这里读属性。

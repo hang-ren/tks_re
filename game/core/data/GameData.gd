@@ -432,11 +432,32 @@ func item_name(item_id: int) -> String:
 		return "未知物品"
 	return display_text(int(record.name_id))
 
+## 原版发行文本里有两处装备说明与数据不符，属于发行时的文案错误。
+## 复刻版**不照搬**，在展示层修正文案（数据本身不动，仍与原版一致）。
+##
+## | 物品 | 原版文案 | 实际字段 | 修正为 | 依据 |
+## |---|---|---|---|---|
+## | 烽火石(536) | 攻击＋5、**闪避**＋5 | `atk=5 hit=5` | 攻击＋5、**命中**＋5 | `hit` 在全表 106 处文案里都写作「命中」，无一处写作「闪避」 |
+## | 无道戒(547) | **闪避**＋50 | `vit=5` | **移动**＋5 | `vit` 即移动；「闪避+50」实际属于无心戒(548) |
+## | 无心戒(548) | **移动**＋5 | `dodge=50` | **闪避**＋50 | `dodge` 即闪避；「移动+5」实际属于无道戒(547) |
+##
+## 后两条是三枚「上古仙人戒指」的说明**互相串行**：454 与 455 的属性段被写反了。
+const ITEM_DESCRIPTION_FIXES := {
+	536: ["装备：攻击＋5、闪避＋5", "装备：攻击＋5、命中＋5"],
+	547: ["装备：闪避＋50", "装备：移动＋5"],
+	548: ["装备：移动＋5", "装备：闪避＋50"],
+}
+
 func item_description(item_id: int) -> String:
 	var record := item(item_id)
 	if record.is_empty():
 		return ""
-	return display_text(int(record.desc_id))
+	var text := display_text(int(record.desc_id))
+	# 只在**该物品自己的**文案上替换，避免误伤其它物品的相同字样。
+	if ITEM_DESCRIPTION_FIXES.has(item_id):
+		var fix: Array = ITEM_DESCRIPTION_FIXES[item_id]
+		text = text.replace(String(fix[0]), String(fix[1]))
+	return text
 
 ## 物品附加属性（「隐藏属性」）的展示文本：只保留原版描述里没写到的项，
 ## 由菜单在独立的「附加属性」格里显示，不挤占原版描述框。

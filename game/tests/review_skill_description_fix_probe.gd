@@ -77,6 +77,14 @@ func _run() -> void:
 	_check("data_zhanling_inflict_bit13",
 		int(GameData.skill_kon_shape(0, 97).get("inflict", 0)) & 0x2000, 0x2000)
 
+	# ---- 4c. 专注(96)：云身+神行，不是集中+云身 ----
+	# TKKon#581.inflict_status_lo = 768 = 0x0300 = bit8 云身 + bit9 神行
+	var zz := GameData.skill_description(96)
+	_check("zhuanzhu_says_yunshen", zz.contains("云身"), true)
+	_check("zhuanzhu_says_shenxing", zz.contains("神行"), true)
+	_check("zhuanzhu_no_jizhong", zz.contains("集中"), false)
+	_check("data_96_inflict", int(GameData.skill_kon_shape(0, 96).get("inflict", 0)) & 0x300, 0x300)
+
 	# ---- 5. 与真实参数的全局一致性 ----
 	# 修完之后，所有声明「耗费内力：N」的技能都应等于 mp_cost
 	var mismatch := 0

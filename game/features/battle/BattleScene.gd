@@ -1807,7 +1807,11 @@ func _on_flee_pressed() -> void:
 	# 且掷骰用了 `0xffff` 而不是 `100`。
 	var threshold := int(active.get("luk", 0))
 	if threshold <= 0:
-		# 9DF894 == 0（剧情战不允许逃跑）时，原版走"直接成功"分支。
+		# 原版 `447DAC:89` 在 `9DF894 == 0` 时走"直接成功"分支。
+		# `9DF894` 由 `4084E0:71` 置 1，是"处于战斗中"的标志，
+		# 但它在战斗流程里由谁清零尚未查清（`40EBD4` 另有一处写入）。
+		# 实测 `luk` 恒为 20..55，正常不会走到这里；
+		# 保留该分支只为不改变既有的边界行为，不声称它对应某种"剧情战"。
 		_fleeing = true
 		hint_label.text = "撤退……"
 		_end_player_turn()

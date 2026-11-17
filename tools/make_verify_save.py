@@ -29,7 +29,7 @@ B_BEASTS = BLOCK_B + 0x1686  # 兽元（counter 17）← 召唤技能需要
 
 W_LEVEL = 2
 W_ROLE = 3
-W_HP_MAX = 7   # 实测 hp_max 在 word 7（word 9 是 mp_max）
+W_HP_MAX = 8   # 与 TKSSaveCodec 一致；用貂蝉 145/174 交叉核对确认
 W_JP = 32
 W_SKILL_SLOTS = 82
 W_SKILL_LEARN = 88
@@ -448,9 +448,9 @@ def main():
         #   4=hp_base  5=hp_max  6=cur_hp  7=mp_base ...
         wr16(gb + 2 * 2, GANNING_LEVEL)           # level
         wr16(gb + 3 * 2, 0)                       # role = 0（入队）
-        wr16(gb + 5 * 2, 300)                     # hp_base
-        wr16(gb + 7 * 2, 300)                     # hp_max
-        wr16(gb + 8 * 2, 300)                     # cur_hp
+        wr16(gb + 5 * 2, 300)                     # 当前HP
+        wr16(gb + 7 * 2, 300)                     # HP基础
+        wr16(gb + 8 * 2, 300)                     # HP上限
         print("加入甘宁 char19（level=%d, role=0, hp=300）" % GANNING_LEVEL)
         targets.append((GANNING, GANNING_LEVEL, 300))
     # **槽位按类型约束**（实测 143 角色 0 例外）：
@@ -493,19 +493,23 @@ def main():
                 learned += 1
         # **全员 HP/MP 拉高**：观察类战斗往往要撑很久（测逃跑概率、等特技触发），
         # 原始档里孟获只有 75 HP、甘宁 35 HP，还没测就阵亡。
-        # WarPC 记录布局（实测 char31 交叉核对界面 345/345 140/140 ATK210）：
+        # WarPC 记录布局。**用貂蝉 char32 交叉核对定死**：
+        #   界面显示 145/174，而记录里 w5=145 w7=145 w8=174
+        #   → w5 = 当前HP，w8 = 上限，w7 = 基础值
+        # 完整布局：
         #   w0=name_id  w1=portrait  w2=level  w3=role
-        #   w4=exp_to_next（**不是 HP！5092**）
-        #   w5=hp_base  w6=mp_base
-        #   w7=hp_max   w8=cur_hp
-        #   w9=mp_max   w10=cur_mp
+        #   w4=exp_to_next（**不是 HP**）
+        #   w5=当前HP（W_CUR_HP）  w6=当前MP（W_CUR_MP）
+        #   w7=HP基础（W_HP_BASE） w8=HP上限（W_HP_MAX）
+        #   w9=MP基础（W_MP_BASE） w10=MP上限（W_MP_MAX）
         #   w12=atk_base w13=atk_cur w14=def_base w15=def_cur
-        wr16(b + 5 * 2, 900)      # hp_base
-        wr16(b + 7 * 2, 900)      # hp_max
-        wr16(b + 8 * 2, 900)      # cur_hp
-        wr16(b + 6 * 2, 500)      # mp_base
-        wr16(b + 9 * 2, 500)      # mp_max
-        wr16(b + 10 * 2, 500)     # cur_mp
+        # 与 `TKSSaveCodec` 的 W_* 常量完全一致。
+        wr16(b + 5 * 2, 900)      # 当前HP
+        wr16(b + 7 * 2, 900)      # HP基础
+        wr16(b + 8 * 2, 900)      # HP上限
+        wr16(b + 6 * 2, 500)      # 当前MP
+        wr16(b + 9 * 2, 500)      # MP基础
+        wr16(b + 10 * 2, 500)     # MP上限
         # 甘宁装备泼风刀（武器槽 0）
         if i == GANNING:
             wr16(b + 73 * 2, SPLASH_BLADE)

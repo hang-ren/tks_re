@@ -16,6 +16,13 @@ class_name PlayScript
 ## 单步超时（墙钟秒）。地图上反复遭遇战会把步数拖长，用 SANGUO_PLAY_TIMEOUT 覆盖。
 var timeout_seconds := 240.0
 const ARRIVE_EPSILON := 14.0
+## 门内未布防时「先走出去」的候选搜索环半径（像素）。上限保持原实现的范围，
+## 避免为一扇被墙包围的门把搜索扩到大半张图。
+const EXIT_CELL_MIN_RADIUS := 4
+const EXIT_CELL_MAX_RADIUS := 60
+## 离门格「站立合法但 A* 不可达」时最多换几次；有界才不会再出现
+## BUG-053 那种每帧重新规划、日志刷屏、永不推进的空转。
+const EXIT_CELL_MAX_TRIES := 4
 
 var current_map: MapScene
 var dialogue: DialogueBox
@@ -384,11 +391,31 @@ func _poll_portal(step: Dictionary, args: String, step_delta: float) -> bool:
 	var portal_id := int(args.split("~")[0])
 	if not bool(m.trigger_armed.get(portal_id, true)):
 		if not step.has("exit_cell"):
-			step["exit_cell"] = _exit_cell_for(m, portal_id, player_cell)
+			var avoid: Array = step.get("exit_rejected", [])
+			step["exit_cell"] = _exit_cell_for(m, portal_id, player_cell, avoid)
+			if int(step["exit_cell"].x) < 0:
+				print("[play] portal ", portal_id, " has no walkable cell outside its box in scene ",
+					int(m.scene_id), " from ", player_cell)
+				failures += 1
+				return true
 		var exit_cell: Vector2i = step["exit_cell"]
-		if int(exit_cell.x) >= 0 and Vector2(player_cell - exit_cell).length() > 2.5:
+		if Vector2(player_cell - exit_cell).length() > 2.5:
 			if _controllable() and not m.walk_in_progress():
-				m.debug_walk_towards(Vector2(exit_cell))
+				var endpoint: Vector2i = m.debug_walk_towards(Vector2(exit_cell))
+				if endpoint.x < 0:
+					# 选中的离门格实际走不到（地形/AStar 不连通）：换下一格重试。
+					# 次数有界，避免回到 BUG-053 那种「每帧重规划失败」的空转。
+					var rejected: Array = step.get("exit_rejected", [])
+					rejected.append(exit_cell)
+					step["exit_rejected"] = rejected
+					step.erase("exit_cell")
+					var tries := int(step.get("exit_tries", 0)) + 1
+					step["exit_tries"] = tries
+					print("[play] portal ", portal_id, " exit cell ", exit_cell,
+						" unreachable (", m.debug_walk_error, "), tries=", tries)
+					if tries >= EXIT_CELL_MAX_TRIES:
+						failures += 1
+						return true
 			return false
 		return false
 	if dist > 2.5:
@@ -413,33 +440,65 @@ func _poll_portal(step: Dictionary, args: String, step_delta: float) -> bool:
 		m.player.depth_dirty = true
 	return false
 
-## 找一格「在门盒外、且离玩家最近」的可走格，用来解除已在盒内时的未布防状态。
-func _exit_cell_for(m, portal_id: int, player_cell: Vector2i) -> Vector2i:
+## 找一格「脚底完全在门盒外、能真正走过去」的格子，用来解除已在盒内时的
+## 未布防状态。真人玩家做的是「往外走一步再走回来」，所以这一格必须同时满足：
+##   ① 脚底框不与门盒相交（走出去才算真的出去了）；
+##   ② 原版 40723C 四边碰撞为 0（L2 单点为非 0 不够——角落格子会四面顶墙）；
+##   ③ 从玩家当前位置做一次真正的 A* 可达性检查（排除被墙围死的口袋）。
+## 每条都由 MapScene 的原版判定提供，这里不复制、不近似地形语义。
+## BUG-053 的根因就是这里只查了 ② 之前的「单点 L2 != 0」，选中 (680,530)：
+## 中心 L2=12 但脚底边缘 0x1110、A* 不可达，于是每帧重规划失败、门永不布防。
+func _exit_cell_for(m, portal_id: int, player_cell: Vector2i,
+		rejected: Array = []) -> Vector2i:
 	var portal: EntityRoot = m.entities.get(portal_id)
 	if portal == null:
 		return Vector2i(-1, -1)
 	var rect: Rect2 = portal.record.box
+	var foot_size: Vector2 = m.player.get_box_size() if m.player != null else Vector2(16, 10)
 	var best := Vector2i(-1, -1)
 	var best_cost := INF
-	for r in range(4, 62, 2):
+	var fallback := Vector2i(-1, -1)
+	var fallback_cost := INF
+	for r in range(EXIT_CELL_MIN_RADIUS, EXIT_CELL_MAX_RADIUS + 1, 2):
 		for a in 32:
 			var angle := TAU * float(a) / 32.0
 			var cell := Vector2i(
 				int(m.player.position.x + cos(angle) * r),
 				int(m.player.position.y + sin(angle) * r))
-			if rect.grow(-10.0).has_point(Vector2(cell)):
+			if rejected.has(cell):
 				continue
 			if _foot_rect(cell).intersects(rect):
 				continue
-			if m.l2_at(cell.x, cell.y) == 0:
+			# 原版 40723C：按角色真实脚底尺寸扫四条边，任一边撞墙就不可站。
+			if m._walk_edge_flags_at(Vector2(cell), foot_size) != 0:
+				continue
+			if not m.can_walk(Vector2(cell), m.player):
 				continue
 			var cost := Vector2(cell - player_cell).length()
-			if cost < best_cost:
+			# 最近的一格可能被墙围死；记下第一个「站立合法」的作为兜底，
+			# 可达性用 A* 单独判（每格一次查询，不做全图 BFS）。
+			if fallback.x < 0:
+				fallback = cell
+				fallback_cost = cost
+			if cost < best_cost and _exit_cell_reachable(m, player_cell, cell):
 				best_cost = cost
 				best = cell
+				# 半径从小到大扫，第一个可达的就已经是最近的可达格。
+				return best
 	if best.x >= 0:
 		return best
+	if fallback.x >= 0:
+		return fallback
 	return Vector2i(-1, -1)
+
+## 用 MapScene 自己的 AStarGrid2D 判一格是否可从当前位置走到。
+## 只做一次 from->to 查询，与 debug_walk_towards 用的是同一张网格和同一份
+## 脚底掩码，因此「这里判可达」与「随后真能走过去」一致。
+func _exit_cell_reachable(m, from_cell: Vector2i, to_cell: Vector2i) -> bool:
+	if from_cell == to_cell:
+		return true
+	var path: Array = m._find_grid_path(from_cell, to_cell, false)
+	return not path.is_empty()
 
 func _foot_rect(cell: Vector2i) -> Rect2:
 	return Rect2(Vector2(cell) - Vector2(10, 8), Vector2(20, 16))

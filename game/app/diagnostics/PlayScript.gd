@@ -466,7 +466,7 @@ func _eval_expr(expr: String, m):
 		"e305": return _probe_entity(m, 305)
 		"e34": return _probe_entity(m, 34)
 		"e0": return _probe_entity(m, 0)
-		"overrides": return _override_probe(),
+		"overrides": return _override_probe()
 		"priority": return {
 			"player_priority": -1 if m == null else m.player_priority(),
 			"player_pos": null if m == null or m.player == null else [m.player.position.x, m.player.position.y],

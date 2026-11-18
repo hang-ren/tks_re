@@ -341,12 +341,19 @@ func _create_units() -> void:
 		unit["ai_controlled"] = int(unit["battle_faction"]) != 100
 		# 4307CC copies WarData's flags using the original enemy slot.
 		unit["battle_flags"] = int(enemy_flags[i]) & 0xffff if i < enemy_flags.size() else 0
+		_record_enemy_story_flags(enemy_id)
 		var cell := _resolve_place_req(enemy_xy, i)
 		if not _can_place(cell):
 			cell = _auto_enemy_cell(placed)
 		enemies.append(unit)
 		units.append(unit)
 		_place_unit(unit, cell, 1)
+
+## 430FEA / 445429: raw WarData IDs 92/93 record zombie contact on entry.
+## War68 takes a separate classification branch and skips this write.
+func _record_enemy_story_flags(enemy_id: int) -> void:
+	if battle_id != 68 and enemy_id in [92, 93]:
+		GameState.set_flag(355, 1)
 
 func _move_enemies_to_melee() -> void:
 	if allies.is_empty():
@@ -3261,6 +3268,7 @@ func _add_reinforcement() -> bool:
 		unit["battle_flags"] |= 0x2000
 	elif enemy_id in [32, 34]:
 		unit["battle_flags"] |= 0x8000
+	_record_enemy_story_flags(enemy_id)
 	var delay := int(delays[source_slot]) if source_slot < delays.size() else 0
 	var facing := delay - 1 if delay > 0 else _rng.randi_range(0, 3)
 	var cell := Vector2i(-1, -1)

@@ -125,6 +125,8 @@ CHECKS = (
           ("BATTLE_CHOICE_POPUP_INPUT PASS checks=10 errors=0",)),
     Check("battle_story_objective", "battle_story_objective_probe",
           ("BATTLE_STORY_OBJECTIVE PASS checks=39 errors=0",)),
+    Check("battle_zombie_story_flag", "battle_zombie_story_flag_probe",
+          ("BATTLE_ZOMBIE_STORY_FLAG PASS checks=58 errors=0",)),
     Check("world_battle", "world_battle_scene_probe", ("WORLD_BATTLE_SCENE PASS",)),
     Check("play", "play_harness", ("[harness] done failures=0",)),
     Check("story_pilot", "story_pilot_probe", ("STORY_PILOT PASS checks=52 errors=0",)),

@@ -189,6 +189,12 @@ A链为0，但613启用它后运行态flags/raw2=7、B链stage=1，
 读取实际选项；不能直接交互#615、调用DEFINE或改成自动执行B链。
 遇到机关先核当前enabled/visible、运行态flags、A/B阶段与B链DEFINE，
 再按合法交互距离接近。无精灵或中心在墙内不证明机关不可交互。
+检查三条链时分别读取`max_abc/cur_abc/head_abc`，不能只查A链。
+南阳太守府1299的A链为0，B链为85131520、交互距离180、运行态flags=7；
+正式`play interact:1299@50`在(409,339)正常启动，取得8079后自禁用。
+当前`task`包装器只接收110/200，不能据其`target_not_interactive`拒绝
+判断5/20类机关不可操作；此时用带`expected_scene`的短`play interact`，
+仍由相同的资格、距离与正常交互入口执行，不直接调用DEFINE。
 互斥选项分别存档验收：密道脱出不算正面连战通过，
 人物已归位也不等于实际在队。证据见
 `runs/full_story_20261117/t47_trigger_acceptance.md`。

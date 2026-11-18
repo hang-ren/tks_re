@@ -1,7 +1,8 @@
 # 南阳贾诩与郭汜军营路线复核
 
-2026-11-18，Codex依据`tkd_defines_sc.json`相关正文、`tkmat.json`、
-`STORY_ROUTE.md`与`GameState.check_team()`。以下为后续路线，尚未正式通过。
+2026-11-18，Codex依据`game/assets/text/tkd_defines_sc.json`相关正文、
+`tkmat.json`、`STORY_ROUTE.md`与`GameState.check_team()`。
+本路线随后已正式通过，独立验收见`t35_acceptance.md`。
 
 ## 实际开启条件
 
@@ -49,3 +50,6 @@
 50太守府内1299/85131520正常给8079机关图并增加特殊物品计数1，
 随后禁用自身。优先在剧情允许进入时沿途取得；最终4173恢复后也可再核可达性。
 不能因为静态坐标存在便记作已经获得，不重复触发已消费的一次性奖励。
+1299是可交互type5，`max_abc=[0,1,0]`、B链85131520、
+交互距离180；A链为0不表示没有脚本。正常`play interact:1299@50`
+从可达交互范围启动，不能把墙内中心当行走终点。

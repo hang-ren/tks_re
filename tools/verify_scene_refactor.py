@@ -78,6 +78,8 @@ CHECKS = (
           ("MAP_SCENE_MOVEMENT_PROFILE PASS checks=38 errors=0",)),
     Check("map_motion_encounter", "map_motion_encounter_probe",
           ("MAP_MOTION_ENCOUNTER PASS checks=18 errors=0",)),
+    Check("map_encounter_groups", "map_encounter_groups_probe",
+          ("MAP_ENCOUNTER_GROUPS PASS checks=1085 errors=0",)),
     Check("map_portal_background", "map_portal_background_probe",
           ("MAP_PORTAL_BACKGROUND PASS checks=9 errors=0",)),
     Check("map_portal_encounter_race", "map_portal_encounter_race_probe",

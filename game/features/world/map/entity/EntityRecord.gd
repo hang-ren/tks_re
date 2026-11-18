@@ -334,12 +334,12 @@ func gate_lines() -> Array[GateLine]:
 func encounter_groups() -> Array[EncounterGroup]:
 	var groups: Array[EncounterGroup] = []
 	for group in 3:
-		var base := 52 + group * 2
-		if raw.size() <= base + 1:
+		# 4084E0 advances the ID pointer by one DWORD and reads probability at +12.
+		if raw.size() <= 55 + group:
 			continue
 		var entry := EncounterGroup.new()
-		entry.battle_id = int(raw[base])
-		entry.threshold = int(raw[base + 1])
+		entry.battle_id = int(raw[52 + group])
+		entry.threshold = int(raw[55 + group])
 		groups.append(entry)
 	return groups
 

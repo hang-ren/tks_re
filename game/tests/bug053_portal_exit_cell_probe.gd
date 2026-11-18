@@ -105,6 +105,51 @@ func _ready() -> void:
 	_check(not map._find_grid_path(LANDING, chosen, false).is_empty(),
 		"the chosen cell is reachable by the shared AStar grid")
 
+	# 大盒子门：成都內城 #682 是 200x150，固定 60px 半径够不到盒外。
+	# #682 属于 scene 23，不在本图的 entities 里，必须真实挂载 scene 23 再测。
+	var wide_map: MapScene = null
+	var wide_packed := load(MapScene.scene_path_for(23)) as PackedScene
+	if wide_packed != null:
+		wide_map = wide_packed.instantiate() as MapScene
+		add_child(wide_map)
+		wide_map.set_process(false)
+		wide_map.set_process_unhandled_input(false)
+		wide_map.enter(Vector2i(320, 290), 4)
+	var wide: EntityRoot = null if wide_map == null else wide_map.entities.get(682)
+	_check(wide != null and wide.record.box.size == Vector2(200, 150),
+		"#682 keeps its original 200x150 box")
+	if wide != null:
+		main.play_driver.set_current_map(wide_map)
+		var wide_centre := Vector2i(wide.record.box.position + wide.record.box.size * 0.5)
+		var wide_exit: Vector2i = main.play_driver._exit_cell_for(wide_map, 682, wide_centre)
+		print("BUG053_PORTAL_EXIT wide682_from=", wide_centre, " chosen=", wide_exit)
+		_check(wide_exit.x >= 0, "a 200x150 portal still yields an exit cell")
+		_check(not _foot_rect(wide_exit).intersects(wide.record.box),
+			"the wide-portal exit cell is outside its 200x150 box")
+		main.play_driver.set_current_map(map)
+	if wide_map != null:
+		wide_map.queue_free()
+
+	# 过渡窗口：门已触发、Main 正在淡出切场景时，地图还是旧场景且门已解除布防。
+	# 这段窗口绝不能记成失败（回归保护 ac275bbf1 之后的这次修复）。
+	map.set_process(false)
+	map.trigger_armed[PORTAL_ID] = false
+	map.pending_scene_change = {"scene": 0, "x": 595, "y": 2022, "dir": 6,
+		"final_x": -1, "final_y": -1, "owner": -1}
+	main.play_driver.load_spec("portal:%d" % PORTAL_ID)
+	main.play_driver.halt_on_failure = true
+	main.play_driver.timeout_seconds = 180.0
+	main.play_driver.set_current_map(map)
+	main.play_driver.tick(0.0)
+	main.play_driver.tick(0.0)
+	print("BUG053_PORTAL_EXIT transition failures=", main.play_driver.failures,
+		" finished=", main.play_driver.finished_all())
+	_check(main.play_driver.failures == 0,
+		"the fade-out window before a scene change is not a driver failure")
+	_check(not main.play_driver.finished_all(),
+		"the portal step keeps waiting through the transition")
+	map.pending_scene_change.clear()
+
 	# ③ 走完整条链：走出去 -> 布防 -> 走回来 -> 触发传送。
 	# 前面为读稳定状态关掉了 _process；真实行走由 _process 推进，这里必须恢复。
 	map.set_process(true)

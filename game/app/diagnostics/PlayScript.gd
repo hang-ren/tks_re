@@ -20,6 +20,10 @@ const ARRIVE_EPSILON := 14.0
 ## 避免为一扇被墙包围的门把搜索扩到大半张图。
 const EXIT_CELL_MIN_RADIUS := 4
 const EXIT_CELL_MAX_RADIUS := 60
+## 环上采样点上限；半径大时按周长提升，避免在宽门盒外漏掉通路。
+const EXIT_CELL_MAX_SAMPLES_PER_RING := 128
+## 每次选格最多做多少次 A* 可达查询（每次一格），防止大盒子+大半径拖慢主线程。
+const EXIT_CELL_MAX_ASTAR_QUERIES := 400
 ## 离门格「站立合法但 A* 不可达」时最多换几次；有界才不会再出现
 ## BUG-053 那种每帧重新规划、日志刷屏、永不推进的空转。
 const EXIT_CELL_MAX_TRIES := 4
@@ -390,6 +394,10 @@ func _poll_portal(step: Dictionary, args: String, step_delta: float) -> bool:
 	# 这里照做：先离开盒外一格，再重新走进目标格。
 	var portal_id := int(args.split("~")[0])
 	if not bool(m.trigger_armed.get(portal_id, true)):
+		# 门刚刚触发、Main 正在淡出切场景的这段窗口里，地图仍是旧场景、
+		# 门已被清掉布防。此时绝不能当成「找不到离门格」记失败，等切换完成即可。
+		if not _controllable() or not m.pending_scene_change.is_empty():
+			return false
 		if not step.has("exit_cell"):
 			var avoid: Array = step.get("exit_rejected", [])
 			step["exit_cell"] = _exit_cell_for(m, portal_id, player_cell, avoid)
@@ -459,9 +467,22 @@ func _exit_cell_for(m, portal_id: int, player_cell: Vector2i,
 	var best_cost := INF
 	var fallback := Vector2i(-1, -1)
 	var fallback_cost := INF
-	for r in range(EXIT_CELL_MIN_RADIUS, EXIT_CELL_MAX_RADIUS + 1, 2):
-		for a in 32:
-			var angle := TAU * float(a) / 32.0
+	# 搜索半径必须覆盖到门盒外：成都內城的 #682 门盒就是 200x150，
+	# 固定 60px 根本够不到盒外。按「落点到盒子最远角」再加余量推导。
+	var farthest := 0.0
+	for corner in [rect.position, Vector2(rect.end.x, rect.position.y),
+			rect.end, Vector2(rect.position.x, rect.end.y)]:
+		farthest = maxf(farthest, Vector2(player_cell).distance_to(corner))
+	var max_radius := maxi(EXIT_CELL_MAX_RADIUS, int(farthest) + 16)
+	var queries := 0
+	for r in range(EXIT_CELL_MIN_RADIUS, max_radius + 1, 2):
+		# 半径越大，环上两点的间距越大；固定 32 个采样点在大半径下会漏掉
+		# 通路，按周长把采样数提上去（上限 EXIT_CELL_MAX_SAMPLES_PER_RING）。
+		var samples := clampi(r / 2, 16, EXIT_CELL_MAX_SAMPLES_PER_RING)
+		if r == EXIT_CELL_MIN_RADIUS:
+			samples = 32
+		for a in samples:
+			var angle := TAU * float(a) / float(samples)
 			var cell := Vector2i(
 				int(m.player.position.x + cos(angle) * r),
 				int(m.player.position.y + sin(angle) * r))
@@ -480,11 +501,17 @@ func _exit_cell_for(m, portal_id: int, player_cell: Vector2i,
 			if fallback.x < 0:
 				fallback = cell
 				fallback_cost = cost
+			# 每格一次 A* 查询，按总次数封顶，避免大盒子+大半径的组合变慢。
+			queries += 1
+			if queries > EXIT_CELL_MAX_ASTAR_QUERIES:
+				break
 			if cost < best_cost and _exit_cell_reachable(m, player_cell, cell):
 				best_cost = cost
 				best = cell
 				# 半径从小到大扫，第一个可达的就已经是最近的可达格。
 				return best
+		if queries > EXIT_CELL_MAX_ASTAR_QUERIES:
+			break
 	if best.x >= 0:
 		return best
 	if fallback.x >= 0:

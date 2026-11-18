@@ -494,6 +494,7 @@ func _portal_probe(m) -> Array:
 			"id": entity.entity_id,
 			"type": entity.entity_type,
 			"enabled": entity.enabled_state,
+			"visible": entity.visible_state,
 			"dest": entity.record.portal_scene if entity.record.has_portal_destination else -1,
 			"rect": _rect_of(rect),
 			"foot": _rect_of(foot),
@@ -504,8 +505,12 @@ func _portal_probe(m) -> Array:
 			"cond_ok": m._portal_condition_ok(entity),
 			"blocked": m.is_entity_blocked(entity.entity_id),
 			"gate_mode": entity.record.gate_block_mode,
+			"flags_rt": int(entity.record.flags),
+			"raw2_rt": int(entity.record.raw[2]) if entity.record.raw.size() > 2 else -1,
 			"stage": m._current_stage(entity.entity_id, 0),
 			"define": m._current_define_for_chain(entity.entity_id, 0),
+			"b_stage": m._current_stage(entity.entity_id, 1),
+			"b_define": m._current_define_for_chain(entity.entity_id, 1),
 			"tick_frames": entity.record.tick_frames,
 			"wait_ticks": entity.record.script_wait_ticks,
 			"has_vm": m.vm_scripts.has(entity.entity_id),
@@ -517,21 +522,31 @@ func _portal_probe(m) -> Array:
 func _rect_of(r: Rect2) -> Array:
 	return [r.position.x, r.position.y, r.size.x, r.size.y]
 
-## 诊断：列出指定实体的 entity_overrides 键与 cur_A 值，定位 stage 被谁改写。
+## 诊断：对照覆盖层与静态记录的 A/B 阶段，避免把自动链与交互链混淆。
 func _override_probe() -> Dictionary:
-	var ids := [1335, 1338, 1344, 1345, 1346, 1347, 1349, 1350, 1351, 1949]
+	var ids := [1335, 1338, 1344, 1345, 1346, 1347, 1349, 1350, 1351, 1949,
+		604, 613, 614, 615, 616, 617, 618, 623, 842]
 	var out := {}
 	for id in ids:
 		var ov: Dictionary = GameState.entity_overrides.get(id, {})
 		var keys: Array = ov.keys()
 		keys.sort()
+		var a_stage := GameState.get_entity_stage(id, 0, GameData.entity_raw_value(id, 33))
+		var b_stage := GameState.get_entity_stage(id, 1, GameData.entity_raw_value(id, 34))
 		out[str(id)] = {
 			"keys": keys,
 			"cur_a": ov.get("cur_a", null),
 			"cur_b": ov.get("cur_b", null),
 			"enabled": ov.get("enabled", null),
-			"stage_from_state": GameState.get_entity_stage(id, 0, GameData.entity_raw_value(id, 33)),
+			"stage_from_state": a_stage,
 			"raw33": GameData.entity_raw_value(id, 33),
+			"b_stage": b_stage,
+			"raw34": GameData.entity_raw_value(id, 34),
+			"max_a": GameData.entity_max_stage(id, 0),
+			"max_b": GameData.entity_max_stage(id, 1),
+			"define_a": GameData.entity_stage_define(id, 0, a_stage) if a_stage > 0 else -1,
+			"define_b": GameData.entity_stage_define(id, 1, b_stage) if b_stage > 0 else -1,
+			"flags_static": GameData.entity_raw_value(id, 2),
 		}
 	return out
 

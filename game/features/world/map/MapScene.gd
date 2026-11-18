@@ -1105,6 +1105,9 @@ var _walk_start_portal := -1
 var _walk_escape_step := Vector2.ZERO
 var _walk_escape_destination := Vector2.ZERO
 var debug_walk_error := ""
+var _last_walk_error_key := ""
+var _last_walk_error_ms := -1000
+const WALK_ERROR_LOG_INTERVAL_MS := 1000
 const PORTAL_PATH_MAX_ATTEMPTS := 8
 const PORTAL_PATH_BUDGET_MS := 1500
 
@@ -1195,8 +1198,8 @@ func debug_walk_towards(target: Vector2) -> Vector2i:
 	if not found:
 		debug_walk_error = "no valid path found within portal search budget" \
 			if requested_portal >= 0 else "no path to requested goal"
-		print("[walkto] ", debug_walk_error, " from=", start, " to=", requested_goal,
-			" attempts=", attempts, " ms=", Time.get_ticks_msec() - search_started)
+		_log_walk_error(start, requested_goal, attempts,
+			Time.get_ticks_msec() - search_started)
 		return Vector2i(-1, -1)
 	_walk_allowed_portal = _portal_at(goal)
 	_walk_start_portal = _portal_at(start)
@@ -1219,6 +1222,17 @@ func debug_walk_towards(target: Vector2) -> Vector2i:
 				bad += 1
 		print("[walkto] cells inside forbidden portals: ", bad, "/", _walk_path.size())
 	return goal
+
+func _log_walk_error(start: Vector2i, requested_goal: Vector2i,
+		attempts: int, elapsed_ms: int) -> void:
+	var now := Time.get_ticks_msec()
+	var key := "%s|%s|%s" % [debug_walk_error, start, requested_goal]
+	if key == _last_walk_error_key and now - _last_walk_error_ms < WALK_ERROR_LOG_INTERVAL_MS:
+		return
+	_last_walk_error_key = key
+	_last_walk_error_ms = now
+	print("[walkto] ", debug_walk_error, " from=", start, " to=", requested_goal,
+		" attempts=", attempts, " ms=", elapsed_ms)
 
 ## Some original portal landings overlap a wall edge. Predict one ordinary
 ## directional input, then execute it through _move_player before following AStar.

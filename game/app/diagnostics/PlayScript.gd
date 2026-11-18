@@ -136,7 +136,9 @@ func _begin(step: Dictionary) -> void:
 				return
 			step["scene"] = int(m.scene_id)
 			if _controllable():
-				m.debug_walk_towards(target)
+				var endpoint := m.debug_walk_towards(target)
+				if endpoint.x < 0:
+					_fail_walk_step(step, target, m)
 		"interact":
 			pass  # 需要等走到范围内，放到 _poll 里做
 		"portal":
@@ -204,9 +206,14 @@ func _poll(step: Dictionary, delta: float) -> bool:
 				return true
 			if _player_pos().distance_to(target) <= ARRIVE_EPSILON:
 				return true
+			if bool(step.get("walk_failed", false)):
+				return true
 			if not m.walk_in_progress() and _controllable():
 				# 被剧情打断或路径被清空时重走一次（最多由 TIMEOUT 兜底）。
-				m.debug_walk_towards(target)
+				var endpoint := m.debug_walk_towards(target)
+				if endpoint.x < 0:
+					_fail_walk_step(step, target, m)
+					return true
 			return false
 		"interact":
 			return _poll_interact(step, args)
@@ -234,6 +241,15 @@ func _poll(step: Dictionary, delta: float) -> bool:
 			var seconds := float(args) if args.is_valid_float() else 1.0
 			return step_timer >= seconds
 	return true
+
+func _fail_walk_step(step: Dictionary, target: Vector2, m: MapScene) -> void:
+	if bool(step.get("walk_failed", false)):
+		return
+	step["walk_failed"] = true
+	failures += 1
+	print("[play] walk planning failed target=", target,
+		" scene=", int(m.scene_id), " from=", m.player.position,
+		" reason=", m.debug_walk_error)
 
 ## interact 支持三种写法：
 ##   interact:<entity>            当前场景，走到它旁边再交互

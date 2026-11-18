@@ -154,7 +154,7 @@ func _execute(request: Dictionary) -> Dictionary:
 			for entry in specification.split(";", false):
 				var operation_name := entry.split(":", true, 1)[0].strip_edges()
 				if operation_name not in ["walk", "interact", "portal", "wait", "dump",
-						"assert", "menu", "menuclose", "click"]:
+						"assert", "menu", "menuclose", "click", "eval"]:
 					return {"ok": false, "error": "unsupported_play_operation", "op": operation_name}
 			if specification.strip_edges().is_empty():
 				return {"ok": false, "error": "empty_spec"}

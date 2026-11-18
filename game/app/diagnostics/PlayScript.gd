@@ -466,7 +466,74 @@ func _eval_expr(expr: String, m):
 		"e305": return _probe_entity(m, 305)
 		"e34": return _probe_entity(m, 34)
 		"e0": return _probe_entity(m, 0)
+		"overrides": return _override_probe(),
+		"priority": return {
+			"player_priority": -1 if m == null else m.player_priority(),
+			"player_pos": null if m == null or m.player == null else [m.player.position.x, m.player.position.y],
+			"player_dir": -1 if m == null or m.player == null else m.player.direction,
+			"live_box": null if m == null or m.player == null else _rect_of(m.player.record.box),
+			"record_box": null if m == null or m.player == null else _rect_of(m.player.record.box),
+			"l2_size": [-1, -1] if m == null else [m.l2_width, m.l2_height],
+			"portals": [] if m == null else _portal_probe(m),
+		}
 	return null
+
+## 诊断：逐门/逐事件区列出 inside/armed/cond_ok/depth/dir，复现 4081F8 的判定链。
+func _portal_probe(m) -> Array:
+	var out: Array = []
+	if m.player == null:
+		return out
+	var foot: Rect2 = m._player_foot_rect()
+	for entity in m.entities.values():
+		if entity == null or not is_instance_valid(entity):
+			continue
+		if entity.entity_type != 10 and entity.entity_type != 5 and entity.entity_type != 16:
+			continue
+		var rect: Rect2 = m._trigger_rect(entity)
+		out.append({
+			"id": entity.entity_id,
+			"type": entity.entity_type,
+			"enabled": entity.enabled_state,
+			"dest": entity.record.portal_scene if entity.record.has_portal_destination else -1,
+			"rect": _rect_of(rect),
+			"foot": _rect_of(foot),
+			"inside": rect.intersects(foot),
+			"armed": bool(m.trigger_armed.get(entity.entity_id, false)),
+			"cond": entity.record.depth_condition if entity.record.has_trigger_conditions else 0,
+			"dir_mask": entity.record.direction_mask if entity.record.has_trigger_conditions else 0,
+			"cond_ok": m._portal_condition_ok(entity),
+			"blocked": m.is_entity_blocked(entity.entity_id),
+			"gate_mode": entity.record.gate_block_mode,
+			"stage": m._current_stage(entity.entity_id, 0),
+			"define": m._current_define_for_chain(entity.entity_id, 0),
+			"tick_frames": entity.record.tick_frames,
+			"wait_ticks": entity.record.script_wait_ticks,
+			"has_vm": m.vm_scripts.has(entity.entity_id),
+			"player_act": bool(m.player_act),
+			"input_locked": bool(m.input_locked),
+		})
+	return out
+
+func _rect_of(r: Rect2) -> Array:
+	return [r.position.x, r.position.y, r.size.x, r.size.y]
+
+## 诊断：列出指定实体的 entity_overrides 键与 cur_A 值，定位 stage 被谁改写。
+func _override_probe() -> Dictionary:
+	var ids := [1335, 1338, 1344, 1345, 1346, 1347, 1349, 1350, 1351, 1949]
+	var out := {}
+	for id in ids:
+		var ov: Dictionary = GameState.entity_overrides.get(id, {})
+		var keys: Array = ov.keys()
+		keys.sort()
+		out[str(id)] = {
+			"keys": keys,
+			"cur_a": ov.get("cur_a", null),
+			"cur_b": ov.get("cur_b", null),
+			"enabled": ov.get("enabled", null),
+			"stage_from_state": GameState.get_entity_stage(id, 0, GameData.entity_raw_value(id, 33)),
+			"raw33": GameData.entity_raw_value(id, 33),
+		}
+	return out
 
 func _probe_entity(m, id: int):
 	if m == null:

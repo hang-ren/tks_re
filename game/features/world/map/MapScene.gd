@@ -2423,6 +2423,9 @@ func _walk_edge_flags_from_masks(pos: Vector2i, size: Vector2i,
 		flags |= 0x1000
 	return flags
 
+## 原版 406E50 扫描 d18..d21（碰撞盒左上/宽高）取最小非 0/1/255 值作 d22 深度。
+## d18/d19 由 407AA8 行走更新与 407070 移动同步维护（见 EntityRecord.move_to），
+## 因此这里直接沿用 record.box，与原本行为一致；不另做实时推导。
 func compute_entity_depth(entity: EntityRoot) -> int:
 	if entity.record == null:
 		return 1

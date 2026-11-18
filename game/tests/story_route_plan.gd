@@ -26,6 +26,14 @@ func _ready() -> void:
 	add_child(main)
 	for frame in 5:
 		await get_tree().process_frame
+	var slot := int(OS.get_environment("SANGUO_ROUTE_SLOT"))
+	if slot > 0:
+		if slot > 4 or not GameState.load_game(slot) or GameState.current_scene != 0:
+			print("STORY_ROUTE_PLAN ", JSON.stringify({"error": "checkpoint_load_failed"}))
+			await Audio.shutdown()
+			get_tree().quit(1)
+			return
+		main._mount_scene(GameState.current_scene, GameState.player_pos, GameState.player_dir)
 	var map: MapScene = main.current_map
 	map._abort_scripts_and_walks()
 	map.set_process(false)

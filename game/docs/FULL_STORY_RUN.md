@@ -151,8 +151,25 @@ python3 tools/story_play.py task verified_route_01 \
 37项操作保护及隔离Main三窄路点实际输入通过，证据见
 `runs/story_task_walk_20261118/evidence.md`。
 
-`reference_only=true`表示参考初始地图，未加载正式存档动态门锁；执行前
+默认不带`--checkpoint`时，`reference_only=true`表示参考初始地图，
+未加载正式存档动态门锁；执行前
 仍核查本轮实际enabled、门锁、坐标和剧情前置，遇差异即停。
+若正式门已由剧情解锁，但初始参考图返回`target_unavailable_in_reference_map`，
+先在当前大地图安全点停止全部驱动、正常checkpoint，再显式使用：
+
+```sh
+python3 tools/story_route_plan.py 4339 --checkpoint p282_route_origin
+```
+
+此标签仅为南阳运行示例；实际使用当前会话、同一坐标的新检查点。
+包装器验证同会话、同起点、可安全保存、JSON/原生SAV双SHA256，
+只将已验证的文件字节复制到隔离目录，再由独立Main正常读档。
+规划过程不连接正式输入邮箱；会话、位置或驱动状态变化时丢弃结果。
+输出仍标`reference_only=true`，并附`checkpoint`名称与哈希，表示带动态门锁的
+隔离建议；执行前仍核正式门，按返回的steps逐段走，末段不改成裸portal。
+该机制已在正式PID61972绕过4340、正常进入4339的51军营，
+证据`runs/story_route_checkpoint_20261118/evidence.md`。
+
 助手不保证避开type15剧情事件。原产品的OBS-006与OBS-003仍留T59。
 2026-11-18隔离验证涵盖建业到北海、华山到北海、建业到下邳可达边缘；
 四项包装器保护加既有操作保护共30/30。证据在

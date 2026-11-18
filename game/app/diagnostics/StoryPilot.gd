@@ -59,8 +59,9 @@ func _exit_tree() -> void:
 func _process(_delta: float) -> void:
 	var now := Time.get_ticks_msec()
 	# The legacy automation accepts the focused choice. This run owns narration.
-	if host is MainDiagnostics:
-		host.auto_mode = false
+	# 只在 host 真的暴露该属性时赋值；.tscn 实例化路径下类型可能退化为纯 Node。
+	if host != null and _has_prop(host, "auto_mode"):
+		host.set("auto_mode", false)
 	var battle = host.battle_ui
 	var minigame = host.minigame_ui
 	var dialogue = host.dialogue
@@ -573,3 +574,11 @@ func snapshot(detail: bool = false) -> Dictionary:
 					scroll_rect)
 				result.battle.popup["back"] = _xy(battle.popup_panel._back.get_global_rect().get_center())
 	return result
+
+
+## 属性是否存在且可写（避免对纯 Node 赋值触发 SCRIPT ERROR）。
+func _has_prop(obj: Object, prop: String) -> bool:
+	for p in obj.get_property_list():
+		if String(p.get("name", "")) == prop:
+			return (int(p.get("usage", 0)) & PROPERTY_USAGE_SCRIPT_VARIABLE) != 0
+	return false

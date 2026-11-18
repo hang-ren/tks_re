@@ -372,7 +372,9 @@ def task_steps(run: Path, label: str, steps: list, seconds: float, *, record_kin
                     return result("portal_disabled" if operation == "portal" else "target_disabled", entity=entity_id)
                 if operation == "portal" and target["destination"] != step["to"]:
                     return result("portal_destination_mismatch")
-                if operation == "interact" and target["type"] not in (110, 200):
+                if operation == "interact" and (
+                        target["type"] not in (5, 20, 110, 200)
+                        or not target.get("interactive", target["type"] in (110, 200))):
                     return result("target_not_interactive", entity=entity_id)
             if time.monotonic() >= deadline:
                 return result("still_running")

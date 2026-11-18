@@ -192,9 +192,15 @@ A链为0，但613启用它后运行态flags/raw2=7、B链stage=1，
 检查三条链时分别读取`max_abc/cur_abc/head_abc`，不能只查A链。
 南阳太守府1299的A链为0，B链为85131520、交互距离180、运行态flags=7；
 正式`play interact:1299@50`在(409,339)正常启动，取得8079后自禁用。
-当前`task`包装器只接收110/200，不能据其`target_not_interactive`拒绝
-判断5/20类机关不可操作；此时用带`expected_scene`的短`play interact`，
-仍由相同的资格、距离与正常交互入口执行，不直接调用DEFINE。
+详细`inspect.entities`现提供运行态flags、visible、interactive、
+interact_distance、within_interact_range、running_script及script_chains的
+A/B/C最大阶段、当前阶段、DEFINE。先看已完成的剧情后置，再判断下一输入。
+`task`在新观察信息明确interactive=true时也接收5/20类实体；
+旧进程尚无该字段时仍只接收110/200，避免在未知资格下启动脚本。
+旧进程的5/20类用带`expected_scene`的短`play interact`，
+仍由相同资格、距离与正常交互入口执行，不直接调用DEFINE。
+装备页`menu.slots`提供实际槽号、物品和点击位置，配合实时roster/rows操作；
+直接`menu:equip`进入page3，不能把page4当装备页。
 互斥选项分别存档验收：密道脱出不算正面连战通过，
 人物已归位也不等于实际在队。证据见
 `runs/full_story_20261117/t47_trigger_acceptance.md`。

@@ -385,6 +385,14 @@ func _menu_state(detail: bool) -> Dictionary:
 		result["slots"] = slots
 		result["total_rows"] = skills.size()
 	elif menu._page == 2 or menu._page == 3:
+		if menu._page == 3:
+			var slots: Array = []
+			var equipped: Array = GameState.characters[member].get("equipment", [])
+			for index in 4:
+				slots.append({"index": index,
+					"item_id": int(equipped[index]) if index < equipped.size() else -1,
+					"input_position": [512, 60 + 39 * index]})
+			result["slots"] = slots
 		var category: int = menu._item_category if menu._page == 2 else \
 			[2, 3, 4, 4][clampi(menu._equip_slot, 0, 3)]
 		var scroll: int = menu._item_scroll if menu._page == 2 else menu._equip_scroll
@@ -508,11 +516,26 @@ func snapshot(detail: bool = false) -> Dictionary:
 		var entities: Array = []
 		if is_instance_valid(map):
 			for entity in map.entities.values():
+				if not is_instance_valid(entity) or entity.record == null:
+					continue
 				var entry := {"id": entity.entity_id, "position": _xy(entity.position),
-					"enabled": entity.enabled_state, "type": entity.entity_type}
+					"enabled": entity.enabled_state, "visible": entity.visible_state,
+					"type": entity.entity_type, "flags": int(entity.record.flags),
+					"box": [_xy(entity.record.box.position), _xy(entity.record.box.size)],
+					"interact_distance": map.interact_distance(entity),
+					"interactive": entity.enabled_state and (int(entity.record.flags) & 5) == 5
+						and int(entity.entity_type) in [5, 20, 110, 200],
+					"within_interact_range": map.player != null and map.within_interact_range(entity),
+					"running_script": map.vm_scripts.has(entity.entity_id)}
+				var chains := {}
+				for chain in 3:
+					chains[["a", "b", "c"][chain]] = {
+						"max_stage": GameData.entity_max_stage(entity.entity_id, chain),
+						"stage": map._current_stage(entity.entity_id, chain),
+						"define_id": map._current_define_for_chain(entity.entity_id, chain)}
+				entry["script_chains"] = chains
 				if entity.entity_type == 10:
 					entry["destination"] = entity.record.portal_scene
-					entry["box"] = [_xy(entity.record.box.position), _xy(entity.record.box.size)]
 					entry["direction_mask"] = entity.record.direction_mask
 					entry["depth_condition"] = entity.record.depth_condition
 				entities.append(entry)

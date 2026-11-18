@@ -215,6 +215,37 @@ class TaskWaypointTests(unittest.TestCase):
                     story_play.task_steps(run, "waypoints", steps, 0)
             act.assert_not_called()
 
+    def test_scripted_interaction_requires_live_eligibility(self):
+        for entity_type, enabled, interactive, accepted in [
+                (5, True, True, True), (20, True, True, True),
+                (5, True, False, False), (20, True, None, False),
+                (5, False, True, False), (10, True, True, False),
+                (200, True, None, True)]:
+            with self.subTest(entity_type=entity_type, enabled=enabled,
+                              interactive=interactive):
+                entity = {"id": 1299, "type": entity_type, "enabled": enabled}
+                if interactive is not None:
+                    entity["interactive"] = interactive
+                state = self.state(entities=[entity])
+                submitted = []
+
+                def perform(_run, command, **_kwargs):
+                    if command["op"] == "inspect":
+                        return {"state": state.copy()}
+                    submitted.append(command)
+                    state["at"] += 1
+                    return {"ok": True, "at": state["at"]}
+
+                with tempfile.TemporaryDirectory() as directory, \
+                        patch.object(story_play, "read_state", return_value=state), \
+                        patch.object(story_play, "act", side_effect=perform):
+                    result = story_play.task_steps(Path(directory), "interaction", [
+                        {"scene": 0, "interact": 1299}], 5)
+                self.assertEqual(result["reason"], "complete" if accepted else (
+                    "target_disabled" if not enabled else "target_not_interactive"))
+                self.assertEqual([command["spec"] for command in submitted],
+                                 ["interact:1299@0"] if accepted else [])
+
 
 if __name__ == "__main__":
     unittest.main()

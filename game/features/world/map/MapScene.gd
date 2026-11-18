@@ -119,6 +119,7 @@ var _cursor_frame := 3
 var _cursor_visible := false
 @onready var ambient_layer: MapAmbient = %Ambient
 var encounter_cooldowns: Dictionary = {}
+var _player_moved_this_tick := false
 var battle_requested := false
 
 ## 寻路网格：L2 被脚本改写（SetBlock / 路径线）后按 revision 重建。
@@ -303,6 +304,14 @@ func _build_entities(spawn_pos: Vector2i, spawn_dir: int) -> void:
 			_apply_entity_override(entity)
 		else:
 			_apply_hero_override(entity, spawn_pos, spawn_dir)
+			# 40C044 changes #0's collision size and pixel budget before
+			# mounting a map. An older runtime snapshot must not undo it.
+			var world_map := scene_id == 0 or scene_id == 201
+			entity.record.box.size = Vector2(5, 5) if world_map else Vector2(18, 16)
+			entity.record.raw[20] = int(entity.record.box.size.x)
+			entity.record.raw[21] = int(entity.record.box.size.y)
+			entity.record.raw[50] = 10 if world_map else 8
+			entity.set_map_position(entity.position)
 		entities[entity_id] = entity
 		seen[entity_id] = true
 	# 场景里烘焙了、但记录表里不属于本图的实体（数据侧已被移走）：清掉孤儿节点。
@@ -415,8 +424,7 @@ func _arm_triggers() -> void:
 		if entity.entity_type == 10 or entity.entity_type == 15:
 			trigger_armed[entity.entity_id] = not _trigger_rect(entity).intersects(foot)
 		elif entity.entity_type == 16:
-			var frames: int = entity.record.encounter_initial_cooldown
-			encounter_cooldowns[entity.entity_id] = float(frames) / 60.0
+			encounter_cooldowns[entity.entity_id] = entity.record.encounter_initial_cooldown
 
 func _setup_camera() -> void:
 	camera.limit_left = 0
@@ -491,8 +499,12 @@ func _process(delta: float) -> void:
 			elif _has_menu_talk_refresh_waiter():
 				await _run_menu_talk_refresh_tick()
 		else:
-			_advance_debug_walk(ENTITY_TICK_SECONDS)
-			_handle_player_movement(ENTITY_TICK_SECONDS)
+			var before_movement := player.position
+			if walk_in_progress():
+				_advance_debug_walk(ENTITY_TICK_SECONDS)
+			else:
+				_handle_player_movement(ENTITY_TICK_SECONDS)
+			_player_moved_this_tick = player.position != before_movement
 			if not ui_modal_open() \
 					and not (dialogue != null and dialogue.visible):
 				speech_bubbles.advance(ENTITY_TICK_SECONDS)
@@ -832,7 +844,10 @@ func set_entity_block(entity_id: int, blocked: bool) -> void:
 
 func is_entity_blocked(entity_id: int) -> bool:
 	var override: Dictionary = GameState.entity_overrides.get(entity_id, {})
-	return bool(override.get("block", false))
+	if override.has("block"):
+		return bool(override.block)
+	var entity: EntityRoot = entities.get(entity_id)
+	return entity != null and entity.entity_type == 10 and entity.record.gate_block_mode > 0
 
 func _apply_gate_lines() -> void:
 	for entity in entities.values():
@@ -882,11 +897,13 @@ func _l2_write(x: int, y: int, value: int) -> void:
 	# L2 被改写（SetBlock / 路径线）后，寻路网格必须重建。
 	_l2_revision += 1
 
-## 对外契约：是否有模态 UI 抢占输入（结局页 / 小游戏）。
+## 对外契约：是否有 Main 持有的模态 UI 抢占输入。
 var _game_menu
 var _shop_window
 
 func ui_modal_open() -> bool:
+	if battle_ui != null and is_instance_valid(battle_ui) and battle_ui.visible:
+		return true
 	if ending_ui != null and is_instance_valid(ending_ui) and ending_ui.visible:
 		return true
 	if minigame_ui != null and is_instance_valid(minigame_ui) and minigame_ui.visible:
@@ -1085,22 +1102,46 @@ var _walk_path_index := 0
 var _walk_stall := 0.0
 var _walk_allowed_portal := -1
 var _walk_start_portal := -1
+var _walk_escape_step := Vector2.ZERO
+var _walk_escape_destination := Vector2.ZERO
+var debug_walk_error := ""
+const PORTAL_PATH_MAX_ATTEMPTS := 8
+const PORTAL_PATH_BUDGET_MS := 1500
 
-func debug_walk_towards(target: Vector2) -> void:
+func debug_walk_towards(target: Vector2) -> Vector2i:
+	debug_walk_error = ""
+	_walk_path.clear()
+	_walk_path_index = 0
+	_walk_escape_step = Vector2.ZERO
 	if player == null or l2_bytes.is_empty():
-		return
-	var start := Vector2i(int(player.position.x), int(player.position.y))
+		debug_walk_error = "map or player is unavailable"
+		return Vector2i(-1, -1)
+	var start := Vector2i(player.position.round())
 	var requested_goal := Vector2i(int(target.x), int(target.y))
 	var goal_candidates: Array = [requested_goal]
+	var portal_cells: Dictionary = {}
 	var requested_portal := _portal_at(requested_goal)
 	if requested_portal >= 0:
-		# 传送盒中心可能落在墙内。原版移动判定扫描脚底四边，
-		# 因此必须在同一传送盒内找实际可站立的入口，再交给 AStar。
+		# Trigger overlap permits the foot center to remain outside the box.
 		var portal_entries := portal_entry_candidates(requested_portal, Vector2(requested_goal))
+		goal_candidates.clear()
+		for row in portal_entries:
+			portal_cells[row[1]] = true
 		if not portal_entries.is_empty():
-			goal_candidates.clear()
+			goal_candidates.append(portal_entries[0][1])
+		# Nearby center pixels have almost identical failed searches. Cover
+		# different edges before spending the bounded native-search budget.
+		for direction in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN,
+				Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
+			var edge := Vector2i(-1, -1)
+			var edge_score := -INF
 			for row in portal_entries:
-				goal_candidates.append(row[1])
+				var score := Vector2(row[1]).dot(direction)
+				if score > edge_score:
+					edge_score = score
+					edge = row[1]
+			if edge.x >= 0 and not goal_candidates.has(edge):
+				goal_candidates.append(edge)
 	else:
 		# 普通点击目标落在不可走格时，就近取最近的可走格。
 		var goal := requested_goal
@@ -1120,21 +1161,54 @@ func debug_walk_towards(target: Vector2) -> void:
 			goal_candidates = [best]
 	var goal := requested_goal
 	var path: Array = []
+	# Build once outside the search budget; never exhaust thousands of goals
+	# synchronously before the driver can inspect its own timeout.
+	_ensure_astar()
+	var planning_start := start
+	var escape_step := Vector2.ZERO
+	if not can_walk(Vector2(start), player):
+		var escape := _debug_walk_escape(start, requested_goal, requested_portal)
+		if escape.is_empty():
+			debug_walk_error = "no legal movement can leave the obstructed start"
+			print("[walkto] ", debug_walk_error, " from=", start)
+			return Vector2i(-1, -1)
+		planning_start = Vector2i(escape.position)
+		escape_step = escape.step
+	var search_started := Time.get_ticks_msec()
+	var attempts := 0
+	var found := false
 	for candidate in goal_candidates:
-		var candidate_cell: Vector2i = candidate
-		var candidate_path: Array = _find_grid_path(start, candidate_cell)
-		if not candidate_path.is_empty() or candidate_cell == start:
-			goal = candidate_cell
-			path = candidate_path
+		if requested_portal >= 0 and (attempts >= PORTAL_PATH_MAX_ATTEMPTS \
+				or Time.get_ticks_msec() - search_started >= PORTAL_PATH_BUDGET_MS):
 			break
+		attempts += 1
+		var candidate_cell: Vector2i = candidate
+		var candidate_path: Array = _find_grid_path(planning_start, candidate_cell, requested_portal >= 0)
+		var endpoint := candidate_cell if candidate_path.is_empty() else Vector2i(candidate_path[-1])
+		if requested_portal >= 0 and not portal_cells.has(endpoint):
+			continue
+		if not candidate_path.is_empty() or candidate_cell == planning_start:
+			goal = endpoint
+			path = candidate_path
+			found = true
+			break
+	if not found:
+		debug_walk_error = "no valid path found within portal search budget" \
+			if requested_portal >= 0 else "no path to requested goal"
+		print("[walkto] ", debug_walk_error, " from=", start, " to=", requested_goal,
+			" attempts=", attempts, " ms=", Time.get_ticks_msec() - search_started)
+		return Vector2i(-1, -1)
 	_walk_allowed_portal = _portal_at(goal)
 	_walk_start_portal = _portal_at(start)
 	_walk_path = path
+	if path.is_empty() and not escape_step.is_zero_approx():
+		_walk_path.append(planning_start)
+	_walk_escape_step = escape_step
+	_walk_escape_destination = Vector2(planning_start)
 	_walk_path_index = 0
 	_walk_stall = 0.0
 	if _walk_path.is_empty():
-		print("[walkto] no path from ", start, " to ", goal)
-		return
+		return goal
 	print("[walkto] path cells=", _walk_path.size(), " ", start, " -> ", goal,
 		" start_portal=", _walk_start_portal, " goal_portal=", _walk_allowed_portal)
 	if OS.get_environment("SANGUO_WALK_DEBUG") == "1":
@@ -1144,8 +1218,35 @@ func debug_walk_towards(target: Vector2) -> void:
 			if pid >= 0 and pid != _walk_allowed_portal and pid != _walk_start_portal:
 				bad += 1
 		print("[walkto] cells inside forbidden portals: ", bad, "/", _walk_path.size())
+	return goal
 
-## 返回传送盒内满足原版脚底碰撞与深度条件的候选入口。
+## Some original portal landings overlap a wall edge. Predict one ordinary
+## directional input, then execute it through _move_player before following AStar.
+func _debug_walk_escape(start: Vector2i, target: Vector2i, allowed_portal: int) -> Dictionary:
+	var best: Dictionary = {}
+	var best_distance := INF
+	var start_portal := _portal_at(start)
+	var foot_size := player.get_box_size()
+	for step in [Vector2.UP, Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT,
+			Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1), Vector2(-1, -1)]:
+		if step.length() > float(player.record.walk_step_pixels):
+			continue
+		var direction: int = dir_from_vector(step)
+		var destination := _sweep_walk_axis(Vector2(start), Vector2(step.x, 0),
+			direction, foot_size)
+		destination = _sweep_walk_axis(destination, Vector2(0, step.y), direction, foot_size)
+		if destination == Vector2(start) or not can_walk(destination, player):
+			continue
+		var portal := _portal_at(Vector2i(destination))
+		if portal >= 0 and portal != start_portal and portal != allowed_portal:
+			continue
+		var distance := destination.distance_squared_to(Vector2(target))
+		if distance < best_distance:
+			best_distance = distance
+			best = {"position": destination, "step": step}
+	return best
+
+## 返回脚底与传送盒相交、满足原版脚底碰撞与深度条件的候选入口。
 ## 每项为 [距 preferred 的距离, Vector2i]，按距离升序排列；不使用 BFS。
 func portal_entry_candidates(portal_id: int, preferred: Vector2) -> Array:
 	var portal: EntityRoot = entities.get(portal_id)
@@ -1162,10 +1263,10 @@ func portal_entry_candidates(portal_id: int, preferred: Vector2) -> Array:
 		foot_size = player.get_box_size()
 	var condition := int(portal.record.depth_condition)
 	var result: Array = []
-	var min_x := maxi(0, int(rect.position.x) + 1)
-	var max_x := mini(int(map_size.x) - 1, int(rect.end.x) - 1)
-	var min_y := maxi(0, int(rect.position.y) + 1)
-	var max_y := mini(int(map_size.y) - 1, int(rect.end.y) - 1)
+	var min_x := maxi(0, int(rect.position.x) - 9)
+	var max_x := mini(int(map_size.x) - 1, int(rect.end.x) + 9)
+	var min_y := maxi(0, int(rect.position.y) - 7)
+	var max_y := mini(int(map_size.y) - 1, int(rect.end.y) + 7)
 	for y in range(min_y, max_y + 1):
 		for x in range(min_x, max_x + 1):
 			var cell := Vector2i(x, y)
@@ -1221,25 +1322,43 @@ func _advance_debug_walk(delta: float) -> void:
 	if player == null or input_locked or not player_act or ui_modal_open() \
 			or (dialogue != null and dialogue.visible):
 		return
-	var cell: Vector2i = _walk_path[_walk_path_index]
 	var before := player.position
-	# 以「所在格」判到达，不要求贴到格中心：玩家坐标是浮点，且 _move_player
-	# 分轴推进，强求中心点会永远差几个像素而卡住。
-	if Vector2i(int(player.position.x), int(player.position.y)) == cell:
-		_walk_path_index += 1
-		_walk_stall = 0.0
-		if _walk_path_index >= _walk_path.size():
-			print("[walkto] arrived at ", player.position)
+	# Match ordinary click walking's 407AA8 per-tick budget. Reaching one A*
+	# pixel consumes only that pixel, with the rest spent on adjacent cells.
+	var budget := float(maxi(0, player.record.walk_step_pixels))
+	if not _walk_escape_step.is_zero_approx() and budget >= _walk_escape_step.length():
+		var escape_cost := _walk_escape_step.length()
+		_move_player(_walk_escape_step)
+		_walk_escape_step = Vector2.ZERO
+		budget -= escape_cost
+		if player.position != _walk_escape_destination:
+			debug_walk_error = "the planned start escape was blocked"
 			_walk_path.clear()
+			return
+	while _walk_path_index < _walk_path.size():
+		var cell: Vector2i = _walk_path[_walk_path_index]
+		if player.position.distance_squared_to(Vector2(cell)) <= 0.0001:
+			_walk_path_index += 1
+			continue
+		if budget <= 0.0001:
+			break
+		var delta_pos := Vector2(cell) - player.position
+		var step := delta_pos.limit_length(budget)
+		var previous := player.position
+		_move_player(step)
+		budget -= step.length()
+		if player.position.distance_to(previous) < 0.01:
+			break
+	player.set_manual_motion(player.position - before, delta)
+	if _walk_path_index >= _walk_path.size():
+		print("[walkto] arrived at ", player.position)
+		_walk_path.clear()
+		_walk_stall = 0.0
 		return
-	var delta_pos := Vector2(cell) - player.position
-	var step := delta_pos.normalized() * player.speed * delta
-	if step.length() > delta_pos.length():
-		step = delta_pos
-	_move_player(step)
 	if player.position.distance_to(before) < 0.01:
 		_walk_stall += delta
 		if _walk_stall > 1.5:
+			var cell: Vector2i = _walk_path[_walk_path_index]
 			print("[walkto] STUCK at ", player.position, " heading cell ", cell,
 				" l2=", l2_at(cell.x, cell.y))
 			_walk_path.clear()
@@ -1302,7 +1421,7 @@ func _ensure_astar() -> bool:
 		_build_astar()
 	return _astar != null
 
-func _find_grid_path(from: Vector2i, to: Vector2i) -> Array:
+func _find_grid_path(from: Vector2i, to: Vector2i, allow_partial: bool = false) -> Array:
 	var debug := (OS.get_environment("SANGUO_NAV_DEBUG") == "1" or OS.get_environment("SANGUO_BFS_DEBUG") == "1")
 	if not _ensure_astar():
 		if debug:
@@ -1318,7 +1437,7 @@ func _find_grid_path(from: Vector2i, to: Vector2i) -> Array:
 		return []
 	var solid_from := _astar.is_point_solid(from)
 	var solid_to := _astar.is_point_solid(to)
-	var path := _astar.get_id_path(from, to)
+	var path := _astar.get_id_path(from, to, allow_partial)
 	if debug:
 		print("[astar] ", from, " -> ", to, " solid=", solid_from, "/", solid_to,
 			" len=", path.size())
@@ -1536,7 +1655,10 @@ func claim_logic_frame(now_msec: int = -1) -> bool:
 	if now_msec < 0:
 		now_msec = Time.get_ticks_msec()
 	now_msec &= 0xffffffff
-	if ((now_msec - _logic_frame_stamp_msec) & 0xffffffff) < ScriptVM.REDRAW_FRAME_MSEC:
+	var interval := float(ScriptVM.REDRAW_FRAME_MSEC)
+	if not OS.get_environment("SANGUO_STORY_RUN").is_empty():
+		interval /= maxf(1.0, Engine.time_scale)
+	if ((now_msec - _logic_frame_stamp_msec) & 0xffffffff) < interval:
 		return false
 	_logic_frame_stamp_msec = now_msec
 	return true
@@ -1785,7 +1907,8 @@ func _on_script_finished(mode: int, entity_id: int) -> void:
 		_request_portal_change(entity)
 	if player != null:
 		input_locked = not input_locks.is_empty()
-	if vm_scripts.is_empty() and not pending_scene_change.is_empty():
+	if not pending_scene_change.is_empty() \
+		and int(pending_scene_change.get("owner", -1)) == entity_id:
 		_emit_scene_change()
 
 func _advance_script_stage(entity: EntityRoot, entity_id: int, mode: int) -> void:
@@ -1822,7 +1945,8 @@ func _update_triggers() -> void:
 			continue
 		if not entity.enabled_state:
 			continue
-		if entity.entity_type == 10 and entity.blocked:
+		# 4081F8 rejects the original d62 lock before checking portal collision.
+		if entity.entity_type == 10 and is_entity_blocked(entity.entity_id):
 			continue
 		var inside := _trigger_rect(entity).intersects(foot)
 		if OS.get_environment("SANGUO_WALK_DEBUG") == "1" and entity.entity_type == 10:
@@ -1920,10 +2044,9 @@ func _trigger_event_zone(entity: EntityRoot) -> void:
 	if define_id > 0:
 		_start_script(define_id, entity.entity_id, 1)
 
-func _update_encounters(delta: float) -> void:
-	# 验收用开关：随机遇敌本身已验证（踩区投骰 + 冷却 + 战斗全流程），
-	# 但大地图上两个战斗区之间要打十几场随机战，整条主线无法在验收里跑完。
-	# 只跳过「随机遇敌」这一条路径，剧情脚本 War() 与事件区都照常。
+func _update_encounters(_delta: float) -> void:
+	# Legacy isolated probes can suppress random battles. Continuous story runs
+	# keep this unset so encounters, losses and rewards remain part of the run.
 	if OS.get_environment("SANGUO_NO_ENCOUNTER") == "1":
 		return
 	if battle_requested or battle_ui == null or player == null:
@@ -1934,14 +2057,13 @@ func _update_encounters(delta: float) -> void:
 	if evasion & 4:
 		return
 	var roll_range := 100
-	var cooldown_scale := 1.0
 	if evasion & 2:
 		roll_range = 200
-		cooldown_scale = 2.0
 	elif evasion & 1:
 		roll_range = 140
-		cooldown_scale = 1.5
 	var foot := _player_foot_rect()
+	var moving := player.record.busy or player.manual_moving \
+		or move_target_active or walk_in_progress() or _player_moved_this_tick
 	for entity in entities.values():
 		if entity == null or not is_instance_valid(entity):
 			continue
@@ -1949,12 +2071,16 @@ func _update_encounters(delta: float) -> void:
 			continue
 		if not entity.record.has_encounter_data:
 			continue
-		var remaining := float(encounter_cooldowns.get(entity.entity_id, 0.0))
-		remaining = maxf(0.0, remaining - delta)
-		encounter_cooldowns[entity.entity_id] = remaining
-		if remaining > 0.0:
-			continue
 		if not _trigger_rect(entity).intersects(foot):
+			continue
+		# 4084E0: only an overlapping, moving player's logical tick consumes
+		# raw61. Even the decrement to zero returns without rolling this tick.
+		var remaining: int = entity.record.encounter_initial_cooldown
+		if remaining > 0:
+			if moving:
+				remaining -= 1
+				entity.record.raw[61] = remaining
+			encounter_cooldowns[entity.entity_id] = remaining
 			continue
 		var cond: int = entity.record.depth_condition
 		if cond > 0 and cond != player_priority():
@@ -1972,7 +2098,12 @@ func _update_encounters(delta: float) -> void:
 				chosen = battle_id
 				break
 		var cooldown_frames: int = entity.record.encounter_interval
-		encounter_cooldowns[entity.entity_id] = float(cooldown_frames) * cooldown_scale / 60.0
+		if evasion & 2:
+			cooldown_frames += cooldown_frames / 2
+		elif evasion & 1:
+			cooldown_frames += cooldown_frames * 3 / 10
+		entity.record.raw[61] = cooldown_frames
+		encounter_cooldowns[entity.entity_id] = cooldown_frames
 		if chosen > 0:
 			_start_encounter(chosen, entity.record.encounter_background)
 			return
@@ -2010,8 +2141,8 @@ func _start_encounter(battle_id: int, encounter_background: int = 0) -> void:
 	unlock_input(self)
 	battle_requested = false
 	print("[encounter] battle ", battle_id, " result=", result)
-	if result < 0:
-		request_game_over()
+	# BattleScene's -1 is normal escape. Original 4084E0 resumes the map
+	# after 40EB10; it does not turn that return into a game-over request.
 
 func _trigger_rect(entity: EntityRoot) -> Rect2:
 	var box: Rect2 = entity.record.box
@@ -2049,6 +2180,9 @@ func get_runtime_entities() -> Array:
 	return entities.values()
 
 func _handle_skip(_delta: float) -> void:
+	# Modal UIs also use Escape; polling Input ignores their handled-event state.
+	if ui_modal_open():
+		return
 	if Input.is_action_just_pressed("skip_cutscene") and not vm_scripts.is_empty():
 		_abort_scripts_and_walks()
 		if fader != null and fader.has_method("clear"):
@@ -2318,7 +2452,7 @@ func _depth_in_box(box: Rect2, previous: int) -> int:
 	return 1 if minimum == 255 else minimum
 
 func request_scene_change(target_scene: int, x: int, y: int, direction: int,
-	final_x: int = -1, final_y: int = -1) -> void:
+	final_x: int = -1, final_y: int = -1, script_owner: int = -1) -> void:
 	if OS.get_environment("SANGUO_SCRIPT_CONTEXT_DEBUG") == "1":
 		print("[scene-change] request=", [target_scene, x, y, direction],
 			" player=", player.position, " contexts=", vm_contexts,
@@ -2330,8 +2464,11 @@ func request_scene_change(target_scene: int, x: int, y: int, direction: int,
 		"dir": direction,
 		"final_x": final_x,
 		"final_y": final_y,
+		"owner": script_owner,
 	}
-	if vm_scripts.is_empty():
+	# Ambient End(0) loops never collectively become idle. Only the requesting
+	# interpreter may defer its own transition until its remaining commands finish.
+	if script_owner < 0 or not vm_scripts.has(script_owner):
 		_emit_scene_change()
 
 func request_game_over() -> void:
@@ -2342,5 +2479,8 @@ func _emit_scene_change() -> void:
 		return
 	var change := pending_scene_change.duplicate()
 	pending_scene_change.clear()
+	# Main applies the transition deferred. Retire this map's input immediately
+	# so the rest of this tick cannot start a random battle on a departing map.
+	lock_input(self)
 	scene_change_requested.emit(int(change.scene), int(change.x), int(change.y), int(change.dir),
 		int(change.final_x), int(change.final_y))

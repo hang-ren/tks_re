@@ -28,6 +28,8 @@ var finished: bool = false
 ## 步骤日志，便于回放与验收。
 var log_lines: Array = []
 var failures: int = 0
+var halt_on_failure := false
+var pause_timeout_during_battle := false
 
 func configure(dialogue_box: DialogueBox, menu_node: GameMenu) -> void:
 	dialogue = dialogue_box
@@ -39,6 +41,10 @@ func set_current_map(map_node: MapScene) -> void:
 func load_spec(spec: String) -> void:
 	steps.clear()
 	index = 0
+	started = false
+	finished = false
+	failures = 0
+	step_timer = 0.0
 	for raw in spec.split(";", false):
 		var text := String(raw).strip_edges()
 		if text.is_empty() or text.begins_with("#"):
@@ -73,13 +79,24 @@ func tick(delta: float) -> bool:
 			" scene=", -1 if _map() == null else int(_map().scene_id),
 			" pos=", _player_pos())
 		_begin(step)
+		if halt_on_failure and failures > 0:
+			finished = true
 		return false
-	step_timer += delta
+	var map := _map()
+	var waiting_for_battle: bool = pause_timeout_during_battle \
+		and String(step.op) in ["walk", "interact", "portal"] \
+		and map != null and map.battle_ui != null and map.battle_ui.visible
+	if not waiting_for_battle:
+		step_timer += delta
 	var done := _poll(step, delta)
 	if not done and step_timer > timeout_seconds:
 		print("[play] TIMEOUT step ", index + 1, "/", steps.size(), " ", step.raw)
 		failures += 1
 		done = true
+	if halt_on_failure and failures > 0:
+		finished = true
+		print("[play] stopped after failure at step ", index + 1)
+		return true
 	if done:
 		started = false
 		index += 1
@@ -118,7 +135,8 @@ func _begin(step: Dictionary) -> void:
 			if m == null:
 				return
 			step["scene"] = int(m.scene_id)
-			m.debug_walk_towards(target)
+			if _controllable():
+				m.debug_walk_towards(target)
 		"interact":
 			pass  # 需要等走到范围内，放到 _poll 里做
 		"portal":
@@ -133,7 +151,7 @@ func _begin(step: Dictionary) -> void:
 			if dialogue != null and dialogue.visible:
 				dialogue.advance_now()
 		"menu":
-			if game_menu != null:
+			if game_menu != null and _controllable():
 				game_menu.open(args)
 		"menuclose":
 			if game_menu != null:
@@ -155,12 +173,15 @@ func _begin(step: Dictionary) -> void:
 			print("[play] save slot ", int(args), " ok=", ok,
 				" path=", ProjectSettings.globalize_path(GameState.save_path(int(args))),
 				" err=", FileAccess.get_open_error())
+			if not ok:
+				failures += 1
 		"assert":
 			_assert(args)
 		"wait":
 			pass
 		_:
 			print("[play] unknown op ", op)
+			failures += 1
 
 var _delta_last := 0.0
 
@@ -197,8 +218,12 @@ func _poll(step: Dictionary, delta: float) -> bool:
 		"advance":
 			return dialogue == null or not dialogue.visible
 		"menu":
+			if game_menu != null and not game_menu.visible and _controllable():
+				game_menu.open(args)
 			return game_menu != null and game_menu.visible
 		"menuclose":
+			if game_menu != null and game_menu.visible:
+				game_menu.close()
 			return game_menu == null or not game_menu.visible
 		"click":
 			# 点完等一帧让 UI 处理完再推进。
@@ -247,6 +272,13 @@ func _poll_interact(step: Dictionary, args: String) -> bool:
 			return false
 		# 脚本刚结束的同一帧里 input_locked 可能还没刷新，多等两帧更稳。
 		return step_timer >= 0.2
+	# The direct interaction entry skips cursor picking. Keep its eligibility
+	# checks here so a disabled NPC or an automatic-only event cannot be invoked.
+	if not target.enabled_state or (int(target.record.flags) & 5) != 5 \
+			or int(target.entity_type) not in [5, 20, 110, 200]:
+		print("[play] entity is not interactive ", entity_id)
+		failures += 1
+		return true
 	if m.within_interact_range(target):
 		if bool(m.vm_scripts.has(entity_id)):
 			return false
@@ -352,7 +384,12 @@ func _poll_portal(step: Dictionary, args: String, step_delta: float) -> bool:
 		if _controllable() and not m.walk_in_progress() and elapsed_since >= 6.0:
 			step["since_plan"] = 0.0
 			print("[play] portal walk towards ", cell, " from ", _player_pos())
-			m.debug_walk_towards(Vector2(cell))
+			var endpoint: Vector2i = m.debug_walk_towards(Vector2(cell))
+			if endpoint.x < 0:
+				print("[play] portal planning failed: ", m.debug_walk_error)
+				failures += 1
+				return true
+			step["portal_cell"] = endpoint
 		return false
 	# 站到门里了：面向掩码允许的方向，触发由 _update_triggers 下一帧判定。
 	if want_dir >= 1 and want_dir <= 8 and m.player.direction != want_dir:
@@ -478,6 +515,8 @@ func _assert(spec: String) -> void:
 	# 写法：assert:flag:<id>:<value>   /   assert:item:<id>:<count>  /  assert:party:<id>
 	var parts := spec.split(":", false)
 	if parts.size() < 3:
+		failures += 1
+		print("[play] malformed assert ", spec)
 		return
 	var kind := String(parts[0])
 	var good := false

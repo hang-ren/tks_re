@@ -3,9 +3,11 @@ extends RefCounted
 ## 角色技能状态机、槽位与消耗规则；角色字典由调用方持有。
 
 var _catalog: GameSkillCatalog
+var _item_record: Callable
 
-func _init(catalog: GameSkillCatalog) -> void:
+func _init(catalog: GameSkillCatalog, item_record: Callable) -> void:
 	_catalog = catalog
+	_item_record = item_record
 
 func load_base_skills(character: Dictionary, record: Dictionary) -> void:
 	var raw: Array = record.get("_raw16", [])
@@ -35,25 +37,10 @@ func learn_skill_cost(character: Dictionary, skill_id: int) -> int:
 	var wis := int(character.get("wis", 0))
 	return maxi(1, int(record.get("jp_cost", 0)) * (250 - wis) / 200)
 
-## 技能学习状态（实机 + 全量数据核实 2026-11-16）
-##
-## 用 143 个角色的武术段统计 `state` 取值：
-##
-## | state | 次数 | 含义 |
-## |---|---|---|
-## | **0** | 3099 | **不可学**（该角色没有这个技能树）|
-## | **1** | 40 | **可学**（前置已满足，等玩家花 JP）|
-## | 10 | 77 | 已学会（书本/剧情）|
-## | 20 | 359 | 已学会（装备加成）|
-## | 30 | — | 已学会（强化）|
-##
-## **所以「能学什么」是有限的** —— 由 `state` 决定，不是所有技能都能学。
-## 旧实现要求 `state >= 10` 才能学，而原版 `state == 1` 就是「可学」，
-## 导致可学列表恒为空。
+## 4189BC: 0 absent, 1..9 pending, 10..19 learnable, 20..39 learned.
+## 41E248 propagates outgoing weights only after spending JP on a ready skill.
 func learn_skill(character: Dictionary, skill_id: int) -> bool:
-	var state := int(character.skill_states.get(skill_id, 0))
-	# 1 = 可学；10..19 也允许（兼容书本路径）；>= 20 已学会无需再学
-	if state < 1 or state >= 20 or character.skills.has(skill_id):
+	if character.skills.has(skill_id):
 		return false
 	if not _catalog.skill_tree_ready(character, skill_id):
 		return false
@@ -128,19 +115,46 @@ func unequip_learn_skill(character: Dictionary, skill_id: int) -> void:
 func skill_slot_type(slot: int) -> int:
 	return [0, 0, 1, 1, 2, 3][clampi(slot, 0, 5)]
 
-## [84..87] 属于装备技能槽（type1/type2/type3），菜单里可自由装卸。
+## 原版 41FAAC / 421F20：六槽都可选择，41F318 处理正常装配。
 func user_skill_slot(slot: int) -> bool:
-	return clampi(slot, 0, 5) >= 2
+	return slot >= 0 and slot < 6
+
+func _command_weapon_allows(character: Dictionary, skill_id: int) -> bool:
+	if int(character.get("id", -1)) != 0:
+		return true
+	var equipment: Array = character.get("equipment", [])
+	var weapon_id := int(equipment[0]) if not equipment.is_empty() else -1
+	var weapon: Dictionary = _item_record.call(weapon_id) if weapon_id > 0 else {}
+	var weapon_type := int(weapon.get("equip_type", 0))
+	# 41F318 compares the protagonist's weapon type by equality.
+	if skill_id == 43:
+		return weapon_type != 16
+	var required_types := {69: 16, 100: 1, 107: 2, 112: 4,
+		113: 8, 114: 16, 115: 32, 116: 32}
+	return not required_types.has(skill_id) or weapon_type == int(required_types[skill_id])
 
 func assign_skill_slot(character: Dictionary, slot: int, skill_id: int) -> bool:
-	if not character.skills.has(skill_id):
+	if not user_skill_slot(slot):
 		return false
-	if _catalog.skill(skill_id).is_empty():
+	var record := _catalog.skill(skill_id)
+	if record.is_empty():
 		return false
-	if int(_catalog.skill(skill_id).get("type", 0)) != skill_slot_type(slot):
+	# 4189BC allows learned groups such as state 21 even when absent from
+	# the member-skills array, but disables state-30 group members.
+	var state := int(character.get("skill_states", {}).get(skill_id, 0))
+	if state < 20 or state >= 40 or state == 30:
+		return false
+	if int(record.get("type", 0)) != skill_slot_type(slot):
+		return false
+	if slot < 2 and not _command_weapon_allows(character, skill_id):
 		return false
 	var slots: Array = character.skill_slots
-	slots[clampi(slot, 0, 5)] = skill_id
+	if slot < 4:
+		var first := 0 if slot < 2 else 2
+		for other in range(first, first + 2):
+			if int(slots[other]) == skill_id:
+				return false
+	slots[slot] = skill_id
 	character.skill_slots = slots
 	sync_passives(character)
 	return true

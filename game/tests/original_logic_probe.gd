@@ -3293,6 +3293,8 @@ func _test_mulberry(battle: BattleScene) -> void:
 
 
 func _reset_mulberry_units(battle: BattleScene) -> void:
+	# Each revived fixture starts a separate case, including its terminal outcome.
+	battle._objective_result = 0
 	for unit: Dictionary in battle.units:
 		unit.hp = 500
 		unit.max_hp = 500

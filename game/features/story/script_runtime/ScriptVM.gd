@@ -65,6 +65,8 @@ var _finished_emitted := false
 var _locked := false
 var _abort_prepared := false
 var _menu_result := 0
+## 40EBD4: each executed opcode ages the failed-condition marker.
+var _branch_marker := 0
 ## 原版 40A220 的 pool 1：SetTalkB 只入池，TalkB/DoTalkB 才进入
 ## 40AEF4 的确认循环。它与 TalkA 的 24 槽气泡池完全独立。
 var _unknown_commands: Dictionary = {}
@@ -85,6 +87,7 @@ func run(define_id: int, entity_id: int, start_pc: int = -1, saved_pc: int = -1,
 	script_saved_pc = saved_pc
 	script_pc = 0 if start_pc < 0 else start_pc
 	_resume_target_pc = start_pc if start_pc > 0 else -1
+	_branch_marker = 0
 	_set_script_pc(script_pc)
 	_set_script_saved_pc(script_saved_pc)
 	var body := GameData.define_body(define_id)
@@ -170,6 +173,8 @@ func _annotate_ast(nodes: Array, start_pc: int, pc_layout: int = PC_LAYOUT_ORIGI
 	return pc
 
 func _command_word_length(name: String, args: Array) -> int:
+	if name == "Else":
+		return 2
 	if COMMAND_WORD_LENGTHS.has(name):
 		return int(COMMAND_WORD_LENGTHS[name])
 	return maxi(1, 1 + args.size())
@@ -269,9 +274,12 @@ class _Parser:
 			var name := String(token)
 			_pos += 1
 			if name == "Else":
+				var else_body: Array = []
 				if _peek_string("{") :
 					_pos += 1
-					_parse_statements(true)
+					else_body = _parse_statements(true)
+				result.append({"name": name, "args": [], "body": else_body,
+					"else_body": [], "has_else": false})
 				continue
 			var args: Array = []
 			if _peek_string("("):
@@ -335,100 +343,74 @@ func _exec_nodes(nodes: Array) -> void:
 				continue
 			if _resume_target_pc < statement_pc:
 				_resume_target_pc = -1
-			# 40EBD4 resets the branch marker on entry. A saved Else opcode
-			# therefore skips its block, including after a yielding true body.
-			var else_pc := int(statement.get("else_pc", -1))
-			if else_pc >= 0 and _pc_in_range(_resume_target_pc, else_pc,
-					int(statement.get("else_start_pc", else_pc))):
-				_resume_target_pc = -1
-				_set_script_pc(next_pc)
-				continue
-		if name == "War" and body is Array:
-			var war_branch: Array = []
-			var resumed_war_branch := false
-			if _resume_target_pc >= 0:
-				if _pc_in_range(_resume_target_pc,
-					int(statement.get("body_start_pc", next_pc)),
-					int(statement.get("body_end_pc", next_pc))):
-					war_branch = body
-					resumed_war_branch = true
-				elif _pc_in_range(_resume_target_pc,
-					int(statement.get("else_start_pc", next_pc)),
-					int(statement.get("else_end_pc", next_pc))):
-					war_branch = Array(statement.get("else_body", []))
-					resumed_war_branch = true
-			if not resumed_war_branch:
-				_set_script_pc(statement_pc)
-				if _resume_target_pc == statement_pc:
-					_resume_target_pc = -1
-				var won := await _run_war(args)
-				if _aborted or _ended:
-					return
-				war_branch = body if won else Array(statement.get("else_body", []))
-			await _exec_nodes(war_branch)
-			continue
-		if name == "MiniGame" and body is Array:
-			var game_branch: Array = []
-			var resumed_game_branch := false
-			if _resume_target_pc >= 0:
-				if _pc_in_range(_resume_target_pc,
-					int(statement.get("body_start_pc", next_pc)),
-					int(statement.get("body_end_pc", next_pc))):
-					game_branch = body
-					resumed_game_branch = true
-				elif _pc_in_range(_resume_target_pc,
-					int(statement.get("else_start_pc", next_pc)),
-					int(statement.get("else_end_pc", next_pc))):
-					game_branch = Array(statement.get("else_body", []))
-					resumed_game_branch = true
-			if not resumed_game_branch:
-				_set_script_pc(statement_pc)
-				if _resume_target_pc == statement_pc:
-					_resume_target_pc = -1
-				var score := await _run_minigame(args)
-				if _aborted or _ended:
-					return
-				var target := _arg(args, 1, 1)
-				var compare := _arg(args, 2, 1)
-				var passed := (target <= score) if compare == 1 else (target > score)
-				game_branch = body if passed else Array(statement.get("else_body", []))
-			await _exec_nodes(game_branch)
-			continue
 		if body is Array:
-			var branch: Array = []
-			var resumed_in_body := false
-			var resumed_in_else := false
-			if _resume_target_pc >= 0:
-				resumed_in_body = _pc_in_range(_resume_target_pc,
-					int(statement.get("body_start_pc", next_pc)),
-					int(statement.get("body_end_pc", next_pc)))
-				resumed_in_else = _pc_in_range(_resume_target_pc,
-					int(statement.get("else_start_pc", next_pc)),
-					int(statement.get("else_end_pc", next_pc)))
-			if resumed_in_body:
-				branch = body
-			elif resumed_in_else:
-				branch = Array(statement.get("else_body", []))
-			else:
-				_set_script_pc(statement_pc)
-				if _resume_target_pc == statement_pc:
-					_resume_target_pc = -1
-				var condition := _eval_condition(name, args)
-				branch = body if condition else Array(statement.get("else_body", []))
-			if _aborted or _ended:
-				return
-			await _exec_nodes(branch)
+			await _exec_block(statement)
 		else:
 			if _resume_target_pc >= 0 and statement_pc < _resume_target_pc:
 				continue
 			_set_script_pc(statement_pc)
 			if _resume_target_pc == statement_pc:
 				_resume_target_pc = -1
+			_branch_marker -= 1
 			_active_next_pc = next_pc
 			_yielded_command = false
 			await _exec_cmd(name, args)
 			if not _yielded_command and not _ended and not _aborted:
 				_set_script_pc(next_pc)
+
+func _exec_block(statement: Dictionary) -> void:
+	var name := String(statement.name)
+	var args: Array = statement.args
+	var body: Array = statement.body
+	var next_pc := int(statement.next_pc)
+	var else_pc := int(statement.get("else_pc", -1))
+	var else_start := int(statement.get("else_start_pc", next_pc))
+	var resumed_body := _pc_in_range(_resume_target_pc,
+		int(statement.body_start_pc), int(statement.body_end_pc))
+	var resumed_else := _pc_in_range(_resume_target_pc, else_start,
+		int(statement.get("else_end_pc", next_pc)))
+	var resumed_else_header := else_pc >= 0 \
+		and _pc_in_range(_resume_target_pc, else_pc, else_start)
+	if resumed_else:
+		await _exec_nodes(statement.else_body)
+	elif resumed_else_header:
+		_resume_target_pc = -1
+		await _exec_attached_else(statement)
+	else:
+		var passed := true
+		if not resumed_body:
+			_set_script_pc(int(statement.pc))
+			_resume_target_pc = -1
+			_branch_marker -= 1
+			if name == "Else":
+				passed = _branch_marker > 0
+			elif name == "War":
+				passed = await _run_war(args)
+			elif name == "MiniGame":
+				var score := await _run_minigame(args)
+				var target := _arg(args, 1, 1)
+				passed = target <= score if _arg(args, 2, 1) == 1 else target > score
+			else:
+				passed = _eval_condition(name, args)
+			if _aborted or _ended:
+				return
+			if not passed and name != "Else":
+				_branch_marker = 2
+		if passed:
+			await _exec_nodes(body)
+		if not _aborted and not _ended:
+			_set_script_pc(int(statement.body_end_pc))
+			await _exec_attached_else(statement)
+	if not _aborted and not _ended:
+		_set_script_pc(next_pc)
+
+func _exec_attached_else(statement: Dictionary) -> void:
+	if int(statement.get("else_pc", -1)) < 0 or _aborted or _ended:
+		return
+	_set_script_pc(int(statement.else_pc))
+	_branch_marker -= 1
+	if _branch_marker > 0:
+		await _exec_nodes(statement.else_body)
 
 func _exec_cmd(name: String, args: Array) -> void:
 	if _aborted or _ended:
@@ -544,7 +526,8 @@ func _exec_cmd(name: String, args: Array) -> void:
 		"ChangeScene":
 			_lock_input()
 			if map != null:
-				map.request_scene_change(_arg(args, 0), _arg(args, 1), _arg(args, 2), _arg(args, 3))
+				map.request_scene_change(_arg(args, 0), _arg(args, 1), _arg(args, 2),
+					_arg(args, 3), -1, -1, owner_entity_id)
 		"SetFlag":
 			GameState.set_flag(_arg(args, 0), _arg(args, 1))
 		"AddFlag":
@@ -668,7 +651,10 @@ func _run_war(args: Array) -> bool:
 	var result: int = await battle_ui.open(battle_id)
 	_unlock_input()
 	print("[war] battle ", battle_id, " result=", result)
-	if result == 0 and map != null and map.has_method("request_game_over"):
+	# 43CD59 converts defeat to a nonfatal return when WarData.flags & 2;
+	# otherwise 412E5E leaves the outer game-over path active.
+	var can_lose := (int(GameData.battle(battle_id).get("flags", 0)) & 2) != 0
+	if result == 0 and not can_lose and map != null and map.has_method("request_game_over"):
 		map.request_game_over()
 	return result == 1
 
@@ -1000,9 +986,10 @@ func _await_script_dispatch(after_revision: int) -> void:
 	if map != null and is_instance_valid(map) \
 			and map.has_method("wait_for_script_dispatch") and after_revision >= 0:
 		await map.wait_for_script_dispatch(owner_entity_id, after_revision, self)
-		return
-	if is_inside_tree():
+	elif is_inside_tree():
 		await get_tree().process_frame
+	# A new 40EBD4 dispatch starts with no failed-condition marker.
+	_branch_marker = 0
 
 func _resolve_script_entity_id(id: int) -> int:
 	if id == -2:
@@ -1060,9 +1047,17 @@ func _redraw_frame() -> void:
 		if not _aborted:
 			await get_tree().process_frame
 		return
-	var mark_drawn := func() -> void: _redraw_frame_ready.emit()
+	var drawn := {"ready": false}
+	var mark_drawn := func() -> void: drawn.ready = true
 	RenderingServer.frame_post_draw.connect(mark_drawn, CONNECT_ONE_SHOT)
-	await _redraw_frame_ready
+	var started := Time.get_ticks_msec()
+	# A hidden/occluded window may never draw. Still cross an update, then
+	# bound presentation waiting by one original logic interval.
+	await get_tree().process_frame
+	await get_tree().process_frame
+	while not _aborted and not drawn.ready \
+			and Time.get_ticks_msec() - started < REDRAW_FRAME_MSEC:
+		await get_tree().process_frame
 	if RenderingServer.frame_post_draw.is_connected(mark_drawn):
 		RenderingServer.frame_post_draw.disconnect(mark_drawn)
 

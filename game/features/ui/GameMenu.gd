@@ -470,11 +470,10 @@ func _on_skill_click(pos: Vector2) -> void:
 		if index >= rows.size():
 			return
 		_skill_row = index
-		_skill_focus = _skill_category if _skill_focus >= 4 else _skill_focus
 		var entry: Array = rows[index]
 		var skill_id := int(entry[0])
 		var state := int(entry[1])
-		if state >= 20 and _skill_focus >= 4 and GameState.user_skill_slot(_skill_focus - 4):
+		if state >= 20 and _skill_focus >= 6 and GameState.user_skill_slot(_skill_focus - 4):
 			var slot_skill := int(_character().skill_slots[_skill_focus - 4])
 			if slot_skill == skill_id:
 				# 点右侧技能槽里已装备的技能 = 卸下（原版 422EF4 的装备技能栏清除）。
@@ -488,7 +487,7 @@ func _on_skill_click(pos: Vector2) -> void:
 			Audio.play_sfx(8)
 			GameState.learn_skill(_member_id(), skill_id)
 		elif state < 40:
-			# 焦点在右侧槽位时直接装入该槽，否则装入第一个同类型空槽（原版 420844 case 3）。
+			# 41F318：指令槽也可装配；同一指令再次选择不清空。
 			var target := _assign_slot_for(skill_id, _skill_focus - 4 if _skill_focus >= 4 else -1)
 			if target >= 0 and GameState.assign_skill_slot(_member_id(), target, skill_id):
 				Audio.play_menu_sfx()
@@ -507,14 +506,14 @@ func _first_free_slot(skill_id: int) -> int:
 			return i
 	return -1
 
-## 原版 [84..87] 装备技能槽在技能页可装卸；[82..83] 指令槽只由剧情/装备决定。
+## 六槽都可装配，指令组员及主角武器限制由 CharacterSkills 核验。
 
 func _assign_slot_for(skill_id: int, prefer_slot: int) -> int:
 	if prefer_slot >= 0 and GameState.user_skill_slot(prefer_slot):
 		if GameState.skill_slot_type(prefer_slot) == int(GameData.skill(skill_id).get("type", 0)):
 			return prefer_slot
 		return -1
-	for i in range(2, 6):
+	for i in range(6):
 		if int(_character().skill_slots[i]) >= 0:
 			continue
 		if GameState.skill_slot_type(i) == int(GameData.skill(skill_id).get("type", 0)):

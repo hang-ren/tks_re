@@ -150,7 +150,7 @@ func skill_slot_type(slot: int) -> int:
 	_ensure_character_rules()
 	return _character_skills.skill_slot_type(slot)
 
-## [84..87] 属于装备技能槽（type1/type2/type3），菜单里可自由装卸。
+## 原版六槽都可通过技能页选择，槽0/1是指令组或独立指令。
 func user_skill_slot(slot: int) -> bool:
 	_ensure_character_rules()
 	return _character_skills.user_skill_slot(slot)
@@ -433,7 +433,7 @@ func party_members() -> Array:
 func save_game(slot: int) -> bool:
 	capture_active_map_runtime()
 	var data := {
-		"version": 1,
+		"version": 2,
 		"flags": flags,
 		"variables": variables,
 		"switches": switches,
@@ -468,17 +468,17 @@ func save_native(slot: int) -> bool:
 	var block_a := PackedByteArray()
 	var block_b := PackedByteArray()
 	var warpc := PackedByteArray()
-	var tkmats := PackedByteArray()
+	# A slot can belong to another branch. Current overrides are authoritative;
+	# unvisited entities must start from static data, not that slot's old Frame1.
+	var tkmats := _build_static_tkmats()
 	if not existing.is_empty():
 		block_a = existing["block_a"]
 		block_b = existing["block_b"]
 		warpc = existing["warpc"]
-		tkmats = existing["tkmats"]
 	else:
 		block_a.resize(TKSSaveCodec.SEG1_SIZE)
 		block_b.resize(TKSSaveCodec.SEG2_SIZE)
 		warpc.resize(TKSSaveCodec.WARPC_REC * TKSSaveCodec.WARPC_COUNT)
-		tkmats = _build_static_tkmats()
 		# Block A 的 BGM 表来自原始数据，原版读档据此恢复场景音乐
 		for i in mini(GameData.scene_bgm_table.size(), 250):
 			TKSSaveCodec.write_u16(block_a, TKSSaveCodec.A_BGM_TABLE + i * 2, int(GameData.scene_bgm_table[i]))
@@ -655,7 +655,8 @@ func capture_active_map_runtime(map_node: Node = null) -> void:
 			raw[66] = int(record.cycle_wait)
 			raw[67] = int(record.ani_start)
 			raw[68] = int(record.ani_end)
-			raw[69] = 1 if record.hold_last else 0
+			if record.is_character() or record.uses_ani():
+				raw[69] = 1 if record.hold_last else 0
 			raw[70] = int(record.moving_mode)
 			for chain in 3:
 				var stage_key := "cur_%s" % ["a", "b", "c"][chain]
@@ -794,6 +795,23 @@ func load_native(slot: int) -> bool:
 		add_character(0)
 	return true
 
+## Version 1 snapshots normalized d69 even for portals, where it is a gate-line x.
+## Restore only the exact writer signature; all other gate coordinates must match.
+func _restore_legacy_portal_line(entity_id: int, values: Array) -> void:
+	var source: Dictionary = GameData.entity(entity_id)
+	var original: Array = source.get("raw", [])
+	if int(source.get("type", 0)) != EntityRecord.TYPE_PORTAL \
+		or values.size() < 88 or original.size() < 88:
+		return
+	var original_x := int(original[69])
+	if original_x in [0, 1] or int(values[69]) != (1 if original_x != 0 else 0):
+		return
+	for word in range(63, 88):
+		if word != 69 and int(values[word]) != int(original[word]):
+			return
+	values[69] = original_x
+	print("[save] restored legacy portal gate-line x entity=", entity_id)
+
 ## 解码存档 Frame1 中与静态 TKMat 不同的记录。旧槽位读入时先清空覆盖，
 ## JSON 兼容回退则只补缺少 runtime_raw 的实体，不覆盖已有扩展状态。
 func _decode_tkmat_runtime(mats: PackedByteArray, replace_existing: bool,
@@ -815,6 +833,7 @@ func _decode_tkmat_runtime(mats: PackedByteArray, replace_existing: bool,
 			runtime_raw.append(value)
 			if value != int(static_raw[word]):
 				differs = true
+		_restore_legacy_portal_line(id, runtime_raw)
 		if not differs:
 			continue
 		var override: Dictionary = entity_override(id)
@@ -889,11 +908,17 @@ func load_game(slot: int) -> bool:
 	player_dir = int(parsed.get("player_dir", 5))
 	play_seconds = float(parsed.get("play_seconds", 0.0))
 	entity_overrides = _int_outer_keys(parsed.get("entity_overrides", {}))
-	# 旧 JSON 存档没有 runtime_raw；若同槽位存在原生 sav.N，补入 Frame1
-	# 的实体运行态，保持新旧存档格式都能恢复跨场景状态。
-	var native_segments := TKSSaveCodec.load_sav(native_save_path(slot))
-	if not native_segments.is_empty():
-		_decode_tkmat_runtime(native_segments.get("tkmats", PackedByteArray()), false, false)
+	if int(parsed.get("version", 1)) < 2:
+		for entity_id in entity_overrides:
+			var values := _runtime_raw_for(int(entity_id))
+			if not values.is_empty():
+				_restore_legacy_portal_line(int(entity_id), values)
+	# Only legacy JSON omitted runtime_raw. Version 2 contains the complete branch;
+	# filling absent entities from an older native file would import stale stages.
+	if int(parsed.get("version", 1)) < 2:
+		var native_segments := TKSSaveCodec.load_sav(native_save_path(slot))
+		if not native_segments.is_empty():
+			_decode_tkmat_runtime(native_segments.get("tkmats", PackedByteArray()), false, false)
 	counters = _int_keys(parsed.get("counters", {}))
 	scene_music = _int_keys(parsed.get("scene_music", {}))
 	results = _int_keys(parsed.get("results", {}))
@@ -917,6 +942,11 @@ func _normalize_character(character) -> void:
 		character["skill_states"] = _int_keys(character["skill_states"])
 	if not character.has("skill_slots") or not character["skill_slots"] is Array:
 		character["skill_slots"] = [-1, -1, -1, -1, -1, -1]
+	# JSON numbers are floats; ID membership checks require the runtime's int IDs.
+	for key in ["equipment", "skills", "passives", "skill_slots"]:
+		var values: Array = character[key]
+		for i in values.size():
+			values[i] = int(values[i])
 	for key in ["level", "exp", "exp_next", "base_hp", "base_mp", "max_hp", "hp", "max_mp", "mp", "base_atk", "base_def", "base_hit", "base_eva", "base_spd", "base_luk", "base_mov", "base_wis", "wisdom", "benevolence", "courage", "medicine", "atk", "def", "hit", "eva", "spd", "luk", "mov", "wis", "growth_early", "growth_mid", "growth_late", "passive_atk_count", "mp_reduce", "special_flags", "immunity", "magic_def", "exp_bonus", "jp_bonus", "jp"]:
 		if character.has(key):
 			character[key] = int(character[key])
@@ -1317,5 +1347,5 @@ func advance_entity_stage(id: int, chain: int, max_stage: int, base_stage: int) 
 func _ensure_character_rules() -> void:
 	if _character_skills != null:
 		return
-	_character_skills = CharacterSkills.new(GameData.skill_catalog)
+	_character_skills = CharacterSkills.new(GameData.skill_catalog, GameData.item)
 	_character_stats = CharacterStats.new(GameData.item, GameData.skill_catalog, _character_skills)

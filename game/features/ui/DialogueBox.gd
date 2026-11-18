@@ -19,6 +19,7 @@ signal name_submitted(name: String)
 @onready var _choice_list: VBoxContainer = %ChoiceList
 var _choice_buttons: Array = []
 var _choice_active := false
+var _choice_sequence := 0
 var _choice_index := 0
 @onready var _name_entry_panel: Panel = %NameEntryPanel
 @onready var _name_entry_edit: LineEdit = %NameEntryEdit
@@ -133,6 +134,7 @@ func show_and_wait(speaker: String, text: String, portrait_entity: int = -1) -> 
 	await advanced
 
 func show_choice(text: String, options: Array) -> int:
+	_choice_sequence += 1
 	show()
 	_choice_active = true
 	_typing = false

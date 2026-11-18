@@ -84,6 +84,7 @@ var _pending_item := -1
 var _moved := false
 var _fleeing := false
 var _negotiated_victory := false
+var _objective_result := 0
 var _auto_mode := false
 var _debug_auto := false
 var _debug_autoplay := false
@@ -105,6 +106,7 @@ var _extra_move_pending := false
 ## 原版 Block B 0x163E 杀敌数：本场击杀累计
 var _kills := 0
 var _debug_speed := 1.0
+var _speed_before_battle := 1.0
 var _battle_generation := 0
 
 func _ready() -> void:
@@ -226,6 +228,7 @@ func _setup_battle(id: int) -> bool:
 	_weather_state = 0
 	_kills = 0
 	_negotiated_victory = false
+	_objective_result = 0
 	_reinforcement_count = 0
 	_encounter_level_basis = 0
 	_battle_log.clear()
@@ -334,6 +337,8 @@ func _create_units() -> void:
 		var unit := _make_enemy_unit(enemy_id, level, placed, int(delays[i]) if i < delays.size() else 0, power)
 		# 430F02：旧导出键enemy_lv实际写入阵营9DF761，不是WarPC等级。
 		unit["battle_faction"] = int(enemy_factions[i]) & 0xff if i < enemy_factions.size() else 0
+		unit["ally"] = ((int(unit["battle_faction"]) + 128) & 0xff) - 128 >= 10
+		unit["ai_controlled"] = int(unit["battle_faction"]) != 100
 		# 4307CC copies WarData's flags using the original enemy slot.
 		unit["battle_flags"] = int(enemy_flags[i]) & 0xffff if i < enemy_flags.size() else 0
 		var cell := _resolve_place_req(enemy_xy, i)
@@ -1063,10 +1068,9 @@ func _battle_loop() -> int:
 			return -1
 		if _negotiated_victory:
 			return 1
-		if _team_dead(enemies):
-			return 1
-		if _team_dead(allies):
-			return 0
+		var outcome := _battle_outcome()
+		if outcome != 0:
+			return 1 if outcome > 0 else 0
 		if turn_limit > 0 and _turn_serial > turn_limit * maxi(1, allies.size() + enemies.size()):
 			return 2
 		if _turn_serial > 0:
@@ -1302,7 +1306,9 @@ func _open_action_menu(unit: Dictionary) -> void:
 ##     因此与类别平级，各占一条菜单项。
 ##   - 原版 447DAC 对 98 有 `== 0x62` 分支、对 99 有 `== 99` 分支。
 func _battle_command_rows(unit: Dictionary) -> Array:
-	var skills: Array = unit.get("skills", [])
+	# 438AFC reads the two equipped commands, not the learned member list.
+	var character: Dictionary = unit.get("character", {})
+	var skills: Array = character.get("skill_slots", []).slice(0, 2)
 	var rows := [
 		[&"move", "移 动"],
 		[&"attack", "攻 击"],
@@ -1785,39 +1791,11 @@ func _on_wait_pressed() -> void:
 	_add_action_time(active, -50)
 	_end_player_turn()
 
-## 技能 98「脱离战场」。原版 447DAC:88-105：
-##   DAT_009df894 == 0 时直接成功；否则抽随机与单位阈值比较，
-##   成功写 951940 = 0xFFFE（-2，逃跑结果码），失败仍消耗本回合行动。
+## 原版00410578剧情War清零9DF894，004086A6随机遇敌置1。
+## 00448110/0044887E仅在随机遇敌且掷骰小于幸运时允许脱离。
 func _on_flee_pressed() -> void:
-	# **实机 + 汇编核实（2026-11-16）**：
-	#   `447DAC` 的 0x62 分支在 `9DF894 != 0` 时走随机判定：
-	#   ```asm
-	#   0044811e  PUSH 0x64            ; 100
-	#   00448120  CALL 452AC0          ; → 掷 0..99
-	#   0044813c  MOVSX EDX,[9d70a6 + unit*0x41E]
-	#   00448144  CMP EAX,EDX
-	#   00448146  JGE 失败             ; roll >= 阈值 → 失败
-	#   00448148  MOV [951940],0xFFFE  ; roll <  阈值 → 成功
-	#   ```
-	# `9D70A6` 相对**战斗结构基址 `9D707A`** 是 word 22，
-	# 而 `9D707A` 与存档 word 0 对齐 —— 所以它就是 WarPC word 22，
-	# 即单位记录里的 `luk`（幸运，实测 20..55）。
-	#
-	# 旧实现读 `escape_threshold`（从未赋值 → 恒 0 → 永远直接成功），
-	# 且掷骰用了 `0xffff` 而不是 `100`。
 	var threshold := int(active.get("luk", 0))
-	if threshold <= 0:
-		# 原版 `447DAC:89` 在 `9DF894 == 0` 时走"直接成功"分支。
-		# `9DF894` 由 `4084E0:71` 置 1，是"处于战斗中"的标志，
-		# 但它在战斗流程里由谁清零尚未查清（`40EBD4` 另有一处写入）。
-		# 实测 `luk` 恒为 20..55，正常不会走到这里；
-		# 保留该分支只为不改变既有的边界行为，不声称它对应某种"剧情战"。
-		_fleeing = true
-		hint_label.text = "撤退……"
-		_end_player_turn()
-		return
-	var roll := _rng.randi_range(0, 99)
-	if roll < threshold:
+	if _random_encounter and _rng.randi_range(0, 99) < threshold:
 		_fleeing = true
 		hint_label.text = "脱离战场成功……"
 	else:
@@ -1951,7 +1929,7 @@ func _execute_skill(target: Dictionary) -> void:
 		if int(caster["hp"]) <= 0:
 			_kill_unit(caster)
 	# 原版 4458B0: 消耗金钱/兽元/灵魂（sub_40CE30 10000=金钱）
-	if bool(caster["ally"]):
+	if not caster.get("character", {}).is_empty():
 		if int(extra_cost["gold"]) > 0:
 			GameState.add_item(10000, -int(extra_cost["gold"]))
 		if int(extra_cost["res2"]) > 0:
@@ -2230,7 +2208,7 @@ func _resolve_skill_effects(caster: Dictionary, target: Dictionary, skill: Dicti
 				_share_resource_restore(unit, "mp", mp_amount)
 		else:
 			var skill_level := 1
-			if bool(caster["ally"]):
+			if not caster.get("character", {}).is_empty():
 				skill_level = GameState.skill_level(int(caster["id"]), int(skill.get("id", -1)))
 			var skill_id := int(skill.get("id", -1))
 			var rainbow_effect := skill_id >= 101 and skill_id <= 106 and int(skill.get("atk_type", 0)) == 0 and int(shape.get("hp_damage", 0)) == -1 and int(shape.get("exec_flags", -1)) == (0 if skill_id == 106 else 4)
@@ -2601,7 +2579,7 @@ func _attack(attacker: Dictionary, target: Dictionary) -> void:
 				if not bool(attacker["alive"]):
 					return
 	var hits := 1
-	if bool(attacker["ally"]):
+	if not attacker.get("character", {}).is_empty():
 		hits += GameState.combo_extra(int(attacker["id"]))
 	if hits > 1:
 		_popup(attacker, "%d 连击" % hits, Color(1.0, 0.86, 0.5))
@@ -2709,7 +2687,38 @@ func _queue_damage_events(action_events: Array, action: Dictionary, target: Dict
 		_queue_popup_event(action_events, action, target, "-%d" % int(parts[index]), RED, true, int(event_frames[index]))
 
 func _battle_finished() -> bool:
-	return _negotiated_victory or _team_dead(enemies) or _team_dead(allies)
+	return _negotiated_victory or _battle_outcome() != 0
+
+func _battle_outcome() -> int:
+	if _objective_result != 0:
+		return _objective_result
+	if _living_enemies().is_empty():
+		return 1
+	return 0 if _party_alive() else -1
+
+func _party_alive() -> bool:
+	for unit: Dictionary in units:
+		if bool(unit["alive"]) and int(unit.get("battle_faction", 0)) == 100:
+			return true
+	return false
+
+## 43C734: flag1 is any designated target; flag2 is the last target in its group.
+func _record_objective_removal(unit: Dictionary) -> void:
+	var flags := int(unit.get("battle_flags", 0))
+	var same_side := bool(unit["ally"])
+	var group_removed := (flags & 2) != 0
+	if group_removed:
+		for other: Dictionary in units:
+			if bool(other["alive"]) and bool(other["ally"]) == same_side \
+					and (int(other.get("battle_flags", 0)) & 2) != 0:
+				group_removed = false
+				break
+	if same_side:
+		if (flags & 1) != 0 or group_removed or not _party_alive():
+			_objective_result = -1
+	elif _objective_result == 0:
+		if (flags & 1) != 0 or group_removed or _living_enemies().is_empty():
+			_objective_result = 1
 
 ## 十八啦反噬（4458B0: skill243）：独立于公共伤害函数，不触发睡眠解除、时序回馈或命中奖励。
 func _apply_eighteen_recoil(caster: Dictionary) -> void:
@@ -2761,6 +2770,7 @@ func _remove_unit(unit: Dictionary) -> void:
 	_log_battle("  %s 被击破" % String(unit["name"]))
 	if not bool(unit["ally"]):
 		_kills += 1
+	_record_objective_removal(unit)
 	var tween := create_tween()
 	tween.tween_property(unit["node"], "modulate:a", 0.0, 0.55)
 
@@ -3555,12 +3565,6 @@ func _begin_turn_effects(unit: Dictionary) -> void:
 		if lost_mp > 0:
 			unit["mp"] = mini(int(unit["max_mp"]), int(unit["mp"]) + int(lost_mp * 0.5))
 
-func _team_dead(team: Array) -> bool:
-	for unit in team:
-		if bool(unit["alive"]):
-			return false
-	return true
-
 func _refresh_all_ui() -> void:
 	battle_hud.refresh_party(active, units)
 	battle_hud.refresh_active(active)
@@ -3608,7 +3612,10 @@ func _show_result(result: int) -> void:
 		var living := _living_allies()
 		_rewards.grant_rewards(living, _rng)
 		exp_lines.append("[color=#8ff0f0]获得 Exp[/color]  [color=#ffe066]%d[/color]" % _rewards.shared_exp)
-		exp_lines.append("[color=#8ff0f0]获得 JP [/color]  [color=#ffe066]%d[/color]" % _rewards.jp_pool)
+		exp_lines.append("[color=#8ff0f0]获得 JP [/color]  [color=#ffe066]%d[/color]" % \
+			(_rewards.jp_pool * _rewards.reward_multiplier))
+		if _rewards.reward_multiplier > 1:
+			exp_lines.append("战斗收益 ×%d" % _rewards.reward_multiplier)
 		if _rewards.granted_gold > 0:
 			exp_lines.append("[color=#8ff0f0]获得金钱[/color]  [color=#ffe066]%d[/color]" % _rewards.granted_gold)
 		for line in _rewards.level_lines:
@@ -3724,11 +3731,12 @@ func _fade_to(alpha: float, duration: float) -> void:
 ## 只压缩播放时长，不改变回合顺序、伤害、命中与奖励。一局 5 回合的普通战斗原速
 ## 约 2 分钟，整条主线几十场战斗无法在验收里跑完。
 func _start_speed_scale() -> void:
+	_speed_before_battle = Engine.time_scale
 	if _debug_speed > 1.0:
 		Engine.time_scale = _debug_speed
 
 func _end_speed_scale() -> void:
-	Engine.time_scale = 1.0
+	Engine.time_scale = _speed_before_battle
 
 func _delay(seconds: float) -> void:
 	var remaining := maxf(0.0, seconds)

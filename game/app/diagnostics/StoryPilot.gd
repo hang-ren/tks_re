@@ -1,0 +1,574 @@
+extends Node
+## Explicitly enabled, local-file control channel for continuous story runs.
+
+const SCREENSHOT_TIMEOUT_MSEC := 3000
+
+var run_root := ""
+var session_id := ""
+var map_speed := 4.0
+var battle_speed := 8.0
+var reward_multiplier := 1
+var auto_dialogue := true
+var battle_auto := false
+var _busy := false
+var _next_poll := 0
+var _next_snapshot := 0
+var _next_advance := 0
+var _previous_scale := 1.0
+var _previous_max_fps := 0
+var _previous_reward_multiplier := ""
+
+@onready var host: Node = get_parent()
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	run_root = OS.get_environment("SANGUO_STORY_RUN").trim_suffix("/")
+	if run_root.is_empty():
+		set_process(false)
+		return
+	if not run_root.is_absolute_path():
+		push_error("SANGUO_STORY_RUN must be an absolute directory")
+		run_root = ""
+		set_process(false)
+		return
+	for folder in ["requests", "responses", "screenshots"]:
+		DirAccess.make_dir_recursive_absolute(run_root.path_join(folder))
+	session_id = "%d-%d" % [OS.get_process_id(), Time.get_unix_time_from_system()]
+	_previous_scale = Engine.time_scale
+	_previous_max_fps = Engine.max_fps
+	_previous_reward_multiplier = OS.get_environment("SANGUO_STORY_REWARD_MULTIPLIER")
+	Engine.max_fps = 120
+	host.get_node("PlayScript").pause_timeout_during_battle = true
+	call_deferred("_connect_battle_reset")
+	call_deferred("_publish")
+
+func _connect_battle_reset() -> void:
+	host.battle_ui.finished.connect(_on_battle_finished)
+
+func _on_battle_finished(_result: int) -> void:
+	battle_auto = false
+	host.battle_ui._debug_auto = false
+	host.battle_ui._debug_autoplay = false
+
+func _exit_tree() -> void:
+	if not run_root.is_empty():
+		Engine.time_scale = _previous_scale
+		Engine.max_fps = _previous_max_fps
+		OS.set_environment("SANGUO_STORY_REWARD_MULTIPLIER", _previous_reward_multiplier)
+
+func _process(_delta: float) -> void:
+	var now := Time.get_ticks_msec()
+	# The legacy automation accepts the focused choice. This run owns narration.
+	host.auto_mode = false
+	var battle = host.battle_ui
+	var minigame = host.minigame_ui
+	var dialogue = host.dialogue
+	var special: bool = minigame != null and minigame.visible
+	var choosing: bool = dialogue != null and dialogue._choice_active
+	Engine.time_scale = 1.0 if special or choosing else (
+		battle_speed if battle != null and battle.visible else map_speed)
+	if auto_dialogue and not special and not choosing and now >= _next_advance:
+		_next_advance = now + 90
+		if dialogue != null and dialogue.visible:
+			dialogue.advance_now()
+		var map = host.current_map
+		if is_instance_valid(map) and map.speech_bubbles != null \
+				and map.speech_bubbles.is_waiting_for_talk_b():
+			map.speech_bubbles.confirm_talk_b()
+	if not _busy and now >= _next_poll:
+		_next_poll = now + 50
+		_poll_request()
+	if now >= _next_snapshot:
+		_next_snapshot = now + 250
+		_publish()
+
+func _write_json(path: String, value: Dictionary) -> void:
+	var temporary := path + ".tmp"
+	var file := FileAccess.open(temporary, FileAccess.WRITE)
+	if file == null:
+		push_error("StoryPilot cannot write " + temporary)
+		return
+	file.store_string(JSON.stringify(value))
+	file.close()
+	var error := DirAccess.rename_absolute(temporary, path)
+	if error != OK:
+		push_error("StoryPilot cannot publish %s: %d" % [path, error])
+
+func _publish() -> void:
+	_write_json(run_root.path_join("state.json"), snapshot())
+
+func _poll_request() -> void:
+	var directory := run_root.path_join("requests")
+	var files := DirAccess.get_files_at(directory)
+	files.sort()
+	for filename in files:
+		if not filename.ends_with(".json"):
+			continue
+		_busy = true
+		var path := directory.path_join(filename)
+		var request = JSON.parse_string(FileAccess.get_file_as_string(path))
+		DirAccess.remove_absolute(path)
+		var response: Dictionary
+		if not request is Dictionary:
+			response = {"ok": false, "error": "invalid_request"}
+		elif String(request.get("session_id", "")) != session_id:
+			response = {"ok": false, "error": "stale_session"}
+		else:
+			response = await _execute(request)
+		response["session_id"] = session_id
+		response["at"] = Time.get_unix_time_from_system()
+		_write_json(run_root.path_join("responses").path_join(filename), response)
+		var journal := FileAccess.open(run_root.path_join("actions.jsonl"), FileAccess.READ_WRITE)
+		if journal == null:
+			journal = FileAccess.open(run_root.path_join("actions.jsonl"), FileAccess.WRITE)
+		if journal != null:
+			journal.seek_end()
+			journal.store_line(JSON.stringify({"request": request, "response": response}))
+			journal.close()
+		_busy = false
+		_publish()
+		break
+
+func _execute(request: Dictionary) -> Dictionary:
+	if request.has("expected_scene"):
+		var map = host.current_map
+		var actual_scene := -1 if not is_instance_valid(map) else int(map.scene_id)
+		if actual_scene != int(request.expected_scene):
+			return {"ok": false, "error": "scene_changed",
+				"expected_scene": int(request.expected_scene), "actual_scene": actual_scene}
+	var operation := String(request.get("op", ""))
+	var driver = host.play_driver
+	match operation:
+		"configure":
+			map_speed = clampf(float(request.get("map_speed", map_speed)), 1.0, 8.0)
+			battle_speed = clampf(float(request.get("battle_speed", battle_speed)), 1.0, 16.0)
+			reward_multiplier = clampi(int(request.get("reward_multiplier", reward_multiplier)), 1, 10)
+			OS.set_environment("SANGUO_STORY_REWARD_MULTIPLIER", str(reward_multiplier))
+			auto_dialogue = bool(request.get("auto_dialogue", auto_dialogue))
+			return {"ok": true, "map_speed": map_speed, "battle_speed": battle_speed,
+				"reward_multiplier": reward_multiplier, "auto_dialogue": auto_dialogue}
+		"play":
+			if driver.has_steps() and not driver.finished_all():
+				return {"ok": false, "error": "driver_busy"}
+			var specification := String(request.get("spec", "")).replace("\n", ";")
+			for entry in specification.split(";", false):
+				var operation_name := entry.split(":", true, 1)[0].strip_edges()
+				if operation_name not in ["walk", "interact", "portal", "wait", "dump",
+						"assert", "menu", "menuclose", "click"]:
+					return {"ok": false, "error": "unsupported_play_operation", "op": operation_name}
+			if specification.strip_edges().is_empty():
+				return {"ok": false, "error": "empty_spec"}
+			driver.load_spec(specification)
+			driver.halt_on_failure = true
+			driver.timeout_seconds = clampf(float(request.get("timeout", 180.0)), 5.0, 1800.0)
+			host.play_spec = specification
+			host._play_started = true
+			return {"ok": true, "steps": driver.steps.size()}
+		"stop":
+			driver.finished = true
+			var map = host.current_map
+			if is_instance_valid(map):
+				map.pending_click_entity = -1
+				map._stop_click_walk()
+				map._walk_path.clear()
+			return {"ok": true}
+		"choice":
+			var dialogue = host.dialogue
+			var current := _choice_state()
+			if not bool(current.get("active", false)):
+				return {"ok": false, "error": "no_choice"}
+			if String(request.get("token", "")) != String(current.token):
+				return {"ok": false, "error": "choice_changed", "choice": current}
+			var index := int(request.get("index", -1))
+			if index < 0 or index >= dialogue._choice_buttons.size():
+				return {"ok": false, "error": "invalid_choice"}
+			var selected := String(dialogue._choice_buttons[index].text)
+			dialogue._choose(index)
+			return {"ok": true, "index": index, "text": selected}
+		"click":
+			if request.has("battle_token") and (not host.battle_ui.visible \
+					or String(request.battle_token) != _battle_input_token()):
+				return {"ok": false, "error": "stale_battle_context"}
+			var position := Vector2(float(request.get("x", -1)), float(request.get("y", -1)))
+			var viewport := get_viewport().get_visible_rect()
+			if not viewport.has_point(position):
+				return {"ok": false, "error": "outside_viewport", "size": _xy(viewport.size)}
+			if host.dialogue._choice_active:
+				return {"ok": false, "error": "use_choice_with_token"}
+			var button := int(request.get("button", MOUSE_BUTTON_LEFT))
+			if button not in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT,
+					MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+				return {"ok": false, "error": "invalid_button"}
+			var mouse := InputEventMouseButton.new()
+			mouse.position = position
+			mouse.global_position = position
+			mouse.button_index = button
+			mouse.pressed = true
+			# Mailbox coordinates are already in the logical viewport, not window pixels.
+			get_viewport().push_input(mouse, true)
+			await get_tree().process_frame
+			mouse = mouse.duplicate()
+			mouse.pressed = false
+			get_viewport().push_input(mouse, true)
+			return {"ok": true, "viewport_position": _xy(position)}
+		"key":
+			if host.dialogue._choice_active:
+				return {"ok": false, "error": "use_choice_with_token"}
+			var code := OS.find_keycode_from_string(String(request.get("key", "")))
+			if code == KEY_NONE:
+				return {"ok": false, "error": "invalid_key"}
+			var key := InputEventKey.new()
+			key.keycode = code
+			key.physical_keycode = code
+			key.pressed = true
+			Input.parse_input_event(key)
+			await get_tree().process_frame
+			key = key.duplicate()
+			key.pressed = false
+			Input.parse_input_event(key)
+			return {"ok": true}
+		"battle_auto":
+			battle_auto = bool(request.get("enabled", false))
+			host.battle_ui._debug_auto = battle_auto
+			host.battle_ui._debug_autoplay = battle_auto
+			return {"ok": true, "enabled": battle_auto,
+				"note": "An already waiting player turn still needs a normal input."}
+		"save":
+			if not _safe_to_save():
+				return {"ok": false, "error": "unsafe_save_state"}
+			var slot := int(request.get("slot", -1))
+			if slot < 1 or slot > 9:
+				return {"ok": false, "error": "invalid_slot"}
+			var saved := GameState.save_game(slot)
+			var native_saved := GameState.save_native(slot) if saved else false
+			var native_path := GameState.native_save_path(slot)
+			return {"ok": saved and native_saved and FileAccess.file_exists(native_path),
+				"json": ProjectSettings.globalize_path(GameState.save_path(slot)),
+				"native": ProjectSettings.globalize_path(native_path),
+				"summary": GameState.save_summary(slot)}
+		"screenshot":
+			return await _capture_screenshot()
+		"inspect":
+			return {"ok": true, "state": snapshot(true)}
+	return {"ok": false, "error": "unknown_operation", "op": operation}
+
+func _capture_screenshot() -> Dictionary:
+	if DisplayServer.get_name() == "headless":
+		return {"ok": false, "error": "headless_has_no_screenshot"}
+	var completion := {"drawn": false}
+	var mark_drawn := func() -> void: completion.drawn = true
+	RenderingServer.frame_post_draw.connect(mark_drawn, CONNECT_ONE_SHOT)
+	var deadline := Time.get_ticks_msec() + SCREENSHOT_TIMEOUT_MSEC
+	# An occluded window can keep processing without submitting another draw.
+	while not completion.drawn and Time.get_ticks_msec() < deadline:
+		await get_tree().process_frame
+	if RenderingServer.frame_post_draw.is_connected(mark_drawn):
+		RenderingServer.frame_post_draw.disconnect(mark_drawn)
+	if not completion.drawn:
+		return {"ok": false, "error": "screenshot_timeout",
+			"timeout_msec": SCREENSHOT_TIMEOUT_MSEC}
+	var texture := get_viewport().get_texture()
+	var image := texture.get_image() if texture != null else null
+	if image == null or image.is_empty():
+		return {"ok": false, "error": "screenshot_image_unavailable"}
+	var path := run_root.path_join("screenshots").path_join(
+		"%d.png" % Time.get_ticks_usec())
+	var error := image.save_png(path)
+	return {"ok": error == OK, "path": path,
+		"width": image.get_width(), "height": image.get_height()}
+
+func _xy(value: Vector2) -> Array:
+	return [snappedf(value.x, 0.01), snappedf(value.y, 0.01)]
+
+func _battle_cell_input(battle: Node, cell: Vector2i) -> Dictionary:
+	return {"cell": _xy(Vector2(cell)),
+		"input_position": _xy(battle.stage.to_global(battle.cell_to_px(cell.x, cell.y)))}
+
+func _battle_input_token() -> String:
+	var battle = host.battle_ui
+	return JSON.stringify([session_id, battle.battle_id, battle._battle_generation,
+		battle._turn_serial, battle._state, battle.active.get("id", -1),
+		str(battle.active.get("cell", Vector2i(-1, -1))), battle.popup_panel.visible,
+		battle.result_root.waiting, battle._pending_item,
+		battle._pending_skill.get("id", -1),
+		battle.popup_panel._scroll.scroll_vertical if battle.popup_panel.visible else 0
+		]).sha256_text()
+
+func _battle_buttons(node: Node, clip: Rect2 = Rect2()) -> Array:
+	var buttons: Array = []
+	for child in node.get_children():
+		if not child is Button or not child.is_visible_in_tree() or child.is_queued_for_deletion():
+			continue
+		var rect: Rect2 = child.get_global_rect()
+		var hit := rect if clip.size == Vector2.ZERO else rect.intersection(clip)
+		var entry := {"text": child.text, "disabled": child.disabled,
+			"rect": [_xy(rect.position), _xy(rect.size)],
+			"input_position": _xy(hit.get_center()) if hit.has_area() else []}
+		if child.has_meta("entry_id"):
+			entry["entry_id"] = int(child.get_meta("entry_id"))
+		buttons.append(entry)
+	return buttons
+
+func _shop_button(button: Button, clip: Rect2 = Rect2()) -> Dictionary:
+	var rect := button.get_global_rect()
+	var hit := rect if clip.size == Vector2.ZERO else rect.intersection(clip)
+	return {"text": button.text, "disabled": button.disabled,
+		"input_position": _xy(hit.get_center()) if hit.has_area() else []}
+
+func _shop_state(detail: bool) -> Dictionary:
+	var shop = host.shop_ui
+	var result := {"visible": shop != null and shop.visible}
+	if not result.visible:
+		return result
+	result.merge({"id": shop._shop_id, "category": shop._category,
+		"mode": shop._mode, "tab": shop._tab, "selected_item": shop._selected_item,
+		"quantity_mode": shop._qty, "message": shop._message.text})
+	if detail:
+		var items: Array = shop._current_items()
+		var rows: Array = []
+		var clip: Rect2 = shop._list_scroll.get_global_rect().intersection(
+			get_viewport().get_visible_rect())
+		for index in mini(items.size(), shop._item_buttons.size()):
+			var row := _shop_button(shop._item_buttons[index], clip)
+			row["item_id"] = int(items[index])
+			row["index"] = index
+			rows.append(row)
+		result["items"] = rows
+		for category in ["tabs", "modes", "quantities"]:
+			var buttons: Array = shop._category_buttons if category == "tabs" else (
+				shop._mode_buttons if category == "modes" else shop._qty_buttons)
+			var entries: Array = []
+			for button in buttons:
+				entries.append(_shop_button(button))
+			result[category] = entries
+		result["action"] = _shop_button(shop._action_button)
+		result["close"] = _shop_button(shop._close_button)
+	return result
+
+func _menu_state(detail: bool) -> Dictionary:
+	var menu = host.game_menu
+	var result := {"visible": menu.visible, "page": menu._page}
+	if not menu.visible:
+		return result
+	var member := int(GameState.party[clampi(menu._party_index, 0,
+		maxi(0, GameState.party.size() - 1))]) if not GameState.party.is_empty() else -1
+	result.merge({"member_id": member, "party_index": menu._party_index,
+		"save_mode": menu._save_mode, "travel_visible": menu._travel_view.visible})
+	if not detail or member < 0 or menu._save_mode > 0 or menu._travel_view.visible:
+		return result
+	var roster: Array = []
+	for index in GameState.party.size():
+		roster.append({"member_id": int(GameState.party[index]),
+			"input_position": [100, 40 + 79 * index]})
+	result["roster"] = roster
+	var rows: Array = []
+	if menu._page == 1:
+		result.merge({"category": menu._skill_category, "focus": menu._skill_focus,
+			"scroll": menu._skill_scroll, "selected_row": menu._skill_row})
+		var skills: Array = menu._learnable_skills(menu._skill_category)
+		for row in mini(10, maxi(0, skills.size() - menu._skill_scroll)):
+			var index: int = menu._skill_scroll + row
+			var skill_id := int(skills[index][0])
+			rows.append({"index": index, "skill_id": skill_id,
+				"name": GameData.skill_display_name(skill_id), "state": int(skills[index][1]),
+				"cost": GameState.learn_skill_cost(member, skill_id),
+				"input_position": [310, 157 + 31 * row]})
+		var slots: Array = []
+		var equipped: Array = GameState.characters[member].get("skill_slots", [])
+		for index in 6:
+			slots.append({"index": index,
+				"skill_id": int(equipped[index]) if index < equipped.size() else -1,
+				"user_slot": GameState.user_skill_slot(index),
+				"input_position": [530, 82 + 35 * index]})
+		result["slots"] = slots
+		result["total_rows"] = skills.size()
+	elif menu._page == 2 or menu._page == 3:
+		var category: int = menu._item_category if menu._page == 2 else \
+			[2, 3, 4, 4][clampi(menu._equip_slot, 0, 3)]
+		var scroll: int = menu._item_scroll if menu._page == 2 else menu._equip_scroll
+		var inventory: Array = menu._inventory_rows(category) if menu._page == 2 else \
+			menu._equip_candidates(category)
+		result.merge({"category": category, "scroll": scroll,
+			"equip_slot": menu._equip_slot, "total_rows": inventory.size()})
+		var limit := 10 if menu._page == 2 else 12
+		var first_y := 118 if menu._page == 2 else 98
+		for row in mini(limit, maxi(0, inventory.size() - scroll)):
+			var item_id := int(inventory[scroll + row])
+			rows.append({"index": scroll + row, "item_id": item_id,
+				"name": GameData.item_name(item_id), "quantity": GameState.item_count(item_id),
+				"input_position": [300, first_y + 31 * row]})
+	result["rows"] = rows
+	return result
+
+func _title_state(detail: bool) -> Dictionary:
+	var title = host.get_parent().title_screen
+	var result := {"visible": title.visible, "slots_visible": title._slot_panel.visible}
+	if not detail or not title.visible:
+		return result
+	var menu: Array = []
+	var actions := ["new_game", "continue", "quit"]
+	for index in title._menu_buttons.size():
+		var entry := _shop_button(title._menu_buttons[index])
+		entry["action"] = actions[index]
+		if title._slot_panel.visible:
+			entry["input_position"] = []
+		menu.append(entry)
+	result["menu"] = menu
+	var slots: Array = []
+	if title._slot_panel.visible:
+		for index in title._slot_list.get_child_count():
+			var row: Node = title._slot_list.get_child(index)
+			var entry := _shop_button(row.get_node("LoadButton") as Button)
+			var label := row.get_node("Summary") as Label
+			entry["slot"] = index + 1
+			entry["summary"] = label.text
+			slots.append(entry)
+		result["back"] = _shop_button(title._slot_back)
+	result["slots"] = slots
+	return result
+
+func _safe_to_save() -> bool:
+	var map = host.current_map
+	return is_instance_valid(map) and host._debug_controllable() \
+		and not map.walk_in_progress() and not map.move_target_active \
+		and not map.player.moving and not host.get_parent().changing \
+		and (not host.play_driver.has_steps() or host.play_driver.finished_all())
+
+func _choice_state() -> Dictionary:
+	var dialogue = host.dialogue
+	if dialogue == null or not dialogue._choice_active:
+		return {"active": false}
+	var options: Array = []
+	for button in dialogue._choice_buttons:
+		options.append(String(button.text))
+	var question := String(dialogue._choice_question.text)
+	return {"active": true, "question": question, "options": options,
+		"token": JSON.stringify([session_id, dialogue._choice_sequence, question, options]).sha256_text()}
+
+func snapshot(detail: bool = false) -> Dictionary:
+	var map = host.current_map
+	var driver = host.play_driver
+	var party: Array = []
+	for member in GameState.party:
+		var character: Dictionary = GameState.characters.get(int(member), {})
+		var entry := {"id": int(member), "name": GameData.character_name(int(member))}
+		for field in ["level", "exp", "exp_next", "hp", "max_hp", "mp", "max_mp", "jp", "atk", "def",
+				"spd", "mov", "equipment", "skill_slots", "wisdom", "benevolence", "courage"]:
+			if character.has(field):
+				entry[field] = character[field]
+		if detail:
+			entry["skill_states"] = character.get("skill_states", {})
+			entry["skills"] = character.get("skills", [])
+		party.append(entry)
+	var dialogue = host.dialogue
+	var battle = host.battle_ui
+	var result := {
+		"session_id": session_id, "pid": OS.get_process_id(),
+		"at": Time.get_unix_time_from_system(), "paused": get_tree().paused,
+		"speed": Engine.time_scale, "map_speed": map_speed, "battle_speed": battle_speed,
+		"reward_multiplier": reward_multiplier,
+		"auto_dialogue": auto_dialogue, "save_root": GameState.save_root,
+		"viewport": _xy(get_viewport().get_visible_rect().size),
+		"scene": -1 if not is_instance_valid(map) else int(map.scene_id),
+		"scene_name": "" if not is_instance_valid(map) else GameData.scene_name(map.scene_id),
+		"title": host.get_parent().title_screen.visible,
+		"title_ui": _title_state(detail),
+		"opening": host.get_parent().opening_cutscene.visible,
+		"position": [] if not is_instance_valid(map) or map.player == null else _xy(map.player.position),
+		"controllable": host._debug_controllable(),
+		"safe_to_save": _safe_to_save(), "money": GameState.money, "party": party,
+		"items": GameState.items, "counters": GameState.counters,
+		"choice": _choice_state(),
+		"dialogue": {"visible": dialogue != null and dialogue.visible,
+			"text": "" if dialogue == null else dialogue._text_label.get_parsed_text()},
+		"driver": {"index": driver.index, "count": driver.steps.size(),
+			"finished": driver.finished, "failures": driver.failures,
+			"step": "" if driver.index >= driver.steps.size() else driver.steps[driver.index].raw},
+		"menu": _menu_state(detail),
+		"shop": _shop_state(detail),
+		"minigame": host.minigame_ui.visible, "ending": host.ending_ui.visible,
+		"battle": {"visible": battle.visible, "state": battle._state,
+			"round": battle._round, "auto": battle_auto},
+	}
+	var opening = host.get_parent().opening_cutscene
+	if opening.visible:
+		result["opening_caption"] = {
+			"text": opening._caption.text,
+			"ready": opening._prompt.visible and opening._waiting,
+		}
+	if is_instance_valid(map):
+		result["locked"] = map.input_locked
+		result["player_act"] = map.player_act
+		result["moving"] = map.walk_in_progress() or map.move_target_active or map.player.moving
+		result["vms"] = map.vm_scripts.keys()
+	if detail:
+		result["flags"] = GameState.flags
+		var entities: Array = []
+		if is_instance_valid(map):
+			for entity in map.entities.values():
+				var entry := {"id": entity.entity_id, "position": _xy(entity.position),
+					"enabled": entity.enabled_state, "type": entity.entity_type}
+				if entity.entity_type == 10:
+					entry["destination"] = entity.record.portal_scene
+					entry["box"] = [_xy(entity.record.box.position), _xy(entity.record.box.size)]
+					entry["direction_mask"] = entity.record.direction_mask
+					entry["depth_condition"] = entity.record.depth_condition
+				entities.append(entry)
+		result["entities"] = entities
+		var units: Array = []
+		if battle.visible:
+			for unit in battle.units:
+				var entry := {}
+				for field in ["id", "warpc_id", "battle_slot", "battle_faction", "battle_flags",
+						"ai_controlled", "name", "hp", "max_hp", "mp", "max_mp", "alive", "ally"]:
+					if unit.has(field):
+						entry[field] = unit[field]
+				entry.merge(_battle_cell_input(battle, unit.get("cell", Vector2i.ZERO)))
+				units.append(entry)
+		result.battle["units"] = units
+		result.battle["rewards"] = {
+			"multiplier": battle._rewards.reward_multiplier,
+			"base_exp_pool": battle._rewards.exp_pool,
+			"base_jp_pool": battle._rewards.jp_pool,
+			"base_gold_pool": battle._rewards.gold_pool,
+			"granted_exp": battle._rewards.granted_exp,
+			"granted_jp": battle._rewards.granted_jp,
+			"granted_gold": battle._rewards.granted_gold}
+		if battle.visible:
+			result.battle["id"] = battle.battle_id
+			result.battle["random_encounter"] = battle._random_encounter
+			result.battle["generation"] = battle._battle_generation
+			result.battle["hint"] = battle.hint_label.text
+			result.battle["turn_serial"] = battle._turn_serial
+			result.battle["input_token"] = _battle_input_token()
+			result.battle["active"] = {} if battle.active.is_empty() else {
+				"id": int(battle.active.get("id", -1)),
+				"warpc_id": int(battle.active.get("warpc_id", -1)),
+				"name": battle.active.get("name", ""),
+				"ally": battle.active.get("ally", false),
+				"ai_controlled": battle.active.get("ai_controlled", false),
+				"battle_faction": int(battle.active.get("battle_faction", 0)),
+				"cell": _xy(Vector2(battle.active.get("cell", Vector2i.ZERO)))}
+			var reachable: Array = []
+			for cell in battle._reachable:
+				reachable.append(_battle_cell_input(battle, cell))
+			result.battle["reachable"] = reachable
+			var targets: Array = []
+			for cell in battle.overlay.targets:
+				targets.append(_battle_cell_input(battle, cell))
+			result.battle["targets"] = targets
+			result.battle["commands"] = _battle_buttons(battle.cmd_root.get_node("Commands"))
+			result.battle["result_waiting"] = battle.result_root.waiting
+			result.battle["pending_item"] = battle._pending_item
+			result.battle["popup"] = {"visible": battle.popup_panel.visible,
+				"kind": String(battle._popup_kind)}
+			if battle.popup_panel.visible:
+				result.battle.popup["title"] = battle.popup_panel._title.text
+				var scroll_rect: Rect2 = battle.popup_panel._scroll.get_global_rect()
+				result.battle.popup["scroll_rect"] = [
+					_xy(scroll_rect.position), _xy(scroll_rect.size)]
+				result.battle.popup["scroll_position"] = battle.popup_panel._scroll.scroll_vertical
+				result.battle.popup["entries"] = _battle_buttons(battle.popup_panel._list,
+					scroll_rect)
+				result.battle.popup["back"] = _xy(battle.popup_panel._back.get_global_rect().get_center())
+	return result

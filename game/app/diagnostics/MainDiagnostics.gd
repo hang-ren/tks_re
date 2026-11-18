@@ -775,7 +775,7 @@ func tick(delta: float) -> void:
 			if debug_trace_timer >= 0.5:
 				debug_trace_timer = 0.0
 				_print_trace()
-		_tick_play_script(delta)
+	_tick_play_script(delta)
 	if not shot_path.is_empty() and not shot_taken:
 		shot_timer += delta
 		if shot_timer >= shot_delay:
@@ -805,7 +805,7 @@ func _tick_play_script(delta: float) -> void:
 		return
 	if current_map == null or not is_instance_valid(current_map):
 		return
-	play_driver.tick(_wall_delta(delta) if not get_tree().paused else 0.0)
+	play_driver.tick(_wall_delta(delta))
 
 ## 验收用：把指针钉在 cursor_plan 的当前世界坐标点，并打印当前 Cur.JVG 块号。
 ## 世界坐标 → 屏幕坐标按当前 Camera2D 换算，这样「隐藏物品上的抓取手势」

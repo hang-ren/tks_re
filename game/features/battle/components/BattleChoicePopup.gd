@@ -24,16 +24,19 @@ func configure(font: Font) -> void:
 func begin(title: String, scroll_height: float) -> void:
 	clear()
 	_title.text = title
-	_title.size = Vector2(280, 24)
-	_scroll.size = Vector2(280, scroll_height)
+	# VBoxContainer overwrites child size; preserve the requested view bounds
+	# as minimum sizes so the spell/item list cannot collapse to zero height.
+	_title.custom_minimum_size = Vector2(280, 24)
+	_scroll.custom_minimum_size = Vector2(280, scroll_height)
 	_scroll.scroll_horizontal = 0
 	_scroll.scroll_vertical = 0
-	_back.size = Vector2(88, 28)
+	_back.custom_minimum_size = Vector2(88, 28)
 	_box.queue_sort()
 	visible = true
 
 func add_entry(entry_id: int, text: String, disabled: bool = false, tooltip: String = "") -> void:
 	var button: Button = CHOICE_BUTTON_SCENE.instantiate()
+	button.set_meta("entry_id", entry_id)
 	button.text = text
 	button.add_theme_font_override("font", _font)
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL

@@ -391,22 +391,13 @@ func skill_tree_refs(skill_id: int) -> Array:
 		refs.append({"ref": ref_id, "weight": weight})
 	return refs
 
-## 返回该技能当前是否满足学习条件；learnable 用状态表计算。
+## 4189BC uses the skill's own 10..19 state; refs are outgoing unlock weights.
 func skill_tree_ready(character: Dictionary, skill_id: int) -> bool:
-	var refs := skill_tree_refs(skill_id)
-	if refs.is_empty():
-		return true
+	if skill(skill_id).is_empty():
+		return false
 	var states: Dictionary = character.get("skill_states", {})
-	var total := 0
-	for entry in refs:
-		var ref_id := int(entry["ref"])
-		var weight := int(entry["weight"])
-		var ref_state := int(states.get(ref_id, 0))
-		if ref_state >= 20:
-			total += maxi(weight, 10)
-		elif ref_state >= 1 and ref_state <= 9:
-			total += weight
-	return total >= 10
+	var state := int(states.get(skill_id, 0))
+	return state >= 10 and state < 20
 
 ## 原版 sub_422BBC：被动/移动技能对属性的加成。type 1=主动(装备加成) 2=被动 3=移动。
 ## 返回 {atk_pct, def_pct, hit_pct, eva_pct, spd_pct, move_up, atk_count,

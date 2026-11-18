@@ -13,6 +13,7 @@ var granted_exp: Dictionary = {}
 var granted_jp: Dictionary = {}
 var shared_exp := 0
 var granted_gold := 0
+var reward_multiplier := 1
 var drop_lines: Array = []
 var drop_queue: Array[Dictionary] = []
 var level_lines: Array = []
@@ -26,6 +27,7 @@ func reset() -> void:
 	granted_jp.clear()
 	shared_exp = 0
 	granted_gold = 0
+	reward_multiplier = 1
 	drop_lines.clear()
 	drop_queue.clear()
 	level_lines.clear()
@@ -129,6 +131,9 @@ func grant_rewards(living: Array, rng: TksRandom) -> void:
 	living = living.filter(func(unit: Dictionary) -> bool: return not unit.get("character", {}).is_empty())
 	if living.is_empty():
 		return
+	# Explicit story-run acceleration applies after the original reward calculation.
+	reward_multiplier = 1 if OS.get_environment("SANGUO_STORY_RUN").is_empty() else \
+		clampi(int(OS.get_environment("SANGUO_STORY_REWARD_MULTIPLIER")), 1, 10)
 	# 当前发行样本 41F784 汇总全队饰品，43B7FC 再按存活者结算。
 	# 证据：docs/evidence/original_tks_a03_rewards.md。
 	var party_flags := _party_accessory_flags()
@@ -163,7 +168,7 @@ func grant_rewards(living: Array, rng: TksRandom) -> void:
 			pool = int(ceil(float(pool) / float(share - 1)))
 	elif exp_solo < 0:
 		pool = int(ceil(float(pool) / float(share)))
-	shared_exp = pool
+	shared_exp = pool * reward_multiplier
 	for unit in living:
 		var character: Dictionary = unit["character"]
 		var character_id := int(unit["id"])
@@ -176,7 +181,7 @@ func grant_rewards(living: Array, rng: TksRandom) -> void:
 			gain *= 2
 		if character_id == exp_double or (exp_solo >= 0 and exp_solo != character_id):
 			gain = 0
-		gain = mini(gain, 30000)
+		gain = mini(gain, 30000) * reward_multiplier
 		# 43BA51：每名存活者获得完整 JP 池，不按人数均分。
 		var jp_gain := jp_pool
 		# 天才：战后技点增加% （43B7FC:106）
@@ -188,6 +193,7 @@ func grant_rewards(living: Array, rng: TksRandom) -> void:
 			jp_gain *= rng.randi_range(2, 3)
 		elif party_flags & 0x20:
 			jp_gain *= 2
+		jp_gain *= reward_multiplier
 		granted_exp[character_id] = gain
 		granted_jp[character_id] = jp_gain
 		var levels := GameState.gain_exp_for_character(character, gain)
@@ -212,7 +218,7 @@ func grant_rewards(living: Array, rng: TksRandom) -> void:
 			granted_gold *= rng.randi_range(2, 5)
 		elif party_flags & 0x20:
 			granted_gold *= 5
-		granted_gold = mini(granted_gold, 9999)
+		granted_gold = mini(granted_gold, 9999) * reward_multiplier
 		GameState.add_money(granted_gold)
 
 func _party_accessory_flags() -> int:

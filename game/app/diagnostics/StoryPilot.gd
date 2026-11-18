@@ -2,6 +2,12 @@ extends Node
 ## Explicitly enabled, local-file control channel for continuous story runs.
 
 const SCREENSHOT_TIMEOUT_MSEC := 3000
+## 地图剧情运行只需要低频逻辑拍；自动寻路会单独补回位移预算。
+## 直接把 Engine.time_scale 拉到 8 会让所有实体、触发器和脚本每帧重跑，
+## 在大地图上把 Godot 主线程推到满载。
+const MAP_LOGIC_SCALE_CAP := 2.0
+const MAP_LOGIC_CAP_TRIGGER := 8.0
+const STORY_MAX_FPS := 60
 
 var run_root := ""
 var session_id := ""
@@ -11,6 +17,7 @@ var reward_multiplier := 1
 var auto_dialogue := true
 var battle_auto := false
 var _busy := false
+var _effective_map_speed := MAP_LOGIC_SCALE_CAP
 var _next_poll := 0
 var _next_snapshot := 0
 var _next_advance := 0
@@ -37,7 +44,7 @@ func _ready() -> void:
 	_previous_scale = Engine.time_scale
 	_previous_max_fps = Engine.max_fps
 	_previous_reward_multiplier = OS.get_environment("SANGUO_STORY_REWARD_MULTIPLIER")
-	Engine.max_fps = 120
+	Engine.max_fps = STORY_MAX_FPS
 	host.get_node("PlayScript").pause_timeout_during_battle = true
 	call_deferred("_connect_battle_reset")
 	call_deferred("_publish")
@@ -51,6 +58,10 @@ func _on_battle_finished(_result: int) -> void:
 	host.battle_ui._debug_autoplay = false
 
 func _exit_tree() -> void:
+	var map = host.current_map
+	if is_instance_valid(map):
+		map.logic_scale_cap = 0.0
+		map.debug_walk_speed_multiplier = 1.0
 	if not run_root.is_empty():
 		Engine.time_scale = _previous_scale
 		Engine.max_fps = _previous_max_fps
@@ -67,13 +78,19 @@ func _process(_delta: float) -> void:
 	var dialogue = host.dialogue
 	var special: bool = minigame != null and minigame.visible
 	var choosing: bool = dialogue != null and dialogue._choice_active
+	_effective_map_speed = MAP_LOGIC_SCALE_CAP \
+		if map_speed >= MAP_LOGIC_CAP_TRIGGER else map_speed
 	Engine.time_scale = 1.0 if special or choosing else (
 		battle_speed if battle != null and battle.visible else map_speed)
+	var map = host.current_map
+	if is_instance_valid(map):
+		map.logic_scale_cap = MAP_LOGIC_SCALE_CAP \
+			if map_speed >= MAP_LOGIC_CAP_TRIGGER else 0.0
+		map.debug_walk_speed_multiplier = map_speed / maxf(1.0, _effective_map_speed)
 	if auto_dialogue and not special and not choosing and now >= _next_advance:
 		_next_advance = now + 90
 		if dialogue != null and dialogue.visible:
 			dialogue.advance_now()
-		var map = host.current_map
 		if is_instance_valid(map) and map.speech_bubbles != null \
 				and map.speech_bubbles.is_waiting_for_talk_b():
 			map.speech_bubbles.confirm_talk_b()
@@ -148,6 +165,8 @@ func _execute(request: Dictionary) -> Dictionary:
 			OS.set_environment("SANGUO_STORY_REWARD_MULTIPLIER", str(reward_multiplier))
 			auto_dialogue = bool(request.get("auto_dialogue", auto_dialogue))
 			return {"ok": true, "map_speed": map_speed, "battle_speed": battle_speed,
+				"effective_map_speed": MAP_LOGIC_SCALE_CAP \
+					if map_speed >= MAP_LOGIC_CAP_TRIGGER else map_speed,
 				"reward_multiplier": reward_multiplier, "auto_dialogue": auto_dialogue}
 		"play":
 			if driver.has_steps() and not driver.finished_all():
@@ -475,7 +494,8 @@ func snapshot(detail: bool = false) -> Dictionary:
 	var result := {
 		"session_id": session_id, "pid": OS.get_process_id(),
 		"at": Time.get_unix_time_from_system(), "paused": get_tree().paused,
-		"speed": Engine.time_scale, "map_speed": map_speed, "battle_speed": battle_speed,
+		"speed": Engine.time_scale, "map_speed": map_speed,
+		"effective_map_speed": _effective_map_speed, "battle_speed": battle_speed,
 		"reward_multiplier": reward_multiplier,
 		"auto_dialogue": auto_dialogue, "save_root": GameState.save_root,
 		"viewport": _xy(get_viewport().get_visible_rect().size),

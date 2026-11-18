@@ -97,8 +97,14 @@ var _normal_script_tick_running := false
 var _script_dispatch_revisions: Dictionary = {}
 var _redraw_scripts: Dictionary = {}
 var move_target_active := false
+## StoryPilot 可在保持外部时间倍率的同时限制实体逻辑拍频率。
+## 0 表示沿用 Engine.time_scale。
+var logic_scale_cap := 0.0
 ## 玩家位移的 tick 累加器：原版一拍 60ms 走一格，位移与换帧同步。
 var _move_tick_accum := 0.0
+## StoryPilot 在降低地图逻辑拍频率后，用这个倍率补回自动寻路的位移速度。
+## 普通玩家输入保持 1.0，避免把交互和碰撞逻辑按渲染帧放大。
+var debug_walk_speed_multiplier := 1.0
 var click_target := Vector2.ZERO
 var pending_click_entity := -1
 var camera_target: Node2D = null
@@ -1339,7 +1345,8 @@ func _advance_debug_walk(delta: float) -> void:
 	var before := player.position
 	# Match ordinary click walking's 407AA8 per-tick budget. Reaching one A*
 	# pixel consumes only that pixel, with the rest spent on adjacent cells.
-	var budget := float(maxi(0, player.record.walk_step_pixels))
+	var budget := float(maxi(0, player.record.walk_step_pixels)) \
+		* maxf(1.0, debug_walk_speed_multiplier)
 	if not _walk_escape_step.is_zero_approx() and budget >= _walk_escape_step.length():
 		var escape_cost := _walk_escape_step.length()
 		_move_player(_walk_escape_step)
@@ -1671,7 +1678,10 @@ func claim_logic_frame(now_msec: int = -1) -> bool:
 	now_msec &= 0xffffffff
 	var interval := float(ScriptVM.REDRAW_FRAME_MSEC)
 	if not OS.get_environment("SANGUO_STORY_RUN").is_empty():
-		interval /= maxf(1.0, Engine.time_scale)
+		var logic_scale := Engine.time_scale
+		if logic_scale_cap > 0.0:
+			logic_scale = minf(logic_scale, logic_scale_cap)
+		interval /= maxf(1.0, logic_scale)
 	if ((now_msec - _logic_frame_stamp_msec) & 0xffffffff) < interval:
 		return false
 	_logic_frame_stamp_msec = now_msec

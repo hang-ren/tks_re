@@ -10,6 +10,8 @@ func _ready() -> void:
 	GameState.reset_new_game()
 	_synthetic_edges()
 	_movement_sweep_cases()
+	_incremental_astar_cases()
+	_navigation_cache_cases()
 	_portal_path_repro()
 	_full_map_edges()
 	print("MAP_COLLISION ", "PASS" if _errors.is_empty() else "FAIL", " checks=", _checks)
@@ -116,6 +118,69 @@ func _movement_sweep_cases() -> void:
 	_expect(map._walk_edge_flags_from_masks(Vector2i(18, 18), FOOT,
 		after_masks.horizontal, after_masks.vertical), 1, "closed gate invalidates mask")
 	map.free()
+
+func _incremental_astar_cases() -> void:
+	var map := MAP_SCENE.instantiate() as MapScene
+	add_child(map)
+	map.map_size = Vector2(40, 40)
+	map.l2_width = 40
+	map.l2_height = 40
+	map.l2_bytes.resize(1600)
+	map.l2_bytes.fill(1)
+	map._ensure_astar()
+	var grid := map._astar
+	for change in [[0, 0, 0], [39, 39, 0], [18, 10, 0], [20, 20, 0],
+			[18, 10, 7], [0, 0, 1], [39, 39, 1], [20, 20, 2]]:
+		map._l2_write(change[0], change[1], change[2])
+		map._ensure_astar()
+		_expect(map._astar == grid, true, "incremental update reuses grid")
+		_expect(map._astar_revision, map._l2_revision, "incremental revision synchronized")
+		for y in 40:
+			for x in 40:
+				var point := Vector2i(x, y)
+				var solid := map._walk_edge_flags_at(Vector2(point), Vector2(16, 10)) != 0
+				_expect(map._astar.is_point_solid(point), solid,
+					"incremental change %s point %s" % [str(change), str(point)])
+	var revision := map._l2_revision
+	map._l2_write(20, 20, 2)
+	_expect(map._l2_revision, revision, "identical write does not invalidate")
+	map.free()
+
+func _navigation_cache_cases() -> void:
+	MapScene.clear_navigation_cache()
+	var map := MAP_SCENE.instantiate() as MapScene
+	add_child(map)
+	map.scene_id = 0
+	map.map_size = Vector2(40, 40)
+	map.l2_width = 40
+	map.l2_height = 40
+	map.l2_bytes.resize(1600)
+	map.l2_bytes.fill(1)
+	map._ensure_astar()
+	var grid := map._astar
+	# Leave with a pending edit: the cached snapshot must describe the grid,
+	# rather than the latest unprocessed collision data.
+	map._l2_write(10, 10, 0)
+	map.free()
+	map = MAP_SCENE.instantiate() as MapScene
+	add_child(map)
+	map.scene_id = 0
+	map.map_size = Vector2(40, 40)
+	map.l2_width = 40
+	map.l2_height = 40
+	map.l2_bytes.resize(1600)
+	map.l2_bytes.fill(1)
+	map._l2_write(30, 30, 0)
+	map._ensure_astar()
+	_expect(map._astar == grid, true, "world grid is reused across map instances")
+	for y in 40:
+		for x in 40:
+			var point := Vector2i(x, y)
+			var solid := map._walk_edge_flags_at(Vector2(point), Vector2(16, 10)) != 0
+			_expect(grid.is_point_solid(point), solid, "restored grid point %s" % str(point))
+	map.free()
+	MapScene.clear_navigation_cache()
+	_expect(MapScene._world_navigation_cache.is_empty(), true, "navigation cache can be released")
 
 func _portal_path_repro() -> void:
 	var map := MAP_SCENE.instantiate() as MapScene

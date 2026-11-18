@@ -20,6 +20,7 @@
 | `original_logic_probe.tscn` | 原版文本/字段、奖励、装备派生、技能/物品事务与飞虹六式，当前822条断言 | `python3 tools/verify_scene_refactor.py --only original_logic` |
 | `script_pc_probe.tscn` | 原版Else头WORD布局、旧JSON游标兼容与native转换、等待/分支续播、busy/wait/tick、DefUnit、TalkA/TalkB双池与确认等待、MenuTalk嵌套刷新、End返回；共享时钟、同步WaitWalk绘制、普通遍历续接、无效/未知opcode退出、TheEnd UI等待与Nop/SetWait出让，无头1173项，仍由AST执行 | `SANGUO_SAVE_ROOT=/tmp/script_pc_saves godot --headless --path game tests/script_pc_probe.tscn` |
 | `dynamic_gate_script_probe.tscn` | 真实 `Main.tscn` 执行 #822 开门/关门脚本、跨场景门线和 AStar revision | `SANGUO_SAVE_ROOT=/tmp/gate_saves godot --headless --path game tests/dynamic_gate_script_probe.tscn` |
+| `story_memory_probe.tscn` | 从隔离槽1加载真实Main，采样光标/门线/多轮切图耗时、内存和缓存释放；不保存剧情 | 先复制检查点到独立存档目录，命令见`docs/runs/story_map_performance_20261118/evidence.md` |
 | `setnowdef_stage_probe.tscn` | 真实 `Main.tscn` 核验 #1431/#1694/#1704 的 `SetNowDef(-2,1,0)` 阶段回退、PC/DefUnit 清理、下一拍不重启与重挂载持久化 | `SANGUO_SAVE_ROOT=/tmp/setnowdef_saves godot --headless --path game tests/setnowdef_stage_probe.tscn` |
 | `end_mode_semantics_probe.tscn` | 原版 `End(-1/-4)` 的 16 位无符号编码、ScriptVM 解码，以及 #21/#34/#43 的 A/C 阶段边界 | `SANGUO_SAVE_ROOT=/tmp/end_mode_saves godot --headless --path game tests/end_mode_semantics_probe.tscn` |
 | `story_gate_1026_probe.tscn` | 真实 Main 执行 #1033 劫狱 A 链，核验 TalkB 确认、走位、SetBlock、显隐、旗标和重挂载 | `SANGUO_SAVE_ROOT=/tmp/gate1026_saves godot --headless --path game tests/story_gate_1026_probe.tscn` |

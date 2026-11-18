@@ -73,7 +73,7 @@ CHECKS = (
     )),
     Check("map6_p0_reachability", "map6_p0_reachability_probe", ("MAP6_P0_REACHABILITY PASS",)),
     Check("map_portal_landing", "map_portal_landing_probe", ("MAP_PORTAL_LANDING AUDIT complete routes=395",)),
-    Check("map_collision", "map_collision_probe", ("MAP_COLLISION PASS checks=13412",)),
+    Check("map_collision", "map_collision_probe", ("MAP_COLLISION PASS checks=27831",)),
     Check("map_scene_movement_profile", "map_scene_movement_profile_probe",
           ("MAP_SCENE_MOVEMENT_PROFILE PASS checks=38 errors=0",)),
     Check("map_motion_encounter", "map_motion_encounter_probe",

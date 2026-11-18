@@ -13,6 +13,7 @@ func _ready() -> void:
 func _run() -> void:
 	GameState.reset_new_game()
 	_state_bit_semantics()
+	_sprite_pixel_cases()
 	var pickups: Array = []
 	for record in GameData.entities.values():
 		if int(record.get("type", 0)) == 110:
@@ -111,6 +112,41 @@ func _state_bit_semantics() -> void:
 	entity.record.flags = original_flags
 	entity.enabled_state = (original_flags & 1) != 0
 	entity.visible_state = (original_flags & 2) != 0
+	map.free()
+
+func _sprite_pixel_cases() -> void:
+	var map := _mount(12)
+	var entity := map.player
+	var frames := SpriteFrames.new()
+	for frame in 2:
+		var image := Image.create(4, 3, false, Image.FORMAT_RGBA8)
+		image.fill(Color.TRANSPARENT)
+		image.set_pixel(frame, 1, Color(1, 1, 1, 1.0 / 255.0))
+		frames.add_frame(&"default", ImageTexture.create_from_image(image))
+	entity.sprite.sprite_frames = frames
+	entity.sprite.animation = &"default"
+	entity.sprite.offset = Vector2(-7, -11)
+	for frame in 2:
+		entity.sprite.frame = frame
+		for centered in [false, true]:
+			entity.sprite.centered = centered
+			for flip_h in [false, true]:
+				entity.sprite.flip_h = flip_h
+				for flip_v in [false, true]:
+					entity.sprite.flip_v = flip_v
+					for scale_value in [Vector2.ONE, Vector2(1.5, 2)]:
+						entity.sprite.scale = scale_value
+						for y in range(-1, 4):
+							for x in range(-1, 5):
+								var local := Vector2(x + 0.5, y + 0.5) + entity.sprite.offset
+								if centered:
+									local -= Vector2(2, 1.5)
+								var point := entity.sprite.to_global(local)
+								var tx := 3 - x if flip_h else x
+								var ty := 2 - y if flip_v else y
+								_expect(map._sprite_pixel_hit(entity, point),
+									tx == frame and ty == 1, "sprite alpha frame/transform")
+	_expect(map._cursor_alpha_masks.size(), 2, "one alpha mask per immutable frame")
 	map.free()
 
 func _mount(id: int) -> MapScene:

@@ -202,6 +202,7 @@ func _on_ending_closed() -> void:
 		map_host.remove_child(current_map)
 		current_map.queue_free()
 		current_map = null
+	MapScene.clear_navigation_cache()
 	Audio.stop_bgm()
 	if fader != null and fader.has_method("clear"):
 		fader.clear()
@@ -213,6 +214,7 @@ func _return_to_title() -> void:
 		map_host.remove_child(current_map)
 		current_map.queue_free()
 		current_map = null
+	MapScene.clear_navigation_cache()
 	# 回到标题就交还系统指针（Cur.JVG 只在有地图时接管）。
 	if game_cursor != null:
 		game_cursor.set_active(false)

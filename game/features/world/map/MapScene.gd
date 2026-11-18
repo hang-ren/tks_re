@@ -128,15 +128,22 @@ var encounter_cooldowns: Dictionary = {}
 var _player_moved_this_tick := false
 var battle_requested := false
 
-## 寻路网格：L2 被脚本改写（SetBlock / 路径线）后按 revision 重建。
+## 寻路网格：L2 路径线改写后只更新受影响的角色碰撞盒范围。
 var _astar: AStarGrid2D = null
 var _astar_scene := -1
 var _astar_revision := -1
 var _l2_revision := 0
+var _astar_foot_size := Vector2i.ZERO
+var _astar_dirty_tiles: Dictionary = {}
+var _astar_full_dirty := false
+var _astar_l2_snapshot := PackedByteArray()
+## Only the world map is retained between visits; ownership moves to the next map.
+static var _world_navigation_cache: Dictionary = {}
 var _walk_edge_h := PackedByteArray()
 var _walk_edge_v := PackedByteArray()
 var _walk_edge_size := Vector2i.ZERO
 var _walk_edge_revision := -1
+var _cursor_alpha_masks: Dictionary = {}
 
 const INDOOR_KEYWORDS := [
 	"住所", "住處", "民房", "王殿", "大廳", "客房", "密道", "密室", "主帳", "帳棚",
@@ -172,6 +179,10 @@ func setup(dialogue_box: Node, fade_node: Node, shop_node: Node = null,
 	set_process_unhandled_input(true)
 
 func _exit_tree() -> void:
+	if scene_id == 0 and _astar != null and not _astar_l2_snapshot.is_empty():
+		_world_navigation_cache = {"grid": _astar, "l2": _astar_l2_snapshot,
+			"foot_size": _astar_foot_size}
+		_astar = null
 	# 场景实例销毁时，挂起的 VM 与 TalkB await 都不能泄漏到下一张地图。
 	_abort_scripts_and_walks()
 	vm_scripts.clear()
@@ -181,6 +192,9 @@ func _exit_tree() -> void:
 	input_locked = false
 	if speech_bubbles != null and is_instance_valid(speech_bubbles):
 		speech_bubbles.clear()
+
+static func clear_navigation_cache() -> void:
+	_world_navigation_cache.clear()
 
 ## 进入本图：应用出生点、运行时覆盖、玩家归属、触发布防、相机。
 ## 这里**不重新装载**背景/实体结构——那些是场景自己带的。
@@ -632,14 +646,11 @@ func _cursor_hit_entity(mouse: Vector2) -> EntityRoot:
 	for entity in entities.values():
 		if entity == null or not is_instance_valid(entity):
 			continue
-		ordered.append(entity)
+		if _cursor_hits(entity, mouse):
+			ordered.append(entity)
 	ordered.sort_custom(_cursor_order_before)
 	# 原版从末位（最前）向前找第一个命中。
-	for i in range(ordered.size() - 1, -1, -1):
-		var entity = ordered[i]
-		if _cursor_hits(entity, mouse):
-			return entity
-	return null
+	return ordered.back() if not ordered.is_empty() else null
 
 ## 原版 sub_405CBC/sub_406444 的排序键：(d29, 背景/普通/前景, pos_y)。
 ## 全部 TKMat 的 d29 实测恒为 0，故主键退化；这里照抄三段键保证顺序一致。
@@ -709,24 +720,35 @@ func _sprite_pixel_hit(entity: EntityRoot, mouse: Vector2) -> bool:
 	if tex == null:
 		# 原版有精灵但没有绘制像素时，拾取缓冲里也没有该实体。
 		return false
-	var img: Image = tex.get_image()
-	if img == null:
-		return false
-	if img.is_compressed():
-		img.decompress()
-	# AnimatedSprite2D.offset仍是原版帧左上角偏移，节点原点是角色脚底。
+	# 大部分实体远离鼠标，不需要从渲染服务器读取贴图像素。
 	var local := entity.sprite.to_local(mouse) - entity.sprite.offset
+	var texture_size := tex.get_size()
 	if entity.sprite.centered:
-		local += tex.get_size() * 0.5
-	var px := int(floor(local.x * float(img.get_width()) / maxf(1.0, float(tex.get_width()))))
-	var py := int(floor(local.y * float(img.get_height()) / maxf(1.0, float(tex.get_height()))))
-	if px < 0 or py < 0 or px >= img.get_width() or py >= img.get_height():
+		local += texture_size * 0.5
+	if local.x < 0.0 or local.y < 0.0 or local.x >= texture_size.x or local.y >= texture_size.y:
+		return false
+	# Extracted JVG frame textures are immutable; keep only one bit per pixel.
+	var alpha: BitMap = _cursor_alpha_masks.get(tex)
+	if alpha == null:
+		var img: Image = tex.get_image()
+		if img == null:
+			return false
+		if img.is_compressed() and img.decompress() != OK:
+			return false
+		alpha = BitMap.new()
+		alpha.create_from_image_alpha(img, 0.0)
+		_cursor_alpha_masks[tex] = alpha
+	var image_size := alpha.get_size()
+	# AnimatedSprite2D.offset仍是原版帧左上角偏移，节点原点是角色脚底。
+	var px := int(floor(local.x * float(image_size.x) / maxf(1.0, float(tex.get_width()))))
+	var py := int(floor(local.y * float(image_size.y) / maxf(1.0, float(tex.get_height()))))
+	if px < 0 or py < 0 or px >= image_size.x or py >= image_size.y:
 		return false
 	if entity.sprite.flip_h:
-		px = img.get_width() - 1 - px
+		px = image_size.x - 1 - px
 	if entity.sprite.flip_v:
-		py = img.get_height() - 1 - py
-	return img.get_pixel(px, py).a > 0.0
+		py = image_size.y - 1 - py
+	return alpha.get_bit(px, py)
 
 ## 原版 0x412482：flags & 8 且 d23 > 0 时调用 sub_4070E0 在鼠标上方画提示文字。
 func _hover_hint(entity: EntityRoot) -> void:
@@ -839,7 +861,6 @@ func set_weather(kind: int, enabled: bool) -> void:
 	weather_overlay.configure(active_kind)
 
 func set_entity_block(entity_id: int, blocked: bool) -> void:
-	_invalidate_astar()
 	GameState.set_entity_state(entity_id, "block", blocked)
 	var entity: EntityRoot = entities.get(entity_id)
 	if entity != null:
@@ -899,9 +920,14 @@ func _l2_draw_line(x1: int, y1: int, x2: int, y2: int, value: int) -> void:
 func _l2_write(x: int, y: int, value: int) -> void:
 	if l2_bytes.is_empty() or x < 0 or y < 0 or x >= l2_width or y >= l2_height:
 		return
-	l2_bytes[y * l2_width + x] = value
-	# L2 被改写（SetBlock / 路径线）后，寻路网格必须重建。
+	var index := y * l2_width + x
+	var old_value := int(l2_bytes[index])
+	if old_value == value:
+		return
+	l2_bytes[index] = value
 	_l2_revision += 1
+	if _astar != null and (old_value == 0) != (value == 0):
+		_astar_dirty_tiles[Vector2i(x >> 5, y >> 5)] = true
 
 ## 对外契约：是否有 Main 持有的模态 UI 抢占输入。
 var _game_menu
@@ -1387,8 +1413,7 @@ func _advance_debug_walk(delta: float) -> void:
 		_walk_stall = 0.0
 
 ## 逐格寻路：用 Godot 原生 AStarGrid2D。
-## 实测（大地图 3500×3000 = 1000 万格）：建图 370ms（每场景一次）+ 单次求路 34~126ms。
-## 手写 GDScript BFS 在同题要探索 371 万格、几十秒一次，没有理由自己写。
+## 大地图的 1050 万格跨场景复用；门线只刷新局部碰撞格，不重新分配整张网格。
 ##
 ## 碰撞来源只有一处：**L2 碰撞图本身**（原版 sub_410B74 也只读这一张图）。
 ## 不要把「传送盒」外扩成障碍：门盒常常大半压在墙里（例 #2429 夏侯惇军营门
@@ -1419,10 +1444,7 @@ func _build_astar() -> void:
 	var masks := _walk_masks_for(foot_size)
 	var horizontal: PackedByteArray = masks.horizontal
 	var vertical: PackedByteArray = masks.vertical
-	var data := l2_bytes
-	var l2w := l2_width
 	for y in h:
-		var row := y * l2w
 		for x in w:
 			var edges := _walk_edge_flags_from_masks(Vector2i(x, y), foot_size, horizontal, vertical)
 			if edges != 0:
@@ -1430,17 +1452,65 @@ func _build_astar() -> void:
 	_astar = grid
 	_astar_scene = scene_id
 	_astar_revision = _l2_revision
+	_astar_foot_size = foot_size
+	_astar_l2_snapshot = l2_bytes
+	_astar_dirty_tiles.clear()
+	_astar_full_dirty = false
 	if (OS.get_environment("SANGUO_NAV_DEBUG") == "1" or OS.get_environment("SANGUO_BFS_DEBUG") == "1"):
 		print("[astar] built scene=", scene_id, " region=", grid.region, " rev=", _l2_revision,
 			" footprint=", foot_size)
 
 func _invalidate_astar() -> void:
 	_l2_revision += 1
+	_astar_full_dirty = true
 
 func _ensure_astar() -> bool:
-	if _astar == null or _astar_scene != scene_id or _astar_revision != _l2_revision:
+	var foot_size := Vector2i(16, 10)
+	if player != null:
+		foot_size = Vector2i(player.get_box_size())
+	if _astar == null and scene_id == 0 and not _world_navigation_cache.is_empty():
+		var cached: Dictionary = _world_navigation_cache
+		_world_navigation_cache = {}
+		var grid: AStarGrid2D = cached.grid
+		var previous: PackedByteArray = cached.l2
+		if grid.region == Rect2i(Vector2i.ZERO, Vector2i(map_size)) \
+				and cached.foot_size == foot_size and previous.size() == l2_bytes.size():
+			_astar = grid
+			_astar_scene = scene_id
+			_astar_foot_size = foot_size
+			_astar_full_dirty = false
+			_astar_dirty_tiles.clear()
+			if previous != l2_bytes:
+				# Quantize edits into small regions so distant gates never refresh the whole map.
+				var tiles: Dictionary = {}
+				for index in l2_bytes.size():
+					if (previous[index] == 0) != (l2_bytes[index] == 0):
+						var point := Vector2i(index % l2_width, index / l2_width)
+						tiles[point / 32] = true
+				for tile: Vector2i in tiles:
+					_refresh_astar_rect(Rect2i(tile * 32, Vector2i(32, 32)), foot_size)
+			_astar_revision = _l2_revision
+			_astar_l2_snapshot = l2_bytes
+	if _astar == null or _astar_scene != scene_id or _astar_full_dirty \
+			or _astar_foot_size != foot_size:
 		_build_astar()
+	elif _astar_revision != _l2_revision:
+		for tile: Vector2i in _astar_dirty_tiles:
+			_refresh_astar_rect(Rect2i(tile * 32, Vector2i(32, 32)), foot_size)
+		_astar_dirty_tiles.clear()
+		_astar_revision = _l2_revision
+		_astar_l2_snapshot = l2_bytes
 	return _astar != null
+
+func _refresh_astar_rect(changed: Rect2i, foot_size: Vector2i) -> void:
+	var affected := changed.grow_individual(
+		foot_size.x + 1, foot_size.y + 1, foot_size.x + 1, foot_size.y + 1)
+	affected = affected.intersection(Rect2i(Vector2i.ZERO, Vector2i(map_size)))
+	for y in range(affected.position.y, affected.end.y):
+		for x in range(affected.position.x, affected.end.x):
+			var point := Vector2i(x, y)
+			_astar.set_point_solid(point,
+				_walk_edge_flags_at(Vector2(point), Vector2(foot_size)) != 0)
 
 func _find_grid_path(from: Vector2i, to: Vector2i, allow_partial: bool = false) -> Array:
 	var debug := (OS.get_environment("SANGUO_NAV_DEBUG") == "1" or OS.get_environment("SANGUO_BFS_DEBUG") == "1")
@@ -2232,7 +2302,6 @@ func unlock_input(source: Object) -> void:
 	input_locked = not input_locks.is_empty()
 
 func enable_entity(id: int) -> void:
-	_invalidate_astar()
 	GameState.set_entity_state(id, "enabled", true)
 	GameState.set_entity_state(id, "visible", true)
 	var entity: EntityRoot = entities.get(id)
@@ -2241,7 +2310,6 @@ func enable_entity(id: int) -> void:
 		entity.set_entity_visible(true)
 
 func disable_entity(id: int) -> void:
-	_invalidate_astar()
 	GameState.set_entity_state(id, "enabled", false)
 	GameState.set_entity_state(id, "visible", false)
 	var entity: EntityRoot = entities.get(id)

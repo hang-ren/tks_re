@@ -59,7 +59,8 @@ func _exit_tree() -> void:
 func _process(_delta: float) -> void:
 	var now := Time.get_ticks_msec()
 	# The legacy automation accepts the focused choice. This run owns narration.
-	host.auto_mode = false
+	if host is MainDiagnostics:
+		host.auto_mode = false
 	var battle = host.battle_ui
 	var minigame = host.minigame_ui
 	var dialogue = host.dialogue

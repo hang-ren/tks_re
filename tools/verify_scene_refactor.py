@@ -101,6 +101,8 @@ CHECKS = (
           ("STORY_DIAGONAL_ESCAPE PASS checks=15 errors=0",)),
     Check("bug053_portal_exit_cell", "bug053_portal_exit_cell_probe",
           ("BUG053_PORTAL_EXIT PASS",)),
+    Check("portal_self_target", "portal_self_target_probe",
+          ("PORTAL_SELF_TARGET PASS",)),
     Check("entity_animation", "entity_animation_probe", ("ENTITY_ANIMATION PASS checks=65",)),
     Check("entity_tick", "entity_tick_probe", ("ENTITY_TICK_PROBE PASS",)),
     Check("tkact_action", "tkact_action_probe", ("TKACT_ACTION PASS",)),

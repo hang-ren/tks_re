@@ -1156,6 +1156,13 @@ func debug_walk_towards(target: Vector2) -> Vector2i:
 	var goal_candidates: Array = [requested_goal]
 	var portal_cells: Dictionary = {}
 	var requested_portal := _portal_at(requested_goal)
+	# 玩家已经站在这个门的重叠区里时，门的入口候选会被解析回起点自身，
+	# _find_grid_path(from==to) 返回空路径，_walk_to 随即判定「已到达」而
+	# 完全不产生位移——于是原地卡死、也无法走出门盒重新布防。
+	# 原版的「从盒外进入」语义并不要求这种情况下还去收敛到门口，
+	# 所以此时退化为普通寻路，让角色能正常离开。
+	if requested_portal >= 0 and _portal_at(start) == requested_portal:
+		requested_portal = -1
 	if requested_portal >= 0:
 		# Trigger overlap permits the foot center to remain outside the box.
 		var portal_entries := portal_entry_candidates(requested_portal, Vector2(requested_goal))

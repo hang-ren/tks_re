@@ -161,7 +161,10 @@ func _execute(request: Dictionary) -> Dictionary:
 		"configure":
 			map_speed = clampf(float(request.get("map_speed", map_speed)), 1.0, 8.0)
 			battle_speed = clampf(float(request.get("battle_speed", battle_speed)), 1.0, 16.0)
-			reward_multiplier = clampi(int(request.get("reward_multiplier", reward_multiplier)), 1, 10)
+			# 故事跑图调试加速：上限 100（原版奖励公式不受影响，仅作用于
+			# SANGUO_STORY_RUN 会话的结算倍率）。提高上限是为了让长线练级
+			# 在可接受时间内完成，不改变任何角色/存档基础数值。
+			reward_multiplier = clampi(int(request.get("reward_multiplier", reward_multiplier)), 1, 100)
 			OS.set_environment("SANGUO_STORY_REWARD_MULTIPLIER", str(reward_multiplier))
 			auto_dialogue = bool(request.get("auto_dialogue", auto_dialogue))
 			return {"ok": true, "map_speed": map_speed, "battle_speed": battle_speed,

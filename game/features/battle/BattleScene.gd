@@ -1522,6 +1522,12 @@ func _choose_skill(skill_id: int) -> void:
 		target_cells = _skill_selectable_empty_cells(active, shape)
 	elif bool(shape.get("whole_field", false)):
 		targets = _skill_effect_targets(active, active, shape, heal, skill_id)
+	elif not shape.is_empty() and int(shape.get("aoe_radius", 0)) > 0:
+		# 原版 43D8B0：target_param 高字节 = 效果面积（菱形扩散层数）。
+		# range==0 + aoe>0 的指令技能（如黄忠 散箭射擊 WarPC[350]→TKKon#158，
+		# range0/aoe6）是以**施法者所在格**为效果中心向四周扩散，
+		# 不能退化成 _foes_in_range(1) 的近身单体。
+		targets = _skill_effect_targets(active, active, shape, heal, skill_id)
 	elif heal:
 		targets = _allies_in_range(active, range_value, true)
 	else:

@@ -1280,12 +1280,9 @@ func _debug_play_turn(unit: Dictionary) -> void:
 func _build_move_commands(unit: Dictionary) -> void:
 	_clear_commands()
 	_show_action_name("移 動")
-	cmd_root.show_commands([
-		[&"attack", "攻 击"],
-		[&"wait", "待 机"],
-		[&"defend", "防 御"],
-		[&"flee", "撤 退"],
-	])
+	# The original battle menu is available before movement. Keep the
+	# reachable-cell overlay active while exposing the complete command list.
+	cmd_root.show_commands(_battle_command_rows(unit))
 
 func _open_action_menu(unit: Dictionary) -> void:
 	_state = "menu"
@@ -1334,7 +1331,7 @@ func _battle_command_rows(unit: Dictionary) -> Array:
 	return rows
 
 func _on_move_pressed() -> void:
-	if _state != "menu":
+	if _state != "menu" and _state != "select_move":
 		return
 	_state = "select_move"
 	_reachable = _compute_reachable(active)
@@ -1369,7 +1366,7 @@ func _on_attack_pressed() -> void:
 	hint_label.text = "点击敌人发动攻击"
 
 func _on_skill_pressed() -> void:
-	if _state != "menu":
+	if _state != "menu" and _state != "select_move":
 		return
 	# 原版 438AFC:58：禁制(18) 清空指令类技能；封印(21) 封禁仙/方/异三系法术。
 	if BattleRules.has_status(active, 18) and BattleRules.has_status(active, 21):
@@ -1531,7 +1528,7 @@ func _choose_skill(skill_id: int) -> void:
 		targets = _foes_in_range(active, range_value)
 	if targets.is_empty() and target_cells.is_empty():
 		hint_label.text = ("没有需要治疗的目标" if heal else "武功范围内没有目标")
-		_open_action_menu(active)
+		_restore_command_selection()
 		return
 	_targets = targets
 	_state = "select_target"
@@ -1581,7 +1578,7 @@ func _skill_cost_for(skill_id: int) -> Dictionary:
 	return base
 
 func _on_item_pressed() -> void:
-	if _state != "menu":
+	if _state != "menu" and _state != "select_move":
 		return
 	var entries: Array = []
 	for item_id in GameState.items.keys():
@@ -1640,6 +1637,7 @@ func _choose_battle_item(item_id: int) -> void:
 	if targets.is_empty() and empty_cells.is_empty():
 		_pending_item = -1
 		hint_label.text = "没有可选目标"
+		_restore_command_selection()
 		return
 	_state = "select_target"
 	_targets = targets
@@ -1653,6 +1651,18 @@ func _back_to_menu() -> void:
 	popup_panel.visible = false
 	_pending_item = -1
 	_open_action_menu(active)
+
+func _restore_command_selection() -> void:
+	if _moved:
+		_open_action_menu(active)
+		return
+	_state = "select_move"
+	_reachable = _compute_reachable(active)
+	overlay.reachable = _reachable.keys()
+	overlay.targets = []
+	_redraw_board()
+	_build_move_commands(active)
+	hint_label.text = "点击绿色格子移动，或直接选择指令"
 
 func _use_battle_item(item_id: int) -> void:
 	if GameState.item_count(item_id) <= 0:
@@ -3719,7 +3729,7 @@ func _on_cancel() -> void:
 		_open_action_menu(active)
 	elif popup_panel.visible:
 		_close_popup_panel()
-		_open_action_menu(active)
+		_restore_command_selection()
 	elif _state == "menu" and not _moved:
 		_state = "select_move"
 		_reachable = _compute_reachable(active)

@@ -89,7 +89,12 @@ def launch(run: Path, headless: bool) -> dict:
         state_path.unlink()
     for name in ("requests", "responses", "saves", "screenshots", "checkpoints"):
         (run / name).mkdir(exist_ok=True)
-    environment = {key: value for key, value in os.environ.items() if not key.startswith("SANGUO_")}
+    # Every SANGUO_* variable from the ambient environment is dropped so a story run
+    # cannot inherit debug state by accident. The few switches below are explicit
+    # opt-ins: they must be named here to reach the game process.
+    PASSTHROUGH = ("SANGUO_NO_ENCOUNTER",)
+    environment = {key: value for key, value in os.environ.items()
+                   if not key.startswith("SANGUO_") or key in PASSTHROUGH}
     environment["SANGUO_STORY_RUN"] = str(run)
     environment["SANGUO_SAVE_ROOT"] = str(run / "saves")
     arguments = [str(GODOT), "--path", str(ROOT / "game")]

@@ -247,5 +247,53 @@ class TaskWaypointTests(unittest.TestCase):
                                  ["interact:1299@0"] if accepted else [])
 
 
+class LaunchEnvironmentTests(unittest.TestCase):
+    """launch() must forward only the explicitly whitelisted switches."""
+
+    def _launch_environment(self, ambient):
+        captured = {}
+
+        class _FakeProcess:
+            pid = 4242
+            def poll(self):
+                return None
+
+        def _fake_popen(arguments, env=None, **kwargs):
+            captured["env"] = dict(env or {})
+            captured["arguments"] = list(arguments)
+            return _FakeProcess()
+
+        with tempfile.TemporaryDirectory() as folder:
+            run = Path(folder)
+            with patch.dict("os.environ", ambient, clear=False), \
+                    patch("story_play.subprocess.Popen", _fake_popen):
+                # state.json never appears, so launch() raises on its wait loop.
+                with self.assertRaises(RuntimeError):
+                    story_play.launch(run, True)
+        return captured
+
+    def test_no_encounter_switch_reaches_the_game_process(self):
+        captured = self._launch_environment({"SANGUO_NO_ENCOUNTER": "1"})
+        self.assertEqual(captured["env"].get("SANGUO_NO_ENCOUNTER"), "1",
+                         "the whitelisted switch must be forwarded")
+
+    def test_other_sanguo_switches_stay_filtered(self):
+        captured = self._launch_environment({
+            "SANGUO_NO_ENCOUNTER": "1",
+            "SANGUO_SCENE": "82",
+            "SANGUO_BATTLE": "9",
+            "SANGUO_FLAGS": "331=10",
+        })
+        env = captured["env"]
+        self.assertNotIn("SANGUO_SCENE", env, "debug scene must not leak into a story run")
+        self.assertNotIn("SANGUO_BATTLE", env, "debug battle must not leak into a story run")
+        self.assertNotIn("SANGUO_FLAGS", env, "flag injection must not leak into a story run")
+
+    def test_run_paths_are_always_present(self):
+        captured = self._launch_environment({"SANGUO_NO_ENCOUNTER": "1"})
+        self.assertIn("SANGUO_STORY_RUN", captured["env"])
+        self.assertIn("SANGUO_SAVE_ROOT", captured["env"])
+
+
 if __name__ == "__main__":
     unittest.main()

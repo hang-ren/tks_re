@@ -1320,6 +1320,24 @@ func _battle_command_rows(unit: Dictionary) -> Array:
 	# 技能类别：每个拥有的组头占一条
 	for category in BattleRules.skill_categories(unit):
 		rows.append([StringName("skill:%d" % int(category.id)), String(category.name)])
+	# 447DAC：指令槽里「非组头」的独立指令技能各占一条。
+	# 这类技能 type=0 且 sub_count=0（如 114 鳳舞九天 / 112 龍奔百里 /
+	# 113 連破五嶽 / 115 破魔斬 / 116 殺神斬 / 117 神並天地 等武将绝技），
+	# 原版可单独选取；此前的实现只遍历 sub_count>0 的组头，导致装备到
+	# 槽 0/1 后菜单里完全不出现，等同于无法施展。
+	# 98「脱离战场」与 99「使用物品」有专属菜单项，下面单独处理，不在此重复。
+	for i in mini(2, skills.size()):
+		var solo := int(skills[i])
+		if solo < 0 or solo == 98 or solo == 99:
+			continue
+		var solo_record := GameData.skill(solo)
+		if solo_record.is_empty():
+			continue
+		if int(solo_record.get("type", -1)) != 0:
+			continue
+		if int(solo_record.get("sub_count", 0)) > 0:
+			continue
+		rows.append([StringName("skill:%d" % solo), String(GameData.skill_display_name(solo))])
 	# 447DAC:106 —— 独立技能 99「使用物品」
 	if int(99) in skills:
 		rows.append([&"item", "物 品"])

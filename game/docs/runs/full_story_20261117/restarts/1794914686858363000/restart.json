@@ -1,0 +1,10 @@
+{
+  "checkpoint": "/Users/tianzuoxin/Desktop/sanguo/game/docs/runs/full_story_20261117/checkpoints/p41_yecity_pre_shopping",
+  "slot": 3,
+  "previous_pid": 70182,
+  "sha256": {
+    "slot_3.json": "0dc9a207a97c8927453029495981e4438d64c3963148c5401ae749bb3547a1dc",
+    "sav.3": "8098ae074b5f5d93613018f39f3f4c239e7608448d3c846bdb4c194d75a3f57f"
+  },
+  "at": 1794914686.9708328
+}

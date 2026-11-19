@@ -1,0 +1,297 @@
+{
+  "slot": 3,
+  "label": "p183_pre_war17",
+  "sha256": {
+    "slot_3.json": "1eac317df0fe4aa173a1343ab482cf2e67c171233268d81f6a292df1ead10dfb",
+    "sav.3": "0026986c768cf41209fe26456ca6eb977236c4795fcc01f86daebae27930dd09"
+  },
+  "receipt": {
+    "at": 1794959134.04534,
+    "json": "/Users/tianzuoxin/Desktop/sanguo/game/docs/runs/full_story_20261117/saves/slot_3.json",
+    "native": "/Users/tianzuoxin/Desktop/sanguo/game/docs/runs/full_story_20261117/saves/sav.3",
+    "ok": true,
+    "session_id": "44016-1794957295",
+    "summary": {
+      "level": 58,
+      "party": [
+        "天翔",
+        "许褚",
+        "黄忠"
+      ],
+      "scene": "長安街道",
+      "time": 166251.497473135
+    }
+  },
+  "state": {
+    "at": 1794959134.0526,
+    "auto_dialogue": true,
+    "battle": {
+      "auto": false,
+      "round": 8,
+      "state": "idle",
+      "visible": false
+    },
+    "battle_speed": 8.0,
+    "choice": {
+      "active": false
+    },
+    "controllable": true,
+    "counters": {
+      "10": 37,
+      "11": 6,
+      "12": 91,
+      "13": 258,
+      "15": 374
+    },
+    "dialogue": {
+      "text": "",
+      "visible": false
+    },
+    "driver": {
+      "count": 1,
+      "failures": 0,
+      "finished": true,
+      "index": 1,
+      "step": ""
+    },
+    "ending": false,
+    "items": {
+      "21": 1,
+      "103": 12,
+      "104": 2,
+      "105": 66,
+      "106": 20,
+      "111": 25,
+      "112": 1,
+      "115": 2,
+      "230": 1,
+      "316": 1,
+      "350": 1,
+      "434": 1,
+      "506": 1,
+      "4010": 2,
+      "8006": 1,
+      "8013": 1,
+      "8017": 1,
+      "8024": 1,
+      "8031": 2,
+      "8032": 1,
+      "8037": 3,
+      "8038": 2,
+      "8050": 1,
+      "8051": 1,
+      "8052": 1,
+      "8053": 1,
+      "8057": 1,
+      "8077": 1,
+      "8089": 1,
+      "8099": 3,
+      "8167": 1,
+      "8171": 3
+    },
+    "locked": false,
+    "map_speed": 4.0,
+    "menu": {
+      "page": 2,
+      "visible": false
+    },
+    "minigame": false,
+    "money": 230564,
+    "moving": false,
+    "opening": false,
+    "party": [
+      {
+        "atk": 347,
+        "benevolence": 66,
+        "courage": 62,
+        "def": 275,
+        "equipment": [
+          8044,
+          8086,
+          514,
+          506
+        ],
+        "exp": 14945,
+        "exp_next": 27004,
+        "hp": 786,
+        "id": 0,
+        "jp": 17423,
+        "level": 58,
+        "max_hp": 786,
+        "max_mp": 349,
+        "mov": 3,
+        "mp": 349,
+        "name": "天翔",
+        "skill_slots": [
+          10,
+          99,
+          253,
+          274,
+          305,
+          331
+        ],
+        "spd": 100,
+        "wisdom": 60
+      },
+      {
+        "atk": 158,
+        "benevolence": 15,
+        "courage": 22,
+        "def": 112,
+        "equipment": [
+          2003,
+          8090,
+          512,
+          8007
+        ],
+        "exp": 13358,
+        "exp_next": 14204,
+        "hp": 571,
+        "id": 5,
+        "jp": 9021,
+        "level": 42,
+        "max_hp": 571,
+        "max_mp": 98,
+        "mov": 3,
+        "mp": 71,
+        "name": "许褚",
+        "skill_slots": [
+          43,
+          99,
+          254,
+          274,
+          305,
+          331
+        ],
+        "spd": 77,
+        "wisdom": 12
+      },
+      {
+        "atk": 110,
+        "benevolence": 15,
+        "courage": 22,
+        "def": 126,
+        "equipment": [
+          8022,
+          4012,
+          514,
+          8018
+        ],
+        "exp": 5376,
+        "exp_next": 14204,
+        "hp": 273,
+        "id": 13,
+        "jp": 8049,
+        "level": 42,
+        "max_hp": 273,
+        "max_mp": 99,
+        "mov": 5,
+        "mp": 99,
+        "name": "黄忠",
+        "skill_slots": [
+          69,
+          99,
+          253,
+          274,
+          308,
+          332
+        ],
+        "spd": 84,
+        "wisdom": 15
+      },
+      {
+        "atk": 40,
+        "benevolence": 25,
+        "courage": 13,
+        "def": 65,
+        "equipment": [
+          -1,
+          433,
+          8019,
+          -1
+        ],
+        "exp": 11976,
+        "exp_next": 12260,
+        "hp": 235,
+        "id": 16,
+        "jp": 10699,
+        "level": 39,
+        "max_hp": 235,
+        "max_mp": 180,
+        "mov": 5,
+        "mp": 180,
+        "name": "马良",
+        "skill_slots": [
+          21,
+          99,
+          254,
+          268,
+          -1,
+          333
+        ],
+        "spd": 69,
+        "wisdom": 25
+      },
+      {
+        "atk": 30,
+        "benevolence": 0,
+        "courage": 10,
+        "def": 40,
+        "equipment": [
+          8008,
+          425,
+          -1,
+          548
+        ],
+        "exp": 2550,
+        "exp_next": 7292,
+        "hp": 100,
+        "id": 27,
+        "jp": 1470,
+        "level": 30,
+        "max_hp": 100,
+        "max_mp": 50,
+        "mov": 3,
+        "mp": 50,
+        "name": "孙尚香",
+        "skill_slots": [
+          -1,
+          69,
+          252,
+          261,
+          -1,
+          -1
+        ],
+        "spd": 74,
+        "wisdom": -5
+      }
+    ],
+    "paused": false,
+    "pid": 44016,
+    "player_act": true,
+    "position": [
+      295.0,
+      428.0
+    ],
+    "reward_multiplier": 10,
+    "safe_to_save": true,
+    "save_root": "/Users/tianzuoxin/Desktop/sanguo/game/docs/runs/full_story_20261117/saves",
+    "scene": 164,
+    "scene_name": "長安街道",
+    "session_id": "44016-1794957295",
+    "shop": {
+      "visible": false
+    },
+    "speed": 4.0,
+    "title": false,
+    "title_ui": {
+      "slots_visible": false,
+      "visible": false
+    },
+    "viewport": [
+      640.0,
+      480.0
+    ],
+    "vms": []
+  }
+}

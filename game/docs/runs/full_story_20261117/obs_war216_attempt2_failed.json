@@ -1,0 +1,70 @@
+{
+  "captured_at": "2026-11-18 04:42:13",
+  "pid": 8465,
+  "title": "War216 第二次尝试：result=0（失败）",
+  "fix_verified": {
+    "bug034_fix_works": true,
+    "evidence": {
+      "孙权": {
+        "warpc_id": 53,
+        "battle_slot": 5,
+        "ally": true,
+        "ai_controlled": true,
+        "battle_faction": 20,
+        "battle_flags": 1,
+        "hp_start": "240/240"
+      },
+      "孙尚香": {
+        "warpc_id": 63,
+        "battle_slot": 14,
+        "ally": true,
+        "ai_controlled": true,
+        "battle_faction": 20,
+        "battle_flags": 0,
+        "hp_start": "125/125"
+      },
+      "袁术": {
+        "warpc_id": 88,
+        "battle_slot": 6,
+        "ally": false,
+        "battle_faction": 0,
+        "battle_flags": 1,
+        "hp_start": "1244/1244"
+      }
+    }
+  },
+  "timeline": {
+    "round4": {
+      "天翔": "274/600",
+      "周瑜": "23/97",
+      "孙权": "240/240",
+      "孙尚香": "125/125",
+      "袁术": "803/1244"
+    },
+    "round8": {
+      "黄忠": "232/232",
+      "马良": "203/203",
+      "周瑜": "51/97",
+      "孙权": "199/240",
+      "孙尚香": "4/125",
+      "袁术": "803/1244",
+      "note": "天翔/许褚已阵亡"
+    },
+    "round10_end": {
+      "黄忠": "208/232",
+      "马良": "203/203",
+      "周瑜": "51/97",
+      "袁术": "803/1244",
+      "note": "孙权/孙尚香不在存活列表"
+    },
+    "log": "[war] battle 216 result=0"
+  },
+  "my_errors": [
+    "误称孙尚香 flags=1（她实际 flags=0，死亡不判负）",
+    "让剩余远程三人（黄忠/马良/周瑜）默认防御，浪费远程火力，拖到败北",
+    "没在安全回合切换手动战术，用弓术/法术集火袁术"
+  ],
+  "root_cause_hypothesis": "result=0 可能因 (a) 孙权最终阵亡（flags=1 判负），或 (b) 我方全灭（天翔/许褚先死，后三人被磨死）",
+  "checkpoint_before": "p156_pre_war216_retry 槽1 34628df6/600d21cb",
+  "next_tactic": "下局必须：黄忠用弓术、马良用方术、周瑜用异术，全部集火袁术(803→0)；三个远程不该防御"
+}

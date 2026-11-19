@@ -1,0 +1,41 @@
+{
+  "at": 1795003754.4968598,
+  "label": "mldef3",
+  "before": {
+    "turn": 31,
+    "state": "select_move",
+    "active": "马良",
+    "token": "efd4f81312aac195c7b022aa86b06ae1c517fb676de081f2478e354a896ab4c2"
+  },
+  "action": {
+    "kind": "command",
+    "text": "防 御",
+    "point": [
+      502.0,
+      201.0
+    ]
+  },
+  "receipt": {
+    "at": 1795003754.54446,
+    "ok": true,
+    "session_id": "7314-1795003119",
+    "viewport_position": [
+      502.0,
+      201.0
+    ]
+  },
+  "after": {
+    "turn": 32,
+    "state": "busy",
+    "active": "天师精魄",
+    "hint": "施展「逆  袭」",
+    "units": [
+      "天翔 841/841 mp334 f0",
+      "许褚 880/888 mp158 f0",
+      "黄忠 443/443 mp95 f0",
+      "马良 323/323 mp181 f4096",
+      "孙尚香 218/218 mp94 f0",
+      "天师精魄 662/1996 mp830 f0"
+    ]
+  }
+}

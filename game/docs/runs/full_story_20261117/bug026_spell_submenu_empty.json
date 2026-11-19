@@ -1,0 +1,139 @@
+{
+  "captured_at": "2026-11-17 21:19:34",
+  "pid": 3151,
+  "scene": 65,
+  "battle_id": 9,
+  "title": "组头装配后仙术子菜单为空（组员未挂上）",
+  "progression": {
+    "step1": "装配组头后动作菜单出现「仙  术」✅  ← BUG-023 修复生效",
+    "step2": "点开仙术后子菜单只有「返回」，无 11 治疗术/14 灵息术/16 定心术 ❌"
+  },
+  "commands_before": [
+    "移 动",
+    "攻 击",
+    "仙  术",
+    "防 御",
+    "待 机"
+  ],
+  "commands_after_click": [],
+  "inspect_skills_field": null,
+  "screenshot": "214769224.input.png",
+  "screenshot_desc": "标题「仙 术」，面板内仅一个「返回」按钮，无任何法术条目",
+  "party_slots": {
+    "天翔": [
+      10,
+      -1,
+      -1,
+      -1,
+      303,
+      331
+    ],
+    "许褚": [
+      -1,
+      -1,
+      -1,
+      -1,
+      303,
+      -1
+    ],
+    "黄忠": [
+      69,
+      -1,
+      -1,
+      -1,
+      306,
+      -1
+    ],
+    "马良": [
+      21,
+      -1,
+      -1,
+      -1,
+      -1,
+      -1
+    ]
+  },
+  "party_skill_states": {
+    "天翔": {
+      "10": 21,
+      "11": 30,
+      "14": 30,
+      "16": 30
+    },
+    "说明": "组头 10 是 state 21，组员 11/14/16 是 state 30（已学会）"
+  },
+  "diagnosis": "组头能进菜单但组员未按 skill_states 20..39 挂到对应组头下",
+  "blocking": true,
+  "related": "Codex 已登记 BUG-025 独立 type0 入口，此例是组头→组员挂接缺失",
+  "note": "不修改代码，等 Codex 修",
+  "status": "CONFIRMED_LAYOUT_BUG",
+  "root_cause_corrected": "不是组员未挂上，也不是 BUG-025；是 BattleChoicePopup 布局/裁剪把列表压成 0 高度",
+  "popup_actual": {
+    "title": "仙  术",
+    "visible": true,
+    "entries": [
+      {
+        "text": "灵 息 术   内力 30",
+        "disabled": false,
+        "rect": [
+          [
+            178,
+            88
+          ],
+          [
+            260,
+            16
+          ]
+        ],
+        "input_position": []
+      },
+      {
+        "text": "定 心 术   内力 20",
+        "disabled": false,
+        "rect": [
+          [
+            178,
+            107
+          ],
+          [
+            260,
+            16
+          ]
+        ],
+        "input_position": []
+      },
+      {
+        "text": "治 疗 术   内力 20",
+        "disabled": false,
+        "rect": [
+          [
+            178,
+            126
+          ],
+          [
+            260,
+            16
+          ]
+        ],
+        "input_position": []
+      }
+    ],
+    "back": [
+      320,
+      100
+    ]
+  },
+  "evidence_analysis": "entries 全部 disabled=false 且 rect 有值(178,88 / 178,107 / 178,126)，但 input_position 全为空数组 → rect 在 Scroll 可见区外，列表被裁剪成 0 高度",
+  "my_corrections": [
+    "错误1：说「组员未挂上」→ 实际 entries 有 3 个法术，已正确挂到组头 10 下",
+    "错误2：说「与BUG-025无关」→ 确认这是独立布局bug，与type0入口无关"
+  ],
+  "battle_units_actual": {
+    "天翔": "HP131/131 MP77",
+    "许褚": "HP143/143 MP32",
+    "黄忠": "HP83/83 MP39",
+    "马良": "HP60/60 MP73"
+  },
+  "my_stale_data_error": "我报的 104/49/68 是旧 HUD 数据，应以 inspect.battle.units 为准",
+  "awaiting": "Codex 定位 BattleChoicePopup 后隔离复验"
+}

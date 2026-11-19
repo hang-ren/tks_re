@@ -1,0 +1,205 @@
+{
+  "slot": 4,
+  "label": "p33_maliang_done",
+  "sha256": {
+    "slot_4.json": "eff6531b7e29eb812ee0d953fbfa571fcc46d486fa37813e9985eb837eb7820a",
+    "sav.4": "69d143e0ba477f02c21db628d8109244847198a04335dfa2b2584b10a2cf710b"
+  },
+  "receipt": {
+    "at": 1794911391.12003,
+    "json": "/Users/tianzuoxin/Desktop/sanguo/game/docs/runs/full_story_20261117/saves/slot_4.json",
+    "native": "/Users/tianzuoxin/Desktop/sanguo/game/docs/runs/full_story_20261117/saves/sav.4",
+    "ok": true,
+    "session_id": "47661-1794907181",
+    "summary": {
+      "level": 13,
+      "party": [
+        "天翔",
+        "许褚",
+        "黄忠"
+      ],
+      "scene": "大地圖",
+      "time": 40160.0896540376
+    }
+  },
+  "state": {
+    "at": 1794911391.13228,
+    "auto_dialogue": true,
+    "battle": {
+      "auto": false,
+      "round": 1,
+      "state": "idle",
+      "visible": false
+    },
+    "battle_speed": 16.0,
+    "choice": {
+      "active": false
+    },
+    "controllable": true,
+    "counters": {
+      "10": 3,
+      "11": 5,
+      "12": 39,
+      "13": 65,
+      "15": 79
+    },
+    "dialogue": {
+      "text": "",
+      "visible": false
+    },
+    "driver": {
+      "count": 1,
+      "failures": 0,
+      "finished": true,
+      "index": 1,
+      "step": ""
+    },
+    "ending": false,
+    "items": {
+      "101": 9,
+      "105": 2,
+      "111": 7,
+      "8001": 1,
+      "8003": 1,
+      "8004": 1,
+      "8005": 1,
+      "8008": 1,
+      "8021": 1,
+      "8031": 2,
+      "8032": 1,
+      "8037": 3,
+      "8038": 2,
+      "8050": 1,
+      "8051": 1,
+      "8052": 1,
+      "8053": 1,
+      "8077": 1,
+      "8080": 1,
+      "8099": 3
+    },
+    "locked": false,
+    "map_speed": 8.0,
+    "menu": {
+      "page": 0,
+      "visible": false
+    },
+    "minigame": false,
+    "money": 2418,
+    "moving": false,
+    "opening": false,
+    "party": [
+      {
+        "atk": 53,
+        "benevolence": 51,
+        "courage": 50,
+        "def": 53,
+        "equipment": [
+          21,
+          4012,
+          -1,
+          -1
+        ],
+        "hp": 85,
+        "id": 0,
+        "jp": 2,
+        "level": 13,
+        "max_hp": 96,
+        "max_mp": 56,
+        "mov": 2,
+        "mp": 56,
+        "name": "天翔",
+        "skill_slots": [
+          -1,
+          -1,
+          -1,
+          -1,
+          303,
+          -1
+        ],
+        "spd": 64,
+        "wisdom": 50
+      },
+      {
+        "atk": 46,
+        "benevolence": 0,
+        "courage": 10,
+        "def": 26,
+        "equipment": [
+          2003,
+          4010,
+          -1,
+          -1
+        ],
+        "hp": 95,
+        "id": 5,
+        "jp": 0,
+        "level": 5,
+        "max_hp": 95,
+        "max_mp": 20,
+        "mov": 2,
+        "mp": 20,
+        "name": "许褚",
+        "skill_slots": [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "spd": 40,
+        "wisdom": -10
+      },
+      {
+        "atk": 33,
+        "benevolence": 0,
+        "courage": 10,
+        "def": 32,
+        "equipment": [
+          8022,
+          4010,
+          -1,
+          -1
+        ],
+        "hp": 60,
+        "id": 13,
+        "jp": 0,
+        "level": 10,
+        "max_hp": 60,
+        "max_mp": 25,
+        "mov": 3,
+        "mp": 25,
+        "name": "黄忠",
+        "skill_slots": [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "spd": 52,
+        "wisdom": 5
+      }
+    ],
+    "paused": false,
+    "pid": 47661,
+    "player_act": true,
+    "position": [
+      1811.0,
+      1964.0
+    ],
+    "safe_to_save": true,
+    "save_root": "/Users/tianzuoxin/Desktop/sanguo/game/docs/runs/full_story_20261117/saves",
+    "scene": 0,
+    "scene_name": "大地圖",
+    "session_id": "47661-1794907181",
+    "speed": 8.0,
+    "title": false,
+    "viewport": [
+      640.0,
+      480.0
+    ],
+    "vms": []
+  }
+}

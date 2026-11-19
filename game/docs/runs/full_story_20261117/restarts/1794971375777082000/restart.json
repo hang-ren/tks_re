@@ -1,0 +1,10 @@
+{
+  "checkpoint": "/Users/tianzuoxin/Desktop/sanguo/game/docs/runs/full_story_20261117/checkpoints/p217_xq_exit",
+  "slot": 4,
+  "previous_pid": 95397,
+  "sha256": {
+    "slot_4.json": "e2d67e88993836362cdbabf3f16e18a5eae07328fbd3befe36d8fa45cfd8c749",
+    "sav.4": "db2fa236778bcb86f8daef857f9885b32b53ff8a4b2a9ce03b6eae2cfef37937"
+  },
+  "at": 1794971375.89083
+}

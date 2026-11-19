@@ -1,0 +1,892 @@
+{
+  "at": 1794989806.804076,
+  "before": {
+    "session_id": "58237-1794989259",
+    "battle_id": 43,
+    "generation": 1,
+    "turn": 95,
+    "state": "select_target",
+    "active": {
+      "ai_controlled": false,
+      "ally": true,
+      "battle_faction": 100,
+      "cell": [
+        23.0,
+        18.0
+      ],
+      "id": 16,
+      "name": "马良",
+      "warpc_id": 16
+    },
+    "hint": "点击敌人发动攻击",
+    "popup": {
+      "kind": "item",
+      "visible": false
+    },
+    "units": [
+      {
+        "alive": true,
+        "ally": true,
+        "battle_faction": 100,
+        "battle_flags": 4096,
+        "battle_slot": 0,
+        "cell": [
+          20.0,
+          17.0
+        ],
+        "hp": 841,
+        "id": 0,
+        "input_position": [
+          446.19,
+          302.97
+        ],
+        "max_hp": 841,
+        "max_mp": 374,
+        "mp": 334,
+        "name": "天翔",
+        "warpc_id": 0
+      },
+      {
+        "alive": true,
+        "ally": true,
+        "battle_faction": 100,
+        "battle_flags": 4096,
+        "battle_slot": 1,
+        "cell": [
+          23.0,
+          17.0
+        ],
+        "hp": 859,
+        "id": 5,
+        "input_position": [
+          530.54,
+          345.14
+        ],
+        "max_hp": 859,
+        "max_mp": 152,
+        "mp": 152,
+        "name": "许褚",
+        "warpc_id": 5
+      },
+      {
+        "alive": false,
+        "ally": true,
+        "battle_faction": 100,
+        "battle_flags": 0,
+        "battle_slot": 2,
+        "cell": [
+          17.0,
+          21.0
+        ],
+        "hp": 0,
+        "id": 13,
+        "input_position": [
+          249.37,
+          317.03
+        ],
+        "max_hp": 428,
+        "max_mp": 159,
+        "mp": 159,
+        "name": "黄忠",
+        "warpc_id": 13
+      },
+      {
+        "alive": true,
+        "ally": true,
+        "battle_faction": 100,
+        "battle_flags": 0,
+        "battle_slot": 3,
+        "cell": [
+          23.0,
+          18.0
+        ],
+        "hp": 313,
+        "id": 16,
+        "input_position": [
+          502.42,
+          359.2
+        ],
+        "max_hp": 313,
+        "max_mp": 240,
+        "mp": 240,
+        "name": "马良",
+        "warpc_id": 16
+      },
+      {
+        "alive": true,
+        "ally": true,
+        "battle_faction": 100,
+        "battle_flags": 0,
+        "battle_slot": 4,
+        "cell": [
+          22.0,
+          19.0
+        ],
+        "hp": 204,
+        "id": 27,
+        "input_position": [
+          446.19,
+          359.2
+        ],
+        "max_hp": 238,
+        "max_mp": 106,
+        "mp": 106,
+        "name": "孙尚香",
+        "warpc_id": 27
+      },
+      {
+        "ai_controlled": true,
+        "alive": true,
+        "ally": false,
+        "battle_faction": 0,
+        "battle_flags": 0,
+        "battle_slot": 5,
+        "cell": [
+          24.0,
+          22.0
+        ],
+        "hp": 1320,
+        "id": 50,
+        "input_position": [
+          418.07,
+          429.49
+        ],
+        "max_hp": 1320,
+        "max_mp": 266,
+        "mp": 106,
+        "name": "颜良",
+        "warpc_id": 85
+      },
+      {
+        "ai_controlled": true,
+        "alive": true,
+        "ally": false,
+        "battle_faction": 0,
+        "battle_flags": 0,
+        "battle_slot": 6,
+        "cell": [
+          16.0,
+          23.0
+        ],
+        "hp": 1244,
+        "id": 51,
+        "input_position": [
+          165.02,
+          331.08
+        ],
+        "max_hp": 1244,
+        "max_mp": 266,
+        "mp": 146,
+        "name": "文丑",
+        "warpc_id": 86
+      },
+      {
+        "ai_controlled": true,
+        "alive": true,
+        "ally": false,
+        "battle_faction": 0,
+        "battle_flags": 0,
+        "battle_slot": 7,
+        "cell": [
+          23.0,
+          19.0
+        ],
+        "hp": 338,
+        "id": 81,
+        "input_position": [
+          474.31,
+          373.26
+        ],
+        "max_hp": 390,
+        "max_mp": 117,
+        "mp": 27,
+        "name": "董卓军战将",
+        "warpc_id": 116
+      },
+      {
+        "ai_controlled": true,
+        "alive": false,
+        "ally": false,
+        "battle_faction": 0,
+        "battle_flags": 0,
+        "battle_slot": 8,
+        "cell": [
+          22.0,
+          15.0
+        ],
+        "hp": 0,
+        "id": 81,
+        "input_position": [
+          558.66,
+          302.97
+        ],
+        "max_hp": 125,
+        "max_mp": 75,
+        "mp": 35,
+        "name": "董卓军战将",
+        "warpc_id": 116
+      },
+      {
+        "ai_controlled": true,
+        "alive": false,
+        "ally": false,
+        "battle_faction": 0,
+        "battle_flags": 0,
+        "battle_slot": 9,
+        "cell": [
+          17.0,
+          12.0
+        ],
+        "hp": 0,
+        "id": 82,
+        "input_position": [
+          502.42,
+          190.5
+        ],
+        "max_hp": 408,
+        "max_mp": 123,
+        "mp": 123,
+        "name": "董卓军锋将",
+        "warpc_id": 117
+      },
+      {
+        "ai_controlled": true,
+        "alive": false,
+        "ally": false,
+        "battle_faction": 0,
+        "battle_flags": 0,
+        "battle_slot": 10,
+        "cell": [
+          10.0,
+          18.0
+        ],
+        "hp": 0,
+        "id": 82,
+        "input_position": [
+          136.9,
+          176.44
+        ],
+        "max_hp": 136,
+        "max_mp": 82,
+        "mp": 82,
+        "name": "董卓军锋将",
+        "warpc_id": 117
+      },
+      {
+        "ai_controlled": true,
+        "alive": true,
+        "ally": false,
+        "battle_faction": 0,
+        "battle_flags": 0,
+        "battle_slot": 11,
+        "cell": [
+          21.0,
+          25.0
+        ],
+        "hp": 408,
+        "id": 83,
+        "input_position": [
+          249.37,
+          429.49
+        ],
+        "max_hp": 408,
+        "max_mp": 135,
+        "mp": 20,
+        "name": "董卓军卫将",
+        "warpc_id": 118
+      },
+      {
+        "ai_controlled": true,
+        "alive": true,
+        "ally": false,
+        "battle_faction": 0,
+        "battle_flags": 0,
+        "battle_slot": 12,
+        "cell": [
+          20.0,
+          24.0
+        ],
+        "hp": 125,
+        "id": 83,
+        "input_position": [
+          249.37,
+          401.38
+        ],
+        "max_hp": 125,
+        "max_mp": 82,
+        "mp": 2,
+        "name": "董卓军卫将",
+        "warpc_id": 118
+      },
+      {
+        "ai_controlled": true,
+        "alive": false,
+        "ally": false,
+        "battle_faction": 0,
+        "battle_flags": 0,
+        "battle_slot": 13,
+        "cell": [
+          13.0,
+          18.0
+        ],
+        "hp": 0,
+        "id": 87,
+        "input_position": [
+          221.25,
+          218.62
+        ],
+        "max_hp": 75,
+        "max_mp": 41,
+        "mp": 31,
+        "name": "董卓军刀兵",
+        "warpc_id": 122
+      },
+      {
+        "ai_controlled": true,
+        "alive": false,
+        "ally": false,
+        "battle_faction": 0,
+        "battle_flags": 0,
+        "battle_slot": 14,
+        "cell": [
+          15.0,
+          16.0
+        ],
+        "hp": 0,
+        "id": 87,
+        "input_position": [
+          333.72,
+          218.62
+        ],
+        "max_hp": 138,
+        "max_mp": 46,
+        "mp": 16,
+        "name": "董卓军刀兵",
+        "warpc_id": 122
+      },
+      {
+        "ai_controlled": true,
+        "alive": true,
+        "ally": false,
+        "battle_faction": 0,
+        "battle_flags": 0,
+        "battle_slot": 15,
+        "cell": [
+          19.0,
+          23.0
+        ],
+        "hp": 61,
+        "id": 88,
+        "input_position": [
+          249.37,
+          373.26
+        ],
+        "max_hp": 61,
+        "max_mp": 61,
+        "mp": 1,
+        "name": "董卓军弓兵",
+        "warpc_id": 123
+      },
+      {
+        "ai_controlled": true,
+        "alive": false,
+        "ally": false,
+        "battle_faction": 0,
+        "battle_flags": 0,
+        "battle_slot": 16,
+        "cell": [
+          16.0,
+          22.0
+        ],
+        "hp": 0,
+        "id": 88,
+        "input_position": [
+          193.13,
+          317.03
+        ],
+        "max_hp": 61,
+        "max_mp": 61,
+        "mp": 1,
+        "name": "董卓军弓兵",
+        "warpc_id": 123
+      },
+      {
+        "ai_controlled": true,
+        "alive": true,
+        "ally": true,
+        "battle_faction": 20,
+        "battle_flags": 1,
+        "battle_slot": 17,
+        "cell": [
+          8.0,
+          11.0
+        ],
+        "hp": 255,
+        "id": 10,
+        "input_position": [
+          277.49,
+          49.91
+        ],
+        "max_hp": 255,
+        "max_mp": 147,
+        "mp": 72,
+        "name": "刘备",
+        "warpc_id": 45
+      }
+    ],
+    "input_token": "070a2074aff23d4823849a9e806168b4df75a963dffb9b96bee61d0172c02237"
+  },
+  "action": {
+    "kind": "cancel_target",
+    "point": [
+      20,
+      470
+    ],
+    "button": 2
+  },
+  "receipt": {
+    "at": 1794989806.83204,
+    "ok": true,
+    "session_id": "58237-1794989259",
+    "viewport_position": [
+      20.0,
+      470.0
+    ]
+  },
+  "after": {
+    "session_id": "58237-1794989259",
+    "battle_id": 43,
+    "generation": 1,
+    "turn": 95,
+    "state": "menu",
+    "active": {
+      "ai_controlled": false,
+      "ally": true,
+      "battle_faction": 100,
+      "cell": [
+        23.0,
+        18.0
+      ],
+      "id": 16,
+      "name": "马良",
+      "warpc_id": 16
+    },
+    "hint": "选择行动",
+    "popup": {
+      "kind": "item",
+      "visible": false
+    },
+    "units": [
+      {
+        "alive": true,
+        "ally": true,
+        "battle_faction": 100,
+        "battle_flags": 4096,
+        "battle_slot": 0,
+        "cell": [
+          20.0,
+          17.0
+        ],
+        "hp": 841,
+        "id": 0,
+        "input_position": [
+          446.19,
+          302.97
+        ],
+        "max_hp": 841,
+        "max_mp": 374,
+        "mp": 334,
+        "name": "天翔",
+        "warpc_id": 0
+      },
+      {
+        "alive": true,
+        "ally": true,
+        "battle_faction": 100,
+        "battle_flags": 4096,
+        "battle_slot": 1,
+        "cell": [
+          23.0,
+          17.0
+        ],
+        "hp": 859,
+        "id": 5,
+        "input_position": [
+          530.54,
+          345.14
+        ],
+        "max_hp": 859,
+        "max_mp": 152,
+        "mp": 152,
+        "name": "许褚",
+        "warpc_id": 5
+      },
+      {
+        "alive": false,
+        "ally": true,
+        "battle_faction": 100,
+        "battle_flags": 0,
+        "battle_slot": 2,
+        "cell": [
+          17.0,
+          21.0
+        ],
+        "hp": 0,
+        "id": 13,
+        "input_position": [
+          249.37,
+          317.03
+        ],
+        "max_hp": 428,
+        "max_mp": 159,
+        "mp": 159,
+        "name": "黄忠",
+        "warpc_id": 13
+      },
+      {
+        "alive": true,
+        "ally": true,
+        "battle_faction": 100,
+        "battle_flags": 0,
+        "battle_slot": 3,
+        "cell": [
+          23.0,
+          18.0
+        ],
+        "hp": 313,
+        "id": 16,
+        "input_position": [
+          502.42,
+          359.2
+        ],
+        "max_hp": 313,
+        "max_mp": 240,
+        "mp": 240,
+        "name": "马良",
+        "warpc_id": 16
+      },
+      {
+        "alive": true,
+        "ally": true,
+        "battle_faction": 100,
+        "battle_flags": 0,
+        "battle_slot": 4,
+        "cell": [
+          22.0,
+          19.0
+        ],
+        "hp": 204,
+        "id": 27,
+        "input_position": [
+          446.19,
+          359.2
+        ],
+        "max_hp": 238,
+        "max_mp": 106,
+        "mp": 106,
+        "name": "孙尚香",
+        "warpc_id": 27
+      },
+      {
+        "ai_controlled": true,
+        "alive": true,
+        "ally": false,
+        "battle_faction": 0,
+        "battle_flags": 0,
+        "battle_slot": 5,
+        "cell": [
+          24.0,
+          22.0
+        ],
+        "hp": 1320,
+        "id": 50,
+        "input_position": [
+          418.07,
+          429.49
+        ],
+        "max_hp": 1320,
+        "max_mp": 266,
+        "mp": 106,
+        "name": "颜良",
+        "warpc_id": 85
+      },
+      {
+        "ai_controlled": true,
+        "alive": true,
+        "ally": false,
+        "battle_faction": 0,
+        "battle_flags": 0,
+        "battle_slot": 6,
+        "cell": [
+          16.0,
+          23.0
+        ],
+        "hp": 1244,
+        "id": 51,
+        "input_position": [
+          165.02,
+          331.08
+        ],
+        "max_hp": 1244,
+        "max_mp": 266,
+        "mp": 146,
+        "name": "文丑",
+        "warpc_id": 86
+      },
+      {
+        "ai_controlled": true,
+        "alive": true,
+        "ally": false,
+        "battle_faction": 0,
+        "battle_flags": 0,
+        "battle_slot": 7,
+        "cell": [
+          23.0,
+          19.0
+        ],
+        "hp": 338,
+        "id": 81,
+        "input_position": [
+          474.31,
+          373.26
+        ],
+        "max_hp": 390,
+        "max_mp": 117,
+        "mp": 27,
+        "name": "董卓军战将",
+        "warpc_id": 116
+      },
+      {
+        "ai_controlled": true,
+        "alive": false,
+        "ally": false,
+        "battle_faction": 0,
+        "battle_flags": 0,
+        "battle_slot": 8,
+        "cell": [
+          22.0,
+          15.0
+        ],
+        "hp": 0,
+        "id": 81,
+        "input_position": [
+          558.66,
+          302.97
+        ],
+        "max_hp": 125,
+        "max_mp": 75,
+        "mp": 35,
+        "name": "董卓军战将",
+        "warpc_id": 116
+      },
+      {
+        "ai_controlled": true,
+        "alive": false,
+        "ally": false,
+        "battle_faction": 0,
+        "battle_flags": 0,
+        "battle_slot": 9,
+        "cell": [
+          17.0,
+          12.0
+        ],
+        "hp": 0,
+        "id": 82,
+        "input_position": [
+          502.42,
+          190.5
+        ],
+        "max_hp": 408,
+        "max_mp": 123,
+        "mp": 123,
+        "name": "董卓军锋将",
+        "warpc_id": 117
+      },
+      {
+        "ai_controlled": true,
+        "alive": false,
+        "ally": false,
+        "battle_faction": 0,
+        "battle_flags": 0,
+        "battle_slot": 10,
+        "cell": [
+          10.0,
+          18.0
+        ],
+        "hp": 0,
+        "id": 82,
+        "input_position": [
+          136.9,
+          176.44
+        ],
+        "max_hp": 136,
+        "max_mp": 82,
+        "mp": 82,
+        "name": "董卓军锋将",
+        "warpc_id": 117
+      },
+      {
+        "ai_controlled": true,
+        "alive": true,
+        "ally": false,
+        "battle_faction": 0,
+        "battle_flags": 0,
+        "battle_slot": 11,
+        "cell": [
+          21.0,
+          25.0
+        ],
+        "hp": 408,
+        "id": 83,
+        "input_position": [
+          249.37,
+          429.49
+        ],
+        "max_hp": 408,
+        "max_mp": 135,
+        "mp": 20,
+        "name": "董卓军卫将",
+        "warpc_id": 118
+      },
+      {
+        "ai_controlled": true,
+        "alive": true,
+        "ally": false,
+        "battle_faction": 0,
+        "battle_flags": 0,
+        "battle_slot": 12,
+        "cell": [
+          20.0,
+          24.0
+        ],
+        "hp": 125,
+        "id": 83,
+        "input_position": [
+          249.37,
+          401.38
+        ],
+        "max_hp": 125,
+        "max_mp": 82,
+        "mp": 2,
+        "name": "董卓军卫将",
+        "warpc_id": 118
+      },
+      {
+        "ai_controlled": true,
+        "alive": false,
+        "ally": false,
+        "battle_faction": 0,
+        "battle_flags": 0,
+        "battle_slot": 13,
+        "cell": [
+          13.0,
+          18.0
+        ],
+        "hp": 0,
+        "id": 87,
+        "input_position": [
+          221.25,
+          218.62
+        ],
+        "max_hp": 75,
+        "max_mp": 41,
+        "mp": 31,
+        "name": "董卓军刀兵",
+        "warpc_id": 122
+      },
+      {
+        "ai_controlled": true,
+        "alive": false,
+        "ally": false,
+        "battle_faction": 0,
+        "battle_flags": 0,
+        "battle_slot": 14,
+        "cell": [
+          15.0,
+          16.0
+        ],
+        "hp": 0,
+        "id": 87,
+        "input_position": [
+          333.72,
+          218.62
+        ],
+        "max_hp": 138,
+        "max_mp": 46,
+        "mp": 16,
+        "name": "董卓军刀兵",
+        "warpc_id": 122
+      },
+      {
+        "ai_controlled": true,
+        "alive": true,
+        "ally": false,
+        "battle_faction": 0,
+        "battle_flags": 0,
+        "battle_slot": 15,
+        "cell": [
+          19.0,
+          23.0
+        ],
+        "hp": 61,
+        "id": 88,
+        "input_position": [
+          249.37,
+          373.26
+        ],
+        "max_hp": 61,
+        "max_mp": 61,
+        "mp": 1,
+        "name": "董卓军弓兵",
+        "warpc_id": 123
+      },
+      {
+        "ai_controlled": true,
+        "alive": false,
+        "ally": false,
+        "battle_faction": 0,
+        "battle_flags": 0,
+        "battle_slot": 16,
+        "cell": [
+          16.0,
+          22.0
+        ],
+        "hp": 0,
+        "id": 88,
+        "input_position": [
+          193.13,
+          317.03
+        ],
+        "max_hp": 61,
+        "max_mp": 61,
+        "mp": 1,
+        "name": "董卓军弓兵",
+        "warpc_id": 123
+      },
+      {
+        "ai_controlled": true,
+        "alive": true,
+        "ally": true,
+        "battle_faction": 20,
+        "battle_flags": 1,
+        "battle_slot": 17,
+        "cell": [
+          8.0,
+          11.0
+        ],
+        "hp": 255,
+        "id": 10,
+        "input_position": [
+          277.49,
+          49.91
+        ],
+        "max_hp": 255,
+        "max_mp": 147,
+        "mp": 72,
+        "name": "刘备",
+        "warpc_id": 45
+      }
+    ],
+    "input_token": "453f3da3ec45d9f7a658bbb86012871fadb5fb031aa6188e4ec8bac288061d43"
+  }
+}

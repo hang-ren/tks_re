@@ -1,0 +1,10 @@
+{
+  "checkpoint": "/Users/tianzuoxin/Desktop/sanguo/game/docs/runs/full_story_20261117/checkpoints/p294_t38_guili",
+  "slot": 4,
+  "previous_pid": 76152,
+  "sha256": {
+    "slot_4.json": "e5f0e7c7ee6a31a1e245459446d55667a4cfda3829c67477afba79dc72e52e0a",
+    "sav.4": "817930b532ed7238c4521a95892a4c606f878d9c4f6a25d8c1014688e893feda"
+  },
+  "at": 1794995286.857116
+}

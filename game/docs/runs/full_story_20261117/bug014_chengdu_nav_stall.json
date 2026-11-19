@@ -1,0 +1,22 @@
+{
+  "captured_at": "2026-11-17 16:03:38",
+  "pid": 33515,
+  "scene": 0,
+  "position": [
+    1259.0,
+    1979.0
+  ],
+  "driver": {
+    "count": 1,
+    "failures": 0,
+    "finished": false,
+    "index": 0,
+    "step": "portal:815"
+  },
+  "state_age_seconds": 84.6,
+  "target": "portal:815 cell=(669,1960) cond=1",
+  "log": "[play] portal walk towards (669, 1960) from=(1259.0, 1979.0)  (无后续)",
+  "cpu": "100.1%",
+  "similar_to": "BUG-008（同起点长距离 portal 求路无解、CPU 占满、state 停更）",
+  "note": "本次目标 (669,1960) 与起点 (1259,1979) 相距约 590px"
+}

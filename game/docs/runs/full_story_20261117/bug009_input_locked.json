@@ -1,0 +1,24 @@
+{
+  "captured_at": "2026-11-17 14:48:43",
+  "scene": 53,
+  "position": [
+    452.0,
+    245.0
+  ],
+  "locked": true,
+  "player_act": true,
+  "moving": false,
+  "vms": [],
+  "dialogue_visible": false,
+  "choice_active": false,
+  "menu_visible": false,
+  "symptom": "walk/portal 均不生效，位置固定在 (452,245)；toggle 前最后一次切场景为 55->53(ChangeScene 53)",
+  "driver": {
+    "count": 1,
+    "failures": 0,
+    "finished": false,
+    "index": 0,
+    "step": "walk:420,200"
+  },
+  "pid": 3734
+}

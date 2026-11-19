@@ -1,0 +1,10 @@
+{
+  "checkpoint": "/Users/tianzuoxin/Desktop/sanguo/game/docs/runs/full_story_20261117/checkpoints/p07_pharmacy_supplied",
+  "slot": 3,
+  "previous_pid": 95482,
+  "sha256": {
+    "slot_3.json": "b2e001ff4226eca96c657590bf5bd1ba029c36541cc1e622d04446f4c166fc2c",
+    "sav.3": "73facca649b800aa964d31237a6c6111c73ca6697b0926e8f6b2a2bc4c414d83"
+  },
+  "at": 1794892868.056523
+}

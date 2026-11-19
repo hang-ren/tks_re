@@ -1,0 +1,92 @@
+{
+  "session_id": "58237-1794989259",
+  "battle_id": 43,
+  "generation": 1,
+  "turn": 185,
+  "actor": 0,
+  "group": "仙 术",
+  "skill": 13,
+  "target_slot": 2,
+  "move": null,
+  "actor_before": {
+    "battle_slot": 0,
+    "warpc_id": 0,
+    "name": "天翔",
+    "alive": true,
+    "hp": 841,
+    "mp": 334,
+    "cell": [
+      22.0,
+      22.0
+    ]
+  },
+  "target_before": {
+    "battle_slot": 2,
+    "warpc_id": 13,
+    "name": "黄忠",
+    "alive": false,
+    "hp": 0,
+    "mp": 159,
+    "cell": [
+      17.0,
+      21.0
+    ]
+  },
+  "actions": [],
+  "result": {
+    "reason": "move_required",
+    "clicks": 0,
+    "record": "/Users/tianzuoxin/Desktop/sanguo/game/docs/runs/full_story_20261117/battle_casts/58237-1794989259-1-43-185.json",
+    "actor_before": {
+      "battle_slot": 0,
+      "warpc_id": 0,
+      "name": "天翔",
+      "alive": true,
+      "hp": 841,
+      "mp": 334,
+      "cell": [
+        22.0,
+        22.0
+      ]
+    },
+    "actor_after": {
+      "battle_slot": 0,
+      "warpc_id": 0,
+      "name": "天翔",
+      "alive": true,
+      "hp": 841,
+      "mp": 334,
+      "cell": [
+        22.0,
+        22.0
+      ]
+    },
+    "target_before": {
+      "battle_slot": 2,
+      "warpc_id": 13,
+      "name": "黄忠",
+      "alive": false,
+      "hp": 0,
+      "mp": 159,
+      "cell": [
+        17.0,
+        21.0
+      ]
+    },
+    "target_after": {
+      "battle_slot": 2,
+      "warpc_id": 13,
+      "name": "黄忠",
+      "alive": false,
+      "hp": 0,
+      "mp": 159,
+      "cell": [
+        17.0,
+        21.0
+      ]
+    },
+    "observation": {
+      "reason": "move_required"
+    }
+  }
+}

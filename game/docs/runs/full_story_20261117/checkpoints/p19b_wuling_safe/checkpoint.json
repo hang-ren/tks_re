@@ -1,0 +1,136 @@
+{
+  "slot": 1,
+  "label": "p19b_wuling_safe",
+  "sha256": {
+    "slot_1.json": "1e776de356b0060ca94dbd25d6395b8a1d79099a7cce8ab1bb64dd9942db297d",
+    "sav.1": "e81689e1231f4228c8bd1ddf45e9247fd0bed7e8ba373bba1910370b2f6827d0"
+  },
+  "receipt": {
+    "at": 1794905211.69416,
+    "json": "/Users/tianzuoxin/Desktop/sanguo/game/docs/runs/full_story_20261117/saves/slot_1.json",
+    "native": "/Users/tianzuoxin/Desktop/sanguo/game/docs/runs/full_story_20261117/saves/sav.1",
+    "ok": true,
+    "session_id": "35564-1794903548",
+    "summary": {
+      "level": 13,
+      "party": [
+        "天翔"
+      ],
+      "scene": "武陵城外",
+      "time": 20598.688952196
+    }
+  },
+  "state": {
+    "at": 1794905211.70181,
+    "auto_dialogue": true,
+    "battle": {
+      "auto": false,
+      "round": 1,
+      "state": "idle",
+      "visible": false
+    },
+    "battle_speed": 8.0,
+    "choice": {
+      "active": false
+    },
+    "controllable": true,
+    "counters": {
+      "10": 1,
+      "11": 5,
+      "12": 39,
+      "13": 50,
+      "15": 79
+    },
+    "dialogue": {
+      "text": "",
+      "visible": false
+    },
+    "driver": {
+      "count": 1,
+      "failures": 0,
+      "finished": true,
+      "index": 1,
+      "step": ""
+    },
+    "ending": false,
+    "items": {
+      "101": 9,
+      "105": 2,
+      "111": 7,
+      "8008": 1,
+      "8021": 1,
+      "8032": 1,
+      "8037": 3,
+      "8038": 2,
+      "8050": 1,
+      "8051": 1,
+      "8052": 1,
+      "8053": 1,
+      "8077": 1,
+      "8080": 1,
+      "8099": 3
+    },
+    "locked": false,
+    "map_speed": 1.0,
+    "menu": {
+      "page": 0,
+      "visible": false
+    },
+    "minigame": false,
+    "money": 3608,
+    "moving": false,
+    "opening": false,
+    "party": [
+      {
+        "atk": 53,
+        "benevolence": 50,
+        "courage": 50,
+        "def": 53,
+        "equipment": [
+          21,
+          4012,
+          -1,
+          -1
+        ],
+        "hp": 96,
+        "id": 0,
+        "jp": 2,
+        "level": 13,
+        "max_hp": 96,
+        "max_mp": 56,
+        "mov": 2,
+        "mp": 56,
+        "name": "天翔",
+        "skill_slots": [
+          -1,
+          -1,
+          -1,
+          -1,
+          303,
+          -1
+        ],
+        "spd": 64,
+        "wisdom": 50
+      }
+    ],
+    "paused": false,
+    "pid": 35564,
+    "player_act": true,
+    "position": [
+      96.0,
+      523.0
+    ],
+    "safe_to_save": true,
+    "save_root": "/Users/tianzuoxin/Desktop/sanguo/game/docs/runs/full_story_20261117/saves",
+    "scene": 124,
+    "scene_name": "武陵城外",
+    "session_id": "35564-1794903548",
+    "speed": 1.0,
+    "title": false,
+    "viewport": [
+      640.0,
+      480.0
+    ],
+    "vms": []
+  }
+}

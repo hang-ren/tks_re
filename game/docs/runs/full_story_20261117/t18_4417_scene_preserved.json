@@ -1,0 +1,74 @@
+{
+  "captured_at": "2026-11-17 23:30:28",
+  "pid": 26682,
+  "scene": 119,
+  "position": [
+    303.0,
+    314.0
+  ],
+  "money": 15019,
+  "party": [
+    {
+      "name": "天翔",
+      "level": 28,
+      "hp": 257,
+      "max_hp": 257
+    },
+    {
+      "name": "许褚",
+      "level": 22,
+      "hp": 271,
+      "max_hp": 283
+    },
+    {
+      "name": "黄忠",
+      "level": 22,
+      "hp": 142,
+      "max_hp": 142
+    },
+    {
+      "name": "马良",
+      "level": 21,
+      "hp": 120,
+      "max_hp": 120
+    }
+  ],
+  "entity_4417_live": {
+    "enabled": true,
+    "id": 4417,
+    "position": [
+      303.0,
+      232.0
+    ],
+    "type": 5
+  },
+  "entity_1018_live": {
+    "enabled": false,
+    "id": 1018,
+    "position": [
+      514.0,
+      582.0
+    ],
+    "type": 15
+  },
+  "entity_4009_live": {
+    "enabled": true,
+    "id": 4009,
+    "position": [
+      106.0,
+      327.0
+    ],
+    "type": 200
+  },
+  "vms": [],
+  "locked": false,
+  "controllable": true,
+  "codex_hypothesis": {
+    "orig_tkmat": "4417 type5, head_abc=[821,0,0], cur_abc=[1,0,0], tick1, 只有A自动链",
+    "expected": "Enable(4417) 后应由 A 自动链执行 289472512",
+    "not_expected": "不是走入触发或鼠标交互（box 可走性不决定 A 链）",
+    "my_error": "我曾按 type5+flags=0 推断为废弃实体，错误"
+  },
+  "state_file": "game/docs/runs/full_story_20261117/state.json",
+  "log_file": "game/docs/runs/full_story_20261117/game.log"
+}

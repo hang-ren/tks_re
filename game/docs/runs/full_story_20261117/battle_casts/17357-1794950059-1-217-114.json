@@ -1,0 +1,92 @@
+{
+  "session_id": "17357-1794950059",
+  "battle_id": 217,
+  "generation": 1,
+  "turn": 114,
+  "actor": 13,
+  "group": "射击技能",
+  "skill": 70,
+  "target_slot": 6,
+  "move": null,
+  "actor_before": {
+    "battle_slot": 2,
+    "warpc_id": 13,
+    "name": "黄忠",
+    "alive": true,
+    "hp": 183,
+    "mp": 43,
+    "cell": [
+      20.0,
+      10.0
+    ]
+  },
+  "target_before": {
+    "battle_slot": 6,
+    "warpc_id": 89,
+    "name": "严白虎",
+    "alive": true,
+    "hp": 694,
+    "mp": 235,
+    "cell": [
+      22.0,
+      14.0
+    ]
+  },
+  "actions": [],
+  "result": {
+    "reason": "move_required",
+    "clicks": 0,
+    "record": "/Users/tianzuoxin/Desktop/sanguo/game/docs/runs/full_story_20261117/battle_casts/17357-1794950059-1-217-114.json",
+    "actor_before": {
+      "battle_slot": 2,
+      "warpc_id": 13,
+      "name": "黄忠",
+      "alive": true,
+      "hp": 183,
+      "mp": 43,
+      "cell": [
+        20.0,
+        10.0
+      ]
+    },
+    "actor_after": {
+      "battle_slot": 2,
+      "warpc_id": 13,
+      "name": "黄忠",
+      "alive": true,
+      "hp": 183,
+      "mp": 43,
+      "cell": [
+        20.0,
+        10.0
+      ]
+    },
+    "target_before": {
+      "battle_slot": 6,
+      "warpc_id": 89,
+      "name": "严白虎",
+      "alive": true,
+      "hp": 694,
+      "mp": 235,
+      "cell": [
+        22.0,
+        14.0
+      ]
+    },
+    "target_after": {
+      "battle_slot": 6,
+      "warpc_id": 89,
+      "name": "严白虎",
+      "alive": true,
+      "hp": 694,
+      "mp": 235,
+      "cell": [
+        22.0,
+        14.0
+      ]
+    },
+    "observation": {
+      "reason": "move_required"
+    }
+  }
+}

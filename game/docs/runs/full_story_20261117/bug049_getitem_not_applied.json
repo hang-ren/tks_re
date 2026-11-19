@@ -1,0 +1,62 @@
+{
+  "id": "BUG-049",
+  "severity": "blocking_code_misread_of_original",
+  "kind": "story_reward_not_granted",
+  "title": "GetItem(装备,-1) 语义误读：应扣背包库存，实测走『从队员卸下』分支",
+  "scene": 156,
+  "scene_name": "匈奴王主帳",
+  "entity": 2397,
+  "define": 157090048,
+  "define_comment": "1 #Define",
+  "sequence_expected": [
+    "CheckFlag(1000,2,0) -> CheckItem(8066,1,1) -> MenuTalk(27686,20)",
+    "CheckResult(20,0) -> TalkB(27688) -> GetItem(10000,5000) -> GetItem(8066,-1)",
+    "Note(55,0) -> SetFlag(1000,3)"
+  ],
+  "observed": {
+    "choice_shown": [
+      "1．大王你要的刀在此。",
+      "2．大王要的刀还没弄到。"
+    ],
+    "choice_picked_index": 0,
+    "flag1000_before": 2,
+    "flag1000_after": 3,
+    "note55_before": 1,
+    "note55_after": 0,
+    "item8066_before": 1,
+    "item8066_after": 1,
+    "money_before": 1000000,
+    "money_after": 1000000
+  },
+  "conclusion": "SetFlag(1000,3) 与 Note(55,0) 生效；GetItem(10000,5000) 与 GetItem(8066,-1) 两项均未生效。money 未变、8066 未扣。属真实缺陷，非观测误差。",
+  "evidence": {
+    "checkpoint_after": "p319_xiongnu_deliver (slot 1)",
+    "save_slot_1_json": "saves/slot_1.json"
+  },
+  "impact": "剧情推进不被阻断（flag1000=3 已达），但玩家损失 5000 两且未消耗本该交出的刀。",
+  "next": "查 GetItem 在 DEFINE 执行器里的实现，尤其第二个参数为负数(-1)的消耗语义、以及 10000 是否为金钱伪 item_id。不改代码，交由 Codex 复核。",
+  "at": 1795006856.298371,
+  "money_explained": {
+    "note": "GetItem(10000,5000) 未加钱不是缺陷。GameState.MONEY_CAP=1000000，观察时 money 已是 1000000 上限，add_money 被 clampi 钳住，行为正确。",
+    "MONEY_CAP": 1000000,
+    "observed_money": 1000000
+  },
+  "real_defect": {
+    "call": "GetItem(8066,-1)",
+    "expected_origin": "原版 sub_40CE30 对非 10000 分支：在背包数组 DAT_007570AA 中定位 item_id，执行 local_14[0x4b0] += param_2（= -1），即扣 1 个库存；无『从队员卸下』语义。",
+    "observed": "items[8066] 交付前后均为 1，未扣减。",
+    "code_path": "GameState.grant_item(): count==-1 且 item_id!=10000 且 item_is_equipment -> remove_equipped_from_party(item_id); return  // 不扣库存",
+    "code_location": "game/core/state/GameState.gd grant_item()"
+  },
+  "original_evidence": {
+    "file": "game_restored/functions/0040ce30.json",
+    "record_sha256": "f48758544d6d07dfd23c28837dd66b8485b97ae06c5ad58e9f8ed556214436b3",
+    "decompiled_logic": [
+      "if (param_1 == 10000) { DAT_00756882 += param_2 (cap 30000) }",
+      "else { find param_1 in DAT_007570AA; local_14[0x4b0] += param_2; clamp<100; }"
+    ]
+  },
+  "player_impact": "玩家白拿回泼风刀（应被消耗），但剧情 flag1000=3 正常推进，不阻断。",
+  "do_not_fix_here": "不改代码；交 Codex 复核 grant_item 的 -1 语义与其 82 个装备 ID / 381 处调用是否需一并重审。",
+  "updated_at": 1795006889.0397272
+}

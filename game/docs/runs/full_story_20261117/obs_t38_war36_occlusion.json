@@ -1,0 +1,300 @@
+{
+ "kind": "OBS_021_WAR36_LAST_ENEMY_OCCLUSION",
+ "recorded_at": "2026-11-18T17:39:31+0800",
+ "pid": 76152,
+ "checkpoint_context": {
+  "label": "p293_before_disguise2",
+  "slot": 3,
+  "slot_3_json_sha256": "1b7a04bf14fa5b6730c84162478c0d573060d1a1fa8d77314b6df4b30668e5d0",
+  "sav_3_sha256": "658e6af1ee211ecda0425704a66413a8fb8228a3a7b0a2fd967323a4c22a817a"
+ },
+ "input_png": "/Users/tianzuoxin/Desktop/sanguo/game/docs/runs/full_story_20261117/screenshots/1020718900.input.png",
+ "native_png": "/Users/tianzuoxin/Desktop/sanguo/game/docs/runs/full_story_20261117/screenshots/1020718900.png",
+ "input_png_exists": true,
+ "native_png_exists": true,
+ "viewport": {
+  "w": 640,
+  "h": 480
+ },
+ "battle": {
+  "id": 36,
+  "round": 11,
+  "state": "select_target",
+  "scene": 99,
+  "player_pos": [
+   373.0,
+   513.0
+  ],
+  "active": {
+   "name": "黄忠",
+   "warpc": 13
+  },
+  "targets": [
+   {
+    "cell": [
+     18.0,
+     11.0
+    ],
+    "input_position": [
+     502.14,
+     175.22
+    ]
+   }
+  ],
+  "reachable_count": 47,
+  "command_button_rect": {
+   "x": [
+    440,
+    564
+   ],
+   "y": [
+    132,
+    236
+   ]
+  },
+  "target_inside_command_rect": true
+ },
+ "units": [
+  {
+   "name": "天翔",
+   "warpc": 0,
+   "slot": 0,
+   "ally": true,
+   "hp": 841,
+   "max_hp": 841,
+   "alive": true,
+   "cell": [
+    18.0,
+    14.0
+   ]
+  },
+  {
+   "name": "许褚",
+   "warpc": 5,
+   "slot": 1,
+   "ally": true,
+   "hp": 888,
+   "max_hp": 888,
+   "alive": true,
+   "cell": [
+    17.0,
+    12.0
+   ]
+  },
+  {
+   "name": "黄忠",
+   "warpc": 13,
+   "slot": 2,
+   "ally": true,
+   "hp": 443,
+   "max_hp": 443,
+   "alive": true,
+   "cell": [
+    19.0,
+    13.0
+   ]
+  },
+  {
+   "name": "马良",
+   "warpc": 16,
+   "slot": 3,
+   "ally": true,
+   "hp": 323,
+   "max_hp": 323,
+   "alive": true,
+   "cell": [
+    17.0,
+    11.0
+   ]
+  },
+  {
+   "name": "孙尚香",
+   "warpc": 27,
+   "slot": 4,
+   "ally": true,
+   "hp": 27,
+   "max_hp": 211,
+   "alive": true,
+   "cell": [
+    18.0,
+    10.0
+   ]
+  },
+  {
+   "name": "赵云",
+   "warpc": 50,
+   "slot": 5,
+   "ally": true,
+   "hp": 0,
+   "max_hp": 173,
+   "alive": false,
+   "cell": [
+    18.0,
+    14.0
+   ]
+  },
+  {
+   "name": "袁绍",
+   "warpc": 87,
+   "slot": 6,
+   "ally": false,
+   "hp": 0,
+   "max_hp": 564,
+   "alive": false,
+   "cell": [
+    18.0,
+    13.0
+   ]
+  },
+  {
+   "name": "董卓军参谋",
+   "warpc": 119,
+   "slot": 7,
+   "ally": false,
+   "hp": 0,
+   "max_hp": 225,
+   "alive": false,
+   "cell": [
+    17.0,
+    10.0
+   ]
+  },
+  {
+   "name": "董卓军参谋",
+   "warpc": 120,
+   "slot": 8,
+   "ally": false,
+   "hp": 0,
+   "max_hp": 75,
+   "alive": false,
+   "cell": [
+    19.0,
+    10.0
+   ]
+  },
+  {
+   "name": "董卓军卫将",
+   "warpc": 118,
+   "slot": 9,
+   "ally": false,
+   "hp": 0,
+   "max_hp": 110,
+   "alive": false,
+   "cell": [
+    22.0,
+    22.0
+   ]
+  },
+  {
+   "name": "董卓军卫将",
+   "warpc": 118,
+   "slot": 10,
+   "ally": false,
+   "hp": 0,
+   "max_hp": 102,
+   "alive": false,
+   "cell": [
+    11.0,
+    15.0
+   ]
+  },
+  {
+   "name": "董卓军卫将",
+   "warpc": 118,
+   "slot": 11,
+   "ally": false,
+   "hp": 0,
+   "max_hp": 212,
+   "alive": false,
+   "cell": [
+    15.0,
+    25.0
+   ]
+  },
+  {
+   "name": "董卓军刀兵",
+   "warpc": 122,
+   "slot": 12,
+   "ally": false,
+   "hp": 0,
+   "max_hp": 60,
+   "alive": false,
+   "cell": [
+    19.0,
+    24.0
+   ]
+  },
+  {
+   "name": "董卓军刀兵",
+   "warpc": 122,
+   "slot": 13,
+   "ally": false,
+   "hp": 0,
+   "max_hp": 120,
+   "alive": false,
+   "cell": [
+    15.0,
+    22.0
+   ]
+  },
+  {
+   "name": "董卓军刀兵",
+   "warpc": 122,
+   "slot": 14,
+   "ally": false,
+   "hp": 0,
+   "max_hp": 60,
+   "alive": false,
+   "cell": [
+    14.0,
+    20.0
+   ]
+  },
+  {
+   "name": "董卓军刀兵",
+   "warpc": 122,
+   "slot": 15,
+   "ally": false,
+   "hp": 60,
+   "max_hp": 60,
+   "alive": true,
+   "cell": [
+    18.0,
+    11.0
+   ]
+  },
+  {
+   "name": "董卓军刀兵",
+   "warpc": 122,
+   "slot": 16,
+   "ally": false,
+   "hp": 0,
+   "max_hp": 66,
+   "alive": false,
+   "cell": [
+    23.0,
+    21.0
+   ]
+  },
+  {
+   "name": "董卓军参谋",
+   "warpc": 121,
+   "slot": 17,
+   "ally": false,
+   "hp": 0,
+   "max_hp": 60,
+   "alive": false,
+   "cell": [
+    14.0,
+    23.0
+   ]
+  }
+ ],
+ "notes": [
+  "targets[0].input_position=[502.14,175.22] lies inside command button rect x440-564/y132-236",
+  "both adjacent reachable cells (18,12)->(476.17,188.2) and (19,11)->(528.12,188.2) also inside rect",
+  "no reachable cell within distance<=2 with unoccluded projection (filter returned empty)",
+  "zhaoyun warpc=50 HP=0/173 deceased; War36 units all enemy_flags=0 so no survival gate",
+  "stopped all formal input after this capture"
+ ]
+}

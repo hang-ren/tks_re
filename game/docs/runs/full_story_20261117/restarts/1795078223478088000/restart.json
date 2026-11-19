@@ -1,0 +1,10 @@
+{
+  "checkpoint": "/Users/tianzuoxin/Desktop/sanguo/game/docs/runs/full_story_20261117/checkpoints/p410_before_close",
+  "slot": 2,
+  "previous_pid": 65286,
+  "sha256": {
+    "slot_2.json": "bd2cf7e9d071556bd7e2a7be6d62e75aa57c28ae284117ab7ddc0a69e86782fc",
+    "sav.2": "ffc3c1b5c833d45e4035ae2e29ca39c9882061d1939c404ea9acfa6a5100c7d9"
+  },
+  "at": 1795078223.684499
+}

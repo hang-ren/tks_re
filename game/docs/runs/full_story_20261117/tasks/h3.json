@@ -1,0 +1,16 @@
+{
+  "steps": [
+    {
+      "scene": 0,
+      "to": 81,
+      "walk": [
+        1713,
+        1908
+      ]
+    }
+  ],
+  "session_id": "71105-1794964277",
+  "index": 1,
+  "active": false,
+  "submitted_at": 1794964727.27344
+}

@@ -1,0 +1,70 @@
+{
+  "captured_at": "2026-11-18 03:42:49",
+  "pid": 93813,
+  "title": "T19 完整通过（War29/30/31/96 四战全胜）",
+  "checkpoint": "p147_t19_done 槽4 660b91ce/0db20e54",
+  "battles": [
+    {
+      "id": 29,
+      "result": 1,
+      "rounds": 10,
+      "actions": 162
+    },
+    {
+      "id": 30,
+      "result": 1,
+      "rounds": 4,
+      "actions": 53
+    },
+    {
+      "id": 31,
+      "result": 1,
+      "rounds": 9,
+      "actions": 139,
+      "note": "全员存活（self-recovery 生效）"
+    },
+    {
+      "id": 96,
+      "result": 1,
+      "rounds": 15,
+      "actions": 178,
+      "note": "全员存活"
+    }
+  ],
+  "post_conditions": {
+    "flag502": 1,
+    "flag501": 5,
+    "flag503": 2,
+    "flag1014": 3,
+    "entity_4288": {
+      "enabled": true,
+      "scene": 18
+    },
+    "entity_874": {
+      "enabled": true,
+      "scene": 139
+    },
+    "entity_2270": {
+      "enabled": true,
+      "scene": 138
+    }
+  },
+  "healing_branch": {
+    "medicine_total": 35,
+    "threshold": 80,
+    "branch_taken": "151126274 没医夏侯惇（原版分支，不给 8023 啸月刀）",
+    "normal_completion": true
+  },
+  "party_after": {
+    "天翔": "Lv47 HP543",
+    "许褚": "Lv37 HP480",
+    "黄忠": "Lv35 HP218",
+    "马良": "Lv33 HP188"
+  },
+  "money": 105224,
+  "helper_evidence": {
+    "self_recovery": "104×18→0、102×23→9，全员存活（此前无治疗必死）",
+    "bug031_fixed": "War31 一次结算正确续接 id=96，无重复循环"
+  },
+  "next": "T17 需 207 六韬（邺城书店 area_id=1 condition=76）；210/213 已备"
+}

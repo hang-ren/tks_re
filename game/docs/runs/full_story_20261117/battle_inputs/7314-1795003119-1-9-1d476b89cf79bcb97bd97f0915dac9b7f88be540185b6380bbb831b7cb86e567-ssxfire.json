@@ -1,0 +1,45 @@
+{
+  "at": 1795003444.136134,
+  "label": "ssx_fire",
+  "before": {
+    "turn": 9,
+    "state": "select_target",
+    "token": "1d476b89cf79bcb97bd97f0915dac9b7f88be540185b6380bbb831b7cb86e567"
+  },
+  "action": {
+    "kind": "target",
+    "cell": [
+      11.0,
+      15.0
+    ],
+    "point": [
+      344.19,
+      251.47
+    ],
+    "skill": 70
+  },
+  "receipt": {
+    "at": 1795003444.20782,
+    "ok": true,
+    "session_id": "7314-1795003119",
+    "viewport_position": [
+      344.19,
+      251.47
+    ]
+  },
+  "after": {
+    "turn": 9,
+    "state": "busy",
+    "hint": "施展「火  箭」",
+    "units": [
+      {
+        "天翔": "841/841 mp374 flags4096",
+        "许褚": "735/888 mp158 flags0",
+        "黄忠": "443/443 mp135 flags0",
+        "马良": "323/323 mp203 flags0",
+        "孙尚香": "218/218 mp104 flags0",
+        "天师精魄": "1831/1996 mp930 flags0"
+      }
+    ]
+  }
+}

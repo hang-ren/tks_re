@@ -1,0 +1,230 @@
+{
+  "session_id": "29282-1795045206",
+  "generation": 43,
+  "battle_id": 172,
+  "protected": [],
+  "actions": [
+    {
+      "kind": "attack",
+      "point": [
+        502.0,
+        145.0
+      ],
+      "turn": 4,
+      "at": 1795059582.950478,
+      "token": "1a6098fc8423a0075f690bd1abb444ff60ad8c941ed01d2f8679e3bfcf3b0af8",
+      "actor": 13,
+      "receipt": {
+        "at": 1795059582.98087,
+        "ok": true,
+        "session_id": "29282-1795045206",
+        "viewport_position": [
+          502.0,
+          145.0
+        ]
+      }
+    },
+    {
+      "kind": "target",
+      "point": [
+        178.93,
+        352.74
+      ],
+      "target": 63,
+      "turn": 4,
+      "at": 1795059583.329927,
+      "token": "4057995def4962c59a7b529bc6fb32ccc35913f6e72b4db52527cdb0e4d17812",
+      "actor": 13,
+      "receipt": {
+        "at": 1795059583.34608,
+        "ok": true,
+        "session_id": "29282-1795045206",
+        "viewport_position": [
+          178.93,
+          352.74
+        ]
+      }
+    },
+    {
+      "kind": "advance",
+      "point": [
+        263.73,
+        112.49
+      ],
+      "cell": [
+        12.0,
+        15.0
+      ],
+      "turn": 5,
+      "at": 1795059583.977061,
+      "token": "f0c8654669d5f981f6ac99cb531c6e312724d0a57adb602b218033912ffdf5f1",
+      "actor": 27,
+      "receipt": {
+        "at": 1795059583.99787,
+        "ok": true,
+        "session_id": "29282-1795045206",
+        "viewport_position": [
+          263.73,
+          112.49
+        ]
+      }
+    },
+    {
+      "kind": "attack",
+      "point": [
+        502.0,
+        173.0
+      ],
+      "turn": 5,
+      "at": 1795059584.3548641,
+      "token": "8f03faf1034c432279d3b391331e0876713057b2cda2680c9576b73981b8397b",
+      "actor": 27,
+      "receipt": {
+        "at": 1795059584.41408,
+        "ok": true,
+        "session_id": "29282-1795045206",
+        "viewport_position": [
+          502.0,
+          173.0
+        ]
+      }
+    },
+    {
+      "kind": "target",
+      "point": [
+        291.99,
+        126.62
+      ],
+      "target": 63,
+      "turn": 5,
+      "at": 1795059584.7324312,
+      "token": "e5670b201a7482ad23dd2a02e6161c63b05f29d1c73ab15ddb11d9cc49d6b337",
+      "actor": 27,
+      "receipt": {
+        "at": 1795059584.78111,
+        "ok": true,
+        "session_id": "29282-1795045206",
+        "viewport_position": [
+          291.99,
+          126.62
+        ]
+      }
+    },
+    {
+      "kind": "prepare_item",
+      "point": [
+        94.14,
+        366.88
+      ],
+      "cell": [
+        18.0,
+        27.0
+      ],
+      "item_id": 104,
+      "target": 13,
+      "turn": 12,
+      "at": 1795059588.032216,
+      "token": "7d3a59924e06d40a7df13b16f069fd570dc475718e1b6da00686b57d1ff98278",
+      "actor": 5,
+      "receipt": {
+        "at": 1795059588.06248,
+        "ok": true,
+        "session_id": "29282-1795045206",
+        "viewport_position": [
+          94.14,
+          366.88
+        ]
+      }
+    },
+    {
+      "kind": "item_menu",
+      "point": [
+        502.0,
+        229.0
+      ],
+      "item_id": 104,
+      "target": 13,
+      "turn": 12,
+      "at": 1795059588.405107,
+      "token": "f8e926422533678f3d3e30400e125577996512be1206308029f3001be93ce8a7",
+      "actor": 5,
+      "receipt": {
+        "at": 1795059588.46506,
+        "ok": true,
+        "session_id": "29282-1795045206",
+        "viewport_position": [
+          502.0,
+          229.0
+        ]
+      }
+    },
+    {
+      "kind": "item_scroll",
+      "point": [
+        320.0,
+        201.0
+      ],
+      "button": 5,
+      "item_id": 104,
+      "target": 13,
+      "turn": 12,
+      "at": 1795059588.7822,
+      "token": "62f9063494c66b67cf4f1fca9160b798dc41af616cc1da5f3985eb9c094dd4fc",
+      "actor": 5,
+      "receipt": {
+        "at": 1795059588.83099,
+        "ok": true,
+        "session_id": "29282-1795045206",
+        "viewport_position": [
+          320.0,
+          201.0
+        ]
+      }
+    },
+    {
+      "kind": "item_scroll",
+      "point": [
+        320.0,
+        201.0
+      ],
+      "button": 5,
+      "item_id": 104,
+      "target": 13,
+      "turn": 12,
+      "at": 1795059589.151314,
+      "token": "0cc7612f6e21b6cec013fd3e2f27ebb4837cc8e581f739bf05b82c338cd541b1",
+      "actor": 5,
+      "receipt": {
+        "at": 1795059589.17909,
+        "ok": true,
+        "session_id": "29282-1795045206",
+        "viewport_position": [
+          320.0,
+          201.0
+        ]
+      }
+    },
+    {
+      "kind": "item_pick",
+      "point": [
+        308.0,
+        298.5
+      ],
+      "item_id": 104,
+      "target": 13,
+      "turn": 12,
+      "at": 1795059589.531917,
+      "token": "d07496726600a0ce0136a0e87f707528d515512d00d14c1e9fe271861e9c438d",
+      "actor": 5,
+      "receipt": {
+        "at": 1795059589.59594,
+        "ok": true,
+        "session_id": "29282-1795045206",
+        "viewport_position": [
+          308.0,
+          298.5
+        ]
+      }
+    }
+  ]
+}

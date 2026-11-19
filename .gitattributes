@@ -18,3 +18,4 @@
 /source/真三国群侠传/Af.JVG filter=lfs diff=lfs merge=lfs -text
 /source/真三国群侠传/SWS.GRP filter=lfs diff=lfs merge=lfs -text
 /tools/ghidra_12.1.4.zip filter=lfs diff=lfs merge=lfs -text
+/game/docs/runs/full_story_20261117/actions.jsonl filter=lfs diff=lfs merge=lfs -text

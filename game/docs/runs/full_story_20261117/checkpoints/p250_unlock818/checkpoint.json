@@ -1,0 +1,314 @@
+{
+  "slot": 4,
+  "label": "p250_unlock818",
+  "sha256": {
+    "slot_4.json": "e383aa154478c70ac081e4fbaf568f146e2ba29d8436bb6a988a94c2da06638e",
+    "sav.4": "fb3b75d0176979e333c217b6f0a1fecc660418ea2b01e1f7a4c7f6a9d5f0f7c1"
+  },
+  "receipt": {
+    "at": 1794980674.23993,
+    "json": "/Users/tianzuoxin/Desktop/sanguo/game/docs/runs/full_story_20261117/saves/slot_4.json",
+    "native": "/Users/tianzuoxin/Desktop/sanguo/game/docs/runs/full_story_20261117/saves/sav.4",
+    "ok": true,
+    "session_id": "26182-1794979621",
+    "summary": {
+      "level": 60,
+      "party": [
+        "天翔",
+        "许褚",
+        "黄忠"
+      ],
+      "scene": "成都王殿",
+      "time": 223681.633389989
+    }
+  },
+  "state": {
+    "at": 1794980674.24899,
+    "auto_dialogue": true,
+    "battle": {
+      "auto": false,
+      "round": 1,
+      "state": "idle",
+      "visible": false
+    },
+    "battle_speed": 8.0,
+    "choice": {
+      "active": false
+    },
+    "controllable": true,
+    "counters": {
+      "10": 53,
+      "11": 8,
+      "12": 113,
+      "13": 290,
+      "15": 505
+    },
+    "dialogue": {
+      "text": "",
+      "visible": false
+    },
+    "driver": {
+      "count": 1,
+      "failures": 0,
+      "finished": true,
+      "index": 1,
+      "step": ""
+    },
+    "ending": false,
+    "items": {
+      "21": 1,
+      "102": 80,
+      "105": 65,
+      "106": 20,
+      "111": 26,
+      "112": 2,
+      "115": 2,
+      "119": 1,
+      "230": 1,
+      "236": 1,
+      "316": 1,
+      "350": 1,
+      "421": 1,
+      "434": 5,
+      "506": 1,
+      "512": 1,
+      "527": 1,
+      "541": 7,
+      "4010": 2,
+      "8006": 1,
+      "8009": 1,
+      "8012": 1,
+      "8013": 1,
+      "8017": 1,
+      "8024": 1,
+      "8031": 2,
+      "8032": 1,
+      "8037": 3,
+      "8038": 2,
+      "8039": 1,
+      "8044": 1,
+      "8045": 1,
+      "8047": 1,
+      "8050": 1,
+      "8051": 1,
+      "8052": 1,
+      "8053": 1,
+      "8056": 1,
+      "8057": 1,
+      "8059": 1,
+      "8060": 1,
+      "8061": 1,
+      "8077": 1,
+      "8089": 1,
+      "8097": 1,
+      "8098": 1,
+      "8099": 5,
+      "8167": 1,
+      "8171": 3
+    },
+    "locked": false,
+    "map_speed": 8.0,
+    "menu": {
+      "page": 0,
+      "visible": false
+    },
+    "minigame": false,
+    "money": 774669,
+    "moving": false,
+    "opening": false,
+    "party": [
+      {
+        "atk": 371,
+        "benevolence": 64,
+        "courage": 62,
+        "def": 292,
+        "equipment": [
+          356,
+          8086,
+          514,
+          506
+        ],
+        "exp": 0,
+        "exp_next": 28892,
+        "hp": 841,
+        "id": 0,
+        "jp": 30000,
+        "level": 60,
+        "max_hp": 841,
+        "max_mp": 374,
+        "mov": 3,
+        "mp": 334,
+        "name": "天翔",
+        "skill_slots": [
+          10,
+          99,
+          253,
+          274,
+          305,
+          331
+        ],
+        "spd": 100,
+        "wisdom": 60
+      },
+      {
+        "atk": 219,
+        "benevolence": 13,
+        "courage": 22,
+        "def": 154,
+        "equipment": [
+          2003,
+          8090,
+          527,
+          8007
+        ],
+        "exp": 13528,
+        "exp_next": 21724,
+        "hp": 803,
+        "id": 5,
+        "jp": 19241,
+        "level": 52,
+        "max_hp": 803,
+        "max_mp": 142,
+        "mov": 3,
+        "mp": 142,
+        "name": "许褚",
+        "skill_slots": [
+          43,
+          99,
+          254,
+          274,
+          305,
+          331
+        ],
+        "spd": 87,
+        "wisdom": 12
+      },
+      {
+        "atk": 154,
+        "benevolence": 13,
+        "courage": 22,
+        "def": 175,
+        "equipment": [
+          8022,
+          4012,
+          514,
+          8018
+        ],
+        "exp": 5812,
+        "exp_next": 22564,
+        "hp": 400,
+        "id": 13,
+        "jp": 18939,
+        "level": 53,
+        "max_hp": 400,
+        "max_mp": 148,
+        "mov": 5,
+        "mp": 148,
+        "name": "黄忠",
+        "skill_slots": [
+          69,
+          99,
+          253,
+          274,
+          308,
+          332
+        ],
+        "spd": 95,
+        "wisdom": 15
+      },
+      {
+        "atk": 54,
+        "benevolence": 23,
+        "courage": 13,
+        "def": 82,
+        "equipment": [
+          -1,
+          433,
+          8019,
+          527
+        ],
+        "exp": 6534,
+        "exp_next": 17020,
+        "hp": 294,
+        "id": 16,
+        "jp": 19789,
+        "level": 46,
+        "max_hp": 294,
+        "max_mp": 226,
+        "mov": 5,
+        "mp": 226,
+        "name": "马良",
+        "skill_slots": [
+          21,
+          99,
+          254,
+          268,
+          -1,
+          333
+        ],
+        "spd": 76,
+        "wisdom": 25
+      },
+      {
+        "atk": 64,
+        "benevolence": 0,
+        "courage": 10,
+        "def": 80,
+        "equipment": [
+          8008,
+          425,
+          530,
+          548
+        ],
+        "exp": 11678,
+        "exp_next": 17764,
+        "hp": 189,
+        "id": 27,
+        "jp": 12490,
+        "level": 47,
+        "max_hp": 189,
+        "max_mp": 98,
+        "mov": 3,
+        "mp": 98,
+        "name": "孙尚香",
+        "skill_slots": [
+          -1,
+          69,
+          252,
+          261,
+          -1,
+          -1
+        ],
+        "spd": 93,
+        "wisdom": -5
+      }
+    ],
+    "paused": false,
+    "pid": 26182,
+    "player_act": true,
+    "position": [
+      546.0,
+      387.0
+    ],
+    "reward_multiplier": 10,
+    "safe_to_save": true,
+    "save_root": "/Users/tianzuoxin/Desktop/sanguo/game/docs/runs/full_story_20261117/saves",
+    "scene": 25,
+    "scene_name": "成都王殿",
+    "session_id": "26182-1794979621",
+    "shop": {
+      "visible": false
+    },
+    "speed": 8.0,
+    "title": false,
+    "title_ui": {
+      "slots_visible": false,
+      "visible": false
+    },
+    "viewport": [
+      640.0,
+      480.0
+    ],
+    "vms": []
+  }
+}

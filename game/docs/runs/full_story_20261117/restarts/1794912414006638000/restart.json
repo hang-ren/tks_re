@@ -1,0 +1,10 @@
+{
+  "checkpoint": "/Users/tianzuoxin/Desktop/sanguo/game/docs/runs/full_story_20261117/checkpoints/p38_cage_solved",
+  "slot": 1,
+  "previous_pid": 47661,
+  "sha256": {
+    "slot_1.json": "7b3b49d82717de55007d30d28284325e297ae5cb8fdfb3a27856f1f93789a50e",
+    "sav.1": "7da7e8f7bbe66919d8e323ccfd16ad97720d821c1caf1880a0c5ff7c29f18d34"
+  },
+  "at": 1794912414.119352
+}

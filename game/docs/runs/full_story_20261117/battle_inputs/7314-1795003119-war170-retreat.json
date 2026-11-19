@@ -1,0 +1,31 @@
+{
+  "at": 1795008080.3349,
+  "label": "war170_retreat",
+  "battle_id": 170,
+  "random": true,
+  "action": {
+    "command": "撤退",
+    "point": [
+      502.0,
+      229.0
+    ]
+  },
+  "receipt": {
+    "at": 1795008080.36996,
+    "ok": true,
+    "session_id": "7314-1795003119",
+    "viewport_position": [
+      502.0,
+      229.0
+    ]
+  },
+  "after": {
+    "battle_visible": true,
+    "battle_id": 170,
+    "scene": 0,
+    "pos": [
+      929.0,
+      308.0
+    ]
+  }
+}

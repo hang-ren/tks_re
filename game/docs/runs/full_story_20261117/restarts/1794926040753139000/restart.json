@@ -1,0 +1,10 @@
+{
+  "checkpoint": "/Users/tianzuoxin/Desktop/sanguo/game/docs/runs/full_story_20261117/checkpoints/p76_supplied",
+  "slot": 4,
+  "previous_pid": 5325,
+  "sha256": {
+    "slot_4.json": "c0031e04da0ab5f27adc8cf18ffade18fff4b7c4d00e233571dd1cad2f5098f9",
+    "sav.4": "73136810183c53dfeeb0d7914ce9073adceba8365bdf1d5eac8f84200da7c4cc"
+  },
+  "at": 1794926040.865654
+}

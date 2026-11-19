@@ -1,0 +1,10 @@
+{
+  "checkpoint": "/Users/tianzuoxin/Desktop/sanguo/game/docs/runs/full_story_20261117/checkpoints/p274_skills_ready",
+  "slot": 4,
+  "previous_pid": 58237,
+  "sha256": {
+    "slot_4.json": "f46fd3f945d00eae709345f6d41001a55251971bd7ac59a3ae8f0d84d7701145",
+    "sav.4": "2b5ded22d173589110547f0e7af9281400800af5e399e7e75c7f26237a8792fd"
+  },
+  "at": 1794990034.899557
+}

@@ -1,0 +1,10 @@
+{
+  "checkpoint": "/Users/tianzuoxin/Desktop/sanguo/game/docs/runs/full_story_20261117/checkpoints/p411_ready_war67",
+  "slot": 3,
+  "previous_pid": 70727,
+  "sha256": {
+    "slot_3.json": "634345fb5570471c1807f7d42d44aafa2c7361055fa9672beed40f1ef2d3b7a3",
+    "sav.3": "2a6e06c83e343a825a35f87162421796bf9e7fe0110d2497c67591897f546661"
+  },
+  "at": 1795078472.276899
+}

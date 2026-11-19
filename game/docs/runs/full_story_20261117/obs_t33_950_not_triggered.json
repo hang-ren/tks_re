@@ -1,0 +1,67 @@
+{
+  "captured_at": "2026-11-18 00:44:15",
+  "pid": 44047,
+  "scene": 0,
+  "position": [
+    3071.0,
+    1559.4
+  ],
+  "title": "T33 第三次张飞事件盒 #950 已启用但脚本未执行",
+  "entity_950": {
+    "type": 15,
+    "enabled": true,
+    "pos": [
+      3071,
+      1572
+    ],
+    "box": [
+      3059,
+      1557,
+      25,
+      30
+    ],
+    "head_abc": [
+      0,
+      0,
+      62259456
+    ],
+    "def_id": 62259456,
+    "script": "Disable(951..954) + Enable(932) + Enable(886) + FadeOut/SetPos/ChangeScene(208,343,409,1)/FadeIn + End(2)"
+  },
+  "post_conditions_not_met": {
+    "932": "enabled=False（应为 True）",
+    "886": "enabled=False（应为 True）",
+    "951_954": "enabled=False（本来就 False）"
+  },
+  "my_attempts": [
+    "walk:3071,1572 → 到达盒内，未触发",
+    "walk:3071,1530（北移出盒）→ 位置未变（卡住）",
+    "方向键 Up×4 → 只移动 12.6px，未触发",
+    "在盒内多拍等待 → 无变化"
+  ],
+  "l2_check": "盒内 L2 全为 1（可通行）",
+  "analysis": "950 head_abc[0]=0 表示 A 链入口为 0；已 enabled 但脚本未跑。932/886 未 Enable 证明脚本未执行。可能是 type15 触发条件（L2 深度/dir_mask）或上游逻辑未满足",
+  "blocking": true,
+  "recent_checkpoint": "p106_t25_second（slot_1.json）c4959b11/7dffde36",
+  "status": "RETRACTED_NOT_A_BUG",
+  "correct_finding": {
+    "fact": "第三次相遇已正常完成，#950 的脚本已执行并消费",
+    "evidence": {
+      "game_log": "第一次 walk:3071,1572 就 ChangeScene→208 primary=(343,409)，随后正常返回 scene0",
+      "flag344": 2,
+      "entity_957": "enabled=true（第四次相遇盒已开启）",
+      "932_886": "在完整对白后正常 Disabled（不是从未 Enable）"
+    },
+    "explanation": "950 执行 End(2) 后入口被消费；保留 enabled 也不会再次触发",
+    "current_position": [
+      3071,
+      1559.4
+    ]
+  },
+  "my_errors": [
+    "把『事后 932/886 = false』错误推断为『从未执行』",
+    "忽略了 game.log 中第一次 walk 就已 ChangeScene→208 的事实",
+    "把已消费的一次性事件入口当作『未触发』反复尝试"
+  ],
+  "lesson": "type15 事件执行后入口不自动 Disable；判断是否执行应看 game.log 的 ChangeScene 与后置 flag，而不是事后实体 enabled 或入口 enabled"
+}

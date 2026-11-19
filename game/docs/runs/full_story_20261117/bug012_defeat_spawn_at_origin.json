@@ -1,0 +1,33 @@
+{
+  "captured_at": "2026-11-17 15:44:31",
+  "pid": 29284,
+  "bug": "随机战战败后被传送到大地图 (0,0)，无法移动",
+  "trigger": "[encounter] battle 111 result=0",
+  "log": "ChangeScene -> 0 primary=(0,0) spawn=(0,0) dir=0",
+  "symptoms": {
+    "scene": 0,
+    "position": [
+      0.0,
+      0.0
+    ],
+    "walk_test": "walk:1691,1562 -> no path from (0, 0)",
+    "locked": false,
+    "safe_to_save": true,
+    "hp_after_heal": "96/96",
+    "items101": 6
+  },
+  "battle_context": {
+    "random_encounter": true,
+    "battle": 111,
+    "result": 0,
+    "enemies": "3x 盗贼大汉 (37/41/78)",
+    "my_start_hp": "96/96",
+    "counter_after": {
+      "12": 39,
+      "13": 50,
+      "15": 81
+    }
+  },
+  "blocking": true,
+  "recovery_candidate": "p14_t08_done (slot 2) 为最近可用档，scene 53 (452,405)"
+}

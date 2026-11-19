@@ -1,0 +1,41 @@
+{
+  "at": 1795003472.397822,
+  "label": "hzdef",
+  "before": {
+    "turn": 10,
+    "state": "select_move",
+    "active": "黄忠",
+    "token": "670f7e6a04d9620e3851eb43272f5a0a0432d29839659b45e53b46e2c1af3284"
+  },
+  "action": {
+    "kind": "command",
+    "text": "防 御",
+    "point": [
+      502.0,
+      201.0
+    ]
+  },
+  "receipt": {
+    "at": 1795003472.41727,
+    "ok": true,
+    "session_id": "7314-1795003119",
+    "viewport_position": [
+      502.0,
+      201.0
+    ]
+  },
+  "after": {
+    "turn": 11,
+    "state": "select_move",
+    "active": "许褚",
+    "hint": "点击绿色格子移动，或直接选择指令",
+    "units": [
+      "天翔 841/841 mp374 f4096",
+      "许褚 735/888 mp158 f0",
+      "黄忠 443/443 mp135 f4096",
+      "马良 323/323 mp203 f0",
+      "孙尚香 218/218 mp104 f0",
+      "天师精魄 1831/1996 mp930 f0"
+    ]
+  }
+}

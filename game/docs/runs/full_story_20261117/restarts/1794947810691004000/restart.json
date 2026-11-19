@@ -1,0 +1,10 @@
+{
+  "checkpoint": "/Users/tianzuoxin/Desktop/sanguo/game/docs/runs/full_story_20261117/checkpoints/p155_zhouyu_ready",
+  "slot": 4,
+  "previous_pid": 93813,
+  "sha256": {
+    "slot_4.json": "f67c01d484cb69f96e68685654638d4ca859db73fcec86b46d48c396fd9cfcb0",
+    "sav.4": "529a7439feb7733461b1e6f79800eb912144cbff670eadfa471d3903bf12763e"
+  },
+  "at": 1794947810.802405
+}

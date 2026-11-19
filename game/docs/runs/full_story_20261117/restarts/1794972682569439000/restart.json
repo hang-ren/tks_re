@@ -1,0 +1,10 @@
+{
+  "checkpoint": "/Users/tianzuoxin/Desktop/sanguo/game/docs/runs/full_story_20261117/checkpoints/p223_pre_lvbu",
+  "slot": 2,
+  "previous_pid": 3003,
+  "sha256": {
+    "slot_2.json": "ea79c5c0c584541d58b684890ce8ec2024278e8e48f481db075e0055ac8ceafb",
+    "sav.2": "258154d0f370ea1a2801e746fd3eabd8f51ad8e29c2307e44d677ce5a1d73da6"
+  },
+  "at": 1794972682.679918
+}

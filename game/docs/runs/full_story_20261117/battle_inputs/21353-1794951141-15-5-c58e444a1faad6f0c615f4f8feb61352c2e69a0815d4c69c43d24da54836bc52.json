@@ -1,0 +1,167 @@
+{
+  "at": 1794952021.643699,
+  "before": {
+    "session_id": "21353-1794951141",
+    "battle_id": 65,
+    "generation": 15,
+    "turn": 5,
+    "state": "select_move",
+    "active": {
+      "ai_controlled": false,
+      "ally": true,
+      "battle_faction": 100,
+      "cell": [
+        12.0,
+        14.0
+      ],
+      "id": 0,
+      "name": "天翔",
+      "warpc_id": 0
+    },
+    "hint": "攻击范围内没有敌人",
+    "popup": {
+      "kind": "",
+      "visible": false
+    },
+    "units": [
+      {
+        "alive": true,
+        "ally": true,
+        "battle_faction": 100,
+        "battle_flags": 0,
+        "battle_slot": 0,
+        "cell": [
+          12.0,
+          14.0
+        ],
+        "hp": 534,
+        "id": 0,
+        "input_position": [
+          292.3,
+          253.77
+        ],
+        "max_hp": 600,
+        "max_mp": 265,
+        "mp": 265,
+        "name": "天翔",
+        "warpc_id": 0
+      },
+      {
+        "ai_controlled": true,
+        "alive": true,
+        "ally": false,
+        "battle_faction": 0,
+        "battle_flags": 0,
+        "battle_slot": 1,
+        "cell": [
+          13.0,
+          11.0
+        ],
+        "hp": 125,
+        "id": 28,
+        "input_position": [
+          512.18,
+          198.8
+        ],
+        "max_hp": 125,
+        "max_mp": 75,
+        "mp": 45,
+        "name": "孙尚香",
+        "warpc_id": 63
+      }
+    ],
+    "input_token": "c58e444a1faad6f0c615f4f8feb61352c2e69a0815d4c69c43d24da54836bc52"
+  },
+  "action": {
+    "kind": "move",
+    "point": [
+      457.21,
+      215.29
+    ],
+    "cell": [
+      13,
+      12
+    ]
+  },
+  "receipt": {
+    "at": 1794952021.68005,
+    "ok": true,
+    "session_id": "21353-1794951141",
+    "viewport_position": [
+      457.21,
+      215.29
+    ]
+  },
+  "after": {
+    "session_id": "21353-1794951141",
+    "battle_id": 65,
+    "generation": 15,
+    "turn": 5,
+    "state": "menu",
+    "active": {
+      "ai_controlled": false,
+      "ally": true,
+      "battle_faction": 100,
+      "cell": [
+        13.0,
+        12.0
+      ],
+      "id": 0,
+      "name": "天翔",
+      "warpc_id": 0
+    },
+    "hint": "选择行动",
+    "popup": {
+      "kind": "",
+      "visible": false
+    },
+    "units": [
+      {
+        "alive": true,
+        "ally": true,
+        "battle_faction": 100,
+        "battle_flags": 0,
+        "battle_slot": 0,
+        "cell": [
+          13.0,
+          12.0
+        ],
+        "hp": 534,
+        "id": 0,
+        "input_position": [
+          457.21,
+          226.28
+        ],
+        "max_hp": 600,
+        "max_mp": 265,
+        "mp": 265,
+        "name": "天翔",
+        "warpc_id": 0
+      },
+      {
+        "ai_controlled": true,
+        "alive": true,
+        "ally": false,
+        "battle_faction": 0,
+        "battle_flags": 0,
+        "battle_slot": 1,
+        "cell": [
+          13.0,
+          11.0
+        ],
+        "hp": 125,
+        "id": 28,
+        "input_position": [
+          512.18,
+          198.8
+        ],
+        "max_hp": 125,
+        "max_mp": 75,
+        "mp": 45,
+        "name": "孙尚香",
+        "warpc_id": 63
+      }
+    ],
+    "input_token": "af3d9a80257facd69a7ff95c6fa8e19669e38aa5d358529c69605a2babe0de4e"
+  }
+}

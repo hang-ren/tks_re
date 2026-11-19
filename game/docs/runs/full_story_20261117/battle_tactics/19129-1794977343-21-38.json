@@ -1,0 +1,1812 @@
+{
+  "session_id": "19129-1794977343",
+  "generation": 21,
+  "battle_id": 38,
+  "protected": [
+    37
+  ],
+  "actions": [
+    {
+      "kind": "prepare_item",
+      "point": [
+        496.3,
+        382.39
+      ],
+      "cell": [
+        22.0,
+        16.0
+      ],
+      "item_id": 102,
+      "target": 5,
+      "turn": 1,
+      "at": 1794978509.2349162,
+      "token": "7633db3b3e93a699b0ab38873eda6947ee43944b8db9c74e7a73ff0719cac9cf",
+      "actor": 5,
+      "receipt": {
+        "at": 1794978509.28098,
+        "ok": true,
+        "session_id": "19129-1794977343",
+        "viewport_position": [
+          496.3,
+          382.39
+        ]
+      }
+    },
+    {
+      "kind": "item_menu",
+      "point": [
+        502.0,
+        229.0
+      ],
+      "item_id": 102,
+      "target": 5,
+      "turn": 1,
+      "at": 1794978509.605608,
+      "token": "3e5f6cc58d44d02bf5bc682ceed9500707ed2eba0324e19d8f740c9e750e30cd",
+      "actor": 5,
+      "receipt": {
+        "at": 1794978509.6597,
+        "ok": true,
+        "session_id": "19129-1794977343",
+        "viewport_position": [
+          502.0,
+          229.0
+        ]
+      }
+    },
+    {
+      "kind": "item_pick",
+      "point": [
+        308.0,
+        104.0
+      ],
+      "item_id": 102,
+      "target": 5,
+      "turn": 1,
+      "at": 1794978509.972656,
+      "token": "b5ab37dc612614ae762716710f3432d042d098ea4a5dc4261571f79c65d2802d",
+      "actor": 5,
+      "receipt": {
+        "at": 1794978510.01608,
+        "ok": true,
+        "session_id": "19129-1794977343",
+        "viewport_position": [
+          308.0,
+          104.0
+        ]
+      }
+    },
+    {
+      "kind": "item_target",
+      "point": [
+        496.3,
+        382.39
+      ],
+      "item_id": 102,
+      "target": 5,
+      "turn": 1,
+      "at": 1794978510.3470342,
+      "token": "22f237f2a8d8bcdba5945a025d49acc78d548d1d20a5ae9b6dd336b7b1751d84",
+      "actor": 5,
+      "receipt": {
+        "at": 1794978510.39247,
+        "ok": true,
+        "session_id": "19129-1794977343",
+        "viewport_position": [
+          496.3,
+          382.39
+        ]
+      }
+    },
+    {
+      "kind": "advance",
+      "point": [
+        523.37,
+        368.85
+      ],
+      "cell": [
+        22.0,
+        15.0
+      ],
+      "turn": 2,
+      "at": 1794978510.7141042,
+      "token": "1ab76d0cb787fe84bcd8e7d46cb413007911600222d54f1e1348e4399b7e84ed",
+      "actor": 13,
+      "receipt": {
+        "at": 1794978510.75675,
+        "ok": true,
+        "session_id": "19129-1794977343",
+        "viewport_position": [
+          523.37,
+          368.85
+        ]
+      }
+    },
+    {
+      "kind": "defend",
+      "point": [
+        502.0,
+        257.0
+      ],
+      "turn": 2,
+      "at": 1794978511.09208,
+      "token": "04eda027dad9c637b1a03022ca7fb005c68b3c5c6f2b6a41dbfdb15fecec2972",
+      "actor": 13,
+      "receipt": {
+        "at": 1794978511.11813,
+        "ok": true,
+        "session_id": "19129-1794977343",
+        "viewport_position": [
+          502.0,
+          257.0
+        ]
+      }
+    },
+    {
+      "kind": "prepare_item",
+      "point": [
+        469.23,
+        341.78
+      ],
+      "cell": [
+        20.0,
+        15.0
+      ],
+      "item_id": 102,
+      "target": 0,
+      "turn": 3,
+      "at": 1794978511.457193,
+      "token": "5d91aabcfaa8f6eded3ce81adc21a9bf6d7802a90a7240d136112fdd7503e832",
+      "actor": 0,
+      "receipt": {
+        "at": 1794978511.49123,
+        "ok": true,
+        "session_id": "19129-1794977343",
+        "viewport_position": [
+          469.23,
+          341.78
+        ]
+      }
+    },
+    {
+      "kind": "item_menu",
+      "point": [
+        502.0,
+        229.0
+      ],
+      "item_id": 102,
+      "target": 0,
+      "turn": 3,
+      "at": 1794978511.823328,
+      "token": "c5d9567b285a56ee58651c328cb3616d72fcc9109c8e2a73ec3747f2ed047db7",
+      "actor": 0,
+      "receipt": {
+        "at": 1794978511.85039,
+        "ok": true,
+        "session_id": "19129-1794977343",
+        "viewport_position": [
+          502.0,
+          229.0
+        ]
+      }
+    },
+    {
+      "kind": "item_pick",
+      "point": [
+        308.0,
+        104.0
+      ],
+      "item_id": 102,
+      "target": 0,
+      "turn": 3,
+      "at": 1794978512.1908321,
+      "token": "e0d223249165c76e62b9b2bd76fb519dca2592e2bc014cb63037ae2eaa33754e",
+      "actor": 0,
+      "receipt": {
+        "at": 1794978512.23248,
+        "ok": true,
+        "session_id": "19129-1794977343",
+        "viewport_position": [
+          308.0,
+          104.0
+        ]
+      }
+    },
+    {
+      "kind": "item_target",
+      "point": [
+        469.23,
+        341.78
+      ],
+      "item_id": 102,
+      "target": 0,
+      "turn": 3,
+      "at": 1794978512.572167,
+      "token": "a3da7403e12465e63852fb3fd374999782ffb137ba9d7145045209650ef6308e",
+      "actor": 0,
+      "receipt": {
+        "at": 1794978512.61625,
+        "ok": true,
+        "session_id": "19129-1794977343",
+        "viewport_position": [
+          469.23,
+          341.78
+        ]
+      }
+    },
+    {
+      "kind": "prepare_item",
+      "point": [
+        523.37,
+        314.71
+      ],
+      "cell": [
+        20.0,
+        13.0
+      ],
+      "item_id": 102,
+      "target": 27,
+      "turn": 5,
+      "at": 1794978513.209132,
+      "token": "55ba27971246462f0f615d39b21dc7eaf3b939464ab89df86e25dd51213161ff",
+      "actor": 27,
+      "receipt": {
+        "at": 1794978513.21702,
+        "ok": true,
+        "session_id": "19129-1794977343",
+        "viewport_position": [
+          523.37,
+          314.71
+        ]
+      }
+    },
+    {
+      "kind": "advance",
+      "point": [
+        415.09,
+        341.78
+      ],
+      "cell": [
+        19.0,
+        16.0
+      ],
+      "turn": 6,
+      "at": 1794978525.30193,
+      "token": "3f983543705e790e62c1f7e3b3dfbf2842f68ddfd44aad620e61d0ec1d6cb601",
+      "actor": 16,
+      "receipt": {
+        "at": 1794978525.35958,
+        "ok": true,
+        "session_id": "19129-1794977343",
+        "viewport_position": [
+          415.09,
+          341.78
+        ]
+      }
+    },
+    {
+      "kind": "attack",
+      "point": [
+        502.0,
+        173.0
+      ],
+      "turn": 6,
+      "at": 1794978525.673386,
+      "token": "8252fe2664e28eb89e78adf34567f13b071d7356df9d81df1c7740faf5a37036",
+      "actor": 16,
+      "receipt": {
+        "at": 1794978525.70738,
+        "ok": true,
+        "session_id": "19129-1794977343",
+        "viewport_position": [
+          502.0,
+          173.0
+        ]
+      }
+    },
+    {
+      "kind": "target",
+      "point": [
+        388.02,
+        355.32
+      ],
+      "target": 87,
+      "turn": 6,
+      "at": 1794978526.0402482,
+      "token": "6edc6e3745065396eaa951564dc390579d6747ec24d78a3ef2690ffb19f6d88e",
+      "actor": 16,
+      "receipt": {
+        "at": 1794978526.07921,
+        "ok": true,
+        "session_id": "19129-1794977343",
+        "viewport_position": [
+          388.02,
+          355.32
+        ]
+      }
+    },
+    {
+      "kind": "advance",
+      "point": [
+        442.16,
+        355.32
+      ],
+      "cell": [
+        20.0,
+        16.0
+      ],
+      "turn": 13,
+      "at": 1794978528.553395,
+      "token": "cc9bc9075409e2159b57d362f7610ab5adc5d9cc96eff03fb3c0d447707b1adf",
+      "actor": 13,
+      "receipt": {
+        "at": 1794978528.58353,
+        "ok": true,
+        "session_id": "19129-1794977343",
+        "viewport_position": [
+          442.16,
+          355.32
+        ]
+      }
+    },
+    {
+      "kind": "defend",
+      "point": [
+        502.0,
+        257.0
+      ],
+      "turn": 13,
+      "at": 1794978528.934571,
+      "token": "dec8ade363cdd7f892aa5bde76e176e5c75723f898bf6f2e6ec10b76b55bee23",
+      "actor": 13,
+      "receipt": {
+        "at": 1794978528.97056,
+        "ok": true,
+        "session_id": "19129-1794977343",
+        "viewport_position": [
+          502.0,
+          257.0
+        ]
+      }
+    },
+    {
+      "kind": "advance",
+      "point": [
+        442.16,
+        328.25
+      ],
+      "cell": [
+        19.0,
+        15.0
+      ],
+      "turn": 14,
+      "at": 1794978529.3084621,
+      "token": "a9d6fb6547e1740085996990ba47fab59db256a628e8b070049e8d9356139cde",
+      "actor": 0,
+      "receipt": {
+        "at": 1794978529.33285,
+        "ok": true,
+        "session_id": "19129-1794977343",
+        "viewport_position": [
+          442.16,
+          328.25
+        ]
+      }
+    },
+    {
+      "kind": "defend",
+      "point": [
+        502.0,
+        257.0
+      ],
+      "turn": 14,
+      "at": 1794978529.674932,
+      "token": "cb1e54ead719a43129d41ee7eaa5deb94456677ef8d48dab10d4f96a788d958c",
+      "actor": 0,
+      "receipt": {
+        "at": 1794978529.71004,
+        "ok": true,
+        "session_id": "19129-1794977343",
+        "viewport_position": [
+          502.0,
+          257.0
+        ]
+      }
+    },
+    {
+      "kind": "advance",
+      "point": [
+        469.23,
+        368.85
+      ],
+      "cell": [
+        21.0,
+        16.0
+      ],
+      "turn": 16,
+      "at": 1794978530.0507572,
+      "token": "0aaab68798d5e2bad3cabd8178d965a5755b20b9756043190b5e89610daf329c",
+      "actor": 5,
+      "receipt": {
+        "at": 1794978530.07372,
+        "ok": true,
+        "session_id": "19129-1794977343",
+        "viewport_position": [
+          469.23,
+          368.85
+        ]
+      }
+    },
+    {
+      "kind": "defend",
+      "point": [
+        502.0,
+        257.0
+      ],
+      "turn": 16,
+      "at": 1794978530.415903,
+      "token": "50d91bcf61f155b41d083c2ecc9defb73f90ebb9225edd38c2c760445774ff9c",
+      "actor": 5,
+      "receipt": {
+        "at": 1794978530.44363,
+        "ok": true,
+        "session_id": "19129-1794977343",
+        "viewport_position": [
+          502.0,
+          257.0
+        ]
+      }
+    },
+    {
+      "kind": "advance",
+      "point": [
+        469.23,
+        314.71
+      ],
+      "cell": [
+        19.0,
+        14.0
+      ],
+      "turn": 17,
+      "at": 1794978530.7907698,
+      "token": "5b4ce297b5a7d3b52078f3ff749fec3b2a23b46f9cfcf5ccd4c0b6a9fdfe5a62",
+      "actor": 27,
+      "receipt": {
+        "at": 1794978530.80672,
+        "ok": true,
+        "session_id": "19129-1794977343",
+        "viewport_position": [
+          469.23,
+          314.71
+        ]
+      }
+    },
+    {
+      "kind": "defend",
+      "point": [
+        502.0,
+        229.0
+      ],
+      "turn": 17,
+      "at": 1794978531.1596549,
+      "token": "7f658c6a5568329e7d074f609f4b99c0ea51b35d619b375a5072f54e69d67584",
+      "actor": 27,
+      "receipt": {
+        "at": 1794978531.177,
+        "ok": true,
+        "session_id": "19129-1794977343",
+        "viewport_position": [
+          502.0,
+          229.0
+        ]
+      }
+    },
+    {
+      "kind": "attack",
+      "point": [
+        502.0,
+        145.0
+      ],
+      "turn": 18,
+      "at": 1794978531.52368,
+      "token": "b36655c6ef3c3f1f1945f667ad8b4035d2f138220e6f05c3177f7ac383566b96",
+      "actor": 16,
+      "receipt": {
+        "at": 1794978531.55865,
+        "ok": true,
+        "session_id": "19129-1794977343",
+        "viewport_position": [
+          502.0,
+          145.0
+        ]
+      }
+    },
+    {
+      "kind": "target",
+      "point": [
+        388.02,
+        355.32
+      ],
+      "target": 87,
+      "turn": 18,
+      "at": 1794978531.898432,
+      "token": "7f3847afbadb1b47cf23f016bc968004ae19fa67ec4df456d0c58aa7d35e8fe6",
+      "actor": 16,
+      "receipt": {
+        "at": 1794978531.94158,
+        "ok": true,
+        "session_id": "19129-1794977343",
+        "viewport_position": [
+          388.02,
+          355.32
+        ]
+      }
+    },
+    {
+      "kind": "advance",
+      "point": [
+        360.95,
+        341.78
+      ],
+      "cell": [
+        18.0,
+        17.0
+      ],
+      "turn": 24,
+      "at": 1794978533.8428879,
+      "token": "30c52a4427877446160d02463de5d4fa6e123c04cb3befa41c6166cce2420f46",
+      "actor": 0,
+      "receipt": {
+        "at": 1794978533.85847,
+        "ok": true,
+        "session_id": "19129-1794977343",
+        "viewport_position": [
+          360.95,
+          341.78
+        ]
+      }
+    },
+    {
+      "kind": "attack",
+      "point": [
+        502.0,
+        173.0
+      ],
+      "turn": 24,
+      "at": 1794978534.2137978,
+      "token": "a26f7710374195fe1f8ba633d88dd30de590a529aa439fd5dc5fc573bcf82d23",
+      "actor": 0,
+      "receipt": {
+        "at": 1794978534.23465,
+        "ok": true,
+        "session_id": "19129-1794977343",
+        "viewport_position": [
+          502.0,
+          173.0
+        ]
+      }
+    },
+    {
+      "kind": "target",
+      "point": [
+        388.02,
+        355.32
+      ],
+      "target": 87,
+      "turn": 24,
+      "at": 1794978534.584321,
+      "token": "f492716a294247e19f9d88231dd6a1ac1df2d2be0b3c2d618f24e09da3de11e4",
+      "actor": 0,
+      "receipt": {
+        "at": 1794978534.61787,
+        "ok": true,
+        "session_id": "19129-1794977343",
+        "viewport_position": [
+          388.02,
+          355.32
+        ]
+      }
+    },
+    {
+      "kind": "advance",
+      "point": [
+        360.95,
+        287.64
+      ],
+      "cell": [
+        16.0,
+        15.0
+      ],
+      "turn": 25,
+      "at": 1794978534.958399,
+      "token": "e7f8913015bce169b9dc59c35ba3e79afd6aef7a4606c2b9dd3bebca0b03805c",
+      "actor": 13,
+      "receipt": {
+        "at": 1794978534.97603,
+        "ok": true,
+        "session_id": "19129-1794977343",
+        "viewport_position": [
+          360.95,
+          287.64
+        ]
+      }
+    },
+    {
+      "kind": "defend",
+      "point": [
+        502.0,
+        257.0
+      ],
+      "turn": 25,
+      "at": 1794978535.333017,
+      "token": "7044b5552dfbe98b40fde5681fd7a952e3812f164f7084c8744d61f1a0d7717b",
+      "actor": 13,
+      "receipt": {
+        "at": 1794978535.34356,
+        "ok": true,
+        "session_id": "19129-1794977343",
+        "viewport_position": [
+          502.0,
+          257.0
+        ]
+      }
+    },
+    {
+      "kind": "advance",
+      "point": [
+        442.16,
+        328.25
+      ],
+      "cell": [
+        19.0,
+        15.0
+      ],
+      "turn": 27,
+      "at": 1794978535.9639401,
+      "token": "9b72fb31587e988b5261c88d64ba0fa9db9000b07d2ba01ecf22a1986d248a02",
+      "actor": 5,
+      "receipt": {
+        "at": 1794978535.99981,
+        "ok": true,
+        "session_id": "19129-1794977343",
+        "viewport_position": [
+          442.16,
+          328.25
+        ]
+      }
+    },
+    {
+      "kind": "defend",
+      "point": [
+        502.0,
+        257.0
+      ],
+      "turn": 27,
+      "at": 1794978536.331647,
+      "token": "4c8fe246c30678338ae1757c3b06213674d7d3d353e1914b31a1791c0652c944",
+      "actor": 5,
+      "receipt": {
+        "at": 1794978536.34425,
+        "ok": true,
+        "session_id": "19129-1794977343",
+        "viewport_position": [
+          502.0,
+          257.0
+        ]
+      }
+    },
+    {
+      "kind": "advance",
+      "point": [
+        388.02,
+        274.11
+      ],
+      "cell": [
+        16.0,
+        14.0
+      ],
+      "turn": 28,
+      "at": 1794978536.705175,
+      "token": "34317321f3c0d5c8a92b10aa6f1f30196743eee32ebbcd654d264cf3a3cce28a",
+      "actor": 27,
+      "receipt": {
+        "at": 1794978536.71669,
+        "ok": true,
+        "session_id": "19129-1794977343",
+        "viewport_position": [
+          388.02,
+          274.11
+        ]
+      }
+    },
+    {
+      "kind": "defend",
+      "point": [
+        502.0,
+        229.0
+      ],
+      "turn": 28,
+      "at": 1794978537.0719402,
+      "token": "652db45bd986c89e7dafa3d52535ef779b4c47f8a6850f452f213868f5caaa70",
+      "actor": 27,
+      "receipt": {
+        "at": 1794978537.11928,
+        "ok": true,
+        "session_id": "19129-1794977343",
+        "viewport_position": [
+          502.0,
+          229.0
+        ]
+      }
+    },
+    {
+      "kind": "advance",
+      "point": [
+        279.74,
+        274.11
+      ],
+      "cell": [
+        14.0,
+        16.0
+      ],
+      "turn": 29,
+      "at": 1794978537.450295,
+      "token": "1cdc5198f9f92987950cf64791c51f9ce4e042addfb8cf06ae51f4f398542462",
+      "actor": 16,
+      "receipt": {
+        "at": 1794978537.4831,
+        "ok": true,
+        "session_id": "19129-1794977343",
+        "viewport_position": [
+          279.74,
+          274.11
+        ]
+      }
+    },
+    {
+      "kind": "defend",
+      "point": [
+        502.0,
+        257.0
+      ],
+      "turn": 29,
+      "at": 1794978537.824584,
+      "token": "7127ad68110b79ed50a28a8bfa6346a36111d608d65c0cb0b1f4f9ccb86d87e7",
+      "actor": 16,
+      "receipt": {
+        "at": 1794978537.86721,
+        "ok": true,
+        "session_id": "19129-1794977343",
+        "viewport_position": [
+          502.0,
+          257.0
+        ]
+      }
+    },
+    {
+      "kind": "advance",
+      "point": [
+        333.88,
+        301.18
+      ],
+      "cell": [
+        16.0,
+        16.0
+      ],
+      "turn": 34,
+      "at": 1794978539.265174,
+      "token": "a2101aeb6ed89472d21487b704749df6e55a71579c3c68f41414123cb8ed9caf",
+      "actor": 0,
+      "receipt": {
+        "at": 1794978539.30002,
+        "ok": true,
+        "session_id": "19129-1794977343",
+        "viewport_position": [
+          333.88,
+          301.18
+        ]
+      }
+    },
+    {
+      "kind": "defend",
+      "point": [
+        502.0,
+        257.0
+      ],
+      "turn": 34,
+      "at": 1794978539.633172,
+      "token": "ae863ac456b305f07662714608539ec00146dc014dd97f31b5e100c9d88e8854",
+      "actor": 0,
+      "receipt": {
+        "at": 1794978539.6936,
+        "ok": true,
+        "session_id": "19129-1794977343",
+        "viewport_position": [
+          502.0,
+          257.0
+        ]
+      }
+    },
+    {
+      "kind": "advance",
+      "point": [
+        279.74,
+        219.97
+      ],
+      "cell": [
+        12.0,
+        14.0
+      ],
+      "turn": 36,
+      "at": 1794978540.008397,
+      "token": "2e43d839e3dd2e5348c45d32378b8fe63ab751eb9ee00a93b6327719fba98f38",
+      "actor": 13,
+      "receipt": {
+        "at": 1794978540.06658,
+        "ok": true,
+        "session_id": "19129-1794977343",
+        "viewport_position": [
+          279.74,
+          219.97
+        ]
+      }
+    },
+    {
+      "kind": "defend",
+      "point": [
+        502.0,
+        257.0
+      ],
+      "turn": 36,
+      "at": 1794978540.378434,
+      "token": "69497604ce9454c2c392f1aeb114b533cc8c3559e78e51ede4427356bb5e92c7",
+      "actor": 13,
+      "receipt": {
+        "at": 1794978540.39379,
+        "ok": true,
+        "session_id": "19129-1794977343",
+        "viewport_position": [
+          502.0,
+          257.0
+        ]
+      }
+    },
+    {
+      "kind": "advance",
+      "point": [
+        306.81,
+        233.5
+      ],
+      "cell": [
+        13.0,
+        14.0
+      ],
+      "turn": 37,
+      "at": 1794978540.747038,
+      "token": "4667646e50a6f596905beb33dc61e57d38a8791cada00e810c79fd1a6b3b92d2",
+      "actor": 27,
+      "receipt": {
+        "at": 1794978540.77473,
+        "ok": true,
+        "session_id": "19129-1794977343",
+        "viewport_position": [
+          306.81,
+          233.5
+        ]
+      }
+    },
+    {
+      "kind": "defend",
+      "point": [
+        502.0,
+        229.0
+      ],
+      "turn": 37,
+      "at": 1794978541.111896,
+      "token": "0c10cb4dc48066566619260b1456a123b71e094c85f2717567e789c68ef98720",
+      "actor": 27,
+      "receipt": {
+        "at": 1794978541.16076,
+        "ok": true,
+        "session_id": "19129-1794977343",
+        "viewport_position": [
+          502.0,
+          229.0
+        ]
+      }
+    },
+    {
+      "kind": "advance",
+      "point": [
+        360.95,
+        287.64
+      ],
+      "cell": [
+        16.0,
+        15.0
+      ],
+      "turn": 38,
+      "at": 1794978541.484917,
+      "token": "777ffeed711041c55dc8c87ad14f77cdefcd7e0c28dbdfdedbbdeea49805a83c",
+      "actor": 5,
+      "receipt": {
+        "at": 1794978541.5499,
+        "ok": true,
+        "session_id": "19129-1794977343",
+        "viewport_position": [
+          360.95,
+          287.64
+        ]
+      }
+    },
+    {
+      "kind": "defend",
+      "point": [
+        502.0,
+        257.0
+      ],
+      "turn": 38,
+      "at": 1794978541.856527,
+      "token": "1a1604a4e2e7b11277a13c1c157ed9d63df10c1847ed2e343c4c69226460b2c7",
+      "actor": 5,
+      "receipt": {
+        "at": 1794978541.89179,
+        "ok": true,
+        "session_id": "19129-1794977343",
+        "viewport_position": [
+          502.0,
+          257.0
+        ]
+      }
+    },
+    {
+      "kind": "advance",
+      "point": [
+        306.81,
+        206.44
+      ],
+      "cell": [
+        12.0,
+        13.0
+      ],
+      "turn": 39,
+      "at": 1794978542.2248478,
+      "token": "b031df830d8075a263da6523b76446752754ba43a8d8ab4b1496ead1bf1bd219",
+      "actor": 16,
+      "receipt": {
+        "at": 1794978542.26539,
+        "ok": true,
+        "session_id": "19129-1794977343",
+        "viewport_position": [
+          306.81,
+          206.44
+        ]
+      }
+    },
+    {
+      "kind": "defend",
+      "point": [
+        502.0,
+        257.0
+      ],
+      "turn": 39,
+      "at": 1794978542.5929952,
+      "token": "7281d615401db2e308c689f2ce78a85b6d06a2776d0b4276d2c0daf5e3151679",
+      "actor": 16,
+      "receipt": {
+        "at": 1794978542.63464,
+        "ok": true,
+        "session_id": "19129-1794977343",
+        "viewport_position": [
+          502.0,
+          257.0
+        ]
+      }
+    },
+    {
+      "kind": "advance",
+      "point": [
+        252.67,
+        260.57
+      ],
+      "cell": [
+        13.0,
+        16.0
+      ],
+      "turn": 42,
+      "at": 1794978543.501028,
+      "token": "1ea5514495e8dba761b7d6960c18c62349dd959c289cc8e39cb6e789007214c9",
+      "actor": 0,
+      "receipt": {
+        "at": 1794978543.51573,
+        "ok": true,
+        "session_id": "19129-1794977343",
+        "viewport_position": [
+          252.67,
+          260.57
+        ]
+      }
+    },
+    {
+      "kind": "defend",
+      "point": [
+        502.0,
+        257.0
+      ],
+      "turn": 42,
+      "at": 1794978543.868473,
+      "token": "86d44d634528b72c9017b291865532a8c1bf2d19d97b1dc81d9f116be2f9a102",
+      "actor": 0,
+      "receipt": {
+        "at": 1794978543.93678,
+        "ok": true,
+        "session_id": "19129-1794977343",
+        "viewport_position": [
+          502.0,
+          257.0
+        ]
+      }
+    },
+    {
+      "kind": "advance",
+      "point": [
+        333.88,
+        192.9
+      ],
+      "cell": [
+        12.0,
+        12.0
+      ],
+      "turn": 43,
+      "at": 1794978544.2429261,
+      "token": "2c524c08754c4c7f47d33c46b35109916da99ae18def30208cff2b6409d3d8bc",
+      "actor": 13,
+      "receipt": {
+        "at": 1794978544.28239,
+        "ok": true,
+        "session_id": "19129-1794977343",
+        "viewport_position": [
+          333.88,
+          192.9
+        ]
+      }
+    },
+    {
+      "kind": "attack",
+      "point": [
+        502.0,
+        173.0
+      ],
+      "turn": 43,
+      "at": 1794978544.6150599,
+      "token": "98a6aba4adf7d1bb35491ae89270b08c1a2c0d126cc2f93dd5f4309b7ed8cd69",
+      "actor": 13,
+      "receipt": {
+        "at": 1794978544.65764,
+        "ok": true,
+        "session_id": "19129-1794977343",
+        "viewport_position": [
+          502.0,
+          173.0
+        ]
+      }
+    },
+    {
+      "kind": "target",
+      "point": [
+        360.95,
+        179.37
+      ],
+      "target": 81,
+      "turn": 43,
+      "at": 1794978544.992506,
+      "token": "21c7d4a1a79a4b17eb8826bee4cc37a40c12ca8dd8684dcef752b0fd791d1061",
+      "actor": 13,
+      "receipt": {
+        "at": 1794978545.0179,
+        "ok": true,
+        "session_id": "19129-1794977343",
+        "viewport_position": [
+          360.95,
+          179.37
+        ]
+      }
+    },
+    {
+      "kind": "advance",
+      "point": [
+        388.02,
+        192.9
+      ],
+      "cell": [
+        13.0,
+        11.0
+      ],
+      "turn": 46,
+      "at": 1794978549.2326348,
+      "token": "d8b4feb22fe65489f811bfb4694fdf0345d756e4c6bbf7a45d652e9122460ca5",
+      "actor": 27,
+      "receipt": {
+        "at": 1794978549.266,
+        "ok": true,
+        "session_id": "19129-1794977343",
+        "viewport_position": [
+          388.02,
+          192.9
+        ]
+      }
+    },
+    {
+      "kind": "attack",
+      "point": [
+        502.0,
+        173.0
+      ],
+      "turn": 46,
+      "at": 1794978549.607001,
+      "token": "1d557d63c479783deba0b108c1563a520f0628f9fc90634b0452d83a1a17d3f8",
+      "actor": 27,
+      "receipt": {
+        "at": 1794978549.64096,
+        "ok": true,
+        "session_id": "19129-1794977343",
+        "viewport_position": [
+          502.0,
+          173.0
+        ]
+      }
+    },
+    {
+      "kind": "target",
+      "point": [
+        360.95,
+        179.37
+      ],
+      "target": 81,
+      "turn": 46,
+      "at": 1794978549.980289,
+      "token": "3d54d81d445156a348f5fd0067fb193c167d40be9cf3345f62457d9dfeb7acb6",
+      "actor": 27,
+      "receipt": {
+        "at": 1794978550.00771,
+        "ok": true,
+        "session_id": "19129-1794977343",
+        "viewport_position": [
+          360.95,
+          179.37
+        ]
+      }
+    },
+    {
+      "kind": "advance",
+      "point": [
+        333.88,
+        247.04
+      ],
+      "cell": [
+        14.0,
+        14.0
+      ],
+      "turn": 47,
+      "at": 1794978550.359821,
+      "token": "6e717407e59cbc05961a5fbc5e9b355d29273b6d85e6c56cef0f585554c97e20",
+      "actor": 5,
+      "receipt": {
+        "at": 1794978550.39954,
+        "ok": true,
+        "session_id": "19129-1794977343",
+        "viewport_position": [
+          333.88,
+          247.04
+        ]
+      }
+    },
+    {
+      "kind": "defend",
+      "point": [
+        502.0,
+        257.0
+      ],
+      "turn": 47,
+      "at": 1794978550.740417,
+      "token": "d597600125a5926ead2e8259200eb1ebe23459f2498e8cf7d9ef866f0056f188",
+      "actor": 5,
+      "receipt": {
+        "at": 1794978550.7852,
+        "ok": true,
+        "session_id": "19129-1794977343",
+        "viewport_position": [
+          502.0,
+          257.0
+        ]
+      }
+    },
+    {
+      "kind": "advance",
+      "point": [
+        279.74,
+        219.97
+      ],
+      "cell": [
+        12.0,
+        14.0
+      ],
+      "turn": 50,
+      "at": 1794978551.909226,
+      "token": "e54d3b10b69e84c7820fd33c5c7495d4b2322ba0948ad51883b244e5b4dcb6ac",
+      "actor": 0,
+      "receipt": {
+        "at": 1794978551.95705,
+        "ok": true,
+        "session_id": "19129-1794977343",
+        "viewport_position": [
+          279.74,
+          219.97
+        ]
+      }
+    },
+    {
+      "kind": "defend",
+      "point": [
+        502.0,
+        257.0
+      ],
+      "turn": 50,
+      "at": 1794978552.273899,
+      "token": "e98b67749c81ce30c58b5a632c83a69c424ed0ec274ed868b9280a65aaf58caf",
+      "actor": 0,
+      "receipt": {
+        "at": 1794978552.31813,
+        "ok": true,
+        "session_id": "19129-1794977343",
+        "viewport_position": [
+          502.0,
+          257.0
+        ]
+      }
+    },
+    {
+      "kind": "attack",
+      "point": [
+        502.0,
+        145.0
+      ],
+      "turn": 51,
+      "at": 1794978552.643625,
+      "token": "47b4561c07480473728c581d6bf9981770227573349dfcfcc2498e500270be46",
+      "actor": 13,
+      "receipt": {
+        "at": 1794978552.66563,
+        "ok": true,
+        "session_id": "19129-1794977343",
+        "viewport_position": [
+          502.0,
+          145.0
+        ]
+      }
+    },
+    {
+      "kind": "target",
+      "point": [
+        360.95,
+        179.37
+      ],
+      "target": 81,
+      "turn": 51,
+      "at": 1794978553.001715,
+      "token": "80748eabd7cb026ca4d2b21cc1d311753505c2b887755d0eedfe035562996575",
+      "actor": 13,
+      "receipt": {
+        "at": 1794978553.03282,
+        "ok": true,
+        "session_id": "19129-1794977343",
+        "viewport_position": [
+          360.95,
+          179.37
+        ]
+      }
+    },
+    {
+      "kind": "advance",
+      "point": [
+        306.81,
+        152.3
+      ],
+      "cell": [
+        10.0,
+        11.0
+      ],
+      "turn": 53,
+      "at": 1794978553.9092128,
+      "token": "0b1d62689ddcf3745f9d7ecff1950c6afc4a2c0b6e28f890a90a44f1243bd57b",
+      "actor": 27,
+      "receipt": {
+        "at": 1794978553.96622,
+        "ok": true,
+        "session_id": "19129-1794977343",
+        "viewport_position": [
+          306.81,
+          152.3
+        ]
+      }
+    },
+    {
+      "kind": "defend",
+      "point": [
+        502.0,
+        229.0
+      ],
+      "turn": 53,
+      "at": 1794978554.2788532,
+      "token": "99f8e73519b807daaa627ec902f48d8c0237248dd9198630e1dbc6c4c5907a03",
+      "actor": 27,
+      "receipt": {
+        "at": 1794978554.31019,
+        "ok": true,
+        "session_id": "19129-1794977343",
+        "viewport_position": [
+          502.0,
+          229.0
+        ]
+      }
+    },
+    {
+      "kind": "advance",
+      "point": [
+        306.81,
+        233.5
+      ],
+      "cell": [
+        13.0,
+        14.0
+      ],
+      "turn": 54,
+      "at": 1794978554.651078,
+      "token": "3c9794c2589b07bb849bc2ab88f516f0cc67f320a377551ec9648d05f0a11bc0",
+      "actor": 5,
+      "receipt": {
+        "at": 1794978554.683,
+        "ok": true,
+        "session_id": "19129-1794977343",
+        "viewport_position": [
+          306.81,
+          233.5
+        ]
+      }
+    },
+    {
+      "kind": "defend",
+      "point": [
+        502.0,
+        257.0
+      ],
+      "turn": 54,
+      "at": 1794978555.0258932,
+      "token": "bdb239c871040ba41fab5ebe9efd940e983c7c3020cb2d495a5c34576b5a8d26",
+      "actor": 5,
+      "receipt": {
+        "at": 1794978555.0682,
+        "ok": true,
+        "session_id": "19129-1794977343",
+        "viewport_position": [
+          502.0,
+          257.0
+        ]
+      }
+    },
+    {
+      "kind": "advance",
+      "point": [
+        198.53,
+        179.37
+      ],
+      "cell": [
+        9.0,
+        14.0
+      ],
+      "turn": 55,
+      "at": 1794978555.390652,
+      "token": "3b49bfcbc69b5885bf830de4c18ddbe93229f202559a954bde14023a0abfdca3",
+      "actor": 0,
+      "receipt": {
+        "at": 1794978555.42378,
+        "ok": true,
+        "session_id": "19129-1794977343",
+        "viewport_position": [
+          198.53,
+          179.37
+        ]
+      }
+    },
+    {
+      "kind": "defend",
+      "point": [
+        502.0,
+        257.0
+      ],
+      "turn": 55,
+      "at": 1794978555.758276,
+      "token": "82bb31478185660aa6d08dbfb0c2a64c9b03876d41b797ba47d2d0fb1a2b91ca",
+      "actor": 0,
+      "receipt": {
+        "at": 1794978555.78357,
+        "ok": true,
+        "session_id": "19129-1794977343",
+        "viewport_position": [
+          502.0,
+          257.0
+        ]
+      }
+    },
+    {
+      "kind": "advance",
+      "point": [
+        198.53,
+        125.23
+      ],
+      "cell": [
+        7.0,
+        12.0
+      ],
+      "turn": 57,
+      "at": 1794978556.6591659,
+      "token": "d7a0f5049fb1e0fcec4d22a7c4aa5b2104daf68360f0b1833159d69f669df56c",
+      "actor": 13,
+      "receipt": {
+        "at": 1794978556.68246,
+        "ok": true,
+        "session_id": "19129-1794977343",
+        "viewport_position": [
+          198.53,
+          125.23
+        ]
+      }
+    },
+    {
+      "kind": "defend",
+      "point": [
+        502.0,
+        257.0
+      ],
+      "turn": 57,
+      "at": 1794978557.032653,
+      "token": "e2d14813655108d5309363d20d5b111157e7fdadea963f4b0d5075898589adea",
+      "actor": 13,
+      "receipt": {
+        "at": 1794978557.05004,
+        "ok": true,
+        "session_id": "19129-1794977343",
+        "viewport_position": [
+          502.0,
+          257.0
+        ]
+      }
+    },
+    {
+      "kind": "advance",
+      "point": [
+        225.6,
+        111.69
+      ],
+      "cell": [
+        7.0,
+        11.0
+      ],
+      "turn": 59,
+      "at": 1794978557.663643,
+      "token": "810f7a98119c8ce84a15bf254a4bbb56774aea4dcb8244bbd086b36f06d46109",
+      "actor": 27,
+      "receipt": {
+        "at": 1794978557.70712,
+        "ok": true,
+        "session_id": "19129-1794977343",
+        "viewport_position": [
+          225.6,
+          111.69
+        ]
+      }
+    },
+    {
+      "kind": "defend",
+      "point": [
+        502.0,
+        229.0
+      ],
+      "turn": 59,
+      "at": 1794978558.0431418,
+      "token": "ad9d386b61f77e3f135ee71c11f9eb55f45898252eb98927a3b55f219214a901",
+      "actor": 27,
+      "receipt": {
+        "at": 1794978558.08708,
+        "ok": true,
+        "session_id": "19129-1794977343",
+        "viewport_position": [
+          502.0,
+          229.0
+        ]
+      }
+    },
+    {
+      "kind": "advance",
+      "point": [
+        225.6,
+        192.9
+      ],
+      "cell": [
+        10.0,
+        14.0
+      ],
+      "turn": 60,
+      "at": 1794978558.4137962,
+      "token": "6369c9d5731e7a9e548f2cdee87398970f3cad9c8092772b0445b2c28a25e77a",
+      "actor": 5,
+      "receipt": {
+        "at": 1794978558.45782,
+        "ok": true,
+        "session_id": "19129-1794977343",
+        "viewport_position": [
+          225.6,
+          192.9
+        ]
+      }
+    },
+    {
+      "kind": "defend",
+      "point": [
+        502.0,
+        257.0
+      ],
+      "turn": 60,
+      "at": 1794978558.787898,
+      "token": "61503fc1f3e9220ee20e48ed128b60b4e238c3d3696c194e64bca52d68dc1ecc",
+      "actor": 5,
+      "receipt": {
+        "at": 1794978558.8017,
+        "ok": true,
+        "session_id": "19129-1794977343",
+        "viewport_position": [
+          502.0,
+          257.0
+        ]
+      }
+    },
+    {
+      "kind": "advance",
+      "point": [
+        117.33,
+        138.76
+      ],
+      "cell": [
+        6.0,
+        14.0
+      ],
+      "turn": 61,
+      "at": 1794978559.157631,
+      "token": "9b89c9568804777af540392955a99b7eb2830e1adb42c87f9d31f86db726b409",
+      "actor": 0,
+      "receipt": {
+        "at": 1794978559.1658,
+        "ok": true,
+        "session_id": "19129-1794977343",
+        "viewport_position": [
+          117.33,
+          138.76
+        ]
+      }
+    },
+    {
+      "kind": "defend",
+      "point": [
+        502.0,
+        257.0
+      ],
+      "turn": 61,
+      "at": 1794978559.5429718,
+      "token": "266bd2532d5c4209913dafbe5bf8c036beed74cc264128293e6522584bf660c9",
+      "actor": 0,
+      "receipt": {
+        "at": 1794978559.56674,
+        "ok": true,
+        "session_id": "19129-1794977343",
+        "viewport_position": [
+          502.0,
+          257.0
+        ]
+      }
+    },
+    {
+      "kind": "advance",
+      "point": [
+        117.33,
+        111.69
+      ],
+      "cell": [
+        5.0,
+        13.0
+      ],
+      "turn": 63,
+      "at": 1794978560.174155,
+      "token": "eedd91309a56e0643cd1de0f1623233f4c5b09ea04a8276433672ee071da087c",
+      "actor": 13,
+      "receipt": {
+        "at": 1794978560.19025,
+        "ok": true,
+        "session_id": "19129-1794977343",
+        "viewport_position": [
+          117.33,
+          111.69
+        ]
+      }
+    },
+    {
+      "kind": "attack",
+      "point": [
+        502.0,
+        173.0
+      ],
+      "turn": 63,
+      "at": 1794978560.5522728,
+      "token": "c95ef32964e9b201568e229e4512a5b26e91ff44b919240b8c4230c6bca17363",
+      "actor": 13,
+      "receipt": {
+        "at": 1794978560.60768,
+        "ok": true,
+        "session_id": "19129-1794977343",
+        "viewport_position": [
+          502.0,
+          173.0
+        ]
+      }
+    },
+    {
+      "kind": "target",
+      "point": [
+        90.26,
+        125.23
+      ],
+      "target": 81,
+      "turn": 63,
+      "at": 1794978560.923648,
+      "token": "342a42f2cb2e59c17367a8bd84446e4cdeb90be584839a451c40f505d7e4bfe7",
+      "actor": 13,
+      "receipt": {
+        "at": 1794978560.96596,
+        "ok": true,
+        "session_id": "19129-1794977343",
+        "viewport_position": [
+          90.26,
+          125.23
+        ]
+      }
+    },
+    {
+      "kind": "advance",
+      "point": [
+        144.4,
+        125.23
+      ],
+      "cell": [
+        6.0,
+        13.0
+      ],
+      "turn": 65,
+      "at": 1794978561.8312068,
+      "token": "587f9ab205a7093d8dd8024ce7c411a9b9b3a8cc86ef712d4b763e4b157feccc",
+      "actor": 27,
+      "receipt": {
+        "at": 1794978561.87637,
+        "ok": true,
+        "session_id": "19129-1794977343",
+        "viewport_position": [
+          144.4,
+          125.23
+        ]
+      }
+    },
+    {
+      "kind": "defend",
+      "point": [
+        502.0,
+        229.0
+      ],
+      "turn": 65,
+      "at": 1794978562.212311,
+      "token": "254f34fb2ce966ee05eb4a8d3dd9f713bf4654f2b92d44b002441691188cc3b1",
+      "actor": 27,
+      "receipt": {
+        "at": 1794978562.25243,
+        "ok": true,
+        "session_id": "19129-1794977343",
+        "viewport_position": [
+          502.0,
+          229.0
+        ]
+      }
+    },
+    {
+      "kind": "advance",
+      "point": [
+        144.4,
+        152.3
+      ],
+      "cell": [
+        7.0,
+        14.0
+      ],
+      "turn": 66,
+      "at": 1794978562.5886002,
+      "token": "c6c81380e023da185a7cb9acbeeb5b46efb91349b2f685e3c4af07a0b9bd773c",
+      "actor": 5,
+      "receipt": {
+        "at": 1794978562.6237,
+        "ok": true,
+        "session_id": "19129-1794977343",
+        "viewport_position": [
+          144.4,
+          152.3
+        ]
+      }
+    },
+    {
+      "kind": "defend",
+      "point": [
+        502.0,
+        257.0
+      ],
+      "turn": 66,
+      "at": 1794978562.971862,
+      "token": "3698830396e0f53c5f786c842fc42e6b4fca870eaa780ec79be576efd9fe33c5",
+      "actor": 5,
+      "receipt": {
+        "at": 1794978563.00121,
+        "ok": true,
+        "session_id": "19129-1794977343",
+        "viewport_position": [
+          502.0,
+          257.0
+        ]
+      }
+    },
+    {
+      "kind": "attack",
+      "point": [
+        502.0,
+        145.0
+      ],
+      "turn": 67,
+      "at": 1794978563.3529248,
+      "token": "d99216b52ab232e7f137bf0778176e48a487ab05855ebd6de6b2c913ded4c20c",
+      "actor": 0,
+      "receipt": {
+        "at": 1794978563.36559,
+        "ok": true,
+        "session_id": "19129-1794977343",
+        "viewport_position": [
+          502.0,
+          145.0
+        ]
+      }
+    },
+    {
+      "kind": "target",
+      "point": [
+        90.26,
+        125.23
+      ],
+      "target": 81,
+      "turn": 67,
+      "at": 1794978563.718495,
+      "token": "c6cd63f22559a8e852bd3d07a62410cee10a2513fbd84e258dfbb0823a046f9e",
+      "actor": 0,
+      "receipt": {
+        "at": 1794978563.77531,
+        "ok": true,
+        "session_id": "19129-1794977343",
+        "viewport_position": [
+          90.26,
+          125.23
+        ]
+      }
+    }
+  ]
+}

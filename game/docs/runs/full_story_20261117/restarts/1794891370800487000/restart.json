@@ -1,0 +1,10 @@
+{
+  "checkpoint": "/Users/tianzuoxin/Desktop/sanguo/game/docs/runs/full_story_20261117/checkpoints/p05_xuchu_before",
+  "slot": 1,
+  "previous_pid": 89596,
+  "sha256": {
+    "slot_1.json": "c0253e6d50f609fb9b0c717a2c993a596803c266efa81abdda4a1e7b81ce6fe8",
+    "sav.1": "c7b6720d6c6dcbf9aaf15b38a0684ae11010237666091fdce0c2af02cb930648"
+  },
+  "at": 1794891370.907095
+}

@@ -1,0 +1,343 @@
+{
+  "at": 1795003259.085561,
+  "before": {
+    "session_id": "7314-1795003119",
+    "battle_id": 32,
+    "generation": 1,
+    "turn": 2,
+    "state": "select_move",
+    "active": {
+      "ai_controlled": false,
+      "ally": true,
+      "battle_faction": 100,
+      "cell": [
+        12.0,
+        19.0
+      ],
+      "id": 0,
+      "name": "天翔",
+      "warpc_id": 0
+    },
+    "hint": "点击绿色格子移动，或直接选择指令",
+    "popup": {
+      "kind": "",
+      "visible": false
+    },
+    "units": [
+      {
+        "alive": true,
+        "ally": true,
+        "battle_faction": 100,
+        "battle_flags": 0,
+        "battle_slot": 0,
+        "cell": [
+          12.0,
+          19.0
+        ],
+        "hp": 841,
+        "id": 0,
+        "input_position": [
+          201.21,
+          370.62
+        ],
+        "max_hp": 841,
+        "max_mp": 374,
+        "mp": 374,
+        "name": "天翔",
+        "warpc_id": 0
+      },
+      {
+        "alive": true,
+        "ally": true,
+        "battle_faction": 100,
+        "battle_flags": 0,
+        "battle_slot": 1,
+        "cell": [
+          9.0,
+          17.0
+        ],
+        "hp": 888,
+        "id": 5,
+        "input_position": [
+          153.55,
+          251.47
+        ],
+        "max_hp": 888,
+        "max_mp": 158,
+        "mp": 158,
+        "name": "许褚",
+        "warpc_id": 5
+      },
+      {
+        "alive": true,
+        "ally": true,
+        "battle_faction": 100,
+        "battle_flags": 0,
+        "battle_slot": 2,
+        "cell": [
+          14.0,
+          16.0
+        ],
+        "hp": 443,
+        "id": 13,
+        "input_position": [
+          439.51,
+          346.79
+        ],
+        "max_hp": 443,
+        "max_mp": 165,
+        "mp": 155,
+        "name": "黄忠",
+        "warpc_id": 13
+      },
+      {
+        "alive": true,
+        "ally": true,
+        "battle_faction": 100,
+        "battle_flags": 0,
+        "battle_slot": 3,
+        "cell": [
+          12.0,
+          20.0
+        ],
+        "hp": 323,
+        "id": 16,
+        "input_position": [
+          153.55,
+          394.45
+        ],
+        "max_hp": 323,
+        "max_mp": 247,
+        "mp": 225,
+        "name": "马良",
+        "warpc_id": 16
+      },
+      {
+        "alive": true,
+        "ally": true,
+        "battle_faction": 100,
+        "battle_flags": 0,
+        "battle_slot": 4,
+        "cell": [
+          9.0,
+          10.0
+        ],
+        "hp": 218,
+        "id": 27,
+        "input_position": [
+          487.17,
+          84.66
+        ],
+        "max_hp": 218,
+        "max_mp": 114,
+        "mp": 114,
+        "name": "孙尚香",
+        "warpc_id": 27
+      },
+      {
+        "ai_controlled": true,
+        "alive": true,
+        "ally": false,
+        "battle_faction": 0,
+        "battle_flags": 0,
+        "battle_slot": 5,
+        "cell": [
+          11.0,
+          15.0
+        ],
+        "hp": 1996,
+        "id": 32,
+        "input_position": [
+          344.19,
+          251.47
+        ],
+        "max_hp": 1996,
+        "max_mp": 1030,
+        "mp": 950,
+        "name": "天师精魄",
+        "warpc_id": 67
+      }
+    ],
+    "input_token": "8fce8fc136d1cc9c7f04593aff4b4d74693846e71e5a59cf65bcf5296435680b"
+  },
+  "action": {
+    "kind": "move",
+    "point": [
+      344.19,
+      299.13
+    ],
+    "cell": [
+      12,
+      16
+    ]
+  },
+  "receipt": {
+    "at": 1795003259.13832,
+    "ok": true,
+    "session_id": "7314-1795003119",
+    "viewport_position": [
+      344.19,
+      299.13
+    ]
+  },
+  "after": {
+    "session_id": "7314-1795003119",
+    "battle_id": 32,
+    "generation": 1,
+    "turn": 2,
+    "state": "menu",
+    "active": {
+      "ai_controlled": false,
+      "ally": true,
+      "battle_faction": 100,
+      "cell": [
+        12.0,
+        16.0
+      ],
+      "id": 0,
+      "name": "天翔",
+      "warpc_id": 0
+    },
+    "hint": "选择行动",
+    "popup": {
+      "kind": "",
+      "visible": false
+    },
+    "units": [
+      {
+        "alive": true,
+        "ally": true,
+        "battle_faction": 100,
+        "battle_flags": 0,
+        "battle_slot": 0,
+        "cell": [
+          12.0,
+          16.0
+        ],
+        "hp": 841,
+        "id": 0,
+        "input_position": [
+          344.19,
+          299.13
+        ],
+        "max_hp": 841,
+        "max_mp": 374,
+        "mp": 374,
+        "name": "天翔",
+        "warpc_id": 0
+      },
+      {
+        "alive": true,
+        "ally": true,
+        "battle_faction": 100,
+        "battle_flags": 0,
+        "battle_slot": 1,
+        "cell": [
+          9.0,
+          17.0
+        ],
+        "hp": 888,
+        "id": 5,
+        "input_position": [
+          153.55,
+          251.47
+        ],
+        "max_hp": 888,
+        "max_mp": 158,
+        "mp": 158,
+        "name": "许褚",
+        "warpc_id": 5
+      },
+      {
+        "alive": true,
+        "ally": true,
+        "battle_faction": 100,
+        "battle_flags": 0,
+        "battle_slot": 2,
+        "cell": [
+          14.0,
+          16.0
+        ],
+        "hp": 443,
+        "id": 13,
+        "input_position": [
+          439.51,
+          346.79
+        ],
+        "max_hp": 443,
+        "max_mp": 165,
+        "mp": 155,
+        "name": "黄忠",
+        "warpc_id": 13
+      },
+      {
+        "alive": true,
+        "ally": true,
+        "battle_faction": 100,
+        "battle_flags": 0,
+        "battle_slot": 3,
+        "cell": [
+          12.0,
+          20.0
+        ],
+        "hp": 323,
+        "id": 16,
+        "input_position": [
+          153.55,
+          394.45
+        ],
+        "max_hp": 323,
+        "max_mp": 247,
+        "mp": 225,
+        "name": "马良",
+        "warpc_id": 16
+      },
+      {
+        "alive": true,
+        "ally": true,
+        "battle_faction": 100,
+        "battle_flags": 0,
+        "battle_slot": 4,
+        "cell": [
+          9.0,
+          10.0
+        ],
+        "hp": 218,
+        "id": 27,
+        "input_position": [
+          487.17,
+          84.66
+        ],
+        "max_hp": 218,
+        "max_mp": 114,
+        "mp": 114,
+        "name": "孙尚香",
+        "warpc_id": 27
+      },
+      {
+        "ai_controlled": true,
+        "alive": true,
+        "ally": false,
+        "battle_faction": 0,
+        "battle_flags": 0,
+        "battle_slot": 5,
+        "cell": [
+          11.0,
+          15.0
+        ],
+        "hp": 1996,
+        "id": 32,
+        "input_position": [
+          344.19,
+          251.47
+        ],
+        "max_hp": 1996,
+        "max_mp": 1030,
+        "mp": 950,
+        "name": "天师精魄",
+        "warpc_id": 67
+      }
+    ],
+    "input_token": "9daaba5ae83ea468a72db76451c7d2b01769a0e70a268b430e6fe5dc25a0b653"
+  }
+}

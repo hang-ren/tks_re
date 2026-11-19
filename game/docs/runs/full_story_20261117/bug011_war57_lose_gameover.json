@@ -1,0 +1,58 @@
+{
+  "captured_at": "2026-11-17 15:21:15",
+  "pid": 22107,
+  "session": "22107-1794899333",
+  "war": 57,
+  "result": 0,
+  "note": "battle 57 result=0 后立即回标题 scene=-1",
+  "log_tail": "[war] battle 57 result=0",
+  "expected": "TKD 102694912 War(57) 的 Lose 分支应执行 SetFlag(9,1)+AddFlag(13,1)+Enable(667)，不应回标题",
+  "slots_at_battle": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
+  ],
+  "skill_303": "已卸下（BUG-010 修复后实测）",
+  "battle_process": "battle-command 57 wait，47 回合，我 HP 0，黄忠 178 满血（无反击）",
+  "blocking": true,
+  "root_cause": {
+    "file": "game/features/story/script_runtime/ScriptVM.gd",
+    "line": 672,
+    "func": "_run_war",
+    "desc": "对所有 result==0 直接 request_game_over，无视 War 指令的合法 Lose/Else 剧情分支",
+    "history": "此前 Main.changing 恒为 true（BUG-009）把 gameover 请求挡掉，所以 Lose 分支能正常走；BUG-009 修复后该请求真实生效，暴露本 bug"
+  },
+  "recovery": {
+    "checkpoint": "p13_t08_preduel",
+    "slot": 1,
+    "location": "scene 55 長沙馬廄",
+    "skill_303_state": "已卸下（slot4 = -1）",
+    "note": "免重走黄忠前置链，恢复后可直接从 55 出门触发 War(57)"
+  },
+  "battle_detail": {
+    "war": 57,
+    "rounds": 47,
+    "actions": 94,
+    "per_round": 2,
+    "my_hp_trace": "90/96 -> 18 -> 16 -> 0",
+    "huangzhong_hp": "178/178 全程满血",
+    "proves": "303 近战反击确实已卸下，无被动反击伤害"
+  },
+  "post_battle_log": "[battle] rounds=47 actions=94 per_round=2 flag354=47\n[war] battle 57 result=0",
+  "expected_lose_branch": [
+    "Enable(667)     黄忠出现在王殿",
+    "SetFlag(9,1)    黄忠归位",
+    "AddFlag(13,1)   仅 Lose 分支",
+    "PlayerAct(1)    交还控制"
+  ],
+  "actual": "result=0 后立即 scene=-1（标题），上述 4 条均未执行",
+  "input_records_kept": [
+    "game/docs/runs/full_story_20261117/actions.jsonl",
+    "game/docs/runs/full_story_20261117/game.log",
+    "battle_commands 去重记录"
+  ],
+  "status": "paused_pending_codex_fix"
+}

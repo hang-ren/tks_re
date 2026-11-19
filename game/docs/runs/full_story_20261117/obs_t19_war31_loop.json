@@ -1,0 +1,59 @@
+{
+  "captured_at": "2026-11-18 01:44:48",
+  "pid": 44047,
+  "scene": 137,
+  "position": [
+    526.0,
+    459.0
+  ],
+  "title": "War31 胜利后疑似正文阻断，重复开启同一战（无 War96）",
+  "battle": {
+    "visible": true,
+    "id": 31,
+    "generation": 175,
+    "round": 5,
+    "state": "select_move",
+    "active": "许褚",
+    "allies": [
+      {
+        "name": "天翔",
+        "hp": 525,
+        "max_hp": 525
+      },
+      {
+        "name": "许褚",
+        "hp": 480,
+        "max_hp": 480
+      },
+      {
+        "name": "黄忠",
+        "hp": 1,
+        "max_hp": 197
+      },
+      {
+        "name": "马良",
+        "hp": 1,
+        "max_hp": 156
+      }
+    ]
+  },
+  "vms": [
+    869
+  ],
+  "game_log_evidence": [
+    "[battle] rounds=8 actions=133 per_round=16 flag354=8",
+    "[war] battle 31 result=1",
+    "[battle] rounds=8 actions=120 per_round=16 flag354=8",
+    "[war] battle 31 result=1",
+    "（无任何 [war] battle 96 记录）"
+  ],
+  "analysis": "War31 胜利后正文未推进到 War96，而是重新开启 battle 31；vms=[869] 表示 869/56950784 的 VM 仍在运行但未完成切战",
+  "my_actions": [
+    "已关闭 battle_auto",
+    "已停止 battle 助手与自动循环",
+    "未退出/未重启/未改存档或属性"
+  ],
+  "correcting_user_note": "当前 battle id=31、generation=175、scene=137、VM=869 —— 不能称为 War96",
+  "blocking": true,
+  "recent_checkpoint": "p123_pre_war31（slot_2）"
+}

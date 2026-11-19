@@ -1,0 +1,67 @@
+{
+  "captured_at": "2026-11-17 23:29:58",
+  "scene": 119,
+  "title": "T18 4417/4418 触发点位于不可通行地形",
+  "entities": {
+    "4417": {
+      "pos": [
+        303,
+        232
+      ],
+      "type": 5,
+      "flags": 0,
+      "cursor": 0,
+      "box": [
+        40,
+        10
+      ],
+      "enabled": true
+    },
+    "4418": {
+      "pos": [
+        301,
+        183
+      ],
+      "type": 5,
+      "flags": 0,
+      "cursor": 0,
+      "box": [
+        40,
+        10
+      ],
+      "enabled": false
+    }
+  },
+  "l2_check": "触发盒区域 (283..323, 227..237) 的 L2 全为 0（不可通行）",
+  "flags_semantics": "flags=0 表示不可点击实体（MapScene 要求 flags&4 才可点）；同时地形不可走 → 既不能点也不能走进去",
+  "chain_confirmed": {
+    "4417": "289472512 → SetNowDef(4009,2,4) → 段4 MenuTalk(27445,2) 付款50两 → Enable(1016)",
+    "4418": "289538048 → SetNowDef(4009,2,4) → 同上"
+  },
+  "my_attempts": [
+    "interact:4417 → no walkable approach cell",
+    "walk:303,290/275/250 → no path (地形不可走)",
+    "click 屏幕坐标 (320,158)/(320,170)/(320,145) → 无反应"
+  ],
+  "analysis": "4417/4418 是 flags=0 的 type5 实体，位于 L2=0 区域，原版可能由其他事件通过 SetPos/SetNowDef 间接触发，或本身就是废弃实体",
+  "blocking": false,
+  "note": "T18 第一次付款路径受阻于该触发点。可能需先完成其他前置或该实体本就不需要手动触发。",
+  "status": "RETRACTED_MY_ERROR",
+  "correct_finding": {
+    "fact": "4417 的 A 链 289472512 已正常完整执行",
+    "evidence": {
+      "4417": "cur_a=0, pc=-1, saved_pc=-1（A 阶段已结束）",
+      "4009": "cur_b=4（已切到第 4 段）",
+      "script_tail": "289472512 末尾是 SetNowDef(4009,2,4) + PlayerAct(1) + End(1)"
+    },
+    "semantics": "enabled=true 不等于脚本未完成；End(1) 只清 A 阶段，不会自动 Disable",
+    "next_step": "直接正常谈 4009 第4B链 262734083，出现实50两选项后付款"
+  },
+  "my_errors": [
+    "我把 type5+flags=0 误判为『废弃实体』",
+    "我把『地形不可走』误判为『无法触发』",
+    "我忽略了 A 自动链的存在：Enable 后 A 链会自行执行，不依赖走入或点击",
+    "我把 enabled=true 误认为『脚本尚未完成』"
+  ],
+  "lesson": "type5 实体的 head_abc/cur_abc 才是脚本进度的权威依据；enabled 只表示实体显示/激活，不代表脚本完成；A 链执行完毕后 pc=-1 是正常终态"
+}

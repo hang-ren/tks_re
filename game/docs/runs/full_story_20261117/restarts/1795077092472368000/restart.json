@@ -1,0 +1,10 @@
+{
+  "checkpoint": "/Users/tianzuoxin/Desktop/sanguo/game/docs/runs/full_story_20261117/checkpoints/p403_locked_party",
+  "slot": 3,
+  "previous_pid": 63701,
+  "sha256": {
+    "slot_3.json": "a4c03224dbb5051f3034a9165f7c98b5007109991995b666e42bd0a45359eab1",
+    "sav.3": "ef759a711ac5a596c83b58d345af81f64ce425d292ae5ae6da5ce155985ec169"
+  },
+  "at": 1795077092.581235
+}

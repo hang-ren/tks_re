@@ -1,0 +1,156 @@
+{
+  "session_id": "76152-1794993746",
+  "battle_id": 36,
+  "generation": 7,
+  "turn": 151,
+  "actor": 16,
+  "group": "方 术",
+  "skill": 22,
+  "target_slot": 15,
+  "move": null,
+  "actor_before": {
+    "battle_slot": 3,
+    "warpc_id": 16,
+    "name": "马良",
+    "alive": true,
+    "hp": 323,
+    "mp": 247,
+    "cell": [
+      17.0,
+      11.0
+    ]
+  },
+  "target_before": {
+    "battle_slot": 15,
+    "warpc_id": 122,
+    "name": "董卓军刀兵",
+    "alive": true,
+    "hp": 60,
+    "mp": 1,
+    "cell": [
+      18.0,
+      11.0
+    ]
+  },
+  "actions": [
+    {
+      "kind": "group",
+      "point": [
+        502.0,
+        201.0
+      ],
+      "token": "d63d1c48c7b7e602c0c6ee1587024fd2778d533f0250f6e1e79090edb751601f",
+      "at": 1794994552.325526,
+      "receipt": {
+        "at": 1794994552.39056,
+        "ok": true,
+        "session_id": "76152-1794993746",
+        "viewport_position": [
+          502.0,
+          201.0
+        ]
+      }
+    },
+    {
+      "kind": "skill",
+      "point": [
+        308.0,
+        123.0
+      ],
+      "token": "385fc2d3382f9dff5579b93e39bd14d4c558df282dbccc2f6365fb0119fd2a96",
+      "at": 1794994552.596543,
+      "receipt": {
+        "at": 1794994552.60564,
+        "ok": true,
+        "session_id": "76152-1794993746",
+        "viewport_position": [
+          308.0,
+          123.0
+        ]
+      }
+    },
+    {
+      "kind": "target",
+      "point": [
+        502.14,
+        175.22
+      ],
+      "target": {
+        "battle_slot": 15,
+        "warpc_id": 122,
+        "name": "董卓军刀兵",
+        "alive": true,
+        "hp": 60,
+        "mp": 1,
+        "cell": [
+          18.0,
+          11.0
+        ]
+      },
+      "token": "1ce6c87bc92f5393b28a1230cea19e795f2af4a11a6c6302e98d93f879c3f63e",
+      "at": 1794994552.877262,
+      "receipt": {
+        "at": 1794994552.93125,
+        "ok": true,
+        "session_id": "76152-1794993746",
+        "viewport_position": [
+          502.14,
+          175.22
+        ]
+      }
+    }
+  ],
+  "result": {
+    "reason": "turn_advanced",
+    "clicks": 3,
+    "record": "/Users/tianzuoxin/Desktop/sanguo/game/docs/runs/full_story_20261117/battle_casts/76152-1794993746-7-36-151.json",
+    "actor_before": {
+      "battle_slot": 3,
+      "warpc_id": 16,
+      "name": "马良",
+      "alive": true,
+      "hp": 323,
+      "mp": 247,
+      "cell": [
+        17.0,
+        11.0
+      ]
+    },
+    "actor_after": {
+      "battle_slot": 3,
+      "warpc_id": 16,
+      "name": "马良",
+      "alive": true,
+      "hp": 323,
+      "mp": 225,
+      "cell": [
+        17.0,
+        11.0
+      ]
+    },
+    "target_before": {
+      "battle_slot": 15,
+      "warpc_id": 122,
+      "name": "董卓军刀兵",
+      "alive": true,
+      "hp": 60,
+      "mp": 1,
+      "cell": [
+        18.0,
+        11.0
+      ]
+    },
+    "target_after": {
+      "battle_slot": 15,
+      "warpc_id": 122,
+      "name": "董卓军刀兵",
+      "alive": true,
+      "hp": 60,
+      "mp": 1,
+      "cell": [
+        18.0,
+        11.0
+      ]
+    }
+  }
+}

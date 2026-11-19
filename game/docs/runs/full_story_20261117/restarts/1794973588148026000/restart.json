@@ -1,0 +1,10 @@
+{
+  "checkpoint": "/Users/tianzuoxin/Desktop/sanguo/game/docs/runs/full_story_20261117/checkpoints/p226_at_tianxiang",
+  "slot": 1,
+  "previous_pid": 7235,
+  "sha256": {
+    "slot_1.json": "3568cecff20598b3add3c451aea2580016cbc0a1b992cd78cff67173dd9173b6",
+    "sav.1": "050b1b23f6b207d68ded4db0f46eb31a1b1c710c334cdca1ab807bb086265f1f"
+  },
+  "at": 1794973588.259975
+}

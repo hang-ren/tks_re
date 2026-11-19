@@ -1,0 +1,42 @@
+{
+  "captured_at": "2026-11-17 16:28:06",
+  "pid": 35564,
+  "scene": 75,
+  "position": [
+    128.0,
+    482.0
+  ],
+  "problem": "玩家被困在 #888 与 #475 门盒重叠区，(84,482) 无法向东移动",
+  "portals": {
+    "475": {
+      "box": [
+        -6,
+        487,
+        120,
+        120
+      ],
+      "dest": 0
+    },
+    "888": {
+      "box": [
+        84,
+        313,
+        135,
+        200
+      ],
+      "dest": 0,
+      "note": "BUG-013 定位为 d62=1 锁门"
+    }
+  },
+  "minigame_858": {
+    "pos": [
+      239,
+      509
+    ],
+    "enabled": true,
+    "type": 5
+  },
+  "log": "walk:270,530 -> path cells=1 (128,482)->(128,482) start_portal=888 goal_portal=888",
+  "symptom": "目标在门盒外但求路立刻返回原地，start_portal=goal_portal=888 表示被门拦截",
+  "blocking": true
+}

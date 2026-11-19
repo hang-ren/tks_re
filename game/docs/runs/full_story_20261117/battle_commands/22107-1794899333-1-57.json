@@ -1,0 +1,169 @@
+{
+  "session_id": "22107-1794899333",
+  "battle_id": 57,
+  "generation": 1,
+  "turns": [
+    {
+      "turn": 78,
+      "command": "wait",
+      "position": [
+        502.0,
+        173.0
+      ],
+      "at": 1794900009.733248,
+      "receipt": {
+        "at": 1794900009.7897,
+        "ok": true,
+        "session_id": "22107-1794899333",
+        "viewport_position": [
+          502.0,
+          173.0
+        ]
+      }
+    },
+    {
+      "turn": 80,
+      "command": "wait",
+      "position": [
+        502.0,
+        173.0
+      ],
+      "at": 1794900029.8155,
+      "receipt": {
+        "at": 1794900029.84936,
+        "ok": true,
+        "session_id": "22107-1794899333",
+        "viewport_position": [
+          502.0,
+          173.0
+        ]
+      }
+    },
+    {
+      "turn": 82,
+      "command": "wait",
+      "position": [
+        502.0,
+        173.0
+      ],
+      "at": 1794900030.186105,
+      "receipt": {
+        "at": 1794900030.23516,
+        "ok": true,
+        "session_id": "22107-1794899333",
+        "viewport_position": [
+          502.0,
+          173.0
+        ]
+      }
+    },
+    {
+      "turn": 84,
+      "command": "wait",
+      "position": [
+        502.0,
+        173.0
+      ],
+      "at": 1794900030.560715,
+      "receipt": {
+        "at": 1794900030.61725,
+        "ok": true,
+        "session_id": "22107-1794899333",
+        "viewport_position": [
+          502.0,
+          173.0
+        ]
+      }
+    },
+    {
+      "turn": 85,
+      "command": "wait",
+      "position": [
+        502.0,
+        173.0
+      ],
+      "at": 1794900030.930757,
+      "receipt": {
+        "at": 1794900030.94167,
+        "ok": true,
+        "session_id": "22107-1794899333",
+        "viewport_position": [
+          502.0,
+          173.0
+        ]
+      }
+    },
+    {
+      "turn": 87,
+      "command": "wait",
+      "position": [
+        502.0,
+        173.0
+      ],
+      "at": 1794900031.298965,
+      "receipt": {
+        "at": 1794900031.3233,
+        "ok": true,
+        "session_id": "22107-1794899333",
+        "viewport_position": [
+          502.0,
+          173.0
+        ]
+      }
+    },
+    {
+      "turn": 89,
+      "command": "wait",
+      "position": [
+        502.0,
+        173.0
+      ],
+      "at": 1794900031.665328,
+      "receipt": {
+        "at": 1794900031.69866,
+        "ok": true,
+        "session_id": "22107-1794899333",
+        "viewport_position": [
+          502.0,
+          173.0
+        ]
+      }
+    },
+    {
+      "turn": 91,
+      "command": "wait",
+      "position": [
+        502.0,
+        173.0
+      ],
+      "at": 1794900032.0401359,
+      "receipt": {
+        "at": 1794900032.08174,
+        "ok": true,
+        "session_id": "22107-1794899333",
+        "viewport_position": [
+          502.0,
+          173.0
+        ]
+      }
+    },
+    {
+      "turn": 93,
+      "command": "wait",
+      "position": [
+        502.0,
+        173.0
+      ],
+      "at": 1794900032.409478,
+      "receipt": {
+        "at": 1794900032.44835,
+        "ok": true,
+        "session_id": "22107-1794899333",
+        "viewport_position": [
+          502.0,
+          173.0
+        ]
+      }
+    }
+  ]
+}

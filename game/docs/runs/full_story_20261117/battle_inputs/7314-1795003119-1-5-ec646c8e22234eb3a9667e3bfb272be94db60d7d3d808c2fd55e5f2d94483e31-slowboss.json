@@ -1,0 +1,45 @@
+{
+  "at": 1795003369.510819,
+  "label": "slow_boss",
+  "before": {
+    "turn": 5,
+    "state": "select_target",
+    "token": "ec646c8e22234eb3a9667e3bfb272be94db60d7d3d808c2fd55e5f2d94483e31"
+  },
+  "action": {
+    "kind": "target",
+    "cell": [
+      11.0,
+      15.0
+    ],
+    "point": [
+      344.19,
+      251.47
+    ]
+  },
+  "receipt": {
+    "at": 1795003369.55005,
+    "ok": true,
+    "session_id": "7314-1795003119",
+    "viewport_position": [
+      344.19,
+      251.47
+    ]
+  },
+  "after": {
+    "turn": 5,
+    "state": "busy",
+    "active": "马良",
+    "hint": "施展「迟 缓 术」",
+    "units": [
+      {
+        "天翔": "841/841 mp374",
+        "许褚": "888/888 mp158",
+        "黄忠": "443/443 mp135",
+        "马良": "323/323 mp203",
+        "孙尚香": "218/218 mp114",
+        "天师精魄": "1918/1996 mp950"
+      }
+    ]
+  }
+}

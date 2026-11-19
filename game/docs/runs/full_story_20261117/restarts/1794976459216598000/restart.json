@@ -1,0 +1,10 @@
+{
+  "checkpoint": "/Users/tianzuoxin/Desktop/sanguo/game/docs/runs/full_story_20261117/checkpoints/p230_world2",
+  "slot": 1,
+  "previous_pid": 15730,
+  "sha256": {
+    "slot_1.json": "ca13f511dc06623aa9775af094e030734209301bff540ccf710ab6b75dc9ddf5",
+    "sav.1": "9db2dd8295ef19d29674f655dd588b746d56f261e224326f1f8ea385be6f8f79"
+  },
+  "at": 1794976459.323863
+}

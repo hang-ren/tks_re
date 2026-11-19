@@ -1,0 +1,20 @@
+{
+  "steps": [
+    {
+      "scene": 2,
+      "walk": [
+        785,
+        600
+      ],
+      "expect": {
+        "entities": {
+          "1297": true
+        }
+      }
+    }
+  ],
+  "session_id": "7314-1795003119",
+  "index": 0,
+  "active": true,
+  "submitted_at": 1795004929.46012
+}

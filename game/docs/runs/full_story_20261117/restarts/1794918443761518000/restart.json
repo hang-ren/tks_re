@@ -1,0 +1,10 @@
+{
+  "checkpoint": "/Users/tianzuoxin/Desktop/sanguo/game/docs/runs/full_story_20261117/checkpoints/p47_skills_and_safe",
+  "slot": 3,
+  "previous_pid": 84421,
+  "sha256": {
+    "slot_3.json": "eccd86902e50cdcd02b64cee4398a365745a40c5eceb821d9bd03d4bd82e44cd",
+    "sav.3": "8e9857f6a45c132effb80d654b5b54aec73f1b6f47de37e6172f0f7117916ce1"
+  },
+  "at": 1794918443.8685172
+}

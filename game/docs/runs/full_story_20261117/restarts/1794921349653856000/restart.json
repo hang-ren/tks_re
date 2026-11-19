@@ -1,0 +1,10 @@
+{
+  "checkpoint": "/Users/tianzuoxin/Desktop/sanguo/game/docs/runs/full_story_20261117/checkpoints/p59_t23_two_spirits",
+  "slot": 3,
+  "previous_pid": 97279,
+  "sha256": {
+    "slot_3.json": "5a887c6a112d8fcd74299009965e546135c58ace90fdfa6be6a3528d1739578e",
+    "sav.3": "59563edb3e0c80b57d85dbf9ab02a2375a335d168f451f048bed4826d9f5c7aa"
+  },
+  "at": 1794921349.7649941
+}

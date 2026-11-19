@@ -1,0 +1,204 @@
+{
+  "captured_at": "2026-11-18 04:21:53",
+  "pid": 93813,
+  "title": "War216 孙权(53)阵亡 — 疑似 not-ally 选敌误杀",
+  "scene": 210,
+  "battle_id": 216,
+  "round": 6,
+  "units_snapshot": [
+    {
+      "name": "孙权",
+      "warpc_id": 53,
+      "ally": false,
+      "hp": 0,
+      "max_hp": 240,
+      "alive": false,
+      "note": "★ 已阵亡"
+    },
+    {
+      "name": "孙尚香",
+      "warpc_id": 63,
+      "ally": false,
+      "hp": 125,
+      "max_hp": 125,
+      "alive": true
+    },
+    {
+      "name": "袁术",
+      "warpc_id": 88,
+      "ally": false,
+      "hp": 460,
+      "max_hp": 1244,
+      "alive": true
+    },
+    {
+      "name": "董卓军卫将",
+      "warpc_id": 118,
+      "ally": false,
+      "hp": 136,
+      "max_hp": 136,
+      "alive": true
+    },
+    {
+      "name": "董卓军刀兵",
+      "warpc_id": 122,
+      "ally": false,
+      "hp": 75,
+      "max_hp": 75,
+      "alive": true
+    },
+    {
+      "name": "天翔",
+      "warpc_id": 0,
+      "ally": true,
+      "hp": 0,
+      "max_hp": 600,
+      "alive": false
+    },
+    {
+      "name": "许褚",
+      "warpc_id": 5,
+      "ally": true,
+      "hp": 515,
+      "max_hp": 515,
+      "alive": true
+    },
+    {
+      "name": "黄忠",
+      "warpc_id": 13,
+      "ally": true,
+      "hp": 232,
+      "max_hp": 232,
+      "alive": true
+    },
+    {
+      "name": "马良",
+      "warpc_id": 16,
+      "ally": true,
+      "hp": 203,
+      "max_hp": 203,
+      "alive": true
+    },
+    {
+      "name": "周瑜",
+      "warpc_id": 18,
+      "ally": true,
+      "hp": 97,
+      "max_hp": 97,
+      "alive": true
+    }
+  ],
+  "field_limitation": "inspect 单位字段只有 ally(bool)，没有 battle_faction。ally=false 无法区分 孙权/孙尚香（保护对象）与 袁术/董卓军（敌人）",
+  "observed_damage_sequence": "孙权 240 → 159(round3) → 0(round6)",
+  "hypothesis": "story_battle_play 按 not ally 选敌，把孙权/孙尚香当敌人攻击了",
+  "helper_evidence": {
+    "protect_list_used": [
+      13,
+      16,
+      18
+    ],
+    "note": "protect 只影响我方保护，不影响选敌逻辑"
+  },
+  "my_action": "已停止输入，保留现场，未改存档/旗标",
+  "blocking": true,
+  "checkpoint_before": "p155_zhouyu_ready 槽4 f67c01d4/529a7439",
+  "status": "CONFIRMED_ENGINE_GAP_NOT_MY_READ_ERROR",
+  "correction_1_warpc_mapping": {
+    "rule": "运行 WarPC = enemy_id + 35（enemy_ids 是 NPC 池索引）",
+    "verification": [
+      {
+        "enemy_id": 18,
+        "warpc": 53,
+        "name": "孙权",
+        "hp_seen": "240"
+      },
+      {
+        "enemy_id": 53,
+        "warpc": 88,
+        "name": "袁术",
+        "hp_seen": "1244"
+      },
+      {
+        "enemy_id": 28,
+        "warpc": 63,
+        "name": "孙尚香",
+        "hp_seen": "125"
+      },
+      {
+        "enemy_id": 83,
+        "warpc": 118,
+        "name": "董卓军卫将",
+        "hp_seen": "136"
+      },
+      {
+        "enemy_id": 87,
+        "warpc": 122,
+        "name": "董卓军刀兵",
+        "hp_seen": "75"
+      }
+    ],
+    "my_error": "此前把 id 字段当 WarPC 索引；实际 inspect 已有 warpc_id，id 与 name 不是独立缺陷"
+  },
+  "correction_2_faction_rule": {
+    "source": "原恢复缓存 4307CC",
+    "rule": "signed faction < 10 → 敌方；>= 10 → 同侧（友军）；100 → 队伍",
+    "war216_enemy_lv": [
+      20,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      20,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "interpretation": {
+      "槽0 孙权": "faction=20 → 友军（同侧）",
+      "槽1 袁术": "faction=0 → 敌方",
+      "槽2-8 董卓军": "faction=0 → 敌方",
+      "槽9 孙尚香": "faction=20 → 友军"
+    }
+  },
+  "correction_3_win_lose_rule": {
+    "source": "原恢复缓存 43C734",
+    "rule": "battle_flags bit1(值1) = 该单位死亡即胜/负；bit2(值2) = 同类全灭",
+    "war216_enemy_flags": [
+      1,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "interpretation": {
+      "槽0 孙权 flags=1": "孙权死亡 → 判定为负",
+      "槽1 袁术 flags=1": "袁术死亡 → 判定为胜"
+    },
+    "conclusion": "救援应：击败袁术即胜；孙权死即负"
+  },
+  "root_cause_final": "当前实现漏了 (a) NPC 侧别（faction>=10 同侧）；(b) flags bit1/bit2 的目标存亡胜负判定。不只是观察字段问题。",
+  "my_actions_stopped": "已停止战斗，未改代码/存档/旗标",
+  "awaiting": "Codex 修复验收后受控恢复"
+}

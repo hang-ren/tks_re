@@ -1,0 +1,18 @@
+{
+  "steps": [
+    {
+      "scene": 54,
+      "portal": 341,
+      "to": 53
+    },
+    {
+      "scene": 53,
+      "portal": 319,
+      "to": 55
+    }
+  ],
+  "session_id": "22107-1794899333",
+  "index": 2,
+  "active": false,
+  "submitted_at": 1794899564.23779
+}

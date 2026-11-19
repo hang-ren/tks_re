@@ -1,0 +1,10 @@
+{
+  "checkpoint": "/Users/tianzuoxin/Desktop/sanguo/game/docs/runs/full_story_20261117/checkpoints/p384_louchuan",
+  "slot": 4,
+  "previous_pid": 35365,
+  "sha256": {
+    "slot_4.json": "7cf1b15dea930322ca7ac8dafb09a59a95d30f531b951eb1a014c9d4ca13728b",
+    "sav.4": "1502e040e9e0fa3a0b473098f757b83c72bc0a93476b1dc408859b25ce66093c"
+  },
+  "at": 1795070912.8844311
+}

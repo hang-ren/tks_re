@@ -1,0 +1,52 @@
+{
+  "session_id": "44016-1794957295",
+  "generation": 11,
+  "battle_id": 133,
+  "protected": [],
+  "actions": [
+    {
+      "kind": "advance",
+      "point": [
+        494.96,
+        104.89
+      ],
+      "cell": [
+        12.0,
+        9.0
+      ],
+      "turn": 20,
+      "at": 1794958532.973345,
+      "token": "46345b599e52b6dad5b846bf62bd4283f50ee6afae2915885d300dd0c63fdf2c",
+      "actor": 0,
+      "receipt": {
+        "at": 1794958532.9831,
+        "ok": true,
+        "session_id": "44016-1794957295",
+        "viewport_position": [
+          494.96,
+          104.89
+        ]
+      }
+    },
+    {
+      "kind": "defend",
+      "point": [
+        502.0,
+        257.0
+      ],
+      "turn": 20,
+      "at": 1794958533.3485491,
+      "token": "525a9fb3d647c59228ec2eb2cf30cc941c05184550635475e50da3efe030bcd9",
+      "actor": 0,
+      "receipt": {
+        "at": 1794958533.37356,
+        "ok": true,
+        "session_id": "44016-1794957295",
+        "viewport_position": [
+          502.0,
+          257.0
+        ]
+      }
+    }
+  ]
+}

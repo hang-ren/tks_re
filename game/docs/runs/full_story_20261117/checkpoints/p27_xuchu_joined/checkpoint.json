@@ -1,0 +1,173 @@
+{
+  "slot": 2,
+  "label": "p27_xuchu_joined",
+  "sha256": {
+    "slot_2.json": "f5afd0fa5f926b895c4e8a8d1ab3080cc91f0d70d49c57fdf3bef30e99576725",
+    "sav.2": "baf4b6014f142521a9151fdfbbffd34a8046d1498e3ba5a6f91798d8cccad550"
+  },
+  "receipt": {
+    "at": 1794910203.07572,
+    "json": "/Users/tianzuoxin/Desktop/sanguo/game/docs/runs/full_story_20261117/saves/slot_2.json",
+    "native": "/Users/tianzuoxin/Desktop/sanguo/game/docs/runs/full_story_20261117/saves/sav.2",
+    "ok": true,
+    "session_id": "47661-1794907181",
+    "summary": {
+      "level": 13,
+      "party": [
+        "天翔",
+        "许褚"
+      ],
+      "scene": "鄴城王殿",
+      "time": 31138.941519842
+    }
+  },
+  "state": {
+    "at": 1794910203.08687,
+    "auto_dialogue": true,
+    "battle": {
+      "auto": false,
+      "round": 1,
+      "state": "idle",
+      "visible": false
+    },
+    "battle_speed": 16.0,
+    "choice": {
+      "active": false
+    },
+    "controllable": true,
+    "counters": {
+      "10": 3,
+      "11": 5,
+      "12": 39,
+      "13": 56,
+      "15": 79
+    },
+    "dialogue": {
+      "text": "",
+      "visible": false
+    },
+    "driver": {
+      "count": 1,
+      "failures": 0,
+      "finished": true,
+      "index": 1,
+      "step": ""
+    },
+    "ending": false,
+    "items": {
+      "101": 9,
+      "105": 2,
+      "111": 7,
+      "8001": 1,
+      "8003": 1,
+      "8004": 1,
+      "8005": 1,
+      "8008": 1,
+      "8021": 1,
+      "8031": 3,
+      "8032": 1,
+      "8037": 3,
+      "8038": 2,
+      "8050": 1,
+      "8051": 1,
+      "8052": 1,
+      "8053": 1,
+      "8077": 1,
+      "8080": 1,
+      "8099": 3
+    },
+    "locked": false,
+    "map_speed": 8.0,
+    "menu": {
+      "page": 0,
+      "visible": false
+    },
+    "minigame": false,
+    "money": 1818,
+    "moving": false,
+    "opening": false,
+    "party": [
+      {
+        "atk": 53,
+        "benevolence": 51,
+        "courage": 50,
+        "def": 53,
+        "equipment": [
+          21,
+          4012,
+          -1,
+          -1
+        ],
+        "hp": 96,
+        "id": 0,
+        "jp": 2,
+        "level": 13,
+        "max_hp": 96,
+        "max_mp": 56,
+        "mov": 2,
+        "mp": 56,
+        "name": "天翔",
+        "skill_slots": [
+          -1,
+          -1,
+          -1,
+          -1,
+          303,
+          -1
+        ],
+        "spd": 64,
+        "wisdom": 50
+      },
+      {
+        "atk": 46,
+        "benevolence": 0,
+        "courage": 10,
+        "def": 26,
+        "equipment": [
+          2003,
+          4010,
+          -1,
+          -1
+        ],
+        "hp": 95,
+        "id": 5,
+        "jp": 0,
+        "level": 5,
+        "max_hp": 95,
+        "max_mp": 20,
+        "mov": 2,
+        "mp": 20,
+        "name": "许褚",
+        "skill_slots": [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "spd": 40,
+        "wisdom": -10
+      }
+    ],
+    "paused": false,
+    "pid": 47661,
+    "player_act": true,
+    "position": [
+      438.0,
+      456.0
+    ],
+    "safe_to_save": true,
+    "save_root": "/Users/tianzuoxin/Desktop/sanguo/game/docs/runs/full_story_20261117/saves",
+    "scene": 18,
+    "scene_name": "鄴城王殿",
+    "session_id": "47661-1794907181",
+    "speed": 8.0,
+    "title": false,
+    "viewport": [
+      640.0,
+      480.0
+    ],
+    "vms": []
+  }
+}

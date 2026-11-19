@@ -1,0 +1,10 @@
+{
+  "checkpoint": "/Users/tianzuoxin/Desktop/sanguo/game/docs/runs/full_story_20261117/checkpoints/p273_bridge_ready",
+  "slot": 3,
+  "previous_pid": 56581,
+  "sha256": {
+    "slot_3.json": "33b024dbfcf1db4ba3252c6350a00c58956e69bc5d3ff4f83b69ad99847e916d",
+    "sav.3": "fb091c1be919ae9f0b2b7862dd09f8fdc570510e59059facdd9ef0cdc17b1156"
+  },
+  "at": 1794989258.25499
+}

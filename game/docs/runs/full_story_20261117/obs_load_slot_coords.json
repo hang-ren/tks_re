@@ -1,0 +1,63 @@
+{
+  "captured_at": "2026-11-18T02:12",
+  "title": "存档列表 GUI 精确坐标与读档特征",
+  "screenshot": "game/docs/runs/full_story_20261117/screenshots/load_slots_evidence.png",
+  "slots_gui": {
+    "1": {
+      "label": "鄴城市集 Lv.39 32:53",
+      "read_button": [
+        470,
+        151
+      ]
+    },
+    "2": {
+      "label": "武威酒館 Lv.39 33:29",
+      "read_button": [
+        470,
+        183
+      ],
+      "note": "= p129_t27_progress"
+    },
+    "3": {
+      "label": "鄴城書店 Lv.39 33:02",
+      "read_button": [
+        470,
+        215
+      ]
+    },
+    "4": {
+      "label": "武威城門 Lv.39 33:18",
+      "read_button": [
+        470,
+        247
+      ]
+    },
+    "back": [
+      172,
+      367
+    ]
+  },
+  "my_error": "此前点击 (456,257) 落在槽4附近，导致读到 p127 而非 p129；正确槽2按钮为 (470,183)",
+  "verified_after_fix": {
+    "slot_2_load_result": {
+      "scene": 78,
+      "scene_name": "武威酒館",
+      "pos": [
+        370,
+        355
+      ],
+      "money": 42714
+    },
+    "flag1022": 2,
+    "items_8079": 1,
+    "items_210": 1,
+    "items_213": 1
+  },
+  "corrections_acknowledged": {
+    "p122_p123_exist": "p122_post_war29 槽1 与 p123_pre_war31 槽2 确有独立检查点",
+    "p123_actual": "scene134 / money56974 / Lv41,30,32,23 / 胜70 / 任务23",
+    "p124_actual": "scene12 / money45214 / Lv39,26,29,23 / 胜68 / 任务20",
+    "implication": "恢复确实退回更早分支，不能写『从 p123 保留全部战果』；War29/30 需按当前旗标正常重做",
+    "battle_analysis_HP_error": "t19_battle_analysis 中败北 HP 57/399/36/1 来自陈旧地图 party 镜像，不能当实时 battle.units；旧 restart state 实为全员 HP1 且 scene=-1"
+  }
+}

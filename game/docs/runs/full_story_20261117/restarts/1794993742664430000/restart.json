@@ -1,0 +1,10 @@
+{
+  "checkpoint": "/Users/tianzuoxin/Desktop/sanguo/game/docs/runs/full_story_20261117/checkpoints/p292_t38_materials",
+  "slot": 2,
+  "previous_pid": 61972,
+  "sha256": {
+    "slot_2.json": "0e1889100e09dae881a0ee5d2349219e334e3800550048a076ba8d19e9d4b795",
+    "sav.2": "08e8cc4b02a5d1df4cd8388157e1af032be4a2f3e78e5f69b757eacdf953076e"
+  },
+  "at": 1794993742.880376
+}

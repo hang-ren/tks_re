@@ -1,0 +1,96 @@
+{
+  "session_id": "88153-1794996470",
+  "generation": 9,
+  "battle_id": 33,
+  "protected": [],
+  "actions": [
+    {
+      "kind": "advance",
+      "point": [
+        320.0,
+        296.0
+      ],
+      "cell": [
+        11.0,
+        15.0
+      ],
+      "turn": 1,
+      "at": 1794998621.07159,
+      "token": "a87caecb7229eead1647d04e297122f26e6f08ad8f58771d864b79aaf05f10a2",
+      "actor": 0,
+      "receipt": {
+        "at": 1794998621.12675,
+        "ok": true,
+        "session_id": "88153-1794996470",
+        "viewport_position": [
+          320.0,
+          296.0
+        ]
+      }
+    },
+    {
+      "kind": "defend",
+      "point": [
+        502.0,
+        257.0
+      ],
+      "turn": 1,
+      "at": 1794998621.434836,
+      "token": "019e187090adb7a6d1fc3e2f69ef39c2af2d3bf8d3c751d7dd3c516ce55a059d",
+      "actor": 0,
+      "receipt": {
+        "at": 1794998621.44114,
+        "ok": true,
+        "session_id": "88153-1794996470",
+        "viewport_position": [
+          502.0,
+          257.0
+        ]
+      }
+    },
+    {
+      "kind": "advance",
+      "point": [
+        432.0,
+        296.0
+      ],
+      "cell": [
+        12.0,
+        14.0
+      ],
+      "turn": 3,
+      "at": 1794998622.056881,
+      "token": "abc2cbe370470b434b86dfaee2f2c6f9c2aedd1340d92be58b7e59a2b02463a4",
+      "actor": 0,
+      "receipt": {
+        "at": 1794998622.09389,
+        "ok": true,
+        "session_id": "88153-1794996470",
+        "viewport_position": [
+          432.0,
+          296.0
+        ]
+      }
+    },
+    {
+      "kind": "attack",
+      "point": [
+        502.0,
+        173.0
+      ],
+      "turn": 3,
+      "at": 1794998622.4253418,
+      "token": "26c85d728333b556806b72fa3ccb7f1fd622740ba397909a48ba0679ae0d6cd1",
+      "actor": 0,
+      "receipt": {
+        "at": 1794998622.46092,
+        "ok": true,
+        "session_id": "88153-1794996470",
+        "viewport_position": [
+          502.0,
+          173.0
+        ]
+      }
+    }
+  ]
+}

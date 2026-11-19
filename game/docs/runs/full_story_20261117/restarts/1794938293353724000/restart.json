@@ -1,0 +1,10 @@
+{
+  "checkpoint": "/Users/tianzuoxin/Desktop/sanguo/game/docs/runs/full_story_20261117/checkpoints/p123_pre_war31",
+  "slot": 2,
+  "previous_pid": 44047,
+  "sha256": {
+    "slot_2.json": "0309b4e2d53cc995684249bbe55c2dc6b11f84f8e68dc20040b5d4ffbe9356ea",
+    "sav.2": "c24e2dd3a317861734e9d079b28895c573663e4aa53b4dbacd6d50f057b5c060"
+  },
+  "at": 1794938293.470294
+}

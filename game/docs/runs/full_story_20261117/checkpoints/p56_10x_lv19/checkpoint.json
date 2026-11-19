@@ -1,0 +1,248 @@
+{
+  "slot": 4,
+  "label": "p56_10x_lv19",
+  "sha256": {
+    "slot_4.json": "5fe9a6e3296b15b727147b9e60ae1d4fec85b52e9fa300c609d836a91c98f1f6",
+    "sav.4": "44b6b4716f926d9fc76889f545e00d20672a7e8a322870492d6095036c772a23"
+  },
+  "receipt": {
+    "at": 1794920781.14284,
+    "json": "/Users/tianzuoxin/Desktop/sanguo/game/docs/runs/full_story_20261117/saves/slot_4.json",
+    "native": "/Users/tianzuoxin/Desktop/sanguo/game/docs/runs/full_story_20261117/saves/sav.4",
+    "ok": true,
+    "session_id": "97279-1794920076",
+    "summary": {
+      "level": 19,
+      "party": [
+        "天翔",
+        "许褚",
+        "黄忠"
+      ],
+      "scene": "鍾山南峰石洞",
+      "time": 67861.434532042
+    }
+  },
+  "state": {
+    "at": 1794920781.15091,
+    "auto_dialogue": true,
+    "battle": {
+      "auto": false,
+      "round": 6,
+      "state": "idle",
+      "visible": false
+    },
+    "battle_speed": 8.0,
+    "choice": {
+      "active": false
+    },
+    "controllable": true,
+    "counters": {
+      "10": 6,
+      "11": 5,
+      "12": 50,
+      "13": 109,
+      "15": 133
+    },
+    "dialogue": {
+      "text": "",
+      "visible": false
+    },
+    "driver": {
+      "count": 1,
+      "failures": 0,
+      "finished": true,
+      "index": 1,
+      "step": ""
+    },
+    "ending": false,
+    "items": {
+      "105": 1,
+      "111": 7,
+      "230": 1,
+      "8001": 1,
+      "8003": 1,
+      "8004": 1,
+      "8005": 1,
+      "8008": 1,
+      "8021": 1,
+      "8031": 2,
+      "8032": 1,
+      "8037": 3,
+      "8038": 2,
+      "8050": 1,
+      "8051": 1,
+      "8052": 1,
+      "8053": 1,
+      "8077": 1,
+      "8099": 3,
+      "8171": 3
+    },
+    "locked": false,
+    "map_speed": 4.0,
+    "menu": {
+      "page": 1,
+      "visible": false
+    },
+    "minigame": false,
+    "money": 164,
+    "moving": false,
+    "opening": false,
+    "party": [
+      {
+        "atk": 91,
+        "benevolence": 51,
+        "courage": 52,
+        "def": 77,
+        "equipment": [
+          21,
+          4012,
+          514,
+          506
+        ],
+        "exp": 1331,
+        "exp_next": 2980,
+        "hp": 125,
+        "id": 0,
+        "jp": 333,
+        "level": 19,
+        "max_hp": 125,
+        "max_mp": 74,
+        "mov": 3,
+        "mp": 74,
+        "name": "天翔",
+        "skill_slots": [
+          -1,
+          -1,
+          -1,
+          -1,
+          303,
+          331
+        ],
+        "spd": 70,
+        "wisdom": 50
+      },
+      {
+        "atk": 76,
+        "benevolence": 0,
+        "courage": 12,
+        "def": 36,
+        "equipment": [
+          2003,
+          4010,
+          506,
+          -1
+        ],
+        "exp": 90,
+        "exp_next": 1892,
+        "hp": 138,
+        "id": 5,
+        "jp": 368,
+        "level": 15,
+        "max_hp": 138,
+        "max_mp": 30,
+        "mov": 2,
+        "mp": 30,
+        "name": "许褚",
+        "skill_slots": [
+          -1,
+          -1,
+          -1,
+          -1,
+          303,
+          -1
+        ],
+        "spd": 50,
+        "wisdom": -10
+      },
+      {
+        "atk": 53,
+        "benevolence": 0,
+        "courage": 12,
+        "def": 55,
+        "equipment": [
+          8022,
+          4010,
+          514,
+          -1
+        ],
+        "exp": 1196,
+        "exp_next": 2140,
+        "hp": 79,
+        "id": 13,
+        "jp": 343,
+        "level": 16,
+        "max_hp": 79,
+        "max_mp": 37,
+        "mov": 3,
+        "mp": 37,
+        "name": "黄忠",
+        "skill_slots": [
+          -1,
+          -1,
+          -1,
+          -1,
+          306,
+          -1
+        ],
+        "spd": 58,
+        "wisdom": 5
+      },
+      {
+        "atk": 11,
+        "benevolence": 10,
+        "courage": 3,
+        "def": 20,
+        "equipment": [
+          -1,
+          433,
+          -1,
+          -1
+        ],
+        "exp": 1246,
+        "exp_next": 1892,
+        "hp": 57,
+        "id": 16,
+        "jp": 198,
+        "level": 15,
+        "max_hp": 57,
+        "max_mp": 70,
+        "mov": 2,
+        "mp": 70,
+        "name": "马良",
+        "skill_slots": [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "spd": 45,
+        "wisdom": 15
+      }
+    ],
+    "paused": false,
+    "pid": 97279,
+    "player_act": true,
+    "position": [
+      351.0,
+      305.0
+    ],
+    "reward_multiplier": 10,
+    "safe_to_save": true,
+    "save_root": "/Users/tianzuoxin/Desktop/sanguo/game/docs/runs/full_story_20261117/saves",
+    "scene": 65,
+    "scene_name": "鍾山南峰石洞",
+    "session_id": "97279-1794920076",
+    "shop": {
+      "visible": false
+    },
+    "speed": 4.0,
+    "title": false,
+    "viewport": [
+      640.0,
+      480.0
+    ],
+    "vms": []
+  }
+}

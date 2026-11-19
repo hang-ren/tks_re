@@ -132,10 +132,8 @@ func grant_rewards(living: Array, rng: TksRandom) -> void:
 	if living.is_empty():
 		return
 	# Explicit story-run acceleration applies after the original reward calculation.
-	# 故事跑图调试加速：上限 100（仅 SANGUO_STORY_RUN 会话生效，
-	# 原版 41F784/43B7FC 的奖励计算本身不变）。
 	reward_multiplier = 1 if OS.get_environment("SANGUO_STORY_RUN").is_empty() else \
-		clampi(int(OS.get_environment("SANGUO_STORY_REWARD_MULTIPLIER")), 1, 100)
+		clampi(int(OS.get_environment("SANGUO_STORY_REWARD_MULTIPLIER")), 1, 10)
 	# 当前发行样本 41F784 汇总全队饰品，43B7FC 再按存活者结算。
 	# 证据：docs/evidence/original_tks_a03_rewards.md。
 	var party_flags := _party_accessory_flags()

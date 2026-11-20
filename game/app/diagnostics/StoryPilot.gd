@@ -232,6 +232,20 @@ func _execute(request: Dictionary) -> Dictionary:
 			mouse.pressed = false
 			get_viewport().push_input(mouse, true)
 			return {"ok": true, "viewport_position": _xy(position)}
+		"mousemove":
+			# 只移动指针、不落键。战斗地图 1280×960 大于 640×480 视口，
+			# `_advance_battle_camera` 要靠指针停在视口边缘（x≥639 / y≥479）
+			# 才滚动相机；没有这个操作，遥控端够不到屏幕外的格子。
+			var move_pos := Vector2(float(request.get("x", -1)), float(request.get("y", -1)))
+			var move_viewport := get_viewport().get_visible_rect()
+			if not move_viewport.has_point(move_pos):
+				return {"ok": false, "error": "outside_viewport", "size": _xy(move_viewport.size)}
+			var motion := InputEventMouseMotion.new()
+			motion.position = move_pos
+			motion.global_position = move_pos
+			motion.button_mask = 0
+			get_viewport().push_input(motion, true)
+			return {"ok": true, "viewport_position": _xy(move_pos)}
 		"key":
 			if host.dialogue._choice_active:
 				return {"ok": false, "error": "use_choice_with_token"}

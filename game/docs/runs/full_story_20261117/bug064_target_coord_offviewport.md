@@ -1,54 +1,52 @@
-# BUG-064【已定级为非缺陷】：棋盘 1280×960 大于 640×480 视口，靠相机滚动
+# BUG-064【误报·已关闭】：屏外坐标是相机视野外的真实棋格
 
 **发现**：2026-11-20 12:0x，War53 第 3 回合
-**结论**：**不是 bug**。原版战斗地图大于视口，需要相机跟随滚动。
+**终判**：**误报，从有效缺陷计数中排除。项目代码无缺陷。**
 
-## 现象
+## 我最初的错误判断
 
-`battle.targets` / `reachable` 会给出 `x=695`、`x=751` 这类超过 640 的坐标，
-直接点击落空。
+我把 `inspect` 报出的 `targets.input_position = [751,337]`（视口 640×480）
+当成「坐标换算越界 bug」。**这是错的。**
 
-## 真实机制（代码已核）
+## 真实机制（代码已核，保留为证据）
 
 ```gdscript
-var map_width := 1280        # BattleScene.gd:43
-var map_height := 960        # BattleScene.gd:44
+var map_width := 1280                 # BattleScene.gd:43
+var map_height := 960                 # BattleScene.gd:44
 const BOARD_AREA := Rect2(0, 0, 640, 480)
 
-stage.position = -_camera_offset     # :713  相机偏移移动整个 stage
+stage.position = -_camera_offset      # :713
 _camera_offset.x = clampf(_camera_offset.x, 0.0, map_width  - BOARD_AREA.size.x)
 _camera_offset.y = clampf(_camera_offset.y, 0.0, map_height - BOARD_AREA.size.y)
 ```
 
-即地图 1280×960，视口 640×480，**要靠 `_camera_offset` 滚动才能看到另一半**。
-`inspect` 报的是 `stage.to_global(cell_to_px(...))`，
-所以相机没滚过去时，右/下方的格子坐标自然超出 640×480。
+战斗地图 **1280×960**，视口 **640×480**。
+`inspect` 的 `input_position` 是 `stage.to_global(cell_to_px(...))`，
+相机偏移为 0 时，右/下方的棋格自然落在 640×480 之外 —— **这是正确行为**，
+表示「该格在当前镜头视野之外」，而不是坐标算错。
 
-## 相机滚动的触发条件（`_advance_battle_camera`）
+## 原版相机滚动（`_advance_battle_camera`）
 
 ```gdscript
 if _state == "idle" or not BOARD_AREA.has_point(mouse_pos): return false
 if mouse_pos.x >= BOARD_AREA.end.x - 1.0: direction.x = 1.0
-...
+if mouse_pos.y >= BOARD_AREA.end.y - 1.0: direction.y = 1.0
 var step := CAMERA_SCROLL_SHIFT_STEP if Input.is_key_pressed(KEY_SHIFT) else CAMERA_SCROLL_STEP
+# CAMERA_SCROLL_STEP = 16, CAMERA_SCROLL_SHIFT_STEP = 24
 ```
 
-**鼠标停在视口右/下边缘**（x≥639、y≥479）就会持续滚动，
-每 tick 步长 `CAMERA_SCROLL_STEP = 16`。
+指针停在视口右/下边缘就持续滚动。**这就是原版看远处棋格的方式。**
 
-## 对遥控端的影响（真正的问题）
+## 保留：工具侧限制（不是项目 bug）
 
-`tools/story_play.py` **没有 `mousemove` 操作**，只有 `click`。
-而 `click` 会同时落下按键，在战斗里会被解释成棋盘点击/菜单选择，
-无法"只移动指针、不点击"地把相机滚过去。
+`tools/story_play.py` 只有 `click`，没有纯指针移动。
+`click` 会同时落下按键，所以遥控端没法「只把指针停在边缘滚屏」。
 
-→ 遥控端**够不到屏幕外的格子**，这是工具能力缺口，不是游戏缺陷。
+已在 `StoryPilot.gd` 增加 `mousemove`（只 push `InputEventMouseMotion`，
+`button_mask = 0`）。这是**控制工具能力补齐**，不是修游戏缺陷；
+按用户要求限定最小范围，重启后单独验证，不在战斗中热改。
 
-## 待办（非阻断，记录在此）
+## 战斗中的对策
 
-给 `story_play.py` 增加 `mousemove`（只发 `InputEventMouseMotion`，不带按键），
-使遥控端能像真人一样把指针停在边缘滚动相机。
-
-## 本轮对策
-
-先用屏幕内可达格作战，等敌人进入屏内再处理。
+只用**当前镜头内**（`x<640 && y<480`）的可达格与目标；
+够不到就让敌人靠近，不用边缘点击试探（会误消耗行动）。

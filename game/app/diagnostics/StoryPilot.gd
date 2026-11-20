@@ -693,14 +693,14 @@ func snapshot(detail: bool = false) -> Dictionary:
 			result.battle["popup"] = {"visible": battle.popup_panel.visible,
 				"kind": String(battle._popup_kind)}
 			if battle.popup_panel.visible:
-				result.battle.popup["title"] = battle.popup_panel._title.text
 				var scroll_rect: Rect2 = battle.popup_panel._scroll.get_global_rect()
 				result.battle.popup["scroll_rect"] = [
 					_xy(scroll_rect.position), _xy(scroll_rect.size)]
 				result.battle.popup["scroll_position"] = battle.popup_panel._scroll.scroll_vertical
 				result.battle.popup["entries"] = _battle_buttons(battle.popup_panel._list,
 					scroll_rect)
-				result.battle.popup["back"] = _xy(battle.popup_panel._back.get_global_rect().get_center())
+				result.battle.popup["back"] = _xy(battle.popup_panel.global_position + Vector2(2, 2))
+				result.battle.popup["back_button"] = MOUSE_BUTTON_RIGHT
 	return result
 
 

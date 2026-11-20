@@ -11,6 +11,14 @@ from test_story_battle_cast import detail, popup, targeting
 
 
 class StepTests(unittest.TestCase):
+    def test_popup_uses_observed_right_click_back(self):
+        state = detail()
+        popup(state)
+        state["battle"]["popup"].update({"back": [436, 171], "back_button": 2})
+        chosen = step.choose(state["battle"], "back", [])
+        self.assertEqual(chosen["point"], [436, 171])
+        self.assertEqual(chosen["button"], 2)
+
     def test_skill_uses_id_despite_spaced_text(self):
         state = detail()
         popup(state)

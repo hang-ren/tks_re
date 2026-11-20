@@ -4,6 +4,8 @@ extends Node
 const MAIN := preload("res://app/main/Main.tscn")
 var _checks := 0
 var _errors := 0
+var title_screen := Control.new()
+var opening_cutscene := Control.new()
 
 func _check(good: bool, description: String) -> void:
 	_checks += 1
@@ -13,6 +15,10 @@ func _check(good: bool, description: String) -> void:
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(title_screen)
+	add_child(opening_cutscene)
+	title_screen.hide()
+	opening_cutscene.hide()
 	var root := OS.get_environment("SANGUO_SAVE_ROOT")
 	if root.is_empty():
 		push_error("battle_choice_popup_input_probe requires isolated saves")
@@ -67,6 +73,10 @@ func _ready() -> void:
 	_check(popup.find_child("Title", false, false) == null
 		and popup.find_child("Back", false, false) == null,
 		"the original skill list has no title or separate back control")
+	var observed: Dictionary = pilot.snapshot(true)
+	_check(observed.battle.popup.entries.size() == 3
+		and int(observed.battle.popup.back_button) == MOUSE_BUTTON_RIGHT,
+		"the real story snapshot observes current rows and right-click return")
 	var treatment: Dictionary = {}
 	for entry: Dictionary in entries:
 		if String(entry.text).replace(" ", "").begins_with("治疗术"):
@@ -115,6 +125,11 @@ func _ready() -> void:
 	if OS.get_environment("SANGUO_POPUP_SHOT") != "":
 		var receipt: Dictionary = await pilot._execute({"op": "screenshot"})
 		_check(bool(receipt.get("ok", false)), "the actual popup screenshot is saved")
+	observed = pilot.snapshot(true)
+	var back: Array = observed.battle.popup.back
+	await pilot._execute({"op": "click", "x": back[0], "y": back[1],
+		"button": int(observed.battle.popup.back_button)})
+	_check(not popup.visible, "the observed right-click return closes the real popup")
 	print("BATTLE_CHOICE_POPUP_INPUT ", "PASS" if _errors == 0 else "FAIL",
 		" checks=", _checks, " errors=", _errors)
 	await Audio.shutdown()

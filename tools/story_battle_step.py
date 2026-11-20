@@ -18,7 +18,8 @@ def choose(battle: dict, action: str, value: list[str]) -> dict:
     state = battle.get("state")
     if action == "back":
         if popup.get("visible") and board.visible(popup.get("back", [])):
-            return {"kind": "back", "point": popup["back"]}
+            return {"kind": "back", "point": popup["back"],
+                    "button": popup.get("back_button", 1)}
         if state in ("select_target", "select_cell"):
             return {"kind": "cancel_target", "point": [20, 470], "button": 2}
         return {"reason": "nothing_to_cancel"}

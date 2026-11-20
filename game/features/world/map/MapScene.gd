@@ -1513,8 +1513,7 @@ func _ensure_astar() -> bool:
 			_astar_revision = _l2_revision
 			_astar_l2_snapshot = l2_bytes
 	if _astar == null or _astar_scene != scene_id or _astar_full_dirty \
-			or _astar_foot_size != foot_size \
-			or _astar_l2_snapshot.size() != l2_bytes.size():
+			or _astar_foot_size != foot_size:
 		_build_astar()
 	elif _astar_revision != _l2_revision:
 		for tile: Vector2i in _astar_dirty_tiles:
@@ -1522,13 +1521,6 @@ func _ensure_astar() -> bool:
 		_astar_dirty_tiles.clear()
 		_astar_revision = _l2_revision
 		_astar_l2_snapshot = l2_bytes
-	# 增量刷新可能漏掉脏 tile（例如 _astar 从 _world_navigation_cache 复用时
-	# _astar_dirty_tiles 已被清空），导致 is_point_solid() 与 l2_bytes 不一致，
-	# 表现为「L2 明明连通却报 no path」（BUG-071）。
-	# 这里以快照与当前 L2 的字节级一致性作为兜底：一旦不一致就全量重建，
-	# 代价只在真正发生漏刷时付出。
-	elif _astar_l2_snapshot != l2_bytes:
-		_build_astar()
 	return _astar != null
 
 func _refresh_astar_rect(changed: Rect2i, foot_size: Vector2i) -> void:

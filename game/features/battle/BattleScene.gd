@@ -735,16 +735,49 @@ func _focus_camera_on(unit: Dictionary) -> void:
 	if unit.is_empty():
 		return
 	var cell: Vector2i = unit.get("cell", Vector2i(-1, -1))
-	if cell.x < 0 or cell.y < 0:
+	_focus_camera_on_cells([cell])
+
+## 把相机移到能同时看见给定格子的位置（取其像素包围盒的中心）。
+## 受地图边界 clamp 约束；只滚到让包围盒尽量落在视口内的程度。
+## 战场单位可能超出 640x480 视口（地图 1280x960），若只聚焦行动者，
+## 施法/攻击的可选目标会落在视口外而点不到（BUG-068 后续）。
+func _focus_camera_on_cells(cells: Array) -> void:
+	var min_px := Vector2(INF, INF)
+	var max_px := Vector2(-INF, -INF)
+	var any := false
+	for value in cells:
+		var c: Vector2i = value
+		if c.x < 0 or c.y < 0:
+			continue
+		var px := cell_to_px(c.x, c.y)
+		min_px = Vector2(minf(min_px.x, px.x), minf(min_px.y, px.y))
+		max_px = Vector2(maxf(max_px.x, px.x), maxf(max_px.y, px.y))
+		any = true
+	if not any:
 		return
-	var focus := cell_to_px(cell.x, cell.y)
-	var wanted := focus - BOARD_AREA.size * 0.5
+	var wanted := (min_px + max_px) * 0.5 - BOARD_AREA.size * 0.5
 	_camera_offset.x = clampf(wanted.x, 0.0,
 		maxf(0.0, float(map_width) - BOARD_AREA.size.x))
 	_camera_offset.y = clampf(wanted.y, 0.0,
 		maxf(0.0, float(map_height) - BOARD_AREA.size.y))
 	stage.position = -_camera_offset
 	_redraw_board()
+
+## 相机聚焦用的格集合：行动者自身 + 当前所有合法目标格。
+## 目标在视口外时玩家无法点选，因此进入 select_target 时同时纳入包围盒；
+## 若包围盒超出视口，居中后仍受地图边界 clamp，剩余部分可用游戏内
+## 边缘滚屏（`_advance_battle_camera`）继续调整。
+func _focus_cells_for_targets(unit: Dictionary) -> Array:
+	var cells: Array = []
+	var unit_cell: Vector2i = unit.get("cell", Vector2i(-1, -1))
+	if unit_cell.x >= 0 and unit_cell.y >= 0:
+		cells.append(unit_cell)
+	for target in _targets:
+		if target is Dictionary:
+			cells.append(Vector2i(target.get("cell", Vector2i(-1, -1))))
+	for overlay_cell in overlay.targets:
+		cells.append(overlay_cell)
+	return cells
 
 func cell_from_screen(pos: Vector2) -> Vector2i:
 	# InputEvent positions are local to BattleScene. Convert to map pixels,
@@ -1469,6 +1502,7 @@ func _on_attack_pressed() -> void:
 	_state = "select_target"
 	overlay.targets = _attack_range_cells(unit, 1)
 	overlay.reachable = []
+	_focus_camera_on_cells(_focus_cells_for_targets(unit))
 	_redraw_board()
 	hint_label.text = "攻击范围内没有敌人" if _targets.is_empty() else "点击敌人发动攻击"
 
@@ -1647,6 +1681,7 @@ func _choose_skill(skill_id: int) -> void:
 	_state = "select_target"
 	overlay.targets = _target_cells(targets) + target_cells
 	overlay.reachable = []
+	_focus_camera_on_cells(_focus_cells_for_targets(active))
 	_redraw_board()
 	hint_label.text = "选择目标施展「%s」" % name
 
@@ -1757,6 +1792,7 @@ func _choose_battle_item(item_id: int) -> void:
 	_close_popup_panel()
 	overlay.targets = _target_cells(targets) + empty_cells
 	overlay.reachable = []
+	_focus_camera_on_cells(_focus_cells_for_targets(active))
 	_redraw_board()
 	hint_label.text = "选择使用目标"
 
@@ -1980,11 +2016,17 @@ func _on_board_click(cell: Vector2i) -> void:
 				elif not _pending_skill.is_empty() and overlay.targets.has(cell):
 					await _execute_skill({"cell": cell})
 				return
-			if not _targets.has(target):
+			# 目标合法性按**稳定键**判定，不依赖字典引用：
+			# `_targets` 与 `units` 里的字典若在不同时机被复制/重建，
+			# `Array.has(Dictionary)` 的引用比较会静默失败，表现为
+			# "点击敌人完全没反应"（BUG-069）。战斗中同一格至多一个单位，
+			# 因此用 cell 作为身份键既唯一又稳定；敌我阵营、射程与遮挡
+			# 在生成 `_targets` 时已经过滤，这里只做身份确认。
+			if not _is_pending_target(target):
 				return
 			if int(_pending_skill.get("id", -1)) == 196 and not _pending_skill.has("swap_first"):
 				_pending_skill["swap_first"] = target
-				_targets.erase(target)
+				_remove_pending_target(target)
 				overlay.targets = _target_cells(_targets)
 				_redraw_board()
 				hint_label.text = "选择第二个目标"
@@ -3592,6 +3634,29 @@ func _unit_at(cell: Vector2i) -> Dictionary:
 		if bool(unit["alive"]) and unit["cell"] == cell:
 			return unit
 	return {}
+
+## 用稳定的 cell 键确认 `unit` 是否在当前待选目标集合中。
+## 避免 `Array.has(Dictionary)` 的引用比较在字典被复制后静默失效。
+func _is_pending_target(unit: Dictionary) -> bool:
+	if unit.is_empty():
+		return false
+	var cell: Vector2i = unit.get("cell", Vector2i(-1, -1))
+	for candidate in _targets:
+		if candidate is Dictionary \
+				and Vector2i(candidate.get("cell", Vector2i(-2, -2))) == cell:
+			return true
+	return false
+
+## 按稳定 cell 键从 `_targets` 中移除该单位（供需要连续选两个目标的技能使用）。
+func _remove_pending_target(unit: Dictionary) -> void:
+	if unit.is_empty():
+		return
+	var cell: Vector2i = unit.get("cell", Vector2i(-1, -1))
+	for i in range(_targets.size() - 1, -1, -1):
+		var candidate = _targets[i]
+		if candidate is Dictionary \
+				and Vector2i(candidate.get("cell", Vector2i(-2, -2))) == cell:
+			_targets.remove_at(i)
 
 func _foes_in_range(unit: Dictionary, range_value: int) -> Array:
 	var result: Array = []

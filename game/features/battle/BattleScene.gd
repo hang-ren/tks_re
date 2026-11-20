@@ -1665,7 +1665,7 @@ func _on_item_pressed() -> void:
 		var inflicts_status := int(record.get("cause_mask1", 0)) != 0 or int(record.get("cause_mask2", 0)) != 0
 		if record.is_empty() or (not GameState.item_usable(int(item_id)) and not inflicts_status and int(record.get("tkkon_index", 0)) not in [549, 550, 551, 643]):
 			continue
-		# 原版 41928C：道具的使用权限含“战斗/非战斗”场合位。
+		# 原版 42485C 按角色与道具的权限掩码交集筛选。
 		if not GameState.can_use_item(int(active["id"]), int(item_id), true):
 			continue
 		entries.append(int(item_id))

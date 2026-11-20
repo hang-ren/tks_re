@@ -240,29 +240,18 @@ func skill_mp_cost(character_id: int, skill_id: int) -> int:
 	return _character_skills.skill_mp_cost(character(character_id), skill_id)
 
 ## 原版 sub_41928C：WarPC 使用/装备权限位与 TKItem.equip_type 按位与。
-## 页面 0 药品（WarPC[77] 全 0，原版不限制）、1 道具（bit0 战斗 / bit1 非战斗 / bit2 主角限定）、
-## 2 武器类型位、3 衣袍/铠甲位、4/5 通用。
-func can_use_item(character_id: int, item_id: int, in_battle: bool = false) -> bool:
+## 原版 41928C / 42485C 的道具权限均为掩码交集，普通药品不检查权限。
+func can_use_item(character_id: int, item_id: int, _in_battle: bool = false) -> bool:
 	var record := GameData.item(item_id)
 	if record.is_empty():
 		return false
 	var required := int(record.get("equip_type", 0))
+	if int(record.get("tab_code", 0)) == 1:
+		var allowed := int(GameData.warpc(character_id).get("use_right_item", 0))
+		return (allowed & required) != 0
 	if required == 0:
 		return true
 	match int(record.get("tab_code", 0)):
-		1:
-			# 原版道具位：bit0 战斗、bit1 非战斗、bit2 主角限定；三项都在同一掩码里，
-			# 所以 3 表示“战斗与非战斗都可用”。
-			var allowed := int(GameData.warpc(character_id).get("use_right_item", 0))
-			if required & 4 and character_id != 0:
-				return false
-			var situation := 1 if in_battle else 2
-			if (required & situation) == 0:
-				return false
-			# WarPC[78] 的场合位为空时按“不限”处理（原始记录大量为 0）。
-			if allowed == 0:
-				return true
-			return (allowed & situation) != 0
 		2:
 			return (int(GameData.warpc(character_id).get("use_right_weapon", 0)) & required) != 0
 		3:

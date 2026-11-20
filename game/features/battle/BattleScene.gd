@@ -729,6 +729,23 @@ func _layout_board() -> void:
 func cell_to_px(gx: int, gy: int) -> Vector2:
 	return BattleBoardOverlay.cell_to_px(gx, gy)
 
+## 把相机偏移移到以该单位为中心的位置（受地图边界 clamp）。
+## 只在场景尺寸大于视口时才有意义；小于视口时 offset 恒为 0。
+func _focus_camera_on(unit: Dictionary) -> void:
+	if unit.is_empty():
+		return
+	var cell: Vector2i = unit.get("cell", Vector2i(-1, -1))
+	if cell.x < 0 or cell.y < 0:
+		return
+	var focus := cell_to_px(cell.x, cell.y)
+	var wanted := focus - BOARD_AREA.size * 0.5
+	_camera_offset.x = clampf(wanted.x, 0.0,
+		maxf(0.0, float(map_width) - BOARD_AREA.size.x))
+	_camera_offset.y = clampf(wanted.y, 0.0,
+		maxf(0.0, float(map_height) - BOARD_AREA.size.y))
+	stage.position = -_camera_offset
+	_redraw_board()
+
 func cell_from_screen(pos: Vector2) -> Vector2i:
 	# InputEvent positions are local to BattleScene. Convert to map pixels,
 	# then invert the original 42F9C8 grid projection.
@@ -1285,6 +1302,12 @@ func _end_turn_timing(unit: Dictionary) -> void:
 
 func _player_turn(unit: Dictionary) -> void:
 	_moved = false
+	# 战场地图（如 800x600）大于 640x480 视口时，相机若停在 (0,0)，
+	# 当前行动单位会落在视口外：玩家既看不到也点不到它的格子，
+	# 表现为“战场格子点击全部无效”（BUG-068）。
+	# 原版战场以当前行动单位为中心显示，这里在每回合开始时把相机
+	# 聚焦到该单位，仍受下方 clamp 的边界约束，不改变边缘滚屏逻辑。
+	_focus_camera_on(unit)
 	_reachable = _compute_reachable(unit)
 	var cells: Array = _reachable.keys()
 	overlay.reachable = cells

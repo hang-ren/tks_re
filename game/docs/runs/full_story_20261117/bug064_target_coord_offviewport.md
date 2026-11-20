@@ -1,56 +1,54 @@
-# BUG-064：`inspect` 报的 `targets.input_position` 会超出 640×480 视频口
+# BUG-064【已定级为非缺陷】：棋盘 1280×960 大于 640×480 视口，靠相机滚动
 
-**发现时间**：2026-11-20 12:0x
-**战场**：War53 第 3 回合，天翔 `(13,13)` 施放 `113 连破五岳`
+**发现**：2026-11-20 12:0x，War53 第 3 回合
+**结论**：**不是 bug**。原版战斗地图大于视口，需要相机跟随滚动。
 
 ## 现象
 
-`battle.targets` 给出：
+`battle.targets` / `reachable` 会给出 `x=695`、`x=751` 这类超过 640 的坐标，
+直接点击落空。
 
-```json
-"targets": [{"cell": [13.0, 11.0], "input_position": [751.0, 337.0]}]
+## 真实机制（代码已核）
+
+```gdscript
+var map_width := 1280        # BattleScene.gd:43
+var map_height := 960        # BattleScene.gd:44
+const BOARD_AREA := Rect2(0, 0, 640, 480)
+
+stage.position = -_camera_offset     # :713  相机偏移移动整个 stage
+_camera_offset.x = clampf(_camera_offset.x, 0.0, map_width  - BOARD_AREA.size.x)
+_camera_offset.y = clampf(_camera_offset.y, 0.0, map_height - BOARD_AREA.size.y)
 ```
 
-而 `viewport` 是 **640×480**。`x=751` 已经超出屏幕右边 111 px，
-照这个坐标点击必然落空（Click 被 clamp 或点到别的控件）。
+即地图 1280×960，视口 640×480，**要靠 `_camera_offset` 滚动才能看到另一半**。
+`inspect` 报的是 `stage.to_global(cell_to_px(...))`，
+所以相机没滚过去时，右/下方的格子坐标自然超出 640×480。
 
-## 根因（已用实测数据反解）
+## 相机滚动的触发条件（`_advance_battle_camera`）
 
-用同一帧的 `reachable` 建立 cell→像素映射，最小二乘拟合：
-
+```gdscript
+if _state == "idle" or not BOARD_AREA.has_point(mouse_pos): return false
+if mouse_pos.x >= BOARD_AREA.end.x - 1.0: direction.x = 1.0
+...
+var step := CAMERA_SCROLL_SHIFT_STEP if Input.is_key_pressed(KEY_SHIFT) else CAMERA_SCROLL_STEP
 ```
-px = 639 + 56 * (cx - cy)
-py = -335 + 28 * (cx + cy)
-```
 
-四点校验完全吻合（误差 0）：
+**鼠标停在视口右/下边缘**（x≥639、y≥479）就会持续滚动，
+每 tick 步长 `CAMERA_SCROLL_STEP = 16`。
 
-| cell | 实测 | 拟合 |
-|---|---|---|
-| (13,15) | (527,449) | (527,449) |
-| (11,15) | (415,393) | (415,393) |
-| (12,16) | (415,449) | (415,449) |
-| (12,14) | (527,393) | (527,393) |
+## 对遥控端的影响（真正的问题）
 
-代入目标 `(13,11)`：`px = 639 + 56*2 = 751`，与报出的 751 一致。
+`tools/story_play.py` **没有 `mousemove` 操作**，只有 `click`。
+而 `click` 会同时落下按键，在战斗里会被解释成棋盘点击/菜单选择，
+无法"只移动指针、不点击"地把相机滚过去。
 
-**结论**：这是等距投影按**未裁剪的棋盘坐标**直接换算，
-当 `|cx - cy|` 偏大时就会跑到 640 视口之外。
-`reachable` 的坐标恰好都在屏内（因为只有真实可达格才被列出），
-而 `targets` 没有做同样的可见性筛选。
+→ 遥控端**够不到屏幕外的格子**，这是工具能力缺口，不是游戏缺陷。
 
-## 影响
+## 待办（非阻断，记录在此）
 
-- 遥控端无法用 `targets.input_position` 点击远程目标，只能靠拟合公式自己算，
-  但算出来仍然可能溢屏 → **该目标实际上点不到**。
-- 这会误导按坐标驱动的自动化，属于工具/接口层面的缺陷。
+给 `story_play.py` 增加 `mousemove`（只发 `InputEventMouseMotion`，不带按键），
+使遥控端能像真人一样把指针停在边缘滚动相机。
 
-## 需要确认
+## 本轮对策
 
-是「`targets` 应当只返回屏内可见目标」（原版是否有镜头跟随/裁剪），
-还是「坐标换算漏了棋盘原点偏移」。这需要对照原版战斗镜头的实现，
-不在本轮战斗内改公式。
-
-## 状态
-
-已登记，待核原版镜头逻辑后修。本轮先用可达格坐标作战。
+先用屏幕内可达格作战，等敌人进入屏内再处理。

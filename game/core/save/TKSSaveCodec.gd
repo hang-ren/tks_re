@@ -52,6 +52,7 @@ const B_BEASTS := 0x1686
 # ---- WarPC 字段（int16 word 索引；编辑器文档里的 offset 是字节偏移，需 /2） ----
 # 真实 sav.1 校验：char0 word2=等级, w5=当前HP, w7=HP基础, w8=HP上限, w10=MP上限,
 # w73..76=装备物品ID, w82..87=装备/被动技能槽, w88..259=技能学习状态（每字 2 技能）。
+const W_CURRENT_EXP := 3
 const W_CUR_HP := 5
 const W_CUR_MP := 6
 const W_HP_BASE := 7
@@ -59,6 +60,9 @@ const W_HP_MAX := 8
 const W_MP_BASE := 9
 const W_MP_MAX := 10
 const W_JP := 31
+const W_GROWTH_EARLY := 264
+const W_GROWTH_MID := 265
+const W_GROWTH_LATE := 266
 const W_EQUIP_ID := 73
 const W_EQUIP_SKILL := 82
 const W_PASSIVE := 86
@@ -371,10 +375,11 @@ static func to_state(segments: Dictionary) -> Dictionary:
 static func _warpc_to_character(character_id: int, record: PackedByteArray) -> Dictionary:
 	var max_hp := maxi(1, read_i16(record, W_HP_MAX * 2))
 	var max_mp := maxi(0, read_i16(record, W_MP_MAX * 2))
+	var current_exp := read_i16(record, W_CURRENT_EXP * 2)
 	var character := {
 		"id": character_id,
 		"level": maxi(1, read_i16(record, 4)),
-		"exp": 0,
+		"exp": maxi(0, current_exp),
 		"exp_next": 8 * maxi(1, read_i16(record, 4)) * maxi(1, read_i16(record, 4)) + 92,
 		"base_hp": maxi(1, read_i16(record, W_HP_BASE * 2)),
 		"base_mp": maxi(0, read_i16(record, W_MP_BASE * 2)),
@@ -403,6 +408,7 @@ static func _warpc_to_character(character_id: int, record: PackedByteArray) -> D
 		"mov": maxi(1, read_i16(record, 48)),
 		"wis": read_i16(record, 52),
 		"jp": maxi(0, read_i16(record, W_JP * 2)),
+		"team_initialized": current_exp != -1,
 		"equipment": [],
 		"skills": [],
 		"passives": [],
@@ -410,7 +416,9 @@ static func _warpc_to_character(character_id: int, record: PackedByteArray) -> D
 		"skill_states": {},
 		"skill_slots": [],
 		"status": 0,
-		"growth_early": 27, "growth_mid": 24, "growth_late": 21,
+		"growth_early": maxi(1, read_i16(record, W_GROWTH_EARLY * 2)),
+		"growth_mid": maxi(1, read_i16(record, W_GROWTH_MID * 2)),
+		"growth_late": maxi(1, read_i16(record, W_GROWTH_LATE * 2)),
 		"passive_atk_count": 0, "mp_reduce": 0, "special_flags": 0,
 		"immunity": 0, "magic_def": 0, "physical_resist": read_i16(record, W_PHYSICAL_RESIST * 2),
 		"exp_bonus": 0, "jp_bonus": 0,
@@ -511,13 +519,43 @@ static func from_state(state: Dictionary, block_a: PackedByteArray, block_b: Pac
 			continue
 		var character: Dictionary = characters[key]
 		var base := character_id * WARPC_REC
+		var team_initialized := bool(character.get("team_initialized", true))
+		var current_exp := maxi(0, int(character.get("exp", 0)))
+		if party.has(character_id):
+			team_initialized = true
+		write_i16(c, base + W_CURRENT_EXP * 2, current_exp if team_initialized else -1)
 		write_i16(c, base + 4, int(character.get("level", 1)))
+		write_i16(c, base + W_GROWTH_EARLY * 2,
+			int(character.get("growth_early", 27)))
+		write_i16(c, base + W_GROWTH_MID * 2, int(character.get("growth_mid", 24)))
+		write_i16(c, base + W_GROWTH_LATE * 2, int(character.get("growth_late", 21)))
 		write_i16(c, base + W_CUR_HP * 2, int(character.get("hp", 1)))
 		write_i16(c, base + W_CUR_MP * 2, int(character.get("mp", 0)))
 		write_i16(c, base + W_HP_MAX * 2, int(character.get("max_hp", 1)))
 		write_i16(c, base + W_MP_MAX * 2, int(character.get("max_mp", 0)))
 		write_i16(c, base + W_HP_BASE * 2, int(character.get("base_hp", character.get("max_hp", 1))))
 		write_i16(c, base + W_MP_BASE * 2, int(character.get("base_mp", character.get("max_mp", 0))))
+		# WarPC bytes 22-60 store base/current stats and four character traits.
+		write_i16(c, base + 22, int(character.get("base_atk", character.get("atk", 0))))
+		write_i16(c, base + 24, int(character.get("atk", 0)))
+		write_i16(c, base + 26, int(character.get("base_def", character.get("def", 0))))
+		write_i16(c, base + 28, int(character.get("def", 0)))
+		write_i16(c, base + 30, int(character.get("base_hit", character.get("hit", 0))))
+		write_i16(c, base + 32, int(character.get("hit", 0)))
+		write_i16(c, base + 34, int(character.get("base_eva", character.get("eva", 0))))
+		write_i16(c, base + 36, int(character.get("eva", 0)))
+		write_i16(c, base + 38, int(character.get("base_spd", character.get("spd", 0))))
+		write_i16(c, base + 40, int(character.get("spd", 0)))
+		write_i16(c, base + 42, int(character.get("base_luk", character.get("luk", 0))))
+		write_i16(c, base + 44, int(character.get("luk", 0)))
+		write_i16(c, base + 46, int(character.get("base_mov", character.get("mov", 1))))
+		write_i16(c, base + 48, int(character.get("mov", 1)))
+		write_i16(c, base + 50, int(character.get("base_wis", character.get("wis", 0))))
+		write_i16(c, base + 52, int(character.get("wis", 0)))
+		write_i16(c, base + 54, int(character.get("wisdom", 50)))
+		write_i16(c, base + 56, int(character.get("benevolence", 50)))
+		write_i16(c, base + 58, int(character.get("courage", 50)))
+		write_i16(c, base + 60, int(character.get("medicine", 25)))
 		write_i16(c, base + W_JP * 2, int(character.get("jp", 0)))
 		if character.has("physical_resist"):
 			write_i16(c, base + W_PHYSICAL_RESIST * 2, int(character["physical_resist"]))

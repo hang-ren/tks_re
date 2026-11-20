@@ -179,6 +179,8 @@ func add_character(character_id: int) -> bool:
 		characters[character_id] = make_character(character_id)
 	if party.has(character_id):
 		return false
+	_ensure_character_rules()
+	_character_stats.initialize_team_member(characters[character_id])
 	party.append(character_id)
 	return true
 
@@ -951,6 +953,10 @@ func load_game(slot: int) -> bool:
 func _normalize_character(character) -> void:
 	if not character is Dictionary:
 		return
+	if not character.has("team_initialized"):
+		# Legacy save entries already contain live character state. Preserve them
+		# instead of replaying first-join growth when they rejoin the party.
+		character["team_initialized"] = true
 	for key in ["equipment", "skills", "passives"]:
 		if not character.has(key):
 			character[key] = [] if key != "equipment" else [-1, -1, -1, -1]

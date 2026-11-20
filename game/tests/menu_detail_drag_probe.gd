@@ -74,8 +74,15 @@ func _run() -> void:
 	# ---- 6. 说明框资源与尺寸（原版 Mu 158、372x113、行高 16）----
 	var items_src := FileAccess.get_file_as_string(
 		"res://features/ui/menu/GameMenuItemsPage.gd")
-	_check("detail_box_frame_158", items_src.contains("_blit(158,"))
-	_check("detail_box_wraps_at_16", items_src.contains("16, MenuFont.palette(16)"))
+	_check("items_use_shared_detail", items_src.contains("_draw_item_description(_state.detail_item"))
+	_check("extra_attribute_panel_removed", not items_src.contains("_draw_item_extra"))
+	var page_src := FileAccess.get_file_as_string("res://features/ui/menu/GameMenuPage.gd")
+	_check("shared_detail_uses_frame_158", page_src.contains("_blit(158, 252"))
+	_check("shared_detail_wraps_at_16", page_src.contains("350, 16, MenuFont.palette(16)"))
+	var equip_src := FileAccess.get_file_as_string(
+		"res://features/ui/menu/GameMenuEquipmentPage.gd")
+	_check("equipment_use_shared_detail", equip_src.contains("_draw_item_description(_state.detail_item"))
+	_check("equipment_delta_tracks_hover", equip_src.contains("_hovered_equipment_row()"))
 
 func _check(label: String, actual: Variant, expected: Variant = true) -> void:
 	checks += 1

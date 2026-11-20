@@ -90,6 +90,10 @@ var _detail_item: int:
 	get: return _state.detail_item
 	set(value): _state.detail_item = value
 
+var _pending_skill_id: int:
+	get: return _state.pending_skill_id
+	set(value): _state.pending_skill_id = value
+
 @onready var _canvas: Control = %Canvas
 @onready var _backdrop: TextureRect = %Backdrop
 @onready var _chrome: GameMenuPage = %Chrome
@@ -141,7 +145,11 @@ func open(page: String = "") -> void:
 	else:
 		_party_index = clampi(_party_index, 0, GameState.party.size() - 1)
 	_skill_focus = -1
+	_pending_skill_id = -1
+	_state.skill_confirm_choice = 0
 	_click_row = -1
+	_detail_dragging = false
+	_detail_item = -1
 	show()
 	get_tree().paused = true
 	Audio.play_bgm(0)
@@ -169,8 +177,8 @@ func _member_id() -> int:
 func _character() -> Dictionary:
 	return _data.character()
 
-func _learnable_skills(category: int) -> Array:
-	return _data.learnable_skills(category)
+func _learnable_skills(category: int, focus: int = -1) -> Array:
+	return _data.learnable_skills(category, focus)
 
 func _inventory_rows(category: int) -> Array:
 	return _data.inventory_rows(category)
@@ -208,6 +216,12 @@ var _detail_dragging := false
 func _on_canvas_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
 		_hover = (event as InputEventMouseMotion).position
+		if _pending_skill_id >= 0:
+			var choice := _skill_confirmation_choice_at(_hover)
+			if choice >= 0 and choice != _state.skill_confirm_choice:
+				_state.skill_confirm_choice = choice
+				_refresh_pages()
+			return
 		# 按住右键拖动 = 连续切换说明项（原版按住右键上下滑动切项）
 		if _detail_dragging and (_page == 2 or _page == 3):
 			var drag_row := _row_at((event as InputEventMouseMotion).position)
@@ -248,6 +262,22 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey:
 		var key := event as InputEventKey
 		if not key.pressed or key.echo:
+			return
+		if _pending_skill_id >= 0:
+			match key.keycode:
+				KEY_ESCAPE:
+					_cancel_skill_learning()
+				KEY_LEFT, KEY_UP:
+					_state.skill_confirm_choice = 0
+					_refresh_pages()
+				KEY_RIGHT, KEY_DOWN:
+					_state.skill_confirm_choice = 1
+					_refresh_pages()
+				KEY_ENTER, KEY_KP_ENTER:
+					_confirm_skill_learning(_state.skill_confirm_choice == 0)
+				_:
+					return
+			get_viewport().set_input_as_handled()
 			return
 		match key.keycode:
 			KEY_ESCAPE, KEY_TAB:
@@ -305,6 +335,15 @@ func _skill_list_row_at(pos: Vector2) -> int:
 		return -1
 	return int((pos.y - 142) / 31)
 
+func _skill_confirmation_choice_at(pos: Vector2) -> int:
+	if pos.y < 244 or pos.y > 276:
+		return -1
+	if pos.x >= 220 and pos.x < 312:
+		return 0
+	if pos.x >= 324 and pos.x < 416:
+		return 1
+	return -1
+
 func _row_at(pos: Vector2) -> int:
 	if _page == 2:
 		if pos.x < 230 or pos.x > 630 or pos.y < 103 or pos.y > 103 + 31 * 10:
@@ -341,14 +380,20 @@ func _update_hover() -> void:
 		return
 	if _page == 1:
 		var slot := _skill_slot_at(_hover)
-		if slot >= 0:
+		if slot >= 0 and _skill_focus != slot + 4:
 			_skill_focus = slot + 4
+			_skill_row = 0
+			_skill_scroll = 0
 		var category := _skill_category_at(_hover)
-		if category >= 0:
+		if category >= 0 and (_skill_focus != category or _skill_category != category):
 			_skill_focus = category
+			_skill_category = category
+			_skill_row = 0
+			_skill_scroll = 0
 		var list_row := _skill_list_row_at(_hover)
 		if list_row >= 0:
-			_skill_row = clampi(list_row + _skill_scroll, 0, maxi(0, _learnable_skills(_skill_category).size() - 1))
+			_skill_row = clampi(list_row + _skill_scroll, 0, maxi(0,
+				_learnable_skills(_skill_category, _skill_focus).size() - 1))
 	elif _page == 2 or _page == 3:
 		var item_row := _row_at(_hover)
 		if item_row >= 0:
@@ -367,7 +412,8 @@ func _scroll(delta: int) -> void:
 		return
 	match _page:
 		1:
-			_skill_row = clampi(_skill_row + delta, 0, maxi(0, _learnable_skills(_skill_category).size() - 1))
+			_skill_row = clampi(_skill_row + delta, 0, maxi(0,
+				_learnable_skills(_skill_category, _skill_focus).size() - 1))
 		2:
 			_item_row = clampi(_item_row + delta, 0, maxi(0, _inventory_rows(_item_category).size() - 1))
 		3:
@@ -383,9 +429,18 @@ func _move_horizontal(delta: int) -> void:
 	if _save_mode > 0:
 		return
 	if _page == 1 and _skill_focus >= 4:
-		_skill_focus = clampi(_skill_focus + delta, 4, 9)
+		var focus := clampi(_skill_focus + delta, 4, 9)
+		if focus != _skill_focus:
+			_skill_focus = focus
+			_skill_row = 0
+			_skill_scroll = 0
 	elif _page == 1 and _skill_focus >= 0:
-		_skill_focus = clampi(_skill_focus + delta, 0, 3)
+		var focus := clampi(_skill_focus + delta, 0, 3)
+		if focus != _skill_focus:
+			_skill_focus = focus
+			_skill_category = focus
+			_skill_row = 0
+			_skill_scroll = 0
 	elif _page == 4 and _team_tab == 0:
 		_party_index = clampi(_party_index + delta, 0, maxi(0, GameState.party.size() - 1))
 	_refresh_pages()
@@ -400,9 +455,14 @@ func _move_vertical(delta: int) -> void:
 			_party_index = clampi(_party_index + delta, 0, maxi(0, GameState.party.size() - 1))
 		1:
 			if _skill_focus >= 4:
-				_skill_focus = clampi(_skill_focus + delta, 4, 9)
+				var focus := clampi(_skill_focus + delta, 4, 9)
+				if focus != _skill_focus:
+					_skill_focus = focus
+					_skill_row = 0
+					_skill_scroll = 0
 			else:
-				_skill_row = clampi(_skill_row + delta, 0, maxi(0, _learnable_skills(_skill_category).size() - 1))
+				_skill_row = clampi(_skill_row + delta, 0, maxi(0,
+					_learnable_skills(_skill_category, _skill_focus).size() - 1))
 		2:
 			_item_row = clampi(_item_row + delta, 0, maxi(0, _inventory_rows(_item_category).size() - 1))
 		3:
@@ -412,6 +472,11 @@ func _move_vertical(delta: int) -> void:
 	_refresh_pages()
 
 func _on_click(pos: Vector2) -> void:
+	if _pending_skill_id >= 0:
+		var choice := _skill_confirmation_choice_at(pos)
+		if choice >= 0:
+			_confirm_skill_learning(choice == 0)
+		return
 	if _travel_view.visible:
 		_confirm_travel(_travel_view.choice_at(pos))
 		return
@@ -429,6 +494,7 @@ func _on_click(pos: Vector2) -> void:
 	if row >= 0:
 		_party_index = row
 		_skill_row = 0
+		_skill_scroll = 0
 		_item_row = 0
 		_equip_row = 0
 		Audio.play_menu_sfx()
@@ -452,6 +518,7 @@ func _on_click(pos: Vector2) -> void:
 func _on_skill_click(pos: Vector2) -> void:
 	var category := _skill_category_at(pos)
 	if category >= 0:
+		_pending_skill_id = -1
 		_skill_category = category
 		_skill_focus = category
 		_skill_row = 0
@@ -460,12 +527,16 @@ func _on_skill_click(pos: Vector2) -> void:
 		return
 	var slot := _skill_slot_at(pos)
 	if slot >= 0:
-		_skill_focus = slot + 4
+		var focus := slot + 4
+		if _skill_focus != focus:
+			_skill_focus = focus
+			_skill_row = 0
+			_skill_scroll = 0
 		Audio.play_menu_sfx()
 		return
 	var list_row := _skill_list_row_at(pos)
 	if list_row >= 0:
-		var rows := _learnable_skills(_skill_category)
+		var rows := _learnable_skills(_skill_category, _skill_focus)
 		var index := list_row + _skill_scroll
 		if index >= rows.size():
 			return
@@ -480,12 +551,13 @@ func _on_skill_click(pos: Vector2) -> void:
 				GameState.clear_skill_slot(_member_id(), _skill_focus - 4)
 				Audio.play_menu_sfx()
 				return
-		if state < 20:
-			# 原版 41EFA8 在进入 41E248(技能学习) 前固定播放 8 号音效，
-			# 与成功/失败无关；复刻此前成功与失败都只播 MENU_SFX，听感相同，
-			# 玩家无法分辨"点了没学到"。这里按原版改用 8 号。
-			Audio.play_sfx(8)
-			GameState.learn_skill(_member_id(), skill_id)
+		if state >= 10 and state < 20:
+			if int(_character().get("jp", 0)) < GameState.learn_skill_cost(_member_id(), skill_id):
+				Audio.play_menu_sfx()
+				return
+			_pending_skill_id = skill_id
+			_state.skill_confirm_choice = 0
+			Audio.play_menu_sfx()
 		elif state < 40:
 			# 41F318：指令槽也可装配；同一指令再次选择不清空。
 			var target := _assign_slot_for(skill_id, _skill_focus - 4 if _skill_focus >= 4 else -1)
@@ -496,6 +568,31 @@ func _on_skill_click(pos: Vector2) -> void:
 		else:
 			# 状态 40 = 关联技能随装备卸下而失效，只能重新装备对应物品恢复（422EF4）。
 			Audio.play_menu_sfx()
+
+func _cancel_skill_learning() -> void:
+	_pending_skill_id = -1
+	_state.skill_confirm_choice = 0
+	_refresh_pages()
+
+func _confirm_skill_learning(accept: bool) -> void:
+	var skill_id := _pending_skill_id
+	_pending_skill_id = -1
+	_state.skill_confirm_choice = 0
+	if accept:
+		var current_rows := _learnable_skills(_skill_category, _skill_focus)
+		var still_learnable := current_rows.any(func(entry):
+			return int(entry[0]) == skill_id and int(entry[1]) >= 10 and int(entry[1]) < 20)
+		if still_learnable \
+				and int(_character().get("jp", 0)) >= GameState.learn_skill_cost(_member_id(), skill_id):
+			# 原版在实际执行学习操作时播放 8 号音效；确认框是用户要求补入的交互。
+			Audio.play_sfx(8)
+			if not GameState.learn_skill(_member_id(), skill_id):
+				Audio.play_menu_sfx()
+		else:
+			Audio.play_menu_sfx()
+	else:
+		Audio.play_menu_sfx()
+	_refresh_pages()
 
 func _first_free_slot(skill_id: int) -> int:
 	var slots: Array = _character().get("skill_slots", [])
@@ -527,6 +624,7 @@ func _on_item_click(pos: Vector2) -> void:
 			_item_category = category
 			_item_row = 0
 			_item_scroll = 0
+			_detail_item = -1
 			Audio.play_menu_sfx()
 		return
 	var row := _row_at(pos)
@@ -539,6 +637,8 @@ func _on_item_click(pos: Vector2) -> void:
 	_item_row = index
 	var item_id := int(rows[index])
 	Audio.play_menu_sfx()
+	if _data.inventory_item_disabled(item_id):
+		return
 	if item_id == 8073 and GameState.item_count(item_id) > 0:
 		_state.travel_choice = 0
 		_detail_item = -1
@@ -548,10 +648,8 @@ func _on_item_click(pos: Vector2) -> void:
 	var target := _member_id()
 	if GameState.item_usable(item_id) and GameState.use_item_on(target, item_id):
 		Audio.play_menu_sfx()
-		_detail_item = item_id
 	elif GameData.item_is_equipment(item_id) and GameState.equip_item(target, item_id):
 		Audio.play_menu_sfx()
-		_detail_item = item_id
 
 func _confirm_travel(choice: int) -> void:
 	# 两段式关闭是有意设计，不是重复调用：_travel_view 可见时 close() 只收起
@@ -576,6 +674,7 @@ func _on_equip_click(pos: Vector2) -> void:
 			_equip_slot = slot
 			_equip_row = 0
 			_equip_scroll = 0
+			_detail_item = -1
 			Audio.play_menu_sfx()
 			return
 	var row := _row_at(pos)

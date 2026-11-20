@@ -41,12 +41,31 @@ func _ready() -> void:
 	main.game_menu.open("skills")
 	await _click(pilot, 235, 114)
 	var cost := GameState.learn_skill_cost(0, 11)
-	await _click(pilot, 310, 188)
+	member.jp = 0
+	await _click(pilot, 310, 157)
+	_check(main.game_menu._pending_skill_id == -1,
+		"insufficient JP prevents opening the learn confirmation")
+	member.jp = 1000
+	await _click(pilot, 310, 157)
+	_check(main.game_menu._pending_skill_id == 11 and int(member.jp) == 1000,
+		"clicking a learnable skill opens confirmation without spending JP")
+	await _click(pilot, 356, 260)
+	_check(main.game_menu._pending_skill_id == -1 and int(member.skill_states[11]) == 10 \
+		and int(member.jp) == 1000,
+		"canceling skill confirmation preserves the pending state and JP")
+	await _click(pilot, 310, 157)
+	await _click(pilot, 252, 260)
 	_check(int(member.jp) == 1000 - cost and int(member.skill_states[11]) == 30,
-		"normal learning spends JP and marks the treatment skill as a group member")
+		"confirming learning spends JP and marks the treatment skill as a group member")
 	_check(int(member.skill_states[10]) == 21 and not member.skills.has(10),
 		"learning unlocks the group without adding it to the member skills array")
+	_check(not main.game_menu._learnable_skills(0, 0).any(
+		func(entry): return int(entry[0]) == 11),
+		"a learned skill leaves the pending list")
 	await _click(pilot, 530, 82)
+	_check(main.game_menu._learnable_skills(0, 4).any(
+		func(entry): return int(entry[0]) == 10),
+		"the newly unlocked group appears in its compatible slot list")
 	await _click(pilot, 310, 157)
 	_check(int(member.skill_slots[0]) == 10,
 		"a state-21 group enters the first command slot through normal input")
@@ -65,10 +84,13 @@ func _ready() -> void:
 	_check(int(member.skill_slots[1]) == 43,
 		"a different valid group enters the second command slot")
 	cost = GameState.learn_skill_cost(0, 70)
-	await _click(pilot, 310, 281)
+	await _click(pilot, 235, 114)
+	await _click(pilot, 310, 157)
+	await _click(pilot, 252, 260)
 	_check(int(member.jp) == jp - cost and int(member.skill_states[69]) == 21,
-		"normal learning also unlocks the shooting group")
+		"confirming learning also unlocks the shooting group")
 	jp = int(member.jp)
+	await _click(pilot, 530, 117)
 	await _click(pilot, 310, 250)
 	_check(int(member.skill_slots[1]) == 43,
 		"the protagonist cannot equip shooting commands with a sword")

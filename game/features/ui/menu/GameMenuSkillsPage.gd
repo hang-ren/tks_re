@@ -8,7 +8,7 @@ func _draw() -> void:
 
 func _draw_skills() -> void:
 	var character := _character()
-	var rows := _learnable_skills(_state.skill_category)
+	var rows := _learnable_skills(_state.skill_category, _state.skill_focus)
 	_state.skill_row = clampi(_state.skill_row, 0, maxi(0, rows.size() - 1))
 	_state.skill_scroll = clampi(_state.skill_scroll, 0, maxi(0, rows.size() - 10))
 	_state.skill_scroll = mini(_state.skill_scroll, _state.skill_row)
@@ -54,17 +54,16 @@ func _draw_skills() -> void:
 		var selected := _state.skill_scroll + row == _state.skill_row
 		if selected:
 			_blit(80, 228, 31 * row + 143, 15.0 / 32.0)
-		# 原版 41EFA8 的列表着色：已学(state>=20) 与 **JP 不足以支付学习成本**
-		# 的技能同用灰色，玩家一眼能看出"点了也学不了"；只有当前可学的才亮白，
-		# 选中项用暗红。成本按 41E248 的 (jp_cost*(250-wis)/200) 现算。
-		var affordable := true
-		if state < 20 and _state.skill_focus < 4:
-			affordable = int(_character().get("jp", 0)) \
-				>= GameState.learn_skill_cost(_member_id(), skill_id)
-		var color := 1 if (state >= 20 or not affordable) else (2 if selected else 16)
+		var disabled := state == 30
+		if _state.skill_focus < 4:
+			disabled = int(_character().get("jp", 0)) \
+				< GameState.learn_skill_cost(_member_id(), skill_id)
+		var color := 2 if selected else 16
 		# 组头（sub_count>0，如「武术技能」）在原版列表里固定用红色标题行
 		if int(GameData.skill(skill_id).get("sub_count", -1)) > 0:
 			color = 2
+		if disabled:
+			color = 1
 		var name := GameData.skill_display_name(skill_id)
 		if _state.skill_focus < 4:
 			var cost := GameState.learn_skill_cost(_member_id(), skill_id)
@@ -79,14 +78,24 @@ func _draw_skills() -> void:
 		_blit(22, 410, 103)
 
 	var desc_id := -1
-	if _state.skill_focus >= 4:
-		desc_id = int(slots[_state.skill_focus - 4]) if _state.skill_focus - 4 < slots.size() else -1
-	elif _state.skill_row >= 0 and _state.skill_row < rows.size():
+	if _state.skill_row >= 0 and _state.skill_row < rows.size():
 		desc_id = int(rows[_state.skill_row][0])
 	if desc_id >= 0:
 		var record := GameData.skill(desc_id)
 		if not record.is_empty():
 			MenuFont.draw_wrapped(self, GameData.skill_description(desc_id), 453, 305, 150, 16, MenuFont.palette(16), 452)
+	if _state.pending_skill_id >= 0:
+		_draw_skill_confirmation()
+
+func _draw_skill_confirmation() -> void:
+	var skill_id := _state.pending_skill_id
+	var cost := GameState.learn_skill_cost(_member_id(), skill_id)
+	_blit(158, 134, 184)
+	MenuFont.draw_wrapped(self, "是否学习%s？　消耗%d点技能点数" % [
+		GameData.skill_display_name(skill_id), cost,
+	], 154, 201, 330, 16, MenuFont.palette(16), 235)
+	_text("学习", 236, 252, 2 if _state.skill_confirm_choice == 0 else 16, 16)
+	_text("取消", 340, 252, 2 if _state.skill_confirm_choice == 1 else 16, 16)
 
 ## 原版 sub_418C90：`wvsprintfA("%-10.10s%4d")` —— 名字按字节补空格到 10 字节，
 ## 消耗占 4 位紧跟其后（名字全/半角不同→消耗列随字节数浮动）。这里按字符近似补齐。

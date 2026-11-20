@@ -1,17 +1,13 @@
 extends Node
-## 技能页：JP 不足的技能不高亮，且点击播放原版 8 号音效。
+## 技能页：JP 不足与状态 30 的技能禁用，学习需先确认。
 ##
 ## 原版依据：
-##   - `41EFA8` 在 `param_1+6 == 1`（技能分类）时**先播 8 号音效再调用
-##     `41E248`**（技能学习）；8 号音在 `41EFA8` 内出现 8 次，是技能页统一的
-##     点击反馈音，与学习成功/失败无关。
+##   - 原版 `41EFA8` 直接调用 `41E248` 学习。本复刻按用户要求增加“学习/取消”确认，
+##     只在确认学习时调用状态变更，并保留实际学习时的 8 号音效。
 ##   - 学习成本由 `41E248` 的 `jp_cost * (250 - wis) / 200` 现算；
 ##     `learn_skill()` 在 `jp < cost` 时返回 false（不扣 JP、不改状态）。
 ##   - 列表着色：已学(state>=20) 与 **JP 不足** 同为灰色，只有当前可学的亮白。
 ##
-## 复刻旧实现的问题：成功与失败都只播 `MENU_SFX`，听感相同；
-## 列表也不区分"JP 不够"，玩家看不出点了会失败。
-
 const SKILLS_PAGE := "res://features/ui/menu/GameMenuSkillsPage.gd"
 const MENU := "res://features/ui/GameMenu.gd"
 
@@ -30,20 +26,22 @@ func _run() -> void:
 	var page := FileAccess.get_file_as_string(SKILLS_PAGE)
 	var menu := FileAccess.get_file_as_string(MENU)
 
-	# 1) 列表按 JP 是否足够决定高亮。
-	_check("page_computes_affordable",
-		page.contains("affordable") and page.contains("learn_skill_cost"))
-	_check("page_dims_unaffordable",
-		page.contains("state >= 20 or not affordable"))
-	_check("page_only_checks_unlearned",
-		page.contains("if state < 20 and _state.skill_focus < 4"))
+	# 1) JP 不足与禁用状态 30 使用灰色，不能由列表点击进入学习确认。
+	_check("page_marks_disabled_state_30", page.contains("var disabled := state == 30"))
+	_check("page_checks_learning_cost", page.contains("GameState.learn_skill_cost(_member_id(), skill_id)"))
+	_check("page_uses_disabled_color", page.contains("if disabled:\n\t\t\tcolor = 1"))
 
-	# 2) 点击学习走 8 号音效，且不再用 MENU_SFX。
-	_check("menu_plays_sfx_8_on_learn", menu.contains("Audio.play_sfx(8)"))
-	var learn_block := _slice(menu, "if state < 20:", "elif state < 40:")
+	# 2) 点击技能只进入确认，确认后才实际学习并播放原版 8 号音效。
+	var learn_block := _slice(menu, "if state >= 10 and state < 20:", "elif state < 40:")
 	_check("learn_block_present", not learn_block.is_empty())
-	_check("learn_block_uses_sfx_8", learn_block.contains("Audio.play_sfx(8)"))
-	_check("learn_block_has_no_menu_sfx", learn_block.contains("play_menu_sfx"), false)
+	_check("learn_block_opens_confirmation", learn_block.contains("_pending_skill_id = skill_id"))
+	_check("learn_block_does_not_learn_directly",
+		learn_block.contains("GameState.learn_skill(_member_id(), skill_id)"), false)
+	var confirm_block := _slice(menu, "func _confirm_skill_learning", "func _first_free_slot")
+	_check("confirmation_learns", confirm_block.contains("GameState.learn_skill(_member_id(), skill_id)"))
+	_check("confirmation_plays_sfx_8", confirm_block.contains("Audio.play_sfx(8)"))
+	_check("confirmation_revalidates_jp", confirm_block.contains("learn_skill_cost(_member_id(), skill_id)"))
+	_check("confirmation_supports_cancel", confirm_block.contains("if accept:"))
 
 	# 3) 成本公式与 learn_skill 的拒绝条件。
 	var skills := FileAccess.get_file_as_string("res://core/state/CharacterSkills.gd")

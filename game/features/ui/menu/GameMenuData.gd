@@ -19,23 +19,37 @@ func member_id() -> int:
 func character() -> Dictionary:
 	return GameState.character(member_id())
 
-func learnable_skills(category: int) -> Array:
+func learnable_skills(category: int, focus: int = -1) -> Array:
 	var character := character()
 	var states: Dictionary = character.get("skill_states", {})
+	var slot_focus := focus >= 4
+	var skill_type := GameState.skill_slot_type(focus - 4) if slot_focus else category
+	var minimum_state := 20 if slot_focus else 10
+	var maximum_state := 40 if slot_focus else 20
 	var rows: Array = []
 	for skill_id in range(0, 344):
 		var state := int(states.get(skill_id, 0))
-		if state <= 0:
+		if state < minimum_state or state >= maximum_state:
 			continue
 		var record := GameData.skill(skill_id)
 		if record.is_empty():
 			continue
-		# 指南 §4.3：四页签分类 = TKSkill.type 0/1/2/3（指令/主动/被动/移动）
-		if int(record.get("type", 0)) != category:
+		# 原版 4189BC: category focus lists 10..19, slot focus lists 20..39.
+		if int(record.get("type", 0)) != skill_type:
 			continue
 		rows.append([skill_id, state])
 	rows.sort_custom(func(a, b): return int(a[0]) < int(b[0]))
 	return rows
+
+func inventory_item_disabled(item_id: int) -> bool:
+	var record := GameData.item(item_id)
+	if int(record.get("tab_code", -1)) != 1:
+		return false
+	var required := int(record.get("equip_type", 0))
+	if required == 0:
+		return false
+	var allowed := int(GameData.warpc(member_id()).get("use_right_item", 0))
+	return (allowed & required) == 0
 
 func inventory_rows(category: int) -> Array:
 	var rows: Array = []
@@ -54,12 +68,15 @@ func inventory_rows(category: int) -> Array:
 
 func equip_candidates(category: int) -> Array:
 	var character := character()
+	var character_id := member_id()
 	var rows: Array = []
 	for item_id in GameState.items.keys():
 		var id := int(item_id)
 		if int(GameState.items[item_id]) <= 0:
 			continue
-		if int(GameData.item(id).get("tab_code", 0)) != category:
+		if int(GameData.item(id).get("tab_code", -1)) != category:
+			continue
+		if not GameState.can_equip_item(character_id, id):
 			continue
 		rows.append(id)
 	# 已装备的物品已从背包扣除，但换装列表里仍要能看到当前穿着的这一件。

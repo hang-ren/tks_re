@@ -25,11 +25,14 @@ func _member_id() -> int:
 func _character() -> Dictionary:
 	return _data.character()
 
-func _learnable_skills(category: int) -> Array:
-	return _data.learnable_skills(category)
+func _learnable_skills(category: int, focus: int = -1) -> Array:
+	return _data.learnable_skills(category, focus)
 
 func _inventory_rows(category: int) -> Array:
 	return _data.inventory_rows(category)
+
+func _inventory_item_disabled(item_id: int) -> bool:
+	return _data.inventory_item_disabled(item_id)
 
 func _equip_candidates(category: int) -> Array:
 	return _data.equip_candidates(category)
@@ -54,6 +57,17 @@ func _save_index(slot: int) -> Dictionary:
 
 func _native_save_index(slot: int) -> Dictionary:
 	return _data.native_save_index(slot)
+
+func _draw_item_description(item_id: int, visible_row: int, list_top: float) -> void:
+	if item_id < 0 or visible_row < 0:
+		return
+	var base_y := list_top + 31.0 * visible_row
+	var box_y := base_y + 31.0
+	if box_y > 360.0:
+		box_y = base_y - 139.0
+	_blit(158, 252, box_y)
+	MenuFont.draw_wrapped(self, GameData.item_description(item_id), 262, box_y + 8,
+		350, 16, MenuFont.palette(16), box_y + 111)
 
 func _mu(frame: int) -> Texture2D:
 	return _sprites.frame_texture(frame)

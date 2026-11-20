@@ -50,8 +50,10 @@ func _draw_equip() -> void:
 
 	for i in 8:
 		var delta := 0
-		if _state.equip_row >= 0 and _state.equip_row < rows.size():
-			var candidate := int(rows[_state.equip_row])
+		var hovered_row := _hovered_equipment_row()
+		var hovered_index := hovered_row + _state.equip_scroll
+		if hovered_row >= 0 and hovered_index >= 0 and hovered_index < rows.size():
+			var candidate := int(rows[hovered_index])
 			var current_id := int(equipment[clampi(_state.equip_slot, 0, 3)])
 			# 选中当前已装备的那一件时，对比对象是“卸下它”（即空），显示该项的全部加成。
 			delta = _item_stat(candidate, i) - (_item_stat(current_id, i) if current_id > 0 and candidate != current_id else 0)
@@ -61,3 +63,13 @@ func _draw_equip() -> void:
 			_blit(36, 610, 28 * i + 246)
 		elif delta < 0:
 			_blit(37, 610, 28 * i + 246)
+
+	if _state.detail_item >= 0 and rows.has(_state.detail_item):
+		var row_index := rows.find(_state.detail_item) - _state.equip_scroll
+		_draw_item_description(_state.detail_item, row_index, 83)
+
+func _hovered_equipment_row() -> int:
+	var pos := _state.hover
+	if pos.x < 220 or pos.x > 620 or pos.y < 83 or pos.y >= 83 + 31 * 12:
+		return -1
+	return int((pos.y - 83) / 31)

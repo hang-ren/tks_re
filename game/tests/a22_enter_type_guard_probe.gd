@@ -58,6 +58,30 @@ func _run() -> void:
 		await _cleanup_main()
 		return
 	var data = menu._data
+	GameState.add_character(1)
+	GameState.party.assign([0, 1])
+	GameState.items[6001] = 1
+	GameState.items[8013] = 1
+	GameState.items[8012] = 1
+	GameState.items[329] = 1
+
+	# The item page marks character restrictions from equip_type and the
+	# character's use_right_item mask. It does not fold in scene availability.
+	data._state.party_index = 0
+	_check("protagonist_can_select_item_mask_3",
+		not data.inventory_item_disabled(6001))
+	_check("protagonist_can_select_item_mask_4",
+		not data.inventory_item_disabled(8013))
+	data._state.party_index = 1
+	_check("party_member_can_select_overlapping_item_mask",
+		not data.inventory_item_disabled(6001))
+	_check("party_member_cannot_select_unmatched_item_mask",
+		data.inventory_item_disabled(8013))
+
+	# Equipment candidates require every equipment-type bit to be permitted.
+	var weapon_rows: Array = data.equip_candidates(2)
+	_check("weapon_mask_2_is_eligible", weapon_rows.has(8012))
+	_check("weapon_mask_4_is_filtered", not weapon_rows.has(329))
 
 	# 给背包塞入覆盖各 tab 的物品，验证过滤不串类。
 	GameState.items[101] = 1

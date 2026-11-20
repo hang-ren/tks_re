@@ -19,12 +19,23 @@ func _click(pilot: Node, x: float, y: float) -> void:
 func _skill(main: Node, pilot: Node, skill_id: int) -> void:
 	var category := int(GameData.skill(skill_id).get("type", 0))
 	await _click(pilot, 235 + 42 * category, 114)
-	var rows: Array = main.game_menu._learnable_skills(category)
+	var rows: Array = main.game_menu._learnable_skills(category, category)
+	for row in mini(rows.size(), 10):
+		if int(rows[row][0]) == skill_id:
+			await _click(pilot, 310, 157 + 31 * row)
+			if main.game_menu._pending_skill_id == skill_id:
+				await _click(pilot, 252, 260)
+			return
+	_check(false, "fixture skill %d has a visible menu row" % skill_id)
+
+func _select_slot_skill(main: Node, pilot: Node, skill_id: int) -> void:
+	var category := int(GameData.skill(skill_id).get("type", 0))
+	var rows: Array = main.game_menu._learnable_skills(category, main.game_menu._skill_focus)
 	for row in mini(rows.size(), 10):
 		if int(rows[row][0]) == skill_id:
 			await _click(pilot, 310, 157 + 31 * row)
 			return
-	_check(false, "fixture skill %d has a visible menu row" % skill_id)
+	_check(false, "learned skill %d appears in the selected slot list" % skill_id)
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -52,9 +63,10 @@ func _ready() -> void:
 		var member: Dictionary = GameState.character(member_id)
 		var jp := int(member.jp)
 		if member_id == 5 or member_id == 16:
-			await _skill(main, pilot, 254)
-			_check(int(member.skill_states[254]) == 1 and int(member.jp) == jp,
-				"%d cannot buy a pending state-1 skill before its prerequisite" % member_id)
+			var pending_rows: Array = main.game_menu._learnable_skills(0, 0)
+			_check(int(member.skill_states[254]) == 1 and not pending_rows.any(
+				func(entry): return int(entry[0]) == 254) and int(member.jp) == jp,
+				"%d state-1 skill stays hidden from the learnable list before its prerequisite" % member_id)
 		var cost := GameState.learn_skill_cost(member_id, 253)
 		await _skill(main, pilot, 253)
 		_check(int(member.skill_states[253]) == 20 and member.skills.has(253) \
@@ -62,7 +74,7 @@ func _ready() -> void:
 			"%d learns state-11 HP+40 through GUI and pays exactly its JP cost" % member_id)
 		jp = int(member.jp)
 		await _click(pilot, 530, 152)
-		await _click(pilot, 310, 188)
+		await _select_slot_skill(main, pilot, 253)
 		_check(int(member.skill_slots[2]) == 253 and int(member.jp) == jp,
 			"%d equips HP+40 without another learning charge" % member_id)
 		if member_id == 5 or member_id == 16:
@@ -74,7 +86,7 @@ func _ready() -> void:
 				"%d can now learn the unlocked HP+60 through GUI" % member_id)
 			jp = int(member.jp)
 			await _click(pilot, 530, 152)
-			await _click(pilot, 310, 219)
+			await _select_slot_skill(main, pilot, 254)
 			_check(int(member.skill_slots[2]) == 254 and int(member.jp) == jp,
 				"%d equips HP+60 through the same slot" % member_id)
 		else:
@@ -87,7 +99,7 @@ func _ready() -> void:
 				"%d learns the unlocked movement skill through GUI" % member_id)
 			jp = int(member.jp)
 			await _click(pilot, 530, 257)
-			await _click(pilot, 310, 188)
+			await _select_slot_skill(main, pilot, 332)
 			_check(int(member.skill_slots[5]) == 332 and int(member.jp) == jp,
 				"%d equips movement+2 without another charge" % member_id)
 		expected_jp[member_id] = jp

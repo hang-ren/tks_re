@@ -267,6 +267,26 @@ func can_use_item(character_id: int, item_id: int, in_battle: bool = false) -> b
 			return (int(GameData.warpc(character_id).get("use_right_armor", 0)) & required) != 0
 	return true
 
+## 原版 sub_419850: equipment candidates require the complete item mask.
+func can_equip_item(character_id: int, item_id: int) -> bool:
+	var record := GameData.item(item_id)
+	if record.is_empty() or not GameData.item_is_equipment(item_id):
+		return false
+	var required := int(record.get("equip_type", 0))
+	if required == 0:
+		return true
+	var allowed := 0
+	match int(record.get("tab_code", -1)):
+		2:
+			allowed = int(GameData.warpc(character_id).get("use_right_weapon", 0))
+		3:
+			allowed = int(GameData.warpc(character_id).get("use_right_armor", 0))
+		4:
+			allowed = int(GameData.warpc(character_id).get("use_right_accessory", 0))
+		_:
+			return false
+	return (allowed & required) == required
+
 func equip_item(character_id: int, item_id: int, slot: int = -1) -> bool:
 	if item_count(item_id) <= 0:
 		return false
@@ -281,7 +301,7 @@ func equip_item(character_id: int, item_id: int, slot: int = -1) -> bool:
 			or (slot >= 2 and slot <= 3 and tab_code == 4)
 		if not slot_matches:
 			return false
-	if not can_use_item(character_id, item_id):
+	if not can_equip_item(character_id, item_id):
 		return false
 	var character := self.character(character_id)
 	if slot < 0:

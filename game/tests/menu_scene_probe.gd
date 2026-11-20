@@ -64,6 +64,18 @@ func _ready() -> void:
 		menu._scroll(11)
 		await capture("skill_category_%d" % category)
 		results.append(["skills", category, menu._skill_row, menu._skill_scroll, menu._learnable_skills(category)])
+		if category == 0 and not _shot_dir.is_empty():
+			var saved_jp := int(GameState.character(0).get("jp", 0))
+			menu._skill_row = 0
+			menu._skill_scroll = 0
+			GameState.character(0)["jp"] = 0
+			menu._refresh_pages()
+			await capture("skills_unaffordable")
+			GameState.character(0)["jp"] = saved_jp
+			menu._refresh_pages()
+			menu._on_skill_click(Vector2(310, 157))
+			await capture("skills_learn_confirmation")
+			menu._cancel_skill_learning()
 	menu.close()
 	menu.open("items")
 	for category in 6:
@@ -79,6 +91,16 @@ func _ready() -> void:
 	for slot in 4:
 		menu._on_click(Vector2(500, 60 + 39 * slot))
 		menu._scroll(4)
+		if slot == 0 and not _shot_dir.is_empty():
+			var saved_row := menu._equip_row
+			var saved_scroll := menu._equip_scroll
+			var motion := InputEventMouseMotion.new()
+			motion.position = Vector2(280, 100)
+			menu._on_canvas_input(motion)
+			await capture("equip_hover_preview")
+			menu._equip_row = saved_row
+			menu._equip_scroll = saved_scroll
+			menu._refresh_pages()
 		await capture("equip_slot_%d" % slot)
 		results.append(["equip", slot, menu._equip_row, menu._equip_scroll, menu._equip_candidates([2, 3, 4, 4][slot])])
 	menu._activate()

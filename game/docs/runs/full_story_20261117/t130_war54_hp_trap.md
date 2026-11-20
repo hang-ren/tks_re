@@ -117,3 +117,63 @@ War54 只有 3 个敌人，如果诸葛亮/曹操站在董卓旁边，
 - 需要走到距董卓 ≤2 的位置，如 `(12,18)`（距离 2）
 
 核对 `(12,18)` 是否可达。
+
+---
+
+## 日志实证：不是「113 没施放」，是天翔在 select_target 阶段被打死
+
+**时间**：2026-11-20 16:2x
+**依据**：`actions.jsonl` 里 War54 的完整 op 序列 + 天翔 HP 轨迹
+
+### 第二次尝试的完整操作链（日志原文）
+
+```
+click(247,477) → state=menu   active=天翔 serial=4  round=1   ← 移动成功
+click(502,285) → 待机（结束回合）
+… 孙权/诸葛亮/曹操 依次行动 …
+inspect → state=select_move active=天翔 serial=11 round=2   天翔 hp=365
+cellprobe
+click(359,477) → state=menu      active=天翔 serial=11       ← 移动成功
+inspect → state=menu   active=天翔 serial=11                 ← 确认行动者未变
+click(502,201) → 点「连破五岳」
+click(308,100) → 点弹窗技能项
+inspect → state=select_target active=天翔 serial=11          ← 进入选目标
+cellprobe
+click(415,449) → 点目标格
+inspect → state=select_move active=诸葛亮 serial=13  天翔 hp=0 alive=False
+```
+
+### 关键：天翔 HP 轨迹
+
+```
+round 1: hp 255 → 用续命丹 → 345
+round 2 开始: hp 365  (被敌方打掉 480)
+round 2 施放阶段: state=select_target, active=天翔, hp=365 alive=True
+之后: hp=0 alive=False, active 变诸葛亮
+```
+
+**结论：113 的菜单/弹窗/选目标三步全部成功**
+（`state` 依次为 `menu → select_target`，`active` 始终是天翔）。
+
+天翔是在 **`select_target` 阶段**（即已选好技能、等待点目标时）
+被敌方回合打断并打死的 —— 从 `serial=11` 直接跳到 `serial=13` 即可证明
+中间插入了敌方行动。
+
+**因此：**
+- ❌ 不是“113 没施放”
+- ❌ 不是“113 没能秒杀董卓”—— 根本没走到结算
+- ✅ 是 **HP 不足以撑到施放完成**
+
+### 我此前的错误
+
+我先前写的「董卓 power 5 导致高伤公式」把原因归给了伤害公式，
+但日志显示真正的问题是**天翔带着 365 HP 进入第 2 回合**，
+在那之前（round 1 末到 round 2 初）已损失 480 HP。
+
+### 第三次的正确目标
+
+1. **第一回合就走到距董卓 ≤2 的位置**，让第 2 回合能直接施放；
+2. 但天翔 `mov = 3`，从 `(11,21)` 到最近的射程内位置
+   （`(11,17)` 或 `(12,18)`）都需要 **4 步** → 走不到；
+3. **解法**：装 `8045 赤兔马`（`vit +2`），把 `mov` 从 3 提到 **5**，
+   即可第一回合到位；代价是替换 `506 浪迹靴`（atk +10），atk 357 → 347。

@@ -856,6 +856,13 @@ func set_player_entity(entity_id: int) -> void:
 		return
 	player = entity
 	GameState.controlled_entity = entity_id
+	# SetPlayer 的语义是「把控制权交给该实体」。脚本常先 Disable(0) 再 SetPlayer(1758)
+	# 交出楼船/木筏这类 200 型载具，若这里不恢复行动权，player_act 会一直保持
+	# Disable(0) 留下的 false，_update_encounters / _update_triggers 全部提前 return，
+	# 船能被人为挪动却永远不会触发 type16 遇敌（出海后卡死在海面）。
+	# 原版接管玩家实体后即可行动，因此这里与 GameState 同步恢复。
+	GameState.player_act = true
+	player_act = true
 	move_target_active = false
 	if camera_target == null:
 		camera.global_position = player.global_position

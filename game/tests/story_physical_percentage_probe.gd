@@ -77,9 +77,9 @@ func _ready() -> void:
 		var point: Array = entries[0].input_position
 		await pilot._execute({"op": "click", "x": point[0], "y": point[1]})
 	await get_tree().process_frame
-	_check(battle._state == "select_target" and battle._targets.has(target),
-		"the normal skill selection exposes the adjacent original enemy")
-	var position: Vector2 = battle.stage.to_global(battle.cell_to_px(11, 15))
+	_check(battle._state == "select_target" and battle._targets == [caster],
+		"the original zero-range command selects the caster cell")
+	var position: Vector2 = battle.stage.to_global(battle.cell_to_px(10, 15))
 	await pilot._execute({"op": "click", "x": position.x, "y": position.y})
 	var deadline := Time.get_ticks_msec() + 8000
 	while _completed_turns == 0 and Time.get_ticks_msec() < deadline:

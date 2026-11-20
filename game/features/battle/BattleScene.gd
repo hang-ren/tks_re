@@ -1663,11 +1663,9 @@ func _choose_skill(skill_id: int) -> void:
 	elif bool(shape.get("whole_field", false)):
 		targets = _skill_effect_targets(active, active, shape, heal, skill_id)
 	elif not shape.is_empty() and int(shape.get("aoe_radius", 0)) > 0:
-		# 原版 43D8B0：target_param 高字节 = 效果面积（菱形扩散层数）。
-		# range==0 + aoe>0 的指令技能（如黄忠 散箭射擊 WarPC[350]→TKKon#158，
-		# range0/aoe6）是以**施法者所在格**为效果中心向四周扩散，
-		# 不能退化成 _foes_in_range(1) 的近身单体。
-		targets = _skill_effect_targets(active, active, shape, heal, skill_id)
+		# 43D53C 的零距离分支只将施法者格标为可选中心。
+		# 43D8B0 随后从此格计算效果区，受击者不属于可选中心列表。
+		targets = [active]
 	elif heal:
 		targets = _allies_in_range(active, range_value, true)
 	else:
@@ -2089,6 +2087,10 @@ func _execute_skill(target: Dictionary) -> void:
 	# 原版 4355C4:73-82：飘击(52)/移动射击(82) 施放后仍可再移动一次
 	_extra_move_pending = int(skill.get("id", -1)) in [52, 82]
 	var caster := active
+	var shape: Dictionary = skill.get("shape", {})
+	# AI 也经由此入口施法，须统一动作朝向与效果结算使用的中心。
+	if not shape.is_empty() and int(shape.get("range", 0)) == 0:
+		target = caster
 	var cost := int(skill.get("cost", 0))
 	caster["mp"] = maxi(0, int(caster["mp"]) - cost)
 	var extra_cost := GameData.skill_cost(0, int(skill.get("id", -1)))

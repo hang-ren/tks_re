@@ -386,7 +386,10 @@ func _menu_state(detail: bool) -> Dictionary:
 	if menu._page == 1:
 		result.merge({"category": menu._skill_category, "focus": menu._skill_focus,
 			"scroll": menu._skill_scroll, "selected_row": menu._skill_row})
-		var skills: Array = menu._learnable_skills(menu._skill_category)
+		# BUG-063：必须把 focus 一起传进去。`_learnable_skills` 的 slot_focus
+		# 分支（focus >= 4）列的是 state 20..39 的**已学技能**，类别分支才列
+		# 10..19 的可学技能；少传 focus 会让报告与屏幕上的列表不一致。
+		var skills: Array = menu._learnable_skills(menu._skill_category, menu._skill_focus)
 		for row in mini(10, maxi(0, skills.size() - menu._skill_scroll)):
 			var index: int = menu._skill_scroll + row
 			var skill_id := int(skills[index][0])

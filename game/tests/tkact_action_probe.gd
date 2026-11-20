@@ -131,7 +131,8 @@ func _test_paralysis() -> void:
 		var found := false
 		for sprite: Sprite2D in node.action_sprites:
 			found = found or (sprite.visible and sprite.texture == expected)
-		_check(found and not node.sprite.visible, "Main BattleUnit Aa group%d" % group)
+		_check(found and node.sprite.visible,
+			"Main BattleUnit overlays Aa group%d" % group)
 		if not shot_prefix.is_empty() and DisplayServer.get_name() != "headless":
 			await RenderingServer.frame_post_draw
 			_check(get_viewport().get_texture().get_image().save_png("%s_dir%d.png" % [shot_prefix, group]) == OK,

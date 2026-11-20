@@ -41,6 +41,7 @@
 | `entity_animation_probe.tscn` | 角色/Ani/JVG 帧序列、方向组和偏移断言 | `godot --headless --path game tests/entity_animation_probe.tscn` |
 | `tkact_action_probe.tscn` | TKAct帧/绑定、定身术四条WarPC链路与四方向本体、数组隔离及真实Main施法，64项；窗口截图另4项 | `python3 tools/verify_scene_refactor.py --only tkact_action`；窗口可设`SANGUO_TKACT_SHOT=/absolute/prefix` |
 | `battle_navigation_probe.tscn` | 全地图战斗入口导航与落点签名 | `python3 tools/verify_scene_refactor.py --only battle_navigation` |
+| `battle_viewport_interaction_probe.tscn` | 真实 Main 核验 640×480 战场裁剪、1024 格鼠标逆投影、边缘滚屏、单位悬停状态、空目标攻击范围、施法精灵叠层、指令面板尺寸与地图指针隔离 | `SANGUO_SAVE_ROOT=/tmp/battle_viewport_saves godot --headless --path game tests/battle_viewport_interaction_probe.tscn` |
 | `map_collision_probe.tscn` | 全图脚底碰撞、四边采样和方向滑动断言 | `python3 tools/verify_scene_refactor.py --only map_collision` |
 | `map_entity_render_probe.tscn` | 206 张地图实体节点和可见性渲染摘要 | `python3 tools/verify_scene_refactor.py --only map_entity_render` |
 | `map_gate_probe.tscn` | 路径线动态门封锁、解锁与 AStar 缓存 | `python3 tools/verify_scene_refactor.py --only map_gate` |

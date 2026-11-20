@@ -1,0 +1,161 @@
+extends Node
+
+const MAIN := preload("res://app/main/Main.tscn")
+const BOARD_AREA := Rect2(0, 0, 640, 480)
+
+var _checks := 0
+var _errors := 0
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	var save_root := OS.get_environment("SANGUO_SAVE_ROOT")
+	if save_root.is_empty() or save_root.contains("/full_story_20261117/"):
+		push_error("battle_viewport_interaction_probe requires isolated saves")
+		get_tree().quit(2)
+		return
+	_run()
+
+func _run() -> void:
+	OS.set_environment("SANGUO_SCENE", "82")
+	GameState.reset_new_game()
+	GameState.add_team_member(1)
+	GameState.add_team_member(11)
+	var main: Node = MAIN.instantiate()
+	add_child(main)
+	for frame in 8:
+		await get_tree().process_frame
+	var map := main.get("current_map") as MapScene
+	var battle := main.get("battle_ui") as BattleScene
+	var cursor := main.get("game_cursor") as GameCursor
+	_check(map != null and battle != null and cursor != null, "real Main scene mounts battle and map")
+	if map == null or battle == null or cursor == null:
+		_finish()
+		return
+	map.set_process(false)
+	OS.set_environment("SANGUO_BATTLE_COUNT", "18")
+	var setup_ok := battle._setup_battle(101)
+	OS.unset_environment("SANGUO_BATTLE_COUNT")
+	_check(setup_ok, "battle 101 loads through Main battle scene")
+	if not setup_ok:
+		_finish()
+		return
+	battle.show()
+	battle.set_process(false)
+	battle.black_fade.hide()
+	battle.active = battle.allies[0]
+	battle._state = "menu"
+	battle._refresh_all_ui()
+
+	var stage_parent := battle.stage.get_parent() as Control
+	_check(battle.stage.scale == Vector2.ONE, "battle stage keeps source pixel scale")
+	_check(stage_parent != null and stage_parent.clip_contents, "battle stage is viewport-clipped")
+	_check(battle.background.get_parent() == battle.stage, "WSC background follows battle camera")
+
+	for y in 32:
+		for x in 32:
+			var expected := Vector2i(x, y)
+			var world_point: Vector2 = battle.stage.get_global_transform() \
+				* battle.cell_to_px(x, y)
+			var local_point: Vector2 = battle.get_global_transform().affine_inverse() \
+				* world_point
+			for point_offset: Vector2 in [Vector2.ZERO, Vector2(20, 0), Vector2(-20, 0),
+				Vector2(0, 12), Vector2(0, -12)]:
+				var point: Vector2 = local_point + point_offset
+				_check(battle.cell_from_screen(point) == expected,
+					"grid interior point maps to its own coordinate")
+	_check(_errors == 0, "all 1024 original grid cells map at center and interior points")
+
+	var camera_moved := battle._advance_battle_camera(0.06, Vector2(639, 240))
+	_check(camera_moved and battle._camera_offset.x == 16.0,
+		"right edge scrolls one original camera tick")
+	_check(battle.stage.position == -battle._camera_offset, "camera offset moves the clipped stage")
+	var expected_cell := Vector2i(8, 15)
+	var camera_world_point: Vector2 = battle.stage.get_global_transform() \
+		* battle.cell_to_px(expected_cell.x, expected_cell.y)
+	var camera_local_point: Vector2 = battle.get_global_transform().affine_inverse() \
+		* camera_world_point
+	_check(battle.cell_from_screen(camera_local_point) == expected_cell,
+		"grid picking remains aligned after camera scrolling")
+
+	var hovered: Dictionary = battle.allies[1] if battle.allies.size() > 1 else battle.allies[0]
+	battle.active = battle.allies[0]
+	battle._hovered_status_node_id = -1
+	var hover_world_point := battle.stage.get_global_transform() \
+		* battle.cell_to_px(int(hovered.cell.x), int(hovered.cell.y))
+	var hover_point := battle.get_global_transform().affine_inverse() \
+		* hover_world_point
+	battle._update_battle_hover(hover_point)
+	_check(battle.battle_hud.name_label.text == String(hovered.name),
+		"hovered unit supplies the active HP and MP panel")
+	var empty_hover_point := Vector2.ZERO
+	var found_empty_hover := false
+	for y in 32:
+		for x in 32:
+			var cell := Vector2i(x, y)
+			if not battle._unit_at(cell).is_empty():
+				continue
+			var projected := battle.stage.get_global_transform() * battle.cell_to_px(x, y)
+			var local := battle.get_global_transform().affine_inverse() * projected
+			if BOARD_AREA.has_point(local):
+				empty_hover_point = local
+				found_empty_hover = true
+				break
+		if found_empty_hover:
+			break
+	_check(found_empty_hover, "visible empty hover fixture exists")
+	battle._update_battle_hover(empty_hover_point)
+	_check(battle.battle_hud.name_label.text == String(battle.active.name),
+		"empty-cell hover falls back to the acting unit")
+
+	var attacker: Dictionary = battle.active
+	attacker["cell"] = Vector2i(10, 10)
+	for enemy: Dictionary in battle.enemies:
+		enemy["cell"] = Vector2i(20, 20)
+	battle._state = "menu"
+	battle._on_attack_pressed()
+	_check(battle._state == "select_target" and battle._targets.is_empty(),
+		"attack enters target selection with no adjacent enemy")
+	_check(battle.overlay.targets.size() == 4,
+		"empty-target attack still displays all four adjacent cells")
+
+	var unit_node := attacker["node"] as BattleUnit
+	unit_node.set_action_visuals([{"texture": unit_node.sprite.texture}], true)
+	_check(unit_node.sprite.visible and unit_node.action_sprites[0].visible,
+		"spell layer draws over the visible unit sprite")
+	unit_node.clear_action_visuals()
+
+	var commands: Array = battle._battle_command_rows(attacker)
+	battle.cmd_root.show_commands(commands)
+	var panel := battle.cmd_root.get_node("Panel") as Panel
+	_check(panel.size.y == commands.size() * BattleCommandMenu.ROW_HEIGHT,
+		"command panel height matches the original row geometry")
+
+	cursor.set_active(true)
+	cursor.set_shown(true)
+	var cursor_before := cursor.current_state()
+	map._update_walk_cursor(0.0)
+	var cursor_during := cursor.current_state()
+	_check(not bool(cursor_during["shown"])
+		and int(cursor_during["block"]) == int(cursor_before["block"]),
+		"map interaction cursor is hidden without hover changes during battle")
+	battle.hide()
+	map._update_walk_cursor(0.0)
+	_check(bool(cursor.current_state()["shown"]), "map cursor visibility restores after battle")
+	cursor.set_active(false)
+
+	battle._cleanup()
+	battle.hide()
+	_finish()
+
+func _check(condition: bool, description: String) -> void:
+	_checks += 1
+	if not condition:
+		_errors += 1
+		print("BATTLE_VIEWPORT_INTERACTION FAIL ", description)
+
+func _finish() -> void:
+	print("BATTLE_VIEWPORT_INTERACTION ",
+		"PASS" if _errors == 0 else "FAIL",
+		" checks=", _checks, " errors=", _errors)
+	await Audio.shutdown()
+	get_tree().quit(0 if _errors == 0 else 1)

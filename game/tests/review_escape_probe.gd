@@ -44,7 +44,8 @@ func _run() -> void:
 	_check("no_ffff_roll", not src.contains("randi_range(0, 0xffff)"))
 
 	# ---- 3. 判定方向：roll < threshold 成功 ----
-	_check("less_than_succeeds", src.contains("if roll < threshold:"))
+	_check("less_than_succeeds",
+		src.contains("if _random_encounter and _rng.randi_range(0, 99) < threshold:"))
 
 	# ---- 4. 地址换算 ----
 	# 9D707A 是战斗结构基址，9D70A6 - 9D707A = 44 字节 = word 22

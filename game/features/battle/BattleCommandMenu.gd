@@ -17,7 +17,7 @@ func configure(font: Font) -> void:
 
 func show_commands(commands: Array) -> void:
 	clear()
-	_draw_panel(Rect2(434, 129, 136, commands.size() * ROW_HEIGHT + 10))
+	_draw_panel(Rect2(434, 129, 136, commands.size() * ROW_HEIGHT))
 	for row in commands.size():
 		_add_command(String(commands[row][1]), row, _on_command_selected.bind(StringName(commands[row][0])))
 

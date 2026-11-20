@@ -123,6 +123,8 @@ var weather_overlay: WeatherOverlay
 var _cursor_group := 1
 var _cursor_frame := 3
 var _cursor_visible := false
+var _battle_cursor_suspended := false
+var _battle_cursor_was_shown := false
 @onready var ambient_layer: MapAmbient = %Ambient
 var encounter_cooldowns: Dictionary = {}
 var _player_moved_this_tick := false
@@ -594,6 +596,18 @@ func _debug_dump_ani() -> void:
 func _update_walk_cursor(delta: float) -> void:
 	if game_cursor == null or player == null:
 		return
+	var battle_open: bool = battle_requested or (battle_ui != null \
+		and is_instance_valid(battle_ui) and battle_ui.visible)
+	if battle_open:
+		if not _battle_cursor_suspended:
+			_battle_cursor_was_shown = game_cursor.shown
+			_battle_cursor_suspended = true
+		if game_cursor.shown:
+			game_cursor.set_shown(false)
+		return
+	if _battle_cursor_suspended:
+		game_cursor.set_shown(_battle_cursor_was_shown)
+		_battle_cursor_suspended = false
 	var screen: Vector2 = game_cursor.mouse_position()
 	var mouse := _screen_to_world(screen)
 	var mask := l2_at(int(mouse.x), int(mouse.y)) if not l2_bytes.is_empty() else 1
@@ -2236,11 +2250,13 @@ func _start_encounter(battle_id: int, encounter_background: int = 0) -> void:
 	if battle_ui == null or not battle_ui.has_method("open"):
 		return
 	battle_requested = true
+	_update_walk_cursor(0.0)
 	lock_input(self)
 	cancel_all_walks()
 	var result: int = await battle_ui.open(battle_id, encounter_background, true)
 	unlock_input(self)
 	battle_requested = false
+	_update_walk_cursor(0.0)
 	print("[encounter] battle ", battle_id, " result=", result)
 	# BattleScene's -1 is normal escape. Original 4084E0 resumes the map
 	# after 40EB10; it does not turn that return into a game-over request.

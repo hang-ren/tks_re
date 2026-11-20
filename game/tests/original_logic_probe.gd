@@ -411,7 +411,9 @@ func _test_intelligence_lifecycle(battle: BattleScene) -> void:
 	battle.show()
 	battle.battle_hud.refresh_active(caster)
 	var motion := InputEventMouseMotion.new()
-	motion.position = battle.stage.get_global_transform() * battle.cell_to_px(enemy.cell.x, enemy.cell.y)
+	motion.position = battle.get_global_transform().affine_inverse() \
+		* (battle.stage.get_global_transform() \
+		* battle.cell_to_px(enemy.cell.x, enemy.cell.y))
 	_check("a11_hover_enemy_cell_roundtrip", battle.cell_from_screen(motion.position), enemy.cell)
 	_check("a11_hover_enemy_cell_occupant", battle._unit_at(enemy.cell), enemy)
 	battle._gui_input(motion)
@@ -423,7 +425,9 @@ func _test_intelligence_lifecycle(battle: BattleScene) -> void:
 			empty_cell = candidate
 			break
 	_check("a11_hover_empty_fixture", empty_cell != Vector2i(-1, -1), true)
-	motion.position = battle.stage.get_global_transform() * battle.cell_to_px(empty_cell.x, empty_cell.y)
+	motion.position = battle.get_global_transform().affine_inverse() \
+		* (battle.stage.get_global_transform() \
+		* battle.cell_to_px(empty_cell.x, empty_cell.y))
 	battle._gui_input(motion)
 	_check("a11_hover_empty_returns_active", battle.battle_hud.name_label.text, str(caster.name))
 	battle.active = saved_active

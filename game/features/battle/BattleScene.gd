@@ -27,6 +27,8 @@ const SUMMON_BY_SKILL := {
 
 const DIRS := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
 const ACTION_TICK_SECONDS := 0.06
+const CAMERA_SCROLL_STEP := 16.0
+const CAMERA_SCROLL_SHIFT_STEP := 24.0
 ## 原版战场画布就是整屏 640×480：左上信息面板是覆盖在战场之上的 HUD，
 ## 角色可以走到面板底下（见 refs/screens/bili1.jpg 中敌人被面板遮住上半身）。
 const BOARD_AREA := Rect2(0, 0, 640, 480)
@@ -73,8 +75,10 @@ var active: Dictionary = {}
 var _occupied: Dictionary = {}
 
 var _font: Font = BATTLE_FONT
-var _stage_scale := 1.0
 var _state := "idle"
+var _camera_offset := Vector2.ZERO
+var _camera_tick_accum := 0.0
+var _hovered_status_node_id := -1
 var _turn_serial := 0
 var _round := 1
 var _reachable: Dictionary = {}
@@ -117,6 +121,7 @@ func _ready() -> void:
 	_auto_mode = OS.get_environment("SANGUO_AUTO") == "1"
 	_debug_auto = OS.get_environment("SANGUO_BATTLE_AUTO") == "1"
 	_debug_autoplay = OS.get_environment("SANGUO_BATTLE_AUTOPLAY") == "1"
+	mouse_exited.connect(_on_mouse_exited)
 	var env_speed := OS.get_environment("SANGUO_BATTLE_SPEED")
 	if env_speed.is_valid_float():
 		_debug_speed = clampf(float(env_speed), 1.0, 500.0)
@@ -227,6 +232,8 @@ func _setup_battle(id: int) -> bool:
 	_treasure_revealed = false
 	_weather_state = 0
 	_kills = 0
+	_camera_offset = Vector2.ZERO
+	_camera_tick_accum = 0.0
 	_negotiated_victory = false
 	_objective_result = 0
 	_reinforcement_count = 0
@@ -275,10 +282,8 @@ func _configure_background() -> void:
 		return
 	background.texture = texture
 	background.visible = true
-	var tex_size := Vector2(texture.get_width(), texture.get_height())
-	var cover := maxf(640.0 / tex_size.x, 480.0 / tex_size.y)
-	background.scale = Vector2(cover, cover)
-	background.position = ((Vector2(640, 480) - tex_size * cover) * 0.5).round()
+	background.scale = Vector2.ONE
+	background.position = Vector2.ZERO
 
 func _create_units() -> void:
 	var ally_xy: Array = battle_data.get("ally_xy", [])
@@ -700,43 +705,93 @@ func _update_occupied() -> void:
 			_occupied[unit["cell"]] = unit
 
 func _layout_board() -> void:
-	var min_v := Vector2(INF, INF)
-	var max_v := Vector2(-INF, -INF)
-	for unit in units:
-		var cell: Vector2i = unit["cell"]
-		var p := cell_to_px(cell.x, cell.y)
-		min_v = Vector2(minf(min_v.x, p.x), minf(min_v.y, p.y))
-		max_v = Vector2(maxf(max_v.x, p.x), maxf(max_v.y, p.y))
-	if min_v.x == INF:
-		min_v = Vector2(359, 365)
-		max_v = Vector2(700, 600)
-	var bounds := Rect2(min_v - Vector2(130, 100), max_v - min_v + Vector2(260, 200))
-	if bounds.size.x < 1.0 or bounds.size.y < 1.0:
-		bounds.size = Vector2(640, 480)
-	_stage_scale = minf(BOARD_AREA.size.x / bounds.size.x, BOARD_AREA.size.y / bounds.size.y)
-	_stage_scale = clampf(_stage_scale, 0.34, 1.0)
-	stage.scale = Vector2(_stage_scale, _stage_scale)
-	stage.position = (BOARD_AREA.position + (BOARD_AREA.size - bounds.size * _stage_scale) * 0.5 - bounds.position * _stage_scale).round()
+	# The original draws WSC pixels into a clipped 640x480 viewport. Unit
+	# spacing and sprite frames therefore keep their source pixel dimensions.
+	stage.scale = Vector2.ONE
+	_camera_offset.x = clampf(_camera_offset.x, 0.0, maxf(0.0, float(map_width) - BOARD_AREA.size.x))
+	_camera_offset.y = clampf(_camera_offset.y, 0.0, maxf(0.0, float(map_height) - BOARD_AREA.size.y))
+	stage.position = -_camera_offset
 	if OS.get_environment("SANGUO_BATTLE_DEBUG") == "1":
-		print("[battle] bounds=", bounds, " scale=", _stage_scale, " map=", map_id)
+		print("[battle] camera=", _camera_offset, " map=", map_id)
 
 func cell_to_px(gx: int, gy: int) -> Vector2:
 	return BattleBoardOverlay.cell_to_px(gx, gy)
 
-func cell_center_px(gx: int, gy: int) -> Vector2:
-	return cell_to_px(gx, gy) + Vector2(0, -28)
-
 func cell_from_screen(pos: Vector2) -> Vector2i:
-	var local := stage.get_global_transform().affine_inverse() * pos
-	var a := local.x - 359.0
-	var b := local.y - 365.0
-	var u := a / 56.0
-	var v := b / 28.0
-	var gx := roundi(10.0 + (u + v) * 0.5)
-	var gy := roundi(15.0 + (v - u) * 0.5)
+	# InputEvent positions are local to BattleScene. Convert to map pixels,
+	# then invert the original 42F9C8 grid projection.
+	var map_pos := stage.get_global_transform().affine_inverse() \
+		* (get_global_transform() * pos)
+	var x_delta := map_pos.x - 359.0
+	var y_delta := map_pos.y - 365.0
+	var x_component := x_delta / 56.0
+	var y_component := y_delta / 28.0
+	var gx := roundi(10.0 + (x_component + y_component) * 0.5)
+	var gy := roundi(15.0 + (y_component - x_component) * 0.5)
 	if gx < 0 or gy < 0 or gx >= 32 or gy >= 32:
 		return Vector2i(-1, -1)
 	return Vector2i(gx, gy)
+
+func _advance_battle_camera(delta: float, mouse_pos: Vector2) -> bool:
+	if _state == "idle" or not BOARD_AREA.has_point(mouse_pos):
+		_camera_tick_accum = 0.0
+		return false
+	var direction := Vector2.ZERO
+	if mouse_pos.x <= 0.0:
+		direction.x = -1.0
+	elif mouse_pos.x >= BOARD_AREA.end.x - 1.0:
+		direction.x = 1.0
+	if mouse_pos.y <= 0.0:
+		direction.y = -1.0
+	elif mouse_pos.y >= BOARD_AREA.end.y - 1.0:
+		direction.y = 1.0
+	if direction == Vector2.ZERO:
+		_camera_tick_accum = 0.0
+		return false
+	_camera_tick_accum += delta
+	var moved := false
+	while _camera_tick_accum >= ACTION_TICK_SECONDS:
+		_camera_tick_accum -= ACTION_TICK_SECONDS
+		var step := CAMERA_SCROLL_SHIFT_STEP if Input.is_key_pressed(KEY_SHIFT) else CAMERA_SCROLL_STEP
+		var next_offset := _camera_offset + direction * step
+		next_offset.x = clampf(next_offset.x, 0.0, maxf(0.0, float(map_width) - BOARD_AREA.size.x))
+		next_offset.y = clampf(next_offset.y, 0.0, maxf(0.0, float(map_height) - BOARD_AREA.size.y))
+		if next_offset == _camera_offset:
+			_camera_tick_accum = 0.0
+			break
+		_camera_offset = next_offset
+		moved = true
+	if moved:
+		stage.position = -_camera_offset
+		_update_battle_hover(mouse_pos)
+	return moved
+
+func _update_battle_hover(mouse_pos: Vector2) -> void:
+	var cell := cell_from_screen(mouse_pos)
+	var show_hover := _state in ["select_move", "select_target", "select_cell"] \
+		and BOARD_AREA.has_point(mouse_pos)
+	var hovered := _unit_at(cell) if _state in ["menu", "select_move", "select_target", "select_cell"] else {}
+	var status_unit: Dictionary = active if hovered.is_empty() else hovered
+	var status_node := status_unit.get("node") as Node2D
+	var status_node_id := status_node.get_instance_id() if status_node != null else -1
+	var hover_changed := show_hover != overlay.show_hover \
+		or (show_hover and cell != overlay.hover)
+	overlay.hover = cell
+	overlay.show_hover = show_hover
+	if status_node_id != _hovered_status_node_id and not status_unit.is_empty():
+		battle_hud.refresh_active(status_unit)
+		_hovered_status_node_id = status_node_id
+	if hover_changed:
+		_redraw_board()
+
+func _on_mouse_exited() -> void:
+	overlay.hover = Vector2i(-1, -1)
+	overlay.show_hover = false
+	if not active.is_empty():
+		battle_hud.refresh_active(active)
+		var active_node := active.get("node") as Node2D
+		_hovered_status_node_id = active_node.get_instance_id() if active_node != null else -1
+	_redraw_board()
 
 ## 动画用的全局 tick 时钟。原版所有单位共享 `4099B0` 的 `4E7CD0`（60ms 一 tick），
 ## 这里把真实 delta 量化成整数 tick 后再驱动动画，使帧推进与帧率解耦。
@@ -754,6 +809,9 @@ func _process(delta: float) -> void:
 	# `452AC0(20)` 会在战斗正式开始前就抽走随机数，破坏同种子的可复现性。
 	if units.is_empty() or _state == "":
 		return
+	var mouse_pos := get_local_mouse_position()
+	_advance_battle_camera(delta, mouse_pos)
+	_update_battle_hover(mouse_pos)
 	_anim_accum += delta
 	while _anim_accum >= ACTION_TICK_SECONDS:
 		_anim_accum -= ACTION_TICK_SECONDS
@@ -1035,7 +1093,7 @@ func _render_action_frame(unit: Dictionary) -> void:
 		node.clear_action_visuals()
 		return
 	var visuals := _action_visuals(action, int(unit.get("anim_group", 0)), int(unit.get("action_frame", 0)))
-	node.set_action_visuals(visuals, false)
+	node.set_action_visuals(visuals, true)
 
 func _unit_hud_root(unit: Dictionary) -> Control:
 	if unit["hud"].is_empty():
@@ -1059,7 +1117,7 @@ func _refresh_unit_huds() -> void:
 			continue
 		root.visible = true
 		var foot: Vector2 = unit["node"].get_global_transform().origin
-		var hud_pos := foot + Vector2(-35, -112.0 * _stage_scale - 18)
+		var hud_pos := foot + Vector2(-35, -130)
 		hud_pos.x = clampf(hud_pos.x, 4.0, 640.0 - 74.0)
 		hud_pos.y = maxf(hud_pos.y, 34.0)
 		root.position = hud_pos
@@ -1371,17 +1429,13 @@ func _on_attack_pressed() -> void:
 	var unit := active
 	if unit.is_empty():
 		return
-	var targets := _foes_in_range(unit, 1)
-	if targets.is_empty():
-		hint_label.text = "攻击范围内没有敌人"
-		return
-	_targets = targets
+	_targets = _foes_in_range(unit, 1)
 	_pending_skill = {}
 	_state = "select_target"
-	overlay.targets = _target_cells(targets)
+	overlay.targets = _attack_range_cells(unit, 1)
 	overlay.reachable = []
 	_redraw_board()
-	hint_label.text = "点击敌人发动攻击"
+	hint_label.text = "攻击范围内没有敌人" if _targets.is_empty() else "点击敌人发动攻击"
 
 func _on_skill_pressed() -> void:
 	if _state != "menu" and _state != "select_move":
@@ -3515,6 +3569,17 @@ func _foes_in_range(unit: Dictionary, range_value: int) -> Array:
 			result.append(other)
 	return result
 
+func _attack_range_cells(unit: Dictionary, range_value: int) -> Array:
+	var cells: Array = []
+	var origin: Vector2i = unit["cell"]
+	for y in range(maxi(0, origin.y - range_value), mini(32, origin.y + range_value + 1)):
+		for x in range(maxi(0, origin.x - range_value), mini(32, origin.x + range_value + 1)):
+			var cell := Vector2i(x, y)
+			var distance := _grid_dist(origin, cell)
+			if distance > 0 and distance <= range_value:
+				cells.append(cell)
+	return cells
+
 func _allies_in_range(unit: Dictionary, range_value: int, include_self: bool) -> Array:
 	var result: Array = []
 	for other in units:
@@ -3642,7 +3707,7 @@ func _popup(
 	var label: BattleFloatText = FLOAT_TEXT_SCENE.instantiate()
 	hud_root.add_child(label)
 	var foot: Vector2 = unit["node"].get_global_transform().origin
-	label.play(_font, text, color, foot + Vector2(-40, -108.0 * _stage_scale - 24 + vertical_offset))
+	label.play(_font, text, color, foot + Vector2(-40, -132 + vertical_offset))
 
 func _show_result(result: int) -> void:
 	result_root.begin_result()
@@ -3700,13 +3765,7 @@ func _gui_input(event: InputEvent) -> void:
 			accept_event()
 		return
 	if event is InputEventMouseMotion:
-		var cell := cell_from_screen(event.position)
-		overlay.hover = cell
-		overlay.show_hover = _state in ["select_move", "select_target", "select_cell"]
-		if overlay.show_hover:
-			var hovered := _unit_at(cell)
-			battle_hud.refresh_active(active if hovered.is_empty() else hovered)
-		_redraw_board()
+		_update_battle_hover(event.position)
 		return
 	if event is InputEventMouseButton:
 		var mouse := event as InputEventMouseButton

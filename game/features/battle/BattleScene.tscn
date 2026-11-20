@@ -34,22 +34,23 @@ anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
+clip_contents = true
 
-[node name="Background" type="Sprite2D" parent="BackgroundLayer"]
+[node name="Stage" type="Node2D" parent="BackgroundLayer"]
+unique_name_in_owner = true
+
+[node name="Background" type="Sprite2D" parent="BackgroundLayer/Stage"]
 unique_name_in_owner = true
 visible = false
 centered = false
 texture_filter = 2
 modulate = Color(0.9, 0.9, 0.9, 1)
 
-[node name="Stage" type="Node2D" parent="."]
-unique_name_in_owner = true
-
-[node name="BoardOverlay" type="Node2D" parent="Stage"]
+[node name="BoardOverlay" type="Node2D" parent="BackgroundLayer/Stage"]
 unique_name_in_owner = true
 script = ExtResource("2")
 
-[node name="Units" type="Node2D" parent="Stage"]
+[node name="Units" type="Node2D" parent="BackgroundLayer/Stage"]
 unique_name_in_owner = true
 
 [node name="Hud" type="Control" parent="."]

@@ -91,7 +91,9 @@ func _run() -> void:
 	_check("scene_has_item_standalone", scene.contains("if int(99) in skills"))
 	_check("scene_has_escape_standalone", scene.contains("if int(98) in skills"))
 	_check("scene_dispatches_category_prefix", scene.contains("skill:"))
-	_check("scene_escape_probability", scene.contains("escape_threshold"))
+	_check("scene_escape_probability",
+		scene.contains('int(active.get("luk", 0))')
+		and scene.contains("_rng.randi_range(0, 99)"))
 
 func _load_json(path: String) -> Variant:
 	var f := FileAccess.open(path, FileAccess.READ)

@@ -290,6 +290,13 @@ func _execute(request: Dictionary) -> Dictionary:
 				"reachable_count": probe._reachable.size(),
 				"camera": _xy(probe._camera_offset),
 				"hovered_control": control_at.name if control_at != null else "",
+				# 窗口/视口比例：`push_input` 收到的是窗口像素，而 inspect 报的是
+				# 逻辑视口坐标（640×480）。两者差一个缩放，必须动态取。
+				"window_size": [DisplayServer.window_get_size().x, DisplayServer.window_get_size().y],
+				"viewport_size": _xy(get_viewport().get_visible_rect().size),
+				"content_scale": [
+					float(get_viewport().get_visible_rect().size.x) / maxf(1.0, float(DisplayServer.window_get_size().x)),
+					float(get_viewport().get_visible_rect().size.y) / maxf(1.0, float(DisplayServer.window_get_size().y))],
 			}
 		"key":
 			if host.dialogue._choice_active:
@@ -655,6 +662,14 @@ func snapshot(detail: bool = false) -> Dictionary:
 			# 的换算是否和游戏一致（`_update_battle_hover` → `overlay.hover`）。
 			result.battle["hover"] = [battle.overlay.hover.x, battle.overlay.hover.y] \
 				if battle.overlay.show_hover else []
+			# 只读：`_gui_input` 最近一次真正收到的鼠标坐标与反解格，
+			# 用来确认遥控端坐标与战斗内部坐标是否同一语义。
+			result.battle["last_mouse"] = {
+				"position": _xy(battle.last_mouse_input_position),
+				"cell": _xy(Vector2(battle.last_mouse_input_cell)),
+				"canvas_local": _xy(battle.last_mouse_canvas_local),
+				"canvas_origin": _xy(battle.last_mouse_global_canvas),
+				"control_origin": _xy(battle.last_mouse_control_origin)}
 			result.battle["input_token"] = _battle_input_token()
 			result.battle["active"] = {} if battle.active.is_empty() else {
 				"id": int(battle.active.get("id", -1)),

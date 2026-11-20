@@ -41,6 +41,18 @@ var map_id := -1
 var grid: Array = []
 var _effect_terrain: Array = []
 var map_width := 1280
+## 只读诊断：记录 `_gui_input` 最近一次收到的鼠标坐标与反解出的格。
+## 用来核对「遥控端传入的坐标」与「战斗真正看到的坐标」是否同一语义，
+## 本身不参与任何战斗判定。
+var last_mouse_input_position := Vector2(-1, -1)
+var last_mouse_input_cell := Vector2i(-1, -1)
+## 只读诊断：记录同一次点击下三条坐标链的取值，用于核对语义：
+##   - event.position           （Control._gui_input 文档：相对本 Control 原点）
+##   - make_canvas_position_local（CanvasItem 官方 local 转换）
+##   - stage/cell 反解结果
+var last_mouse_canvas_local := Vector2(-1, -1)
+var last_mouse_global_canvas := Vector2(-1, -1)
+var last_mouse_control_origin := Vector2(-1, -1)
 var map_height := 960
 var turn_limit := 0
 var _encounter_average_level := false
@@ -3777,6 +3789,15 @@ func _gui_input(event: InputEvent) -> void:
 			return
 		if _state in ["select_move", "select_target", "select_cell"]:
 			var cell := cell_from_screen(mouse.position)
+			last_mouse_input_position = mouse.position
+			last_mouse_input_cell = cell
+			# 官方 API 交叉核对：`Control._gui_input` 的 event.position 相对本 Control；
+			# `CanvasItem.make_canvas_position_local` 把 canvas(viewport) 坐标转成本节点局部。
+			# 两者数值与实际反解格并列记录，才能确定差在哪一段。
+			last_mouse_canvas_local = make_canvas_position_local(
+				get_viewport().get_mouse_position())
+			last_mouse_global_canvas = get_global_transform_with_canvas().origin
+			last_mouse_control_origin = global_position
 			if cell.x >= 0:
 				await _on_board_click(cell)
 				accept_event()

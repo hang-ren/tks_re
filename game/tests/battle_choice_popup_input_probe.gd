@@ -36,6 +36,11 @@ func _ready() -> void:
 	_check(battle._setup_battle(9), "the real battle scene accepts a valid arena")
 	battle.show()
 	battle.active = battle.allies[0]
+	var visible_cell := Vector2i(10, 15)
+	_check(battle._can_place(visible_cell),
+		"the healing target fixture has a walkable cell inside the clipped board")
+	if battle._can_place(visible_cell):
+		battle._place_unit(battle.active, visible_cell, 3)
 	battle._state = "menu"
 	battle._open_action_menu(battle.active)
 	var pilot = main.diagnostics.get_node("StoryPilot")
@@ -52,14 +57,16 @@ func _ready() -> void:
 		await get_tree().process_frame
 	var popup = battle.popup_panel
 	var clip: Rect2 = popup._scroll.get_global_rect()
-	_check(popup.visible and clip.size.y >= 196,
-		"the skill list retains its requested scroll height after container layout")
+	_check(popup.visible and popup.position == Vector2(434, 169)
+		and popup.size == Vector2(136, 84),
+		"the three-row spell list uses the original right-side geometry")
 	var entries: Array = pilot._battle_buttons(popup._list, clip)
 	_check(entries.size() == 3, "all three learned spells reach the actual popup")
 	_check(entries.all(func(entry): return entry.input_position.size() == 2),
 		"all short-list spells have visible clickable geometry")
-	_check(popup._back.get_global_rect().position.y >= clip.end.y,
-		"the back button remains below the skill viewport")
+	_check(popup.find_child("Title", false, false) == null
+		and popup.find_child("Back", false, false) == null,
+		"the original skill list has no title or separate back control")
 	var treatment: Dictionary = {}
 	for entry: Dictionary in entries:
 		if String(entry.text).replace(" ", "").begins_with("治疗术"):
@@ -78,24 +85,33 @@ func _ready() -> void:
 		var deadline := Time.get_ticks_msec() + 6000
 		while int(battle.active.mp) == before_mp and Time.get_ticks_msec() < deadline:
 			await get_tree().process_frame
-		_check(int(battle.active.mp) == before_mp - 20 and int(battle.active.hp) > before_hp,
+		var healed := int(battle.active.mp) == before_mp - 20 \
+			and int(battle.active.hp) > before_hp
+		if not healed:
+			print("BATTLE_CHOICE_ACTION state=", battle._state,
+				" pending=", battle._pending_skill,
+				" hp=", battle.active.hp, "/", before_hp,
+				" mp=", battle.active.mp, "/", before_mp,
+				" target_cell=", battle.active.cell)
+		_check(healed,
 			"the real GUI healing action spends MP and restores HP")
 	else:
 		_check(false, "clicking the visible treatment row enters its normal target selection")
 		_check(false, "the real GUI healing action spends MP and restores HP")
-	popup.begin("列表", 196)
+	popup.begin()
 	for index in 20:
 		popup.add_entry(index, "条目 %d" % index)
 	for frame in 4:
 		await get_tree().process_frame
-	_check(popup._scroll.get_v_scroll_bar().max_value > popup._scroll.size.y,
-		"a long list remains scrollable within the fixed viewport")
+	_check(popup.size == Vector2(136, 280)
+		and popup._scroll.get_v_scroll_bar().max_value > popup._scroll.size.y,
+		"a long list keeps the ten-row original viewport and remains scrollable")
 	popup._scroll.scroll_vertical = 10000
 	for frame in 4:
 		await get_tree().process_frame
 	entries = pilot._battle_buttons(popup._list, popup._scroll.get_global_rect())
 	_check(not entries.is_empty() and entries[-1].input_position.size() == 2,
-		"scrolling exposes the last row without overlapping the back button")
+		"scrolling exposes the final row inside the original list viewport")
 	if OS.get_environment("SANGUO_POPUP_SHOT") != "":
 		var receipt: Dictionary = await pilot._execute({"op": "screenshot"})
 		_check(bool(receipt.get("ok", false)), "the actual popup screenshot is saved")

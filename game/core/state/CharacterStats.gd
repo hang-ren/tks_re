@@ -59,7 +59,8 @@ func make_character(character_id: int) -> Dictionary:
 		"skill_states": {},
 		"skill_slots": [-1, -1, -1, -1, -1, -1],
 		"status": 0,
-		"jp": 0,
+		"jp": maxi(0, int(record.get("jp_total", 0))),
+		"team_initialized": int(record.get("role", 0)) != -1,
 		"growth_early": maxi(1, int(record.get("growth_early", 27))),
 		"growth_mid": maxi(1, int(record.get("growth_mid", 24))),
 		"growth_late": maxi(1, int(record.get("growth_late", 21))),
@@ -101,6 +102,22 @@ func make_character(character_id: int) -> Dictionary:
 	character.hp = int(character.max_hp)
 	character.mp = int(character.max_mp)
 	return character
+
+## 原版 sub_410674：首次入队时按 WarPC 的目标等级，从 1 级逐级成长。
+func initialize_team_member(character: Dictionary) -> void:
+	if bool(character.get("team_initialized", true)):
+		return
+	var target_level := maxi(1, int(character.get("level", 1)))
+	character.level = 1
+	while int(character.level) < target_level:
+		level_up(character)
+	character.level = target_level
+	character.exp = 0
+	character.exp_next = 8 * target_level * target_level + 92
+	character.team_initialized = true
+	apply_equipment_stats(character)
+	character.hp = int(character.max_hp)
+	character.mp = int(character.max_mp)
 
 ## WarPC 的 *_base 才是成长基数（*_cur = base + 装备/被动），空记录回落到 *_cur。
 func base_stat(record: Dictionary, short_name: String) -> int:

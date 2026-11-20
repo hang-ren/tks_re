@@ -45,11 +45,7 @@ func inventory_item_disabled(item_id: int) -> bool:
 	var record := GameData.item(item_id)
 	if int(record.get("tab_code", -1)) != 1:
 		return false
-	var required := int(record.get("equip_type", 0))
-	if required == 0:
-		return false
-	var allowed := int(GameData.warpc(member_id()).get("use_right_item", 0))
-	return (allowed & required) == 0
+	return not GameState.can_use_item(member_id(), item_id)
 
 func inventory_rows(category: int) -> Array:
 	var rows: Array = []

@@ -85,6 +85,11 @@ func _ready() -> void:
 	_check(battle._setup_battle(9), "the real battle scene accepts the isolated arena")
 	battle.show()
 	battle.active = battle.allies[0]
+	var visible_cell := Vector2i(10, 15)
+	_check(battle._can_place(visible_cell),
+		"the item target fixture has a walkable cell inside the clipped board")
+	if battle._can_place(visible_cell):
+		battle._place_unit(battle.active, visible_cell, 3)
 	battle._state = "menu"
 	battle._unit_turn_done.connect(func(): _turns_done += 1)
 	var unit: Dictionary = battle.active
@@ -139,14 +144,26 @@ func _ready() -> void:
 	await _frames()
 	var commands: Array = pilot._battle_buttons(battle.cmd_root.get_node("Commands"))
 	if await _click_entry(pilot, commands, "物品"):
+		var popup = battle.popup_panel
 		var before_count := GameState.item_count(102)
 		var before_turns := _turns_done
-		var back: Vector2 = battle.popup_panel._back.get_global_rect().get_center()
-		await pilot._execute({"op": "click", "x": back.x, "y": back.y})
+		var popup_center: Vector2 = popup.get_global_rect().get_center()
+		await pilot._execute({
+			"op": "click",
+			"x": popup_center.x,
+			"y": popup_center.y,
+			"button": MOUSE_BUTTON_RIGHT,
+		})
 		await _frames()
+		if popup.visible or battle._state != "menu" \
+				or GameState.item_count(102) != before_count or _turns_done != before_turns:
+			print("ITEM_CANCEL visible=", popup.visible,
+				" state=", battle._state,
+				" item_count=", GameState.item_count(102), "/", before_count,
+				" turns=", _turns_done - before_turns)
 		_check(not battle.popup_panel.visible and battle._state == "menu" \
 			and GameState.item_count(102) == before_count and _turns_done == before_turns,
-			"canceling the item popup spends neither an item nor a turn")
+			"right-clicking the original item list spends neither an item nor a turn")
 	if not OS.get_environment("SANGUO_ITEM_SHOT").is_empty():
 		var receipt: Dictionary = await pilot._execute({"op": "screenshot"})
 		_check(bool(receipt.get("ok", false)), "the actual action menu screenshot is saved")

@@ -795,7 +795,8 @@ func cell_from_screen(pos: Vector2) -> Vector2i:
 	return Vector2i(gx, gy)
 
 func _advance_battle_camera(delta: float, mouse_pos: Vector2) -> bool:
-	if _state == "idle" or not BOARD_AREA.has_point(mouse_pos):
+	if not _state in ["select_move", "select_target", "select_cell"] \
+		or not BOARD_AREA.has_point(mouse_pos):
 		_camera_tick_accum = 0.0
 		return false
 	var direction := Vector2.ZERO
@@ -1557,30 +1558,28 @@ func _resources_available_for(unit: Dictionary, skill_id: int, cost: Dictionary 
 func _open_skill_menu(category_head: int = -1) -> void:
 	_clear_commands()
 	_popup_kind = &"skill"
-	var title := "选择武功"
 	var allowed: Dictionary = {}
 	if category_head >= 0:
 		var head := GameData.skill(category_head)
 		var count := int(head.get("sub_count", 0))
 		for offset in range(0, count + 1):
 			allowed[int(category_head) + offset] = true
-		title = GameData.skill_display_name(category_head)
-	popup_panel.begin(title, 196)
+	var entries: Array[Dictionary] = []
 	for skill_id in BattleRules.usable_skills(active):
 		if category_head >= 0 and not allowed.has(int(skill_id)):
 			continue
-		var name := GameData.skill_name(int(skill_id))
-		var cost := int(_skill_cost_for(int(skill_id))["mp"])
-		var text := "%s   内力 %d" % [name, cost]
-		var disabled := false
-		if int(active["mp"]) < cost:
-			disabled = true
-			text += "  (不足)"
-		elif not _resources_available(int(skill_id)):
-			# 原版 4389B0 结算技能消耗时同时检查金钱/兽元/灵魂。
-			disabled = true
-			text += "  (资源不足)"
-		popup_panel.add_entry(int(skill_id), text, disabled, GameData.skill_description(int(skill_id)))
+		var cost := _skill_cost_for(int(skill_id))
+		var disabled := not _resources_available_for(active, int(skill_id), cost)
+		entries.append({
+			"id": int(skill_id),
+			"name": GameData.skill_name(int(skill_id)),
+			"disabled": disabled,
+			"description": GameData.skill_description(int(skill_id)),
+		})
+	popup_panel.begin()
+	for entry: Dictionary in entries:
+		popup_panel.add_entry(int(entry.id), String(entry.name),
+			bool(entry.disabled), String(entry.description))
 
 func _on_popup_entry_selected(entry_id: int) -> void:
 	if _popup_kind == &"skill":
@@ -1736,7 +1735,7 @@ func _on_item_pressed() -> void:
 		var inflicts_status := int(record.get("cause_mask1", 0)) != 0 or int(record.get("cause_mask2", 0)) != 0
 		if record.is_empty() or (not GameState.item_usable(int(item_id)) and not inflicts_status and int(record.get("tkkon_index", 0)) not in [549, 550, 551, 643]):
 			continue
-		# 原版 41928C：道具的使用权限含“战斗/非战斗”场合位。
+		# 原版 42485C 按角色与道具的权限掩码交集筛选。
 		if not GameState.can_use_item(int(active["id"]), int(item_id), true):
 			continue
 		entries.append(int(item_id))
@@ -1745,14 +1744,13 @@ func _on_item_pressed() -> void:
 		return
 	_clear_commands()
 	_popup_kind = &"item"
-	popup_panel.begin("使用物品", 210)
+	popup_panel.begin()
 	for item_id in entries:
 		var item_name := GameData.item_name(item_id)
-		var count := GameState.item_count(item_id)
 		var record := GameData.item(item_id)
 		var kon_index := int(record.get("tkkon_index", 0))
 		var disabled := kon_index not in [549, 550, 551, 643] and _battle_item_targets(item_id).is_empty()
-		popup_panel.add_entry(item_id, "%s ×%d" % [item_name, count], disabled)
+		popup_panel.add_entry(item_id, item_name, disabled)
 
 func _battle_item_targets(item_id: int) -> Array:
 	var record := GameData.item(item_id)

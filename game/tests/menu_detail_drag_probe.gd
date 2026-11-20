@@ -82,7 +82,7 @@ func _run() -> void:
 	var equip_src := FileAccess.get_file_as_string(
 		"res://features/ui/menu/GameMenuEquipmentPage.gd")
 	_check("equipment_use_shared_detail", equip_src.contains("_draw_item_description(_state.detail_item"))
-	_check("equipment_delta_tracks_hover", equip_src.contains("_hovered_equipment_row()"))
+	_check("equipment_delta_tracks_selected_row", equip_src.contains("var selected_index := _state.equip_row"))
 
 func _check(label: String, actual: Variant, expected: Variant = true) -> void:
 	checks += 1

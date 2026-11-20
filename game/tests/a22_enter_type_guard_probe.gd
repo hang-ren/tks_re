@@ -78,7 +78,36 @@ func _run() -> void:
 	_check("party_member_cannot_select_unmatched_item_mask",
 		data.inventory_item_disabled(8013))
 
+	# 41928C / 42485C both compare the complete permission masks directly.
+	for member_id in [0, 1]:
+		data._state.party_index = member_id
+		var allowed := int(GameData.warpc(member_id).get("use_right_item", 0))
+		for item_id in GameData.item_records:
+			var record := GameData.item(int(item_id))
+			if int(record.get("tab_code", -1)) != 1:
+				continue
+			var permitted := (allowed & int(record.get("equip_type", 0))) != 0
+			for in_battle in [false, true]:
+				_check("item_mask_%d_%d_%s" % [member_id, item_id, in_battle],
+					GameState.can_use_item(member_id, int(item_id), in_battle), permitted)
+			_check("item_list_mask_%d_%d" % [member_id, item_id],
+				not data.inventory_item_disabled(int(item_id)), permitted)
+
+	var protagonist := GameState.character(0)
+	var hp_before := int(protagonist.base_hp)
+	var mp_before := int(protagonist.base_mp)
+	protagonist.skill_states[58] = 1
+	_check("other_member_cannot_use_yulinglong", not GameState.use_item_on(1, 8013))
+	_check("rejected_use_keeps_yulinglong", GameState.item_count(8013), 1)
+	_check("protagonist_uses_yulinglong", GameState.use_item_on(0, 8013))
+	_check("successful_use_consumes_yulinglong", GameState.item_count(8013), 0)
+	_check("yulinglong_increases_base_hp", int(protagonist.base_hp), hp_before + 5)
+	_check("yulinglong_increases_base_mp", int(protagonist.base_mp), mp_before + 5)
+	_check("yulinglong_unlocks_waiting_skill", int(protagonist.skill_states[58]), 10)
+	_check("consumed_yulinglong_cannot_be_reused", not GameState.use_item_on(0, 8013))
+
 	# Equipment candidates require every equipment-type bit to be permitted.
+	data._state.party_index = 1
 	var weapon_rows: Array = data.equip_candidates(2)
 	_check("weapon_mask_2_is_eligible", weapon_rows.has(8012))
 	_check("weapon_mask_4_is_filtered", not weapon_rows.has(329))

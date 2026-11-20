@@ -1487,3 +1487,70 @@ param_1+6 = 点击的菜单项索引
 **结论**：当前存档中**没有任何队员能使用散箭射击**；
 5 名同伴连射箭动作（kon#0）都未绑定，符合 BUG-060「入队未载入原版初始数据」。
 这是数据初始化缺陷，不是 77 本身的实现缺陷。
+
+## BUG-073【待定位】War55 战败后 scene=-1，场景未重建
+
+**日期**：2026-11-21
+**运行**：`story_resume_20261121`，PID 44590
+**现象**：`[war] battle 55 result=0` 后，日志**没有后续 `ChangeScene`**，
+`inspect` 持续返回 `scene = -1`、`party` 全部 HP=1、`battle.visible=false`、
+`controllable=false`，进程存活但地图未挂载。
+
+**日志证据**：
+```
+[play] all steps done, failures=0
+[battle] rounds=2 actions=12 per_round=7 flag354=2
+[war] battle 55 result=0
+（之后无任何 ChangeScene / mount 记录）
+```
+
+**影响**：战败后无法继续操作，需读档恢复。
+
+**待核**：War55 是 `define 101974016` 内 `War(55)` 直接调用（非地图遇敌框），
+战败路径是否缺少「回到原场景」的分支，即 `War()` 战败后未 `ChangeScene` 回 180。
+
+**恢复**：使用 `p529_war53_WIN`（slot 4，scene 178）正常读档。
+
+### BUG-073 补充：读档重进 scene180 后 War55 战斗卡死
+
+**日期**：2026-11-21
+**现象**（第二次尝试）：
+1. War55 战败 → `scene=-1`（场景未重建）
+2. 读档 p529（slot4, scene 178）→ 队伍恢复到 HP/Max
+3. 走到 portal 765 进 scene 180 → `battle_visible=true` 但日志**无 `[battle]`/`[war]` 行**
+4. `battle.generation=9`、`turn_serial=158`、`round=23`、`result_waiting=False`
+5. **刑天恒为 `20000/20000`（零伤害）**，我方仅黄忠存活
+6. 点「待机」后 `round/units` 完全不变，战斗不推进
+7. `counters` 败场仍 305（未结算）
+
+**判定**：War55 战败后的战斗系统状态未随读档重置，
+`generation=9` 说明 UI 沿用了上一轮的战斗实例，
+而 `wardata[55]` 的 20000 HP 是静态表值，无真实战斗逻辑推进。
+
+**影响**：修复前无法通过 War55。
+
+**最小验证**：完全重启 Godot 进程（非读档）后进 scene 180，观察是否
+①日志出现 `[battle] rounds=... flag354=...`；②`generation` 从 0/1 开始；③刑天 HP 能被削减。
+
+**注意**：本次已保护黄忠（HP 508 未受损），未造成额外损失。
+
+**最终证据（卡死确认）**：
+- 攻击刑天后 `state=select_target` 保持，`round=23` 不变，`刑天 hp=20000` 不变
+- 黄忠 508 存活，`targets` 有 4 格可选，UI 有响应但**零伤害结算**
+- 结论：残留战斗实例（`generation=9`）不执行真实伤害逻辑
+
+**处理**：完整重启正式进程（同一 run-root，不启动第二局）以清理 UI/战斗状态。
+
+### BUG-073 复核结果：重启后 War55 可正常完成
+
+**日期**：2026-11-21
+**复核进程**：PID 82863，仍使用 `story_resume_20261121`。
+
+- 完整重启后 `battle.generation=1`，不再复用战败实例。
+- 正常读取 `p529_war53_WIN`，补满队伍生命和内力后再次触发 War55。
+- 日志出现正常战斗记录，最终为 `[war] battle 55 result=1`。
+- 结算倍率为 10，银两 `+85320`，主角经验 `+300000`，主角 JP `+7200`，参战同伴经验与 JP 已记录在运行状态。
+- 自动执行 `GetItem(8054)` 后进入 scene 209，`flag146=7`、`flag360=1`、`flag427=1`。
+- 结局日志为 `[ending] start id=2`，与原版分支条件一致。点击“返回标题”后出现 `[ending] finished id=2`。
+
+本次通过完整重启完成剧情推进，未修改战斗状态清理代码。战败后 `scene=-1` 与读档复用旧战斗实例仍属于待定位缺陷，后续需要补充自动清理或战败回场景路径。

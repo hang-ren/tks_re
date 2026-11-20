@@ -1,0 +1,40 @@
+{
+  "date": "2026-11-21",
+  "run_root": "/Users/tianzuoxin/Desktop/sanguo/game/docs/runs/story_resume_20261121",
+  "pid": 82863,
+  "war_id": 55,
+  "war_result": 1,
+  "scene_after_war": 209,
+  "ending_id": 2,
+  "ending_name": "孙尚香结局",
+  "flags": {
+    "146": 7,
+    "360": 1,
+    "427": 1
+  },
+  "rewards": {
+    "multiplier": 10,
+    "gold": 85320,
+    "exp": {
+      "0": 300000,
+      "13": 300000,
+      "16": 300000,
+      "27": 300000,
+      "29": 300000
+    },
+    "jp": {
+      "0": 7200,
+      "13": 5330,
+      "16": 5330,
+      "27": 5330,
+      "29": 5330
+    }
+  },
+  "log_markers": [
+    "[war] battle 55 result=1",
+    "ChangeScene -> 209 primary=(248,605) spawn=(248,605) dir=5",
+    "[ending] start id=2",
+    "[ending] finished id=2"
+  ],
+  "save_note": "No in-game save was created during the ending because safe_to_save remained false. p529_war53_WIN remains the replay entry checkpoint."
+}

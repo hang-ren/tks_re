@@ -733,7 +733,8 @@ func cell_from_screen(pos: Vector2) -> Vector2i:
 	return Vector2i(gx, gy)
 
 func _advance_battle_camera(delta: float, mouse_pos: Vector2) -> bool:
-	if _state == "idle" or not BOARD_AREA.has_point(mouse_pos):
+	if not _state in ["select_move", "select_target", "select_cell"] \
+		or not BOARD_AREA.has_point(mouse_pos):
 		_camera_tick_accum = 0.0
 		return false
 	var direction := Vector2.ZERO

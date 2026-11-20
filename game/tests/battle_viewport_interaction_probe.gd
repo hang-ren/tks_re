@@ -65,10 +65,19 @@ func _run() -> void:
 					"grid interior point maps to its own coordinate")
 	_check(_errors == 0, "all 1024 original grid cells map at center and interior points")
 
+	var menu_camera_moved := battle._advance_battle_camera(0.06, Vector2(639, 240))
+	_check(not menu_camera_moved and battle._camera_offset == Vector2.ZERO,
+		"an idle action menu does not scroll the original battle camera")
+	battle._state = "select_move"
 	var camera_moved := battle._advance_battle_camera(0.06, Vector2(639, 240))
 	_check(camera_moved and battle._camera_offset.x == 16.0,
 		"right edge scrolls one original camera tick")
 	_check(battle.stage.position == -battle._camera_offset, "camera offset moves the clipped stage")
+	var bottom_moved := battle._advance_battle_camera(0.06, Vector2(320, 479))
+	var left_moved := battle._advance_battle_camera(0.06, Vector2(0, 240))
+	var top_moved := battle._advance_battle_camera(0.06, Vector2(320, 0))
+	_check(bottom_moved and left_moved and top_moved and battle._camera_offset == Vector2.ZERO,
+		"all four original battle viewport edges scroll and clamp the camera")
 	var expected_cell := Vector2i(8, 15)
 	var camera_world_point: Vector2 = battle.stage.get_global_transform() \
 		* battle.cell_to_px(expected_cell.x, expected_cell.y)
@@ -127,9 +136,22 @@ func _run() -> void:
 	var commands: Array = battle._battle_command_rows(attacker)
 	battle.cmd_root.show_commands(commands)
 	var panel := battle.cmd_root.get_node("Panel") as Panel
+	var first_button := battle.cmd_root.get_node("Commands").get_child(0) as Button
+	var left_label := first_button.get_node("LeftText") as Label
+	var right_label := first_button.get_node("RightText") as Label
 	_check(panel.size.y == commands.size() * BattleCommandMenu.ROW_HEIGHT,
 		"command panel height matches the original row geometry")
-
+	_check(left_label.text == "移" and right_label.text == "动",
+		"command text is split into the original two columns")
+	_check(first_button.position + left_label.position + left_label.size / 2.0 == Vector2(474, 143)
+		and first_button.position + right_label.position + right_label.size / 2.0 == Vector2(525, 143),
+		"command glyph centers match the original two-column row")
+	battle.cmd_root.show_commands([[&"fixture", "武术技能"]])
+	var command_rows := battle.cmd_root.get_node("Commands")
+	var category_button := command_rows.get_child(command_rows.get_child_count() - 1) as Button
+	_check(category_button.get_node("LeftText").text == "武术"
+		and category_button.get_node("RightText").text == "技能",
+		"four-character categories split evenly across the original text columns")
 	cursor.set_active(true)
 	cursor.set_shown(true)
 	var cursor_before := cursor.current_state()

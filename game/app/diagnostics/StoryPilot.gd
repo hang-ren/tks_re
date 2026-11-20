@@ -270,6 +270,27 @@ func _execute(request: Dictionary) -> Dictionary:
 			for _i in ticks:
 				battle._advance_battle_camera(battle.ACTION_TICK_SECONDS, edge)
 			return {"ok": true, "camera": _xy(battle._camera_offset)}
+		"cellprobe":
+			# 只读：把给定的视口坐标反解成棋盘格，并报告它是否在
+			# `_reachable` / `overlay.targets` 里。**不派发任何输入、
+			# 不改变战斗状态**，用来在不动用行动的前提下核对
+			# 「屏幕坐标 → 棋盘格」映射，以及界面上真正会命中的控件。
+			if not host.battle_ui.visible:
+				return {"ok": false, "error": "battle_not_visible"}
+			var probe = host.battle_ui
+			var probe_pos := Vector2(float(request.get("x", -1)), float(request.get("y", -1)))
+			var probe_cell: Vector2i = probe.cell_from_screen(probe_pos)
+			var control_at: Control = probe.get_viewport().gui_get_hovered_control()
+			return {
+				"ok": true,
+				"cell": _xy(Vector2(probe_cell)),
+				"state": probe._state,
+				"active_cell": _xy(Vector2(probe.active.get("cell", Vector2i(-1, -1)))),
+				"in_reachable": probe._reachable.has(probe_cell),
+				"reachable_count": probe._reachable.size(),
+				"camera": _xy(probe._camera_offset),
+				"hovered_control": control_at.name if control_at != null else "",
+			}
 		"key":
 			if host.dialogue._choice_active:
 				return {"ok": false, "error": "use_choice_with_token"}

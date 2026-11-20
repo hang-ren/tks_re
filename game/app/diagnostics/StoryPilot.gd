@@ -245,6 +245,10 @@ func _execute(request: Dictionary) -> Dictionary:
 			motion.global_position = move_pos
 			motion.button_mask = 0
 			get_viewport().push_input(motion, true)
+			# `_advance_battle_camera` 读的是 `get_local_mouse_position()`，
+			# 那是**系统光标**的位置，只 push_input 不会改它。
+			# 因此必须真的 warp 光标，否则相机不会滚动。
+			Input.warp_mouse(move_pos)
 			return {"ok": true, "viewport_position": _xy(move_pos)}
 		"key":
 			if host.dialogue._choice_active:

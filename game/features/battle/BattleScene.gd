@@ -3777,6 +3777,10 @@ func _gui_input(event: InputEvent) -> void:
 			accept_event()
 		return
 	if event is InputEventMouseMotion:
+		# 只读诊断：悬停不消耗行动，用它就能拿到 _gui_input 真正收到的
+		# event.position，与遥控端 push 进去的坐标直接对比。
+		last_mouse_input_position = event.position
+		last_mouse_input_cell = cell_from_screen(event.position)
 		_update_battle_hover(event.position)
 		return
 	if event is InputEventMouseButton:

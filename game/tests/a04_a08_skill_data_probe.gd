@@ -58,8 +58,10 @@ func _run() -> void:
 	var src := FileAccess.get_file_as_string("res://features/battle/BattleScene.gd")
 	_check("rocket_matches_20_or_1005",
 		src.contains("skill_id == 70 and int(shape.get(\"hp_damage\", 0)) in [20, 1005]"))
-	_check("wuyue_matches_1200_flags4",
-		src.contains("skill_id == 113 and int(shape.get(\"hp_damage\", 0)) == 1200"))
+	_check("wuyue_uses_physical_percentage_dispatch",
+		src.contains("hp_damage > 1000 and hp_damage <= 2000")
+			and src.contains("(int(shape.get(\"exec_flags\", 0)) & 4) != 0")
+			and src.contains("elif physical_percentage_effect:"))
 	_check("combo_matches_2050_flags4",
 		src.contains("skill_id == 50 and int(shape.get(\"hp_damage\", 0)) == 2050"))
 	_check("dragon_matches_2130_flags0",

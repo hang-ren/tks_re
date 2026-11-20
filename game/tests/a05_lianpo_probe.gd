@@ -16,8 +16,7 @@ extends Node
 ##
 ## 伤害侧 `4400DC` 走 `local_30 = targetHP * local_1c / 100`，即
 ## `targetHP * 200 / 100 = targetHP * 2`（目标当前 HP 的 200%）。
-## 复刻端 `kon_hp_damage_multiplier(1200, ...)` 返回 `hp*2/atk`，
-## 再乘回 atk 即得 `hp*2` —— 等价。
+## 复刻端 physical_percentage_damage 直接按该百分比结算并跳过防御掷骰。
 ##
 ## 因此 A05 的「人数倍率不进入」结论成立：1200 不触发人数分支。
 
@@ -67,10 +66,12 @@ func _run() -> void:
 
 	# ---- 5. 复刻端分派条件精确 ----
 	var scene := FileAccess.get_file_as_string("res://features/battle/BattleScene.gd")
-	_check("dispatch_requires_1200",
-		scene.contains("skill_id == 113 and int(shape.get(\"hp_damage\", 0)) == 1200"))
-	_check("dispatch_requires_flags4",
-		scene.contains("int(shape.get(\"exec_flags\", 0)) == 4"))
+	_check("dispatch_requires_percentage_band",
+		scene.contains("hp_damage > 1000 and hp_damage <= 2000")
+			and scene.contains("elif physical_percentage_effect:"))
+	_check("dispatch_requires_physical_flags4",
+		scene.contains("int(skill.get(\"atk_type\", 0)) == 0")
+			and scene.contains("(int(shape.get(\"exec_flags\", 0)) & 4) != 0"))
 
 	# ---- 6. 评分侧 113 的人数倍率 ----
 	# base 100 → *3 = 300；目标数 2 → 300 + 2*300/3 = 500

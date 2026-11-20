@@ -2382,7 +2382,11 @@ func _resolve_skill_effects(caster: Dictionary, target: Dictionary, skill: Dicti
 				skill_level = GameState.skill_level(int(caster["id"]), int(skill.get("id", -1)))
 			var skill_id := int(skill.get("id", -1))
 			var rainbow_effect := skill_id >= 101 and skill_id <= 106 and int(skill.get("atk_type", 0)) == 0 and int(shape.get("hp_damage", 0)) == -1 and int(shape.get("exec_flags", -1)) == (0 if skill_id == 106 else 4)
-			var original_physical_effect := rainbow_effect or (skill_id == 70 and int(shape.get("hp_damage", 0)) in [20, 1005] and int(shape.get("exec_flags", 0)) == 0) or (skill_id == 113 and int(shape.get("hp_damage", 0)) == 1200 and int(shape.get("exec_flags", 0)) == 4) or (skill_id == 50 and int(shape.get("hp_damage", 0)) == 2050 and int(shape.get("exec_flags", 0)) == 4) or (skill_id == 112 and int(shape.get("hp_damage", 0)) == 2130 and int(shape.get("exec_flags", 0)) == 0)
+			var hp_damage := int(shape.get("hp_damage", 0))
+			var physical_percentage_effect := int(skill.get("atk_type", 0)) == 0 \
+				and hp_damage > 1000 and hp_damage <= 2000 \
+				and (int(shape.get("exec_flags", 0)) & 4) != 0
+			var original_physical_effect := physical_percentage_effect or rainbow_effect or (skill_id == 70 and int(shape.get("hp_damage", 0)) in [20, 1005] and int(shape.get("exec_flags", 0)) == 0) or (skill_id == 50 and int(shape.get("hp_damage", 0)) == 2050 and int(shape.get("exec_flags", 0)) == 4) or (skill_id == 112 and int(shape.get("hp_damage", 0)) == 2130 and int(shape.get("exec_flags", 0)) == 0)
 			var is_damaging := int(shape.get("hp_damage", 0)) != 0
 			var multiplier := (1.55 + float(caster["atk"]) / 600.0) * (1.0 + 0.08 * float(skill_level - 1))
 			multiplier *= BattleRules.weather_skill_multiplier(skill_id, _weather_state)
@@ -2416,8 +2420,8 @@ func _resolve_skill_effects(caster: Dictionary, target: Dictionary, skill: Dicti
 					damage = BattleRules.rainbow_damage(caster, unit, skill_id, _weapon_attack(caster), int(shape.get("accuracy", 0)), int(shape.get("range", 0)), _rng)
 				elif skill_id == 70 and int(shape.get("hp_damage", 0)) in [20, 1005] and int(shape.get("exec_flags", 0)) == 0:
 					damage = BattleRules.rocket_damage(caster, unit, int(shape["hp_damage"]), _weather_state, _rng)
-				elif skill_id == 113 and int(shape.get("hp_damage", 0)) == 1200 and int(shape.get("exec_flags", 0)) == 4:
-					damage = BattleRules.five_peaks_damage(caster, unit, int(shape.get("accuracy", 0)), int(shape.get("range", 0)), _rng)
+				elif physical_percentage_effect:
+					damage = BattleRules.physical_percentage_damage(caster, unit, hp_damage, int(shape.get("accuracy", 0)), int(shape.get("range", 0)), _rng)
 				elif skill_id == 50 and int(shape.get("hp_damage", 0)) == 2050 and int(shape.get("exec_flags", 0)) == 4:
 					damage = BattleRules.combo_damage(caster, unit, int(shape.get("accuracy", 0)), int(shape.get("range", 0)), _rng)
 				elif skill_id == 112 and int(shape.get("hp_damage", 0)) == 2130 and int(shape.get("exec_flags", 0)) == 0:

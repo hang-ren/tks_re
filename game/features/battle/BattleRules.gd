@@ -710,10 +710,14 @@ static func five_peaks_hit_chance(caster: Dictionary, target: Dictionary, accura
 	return clampi(chance, 10, 95)
 
 static func five_peaks_damage(caster: Dictionary, target: Dictionary, accuracy: int, attack_range: int, rng: TksRandom) -> int:
+	return physical_percentage_damage(caster, target, 1200, accuracy, attack_range, rng)
+
+## 4400DC: values 1001..2000 use current HP and bypass the defense roll.
+static func physical_percentage_damage(caster: Dictionary, target: Dictionary, value: int, accuracy: int, attack_range: int, rng: TksRandom) -> int:
 	var chance := five_peaks_hit_chance(caster, target, accuracy, attack_range)
 	if rng.randi_range(0, 99) > chance and rng.randi_range(0, 99) >= 35:
 		return -1
-	var damage := int(target["hp"]) * 2
+	var damage := int(target["hp"]) * (value - 1000) / 100
 	damage -= int(target.get("physical_resist", 0)) * damage / 100
 	if has_status(target, 22):
 		damage *= 2

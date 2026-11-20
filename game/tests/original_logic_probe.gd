@@ -36,6 +36,7 @@ func _run() -> void:
 	_test_original_weather_damage_branches()
 	_test_rocket_percent_rules()
 	_test_five_peaks_rules()
+	_test_physical_percentage_rules()
 	_test_combo_rules()
 	_test_dragon_charge_rules()
 	_test_original_turn_delta()
@@ -68,6 +69,7 @@ func _run() -> void:
 		_test_pofengdao(battle)
 		_test_rocket_percent_battle(battle)
 		_test_five_peaks_battle(battle)
+		_test_physical_percentage_battle(battle)
 		_test_combo_battle(battle)
 		_test_dragon_charge_battle(battle)
 		_test_rainbow_battle(battle)
@@ -659,6 +661,91 @@ func _test_five_peaks_battle(battle: BattleScene) -> void:
 	_check("a04_physical_skill_damages_reflector", int(target.hp), 98)
 	_check("a04_physical_skill_does_not_reflect", int(caster.hp), caster_hp)
 	battle._rng.restore(saved_rng_snap)
+	caster.clear()
+	caster.merge(saved_caster, true)
+	target.clear()
+	target.merge(saved_target, true)
+
+func _test_physical_percentage_rules() -> void:
+	var caster := {"hit": 999, "status": 0, "atk_count": 1}
+	var target := {"hp": 99, "max_hp": 9999, "eva": 0, "def": 9999,
+		"physical_resist": 25, "status": 0}
+	var rng := TksRandom.new()
+	var oracle := TksRandom.new()
+	for entry in [[1020, 15], [1050, 37], [1200, 149]]:
+		rng.reseed(FIXED_SEED)
+		oracle.reseed(FIXED_SEED)
+		oracle.randi_range(0, 99)
+		_check("percent_hp_%d_current_hp_resistance" % entry[0],
+			BattleRules.physical_percentage_damage(caster, target, entry[0], 20, 0, rng), entry[1])
+		_check("percent_hp_%d_no_defense_roll" % entry[0], rng.state_value(), oracle.state_value())
+	target.hp = 1
+	_check("percent_hp_rounds_down_to_zero",
+		BattleRules.physical_percentage_damage(caster, target, 1050, 20, 0, rng), 0)
+	target.hp = 31
+	target.physical_resist = -20
+	target.status = 1 << 22
+	_check("percent_hp_signed_resistance_then_burn",
+		BattleRules.physical_percentage_damage(caster, target, 1050, 20, 0, rng), 36)
+	caster.hit = 0
+	caster.atk_count = 1
+	target.eva = 999
+	var miss_seed := 0
+	var glance_seed := 0
+	for candidate in range(1, 1000):
+		oracle.reseed(candidate)
+		if oracle.randi_range(0, 99) <= 10:
+			continue
+		if oracle.randi_range(0, 99) < 35:
+			glance_seed = candidate
+		else:
+			miss_seed = candidate
+		if miss_seed > 0 and glance_seed > 0:
+			break
+	_check("percent_hp_secondary_roll_seeds", miss_seed > 0 and glance_seed > 0, true)
+	rng.reseed(miss_seed)
+	_check("percent_hp_two_failed_rolls_miss",
+		BattleRules.physical_percentage_damage(caster, target, 1050, 0, 0, rng), -1)
+	rng.reseed(glance_seed)
+	oracle.reseed(glance_seed)
+	oracle.randi_range(0, 99)
+	oracle.randi_range(0, 99)
+	_check("percent_hp_secondary_hit_keeps_percentage",
+		BattleRules.physical_percentage_damage(caster, target, 1050, 0, 0, rng), 36)
+	_check("percent_hp_secondary_hit_no_defense_roll", rng.state_value(), oracle.state_value())
+
+func _test_physical_percentage_battle(battle: BattleScene) -> void:
+	var caster: Dictionary = battle.allies[0]
+	var target: Dictionary = battle.enemies[0]
+	var saved_caster := caster.duplicate(true)
+	var saved_target := target.duplicate(true)
+	var saved_rng := battle._rng.snapshot()
+	caster.hit = 999
+	target.max_hp = 20000
+	target.def = 9999
+	target.eva = 0
+	target.physical_resist = 50
+	target.magic_def = 100
+	target.character = {"passives": [310], "skills": []}
+	target.status_resistances = []
+	target.immunity = 0
+	var caster_hp := int(caster.hp)
+	for entry in [[63, 1020, 10469], [115, 1050, 8724]]:
+		var shape := GameData.skill_kon_shape(0, entry[0])
+		_check("percent_hp_skill_%d_original_record" % entry[0],
+			int(shape.get("hp_damage", 0)), entry[1])
+		target.hp = 11632
+		target.alive = true
+		target.status = 0
+		target.erase("status_slots")
+		target.status_turns = {}
+		battle._rng.reseed(FIXED_SEED)
+		var skill := {"id": entry[0], "name": GameData.skill_name(entry[0]),
+			"shape": shape, "status": 0, "atk_type": 0}
+		battle._resolve_skill_effects(caster, target, skill, {}, [])
+		_check("percent_hp_skill_%d_uses_original_transaction" % entry[0], int(target.hp), entry[2])
+		_check("percent_hp_skill_%d_does_not_reflect" % entry[0], int(caster.hp), caster_hp)
+	battle._rng.restore(saved_rng)
 	caster.clear()
 	caster.merge(saved_caster, true)
 	target.clear()

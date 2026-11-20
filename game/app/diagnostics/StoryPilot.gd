@@ -250,6 +250,26 @@ func _execute(request: Dictionary) -> Dictionary:
 			# 因此必须真的 warp 光标，否则相机不会滚动。
 			Input.warp_mouse(move_pos)
 			return {"ok": true, "viewport_position": _xy(move_pos)}
+		"scrollcamera":
+			# 无窗口焦点时 `Input.warp_mouse` 无效，`get_local_mouse_position()`
+			# 不会跟随，相机就滚不动。这个操作等价于「把指针停在视口边缘
+			# 持续若干 tick」：直接调用游戏自己的 `_advance_battle_camera`，
+			# 不修改 `_camera_offset` 本身，滚动步长/夹取/边界全走原逻辑。
+			if not host.battle_ui.visible:
+				return {"ok": false, "error": "battle_not_visible"}
+			var battle = host.battle_ui
+			var dx := clampi(int(request.get("dx", 0)), -1, 1)
+			var dy := clampi(int(request.get("dy", 0)), -1, 1)
+			var ticks := clampi(int(request.get("ticks", 1)), 1, 200)
+			if dx == 0 and dy == 0:
+				return {"ok": false, "error": "need_dx_or_dy"}
+			var area: Rect2 = battle.BOARD_AREA
+			var edge := Vector2(
+				area.end.x - 1.0 if dx > 0 else (0.0 if dx < 0 else area.size.x * 0.5),
+				area.end.y - 1.0 if dy > 0 else (0.0 if dy < 0 else area.size.y * 0.5))
+			for _i in ticks:
+				battle._advance_battle_camera(battle.ACTION_TICK_SECONDS, edge)
+			return {"ok": true, "camera": _xy(battle._camera_offset)}
 		"key":
 			if host.dialogue._choice_active:
 				return {"ok": false, "error": "use_choice_with_token"}
@@ -606,6 +626,10 @@ func snapshot(detail: bool = false) -> Dictionary:
 			result.battle["generation"] = battle._battle_generation
 			result.battle["hint"] = battle.hint_label.text
 			result.battle["turn_serial"] = battle._turn_serial
+			# 相机偏移：地图 1280×960 > 视口 640×480，靠它滚动看另外半张棋盘。
+			# 暴露出来才能验证 `mousemove` 是否真的驱动了滚动。
+			result.battle["camera"] = _xy(battle._camera_offset)
+			result.battle["map_size"] = [battle.map_width, battle.map_height]
 			result.battle["input_token"] = _battle_input_token()
 			result.battle["active"] = {} if battle.active.is_empty() else {
 				"id": int(battle.active.get("id", -1)),

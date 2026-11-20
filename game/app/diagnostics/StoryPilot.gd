@@ -630,6 +630,10 @@ func snapshot(detail: bool = false) -> Dictionary:
 			# 暴露出来才能验证 `mousemove` 是否真的驱动了滚动。
 			result.battle["camera"] = _xy(battle._camera_offset)
 			result.battle["map_size"] = [battle.map_width, battle.map_height]
+			# 悬停格：用来在**不消耗行动**的前提下校准「屏幕坐标 → 棋盘格」
+			# 的换算是否和游戏一致（`_update_battle_hover` → `overlay.hover`）。
+			result.battle["hover"] = [battle.overlay.hover.x, battle.overlay.hover.y] \
+				if battle.overlay.show_hover else []
 			result.battle["input_token"] = _battle_input_token()
 			result.battle["active"] = {} if battle.active.is_empty() else {
 				"id": int(battle.active.get("id", -1)),

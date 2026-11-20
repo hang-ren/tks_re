@@ -58,3 +58,59 @@ click(519,261)                   → 天翔落到 [14,16] ✗
 1. 移动前必须 `cellprobe` 确认 `cell` 与 `in_reachable`；
 2. **`cellprobe` 与 `click` 之间不做任何相机滚动**；
 3. 点击后立即 `inspect` 确认 `active.cell` 变化，未变则判定失败并停止试探。
+
+---
+
+## 第三次异常 + 定量证据（2026-11-20 13:3x）
+
+### 现场
+
+```
+round 7, state select_move, camera [384,256], turn_serial 110
+cellprobe(535,277) → cell [18,13], in_reachable true      ← 期望
+click(535,277)     → active.cell 变成 [15,15]            ← 实际
+hover（同帧）       → [11,13]
+```
+
+### 定量反解
+
+用 `cell_from_screen` 的完整公式（含 `camera`）：
+
+```
+map_pos = pos + camera
+xd = map_pos.x - 359 ; yd = map_pos.y - 365
+xc = xd/56 ; yc = yd/28
+gx = round(10 + (xc+yc)/2) ; gy = round(15 + (yc-xc)/2)
+```
+
+| 输入 | 反解 |
+|---|---|
+| `(535, 277)` 原样 | `(18, 13)` ← 与 `cellprobe` 一致，是**我想要的** |
+| `(535×0.25, 277×0.25)` | **`(11, 13)`** ← 与 `hover` 实测**完全一致** |
+| `(208, 248)` | `(15, 15)` ← 实际落点 |
+
+`s = 0.25` 时命中，`s = 0.3` 也命中（格很大，容差宽）。
+而项目视口 640 / 窗口 2626 ≈ **0.2437**，落在同一区间。
+
+### 结论（待 `last_mouse` 最终确认）
+
+**`_gui_input` 实际收到的 `event.position` ≈ 我传入的坐标 × ~0.25**，
+即坐标在投递链上被**多缩放了约一个窗口→视口的比例**。
+
+三次异常的成因一致：
+- `(519,261)` → 实落 `[14,16]`
+- `(535,277)` → 实落 `[15,15]`
+- 成功的那几次，恰好因为目标格与缩放后的落脚格**同属一格**（格足够大），
+  所以看起来"成功"。
+
+这解释了为什么 `cellprobe` 全部正确、`in_reachable` 全部为 true，
+却仍会落错格 —— **probe 走的是 `cell_from_screen` 直算，click 走的是事件投递**，
+两者坐标语义不同。
+
+### 待验证
+
+`battle.last_mouse` 已记录 `_gui_input` 真正收到的 `event.position`、
+`make_canvas_position_local` 结果、`get_global_transform_with_canvas().origin`、
+`global_position`。重启后读这四个值即可判定差在哪一段，
+再决定是修 `push_input` 的调用方式还是换算坐标。
+**在此之前不做猜测性修改。**

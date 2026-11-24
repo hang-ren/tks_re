@@ -495,7 +495,7 @@ func save_native(slot: int) -> bool:
 			TKSSaveCodec.write_u16(block_a, TKSSaveCodec.A_BGM_TABLE + i * 2, int(GameData.scene_bgm_table[i]))
 	var state := {
 		"flags": flags, "variables": variables, "switches": switches,
-		"notes": notes, "items": items, "money": money, "party": party,
+		"results": results, "notes": notes, "items": items, "money": money, "party": party,
 		"characters": characters, "current_scene": current_scene,
 		"current_char": controlled_entity, "counters": counters,
 	}
@@ -774,6 +774,7 @@ func load_native(slot: int) -> bool:
 	flags = _int_keys(state["flags"])
 	variables = _int_keys(state["variables"])
 	switches = _int_keys(state["switches"])
+	results = _int_keys(state["results"])
 	notes = _int_keys(state["notes"])
 	items = _int_keys(state["items"])
 	money = int(state["money"])
@@ -1163,32 +1164,27 @@ func add_item(item_id: int, count: int) -> void:
 	if int(items[item_id]) <= 0:
 		items.erase(item_id)
 
-## 原版 sub_40CE30 的 qty == -1 分支：从队伍成员身上卸下该装备并弃置，
-## 而不是扣库存 —— 脚本用 GetItem(装备,-1) 表示「剧情没收装备」。
-## 全库 82 个这样用的 ID 全是装备（equip_type >= 1），381 处调用。
+## 原版 40CF69：背包没有物品且 qty == -1 时，弃置队伍中的首件匹配装备。
 func remove_equipped_from_party(item_id: int) -> void:
-	# 原版 40CF69 遍历 WarPC[6] 的 6 个队伍槽；重制版队伍是动态表，
-	# 因此遍历已建好的角色（含刚建好但尚未入队的那个）。
-	for character_id in characters.keys():
+	for character_id in party.slice(0, 6):
+		if int(character_id) < 0:
+			continue
 		var member := character(int(character_id))
 		var equipment: Array = member.get("equipment", [])
-		var changed := false
-		for slot in equipment.size():
+		for slot in mini(4, equipment.size()):
 			if int(equipment[slot]) != item_id:
 				continue
 			var learn := int(GameData.item(item_id).get("equip_learn", 0))
 			if learn > 0:
 				unequip_learn_skill(member, learn)
 			equipment[slot] = -1
-			changed = true
-		if changed:
-			# 字典里的数组是值拷贝，必须整段写回才会生效。
 			member["equipment"] = equipment
 			_apply_equipment_stats(member)
+			return
 
-## 脚本 GetItem 的入口：区分「获得」与「没收装备」两种语义。
+## 原版 40CED5 先加减背包数量；40CF4E 仅在背包无此物品时回退到卸装。
 func grant_item(item_id: int, count: int) -> void:
-	if count == -1 and item_id != 10000 and GameData.item_is_equipment(item_id):
+	if count == -1 and item_id != 10000 and item_count(item_id) == 0:
 		remove_equipped_from_party(item_id)
 		return
 	add_item(item_id, count)
@@ -1303,6 +1299,17 @@ func music_for_scene(scene_id: int) -> int:
 
 func item_count(item_id: int) -> int:
 	return int(items.get(item_id, 0))
+
+## 原版 0040E4E4：CheckItem 合计背包及前六名队员的四个装备槽。
+func check_item(item_id: int, value: int, compare_mode: int) -> bool:
+	var count := money if item_id == 10000 else item_count(item_id)
+	if item_id >= 0 and item_id != 10000:
+		for character_id in party.slice(0, 6):
+			if character_id < 0:
+				continue
+			var equipment: Array = character(character_id).get("equipment", [])
+			count += equipment.slice(0, 4).count(item_id)
+	return _compare(count, value, compare_mode)
 
 func check_flag(flag_id: int, value: int, compare: int) -> bool:
 	var current := get_flag(flag_id)

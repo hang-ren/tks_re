@@ -1,18 +1,30 @@
 [gd_scene load_steps=2 format=3]
 
 [sub_resource type="StyleBoxEmpty" id="StyleBox_empty"]
+content_margin_left = 8.0
 
 [node name="ChoiceButton" type="Button"]
-custom_minimum_size = Vector2(124, 26)
+custom_minimum_size = Vector2(136, 28)
 layout_mode = 2
 focus_mode = 0
-theme_override_font_sizes/font_size = 20
+theme_override_font_sizes/font_size = 24
 theme_override_colors/font_color = Color(0.96, 0.95, 0.9, 1)
-theme_override_colors/font_hover_color = Color(1, 0.94, 0.42, 1)
-theme_override_colors/font_pressed_color = Color(1, 0.86, 0.25, 1)
+theme_override_colors/font_hover_color = Color(0.45, 0.95, 0.92, 1)
+theme_override_colors/font_pressed_color = Color(0.45, 0.95, 0.92, 1)
 theme_override_colors/font_disabled_color = Color(0.45, 0.43, 0.4, 1)
 theme_override_styles/normal = SubResource("StyleBox_empty")
 theme_override_styles/hover = SubResource("StyleBox_empty")
 theme_override_styles/pressed = SubResource("StyleBox_empty")
 theme_override_styles/disabled = SubResource("StyleBox_empty")
 theme_override_styles/focus = SubResource("StyleBox_empty")
+alignment = 0
+
+[node name="RowBackground" type="TextureRect" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+show_behind_parent = true
+modulate = Color(1, 1, 1, 0.6875)

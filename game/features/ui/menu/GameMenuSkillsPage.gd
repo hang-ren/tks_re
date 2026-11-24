@@ -84,19 +84,6 @@ func _draw_skills() -> void:
 		var record := GameData.skill(desc_id)
 		if not record.is_empty():
 			MenuFont.draw_wrapped(self, GameData.skill_description(desc_id), 453, 305, 150, 16, MenuFont.palette(16), 452)
-	if _state.pending_skill_id >= 0:
-		_draw_skill_confirmation()
-
-func _draw_skill_confirmation() -> void:
-	var skill_id := _state.pending_skill_id
-	var cost := GameState.learn_skill_cost(_member_id(), skill_id)
-	_blit(158, 134, 184)
-	MenuFont.draw_wrapped(self, "是否学习%s？　消耗%d点技能点数" % [
-		GameData.skill_display_name(skill_id), cost,
-	], 154, 201, 330, 16, MenuFont.palette(16), 235)
-	_text("学习", 236, 252, 2 if _state.skill_confirm_choice == 0 else 16, 16)
-	_text("取消", 340, 252, 2 if _state.skill_confirm_choice == 1 else 16, 16)
-
 ## 原版 sub_418C90：`wvsprintfA("%-10.10s%4d")` —— 名字按字节补空格到 10 字节，
 ## 消耗占 4 位紧跟其后（名字全/半角不同→消耗列随字节数浮动）。这里按字符近似补齐。
 func _skill_name_field(name: String) -> String:

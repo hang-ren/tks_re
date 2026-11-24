@@ -192,6 +192,38 @@ func _gpu_cases() -> void:
 			DirAccess.make_dir_recursive_absolute(shot_dir)
 			actual.save_png(shot_dir.path_join(label + ".png"))
 
+	# Identical sprite pixels must render identically with and without depth masking.
+	map.transform = Transform2D.IDENTITY
+	entity.sprite.transform = Transform2D.IDENTITY
+	entity.sprite.centered = false
+	entity.sprite.offset = Vector2(-13, -27)
+	entity.sprite.flip_h = false
+	entity.sprite.modulate = Color(0.8, 0.7, 0.9, 0.75)
+	texture_image.fill(Color(0.65, 0.4, 0.2, 0.6))
+	frames.set_frame(&"default", 0, ImageTexture.create_from_image(texture_image))
+	l1.fill(Color.BLACK)
+	map.l1_texture.update(l1)
+	map.l2_bytes.fill(1)
+	entity.depth_dirty = true
+	entity._update_occlusion()
+	await RenderingServer.frame_post_draw
+	var unmasked := viewport.get_texture().get_image()
+	map.l2_bytes.fill(4)
+	entity.depth_dirty = true
+	entity._update_occlusion()
+	await RenderingServer.frame_post_draw
+	var masked := viewport.get_texture().get_image()
+	var color_mismatches := 0
+	for y in 128:
+		for x in 128:
+			var a := unmasked.get_pixel(x, y)
+			var b := masked.get_pixel(x, y)
+			if absf(a.r - b.r) > 1.0 / 255.0 or absf(a.g - b.g) > 1.0 / 255.0 \
+					or absf(a.b - b.b) > 1.0 / 255.0 or absf(a.a - b.a) > 1.0 / 255.0:
+				color_mismatches += 1
+	_gpu_rows.append({"case": "color_alpha_modulation", "mismatch": color_mismatches})
+	_expect(color_mismatches, 0, "GPU masked sprite color and alpha")
+
 func _expect(actual: Variant, expected: Variant, label: String) -> void:
 	_checks += 1
 	if actual != expected:

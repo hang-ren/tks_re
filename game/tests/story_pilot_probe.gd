@@ -113,15 +113,30 @@ func _ready() -> void:
 	_main.battle_ui._end_speed_scale()
 	_check(Engine.time_scale == 4.0, "battle restores previous map speed")
 
+	# The isolated opening save has no learned commands. Equip skill 98 on the
+	# in-memory character so both the scripted and random-encounter escape
+	# paths exercise the same original command-slot rule.
+	var hero_fixture: Dictionary = GameState.character(0)
+	var hero_slots: Array = hero_fixture.get("skill_slots", []).duplicate()
+	while hero_slots.size() < 6:
+		hero_slots.append(-1)
+	hero_slots[0] = 98
+	hero_fixture["skill_slots"] = hero_slots
+	var hero_skills: Array = hero_fixture.get("skills", []).duplicate()
+	if not hero_skills.has(98):
+		hero_skills.append(98)
+	hero_fixture["skills"] = hero_skills
+	GameState.characters[0] = hero_fixture
+
 	var battle = _main.battle_ui
 	battle._debug_auto = false
 	battle._debug_autoplay = false
 	battle.open(101, 0, true)
 	deadline = Time.get_ticks_msec() + 8000
-	while battle._state != "select_move" and Time.get_ticks_msec() < deadline:
+	while battle._state != "menu" and Time.get_ticks_msec() < deadline:
 		await get_tree().process_frame
-	_check(battle.visible and battle._state == "select_move", "real battle reaches normal player input")
-	if battle.visible and battle._state == "select_move":
+	_check(battle.visible and battle._state == "menu", "real battle reaches normal player input")
+	if battle.visible and battle._state == "menu":
 		var context: Dictionary = pilot.snapshot(true).battle
 		_check(context.id == 101 and not context.active.is_empty() \
 			and context.has("generation") and context.has("hint"),
@@ -131,10 +146,21 @@ func _ready() -> void:
 		response = await pilot._execute({"op": "click", "x": 320, "y": 220,
 			"battle_token": "stale"})
 		_check(not response.ok and response.error == "stale_battle_context" \
-			and battle._state == "select_move",
+			and battle._state == "menu",
 			"stale battle click is refused before normal input dispatch")
-		_check(context.commands.size() == 4 and context.commands[1].text.contains("待"),
+		var has_wait_command := false
+		for command in context.commands:
+			if String(command.text).replace(" ", "") == "休息":
+				has_wait_command = true
+				break
+		_check(context.commands.size() == 5 and has_wait_command,
 			"battle inspection reports actual visible command buttons")
+		for command: Dictionary in context.commands:
+			if String(command.text).replace(" ", "").replace("動", "动") == "移动":
+				await pilot._execute({"op": "click", "x": command.input_position[0],
+					"y": command.input_position[1], "battle_token": context.input_token})
+				break
+		context = pilot.snapshot(true).battle
 		var target: Dictionary = {}
 		for entry in context.reachable:
 			var cell := Vector2i(int(entry.cell[0]), int(entry.cell[1]))
@@ -170,7 +196,7 @@ func _ready() -> void:
 				and battle._state == "menu", "movement invalidates the previous battle input context")
 		var wait_button: Dictionary = {}
 		for button in pilot.snapshot(true).battle.commands:
-			if String(button.text).contains("待"):
+			if String(button.text).replace(" ", "") == "休息":
 				wait_button = button
 				break
 		_check(not wait_button.is_empty(), "normal wait command exposes its current input position")
@@ -198,12 +224,12 @@ func _ready() -> void:
 	map = _main.current_map
 	map._start_encounter(101)
 	deadline = Time.get_ticks_msec() + 8000
-	while battle._state != "select_move" and Time.get_ticks_msec() < deadline:
+	while battle._state != "menu" and Time.get_ticks_msec() < deadline:
 		await get_tree().process_frame
 	_check(battle.visible and map.battle_requested, "random battle owns real map input")
 	var flee_button: Dictionary = {}
 	for button in pilot.snapshot(true).battle.get("commands", []):
-		if String(button.text).contains("撤"):
+		if String(button.text).replace(" ", "").replace("脫", "脱").begins_with("脱"):
 			flee_button = button
 			break
 	var escape_seed := 0

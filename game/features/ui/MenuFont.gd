@@ -104,17 +104,5 @@ static func _draw_wrapped_segmented(canvas: CanvasItem, segments: Array, x: floa
 			pos.x += adv
 
 static func palette(index: int) -> Color:
-	var colors := {
-		0: Color(0, 0, 0), 1: Color(128, 128, 128), 2: Color(128, 0, 0),
-		16: Color(244, 242, 220), 17: Color(192, 192, 192), 18: Color(255, 0, 0),
-		19: Color(255, 255, 0), 20: Color(0, 255, 0), 21: Color(0, 255, 255),
-		22: Color(0, 0, 255), 30: Color(52, 62, 84), 31: Color(255, 255, 255),
-	}
-	var c: Color = colors.get(index, Color(244, 242, 220))
-	return _c565(c)
-
-static func _c565(c: Color) -> Color:
-	var r := int(c.r * 255.0) >> 3
-	var g := int(c.g * 255.0) >> 2
-	var b := int(c.b * 255.0) >> 3
-	return Color(((r << 3) | (r >> 2)) / 255.0, ((g << 2) | (g >> 4)) / 255.0, ((b << 3) | (b >> 2)) / 255.0)
+	# 原版 44B028 的绘制索引零基，TKT 的 FCOLOR 控制码一基。
+	return GameTextParser.fcolor(index + 1)

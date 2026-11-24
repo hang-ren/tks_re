@@ -83,13 +83,69 @@ class BattleGuiTests(unittest.TestCase):
         self.assertEqual(player.choose_recovery(observation, {"102": 3}, 60, 0, set(), last)["reason"],
                          "recovery_target_not_visible")
 
-    def test_recovery_moves_to_a_legal_cell_when_movement_menu_has_no_item_button(self):
+    def test_recovery_tracks_friendly_npc_with_duplicate_source_id(self):
+        observation = self.recovery_battle()
+        observation["units"][0].update(id=18, warpc_id=18, battle_slot=4, hp=100)
+        observation["active"].update(id=18, warpc_id=18, battle_slot=4)
+        npc = {"id": 18, "warpc_id": 53, "battle_slot": 5, "ally": True,
+               "ai_controlled": True, "alive": True, "hp": 24, "max_hp": 240,
+               "cell": [5, 4], "input_position": [260, 240]}
+        observation["units"].append(npc)
+        action = player.choose_recovery(observation, {"102": 3}, 60, 0, set(), {})
+        self.assertEqual(action["target_identity"], {"id": 18, "warpc_id": 53, "battle_slot": 5})
+        self.assertIsNone(player.choose_recovery(
+            observation, {"102": 3}, 60, 0, set(), {}, self_only=True))
+        observation.update(state="select_target", pending_item=102,
+                           targets=[{"cell": [4, 4], "input_position": [240, 240]},
+                                    {"cell": [5, 4], "input_position": [260, 240]}])
+        action["kind"] = "item_pick"
+        result = player.choose_recovery(observation, {"102": 3}, 60, 0, set(), action)
+        self.assertEqual(result["point"], [260, 240])
+        npc["cell"] = [6, 4]
+        observation["targets"].append({"cell": [6, 4], "input_position": [280, 240]})
+        self.assertEqual(player.choose_recovery(
+            observation, {"102": 3}, 60, 0, set(), action)["point"], [280, 240])
+        npc["alive"] = False
+        self.assertEqual(player.choose_recovery(
+            observation, {"102": 3}, 60, 0, set(), action)["reason"], "recovery_target_not_visible")
+
+    def test_legacy_recovery_context_rejects_ambiguous_source_id(self):
+        observation = self.recovery_battle()
+        observation["units"].append({**observation["units"][0], "battle_slot": 5})
+        last = {"kind": "item_pick", "item_id": 102, "target": 16}
+        self.assertEqual(player.choose_recovery(
+            observation, {"102": 3}, 60, 0, set(), last)["reason"], "recovery_target_not_visible")
+
+    def test_recovery_cancels_movement_before_opening_the_item_command(self):
         observation = self.recovery_battle()
         observation["commands"] = observation["commands"][:2]
         action = player.choose_recovery(observation, {"102": 3}, 60, 0, set(), {})
         self.assertEqual(action["kind"], "prepare_item")
-        self.assertNotEqual(action["cell"], observation["active"]["cell"])
-        self.assertIn(action["cell"], [entry["cell"] for entry in observation["reachable"]])
+        self.assertEqual((action["button"], action["point"]), (2, [320, 240]))
+
+    def test_original_command_labels_and_bow_range(self):
+        observation = battle()
+        observation.update(state="menu", reachable=[])
+        observation["active"]["attack_range"] = 6
+        observation["commands"] = [
+            {"text": text, "disabled": False, "input_position": [502, 145 + 28 * index]}
+            for index, text in enumerate(("移 動", "攻 擊", "使用物品", "防 禦", "脱離戰場", "休 息"))]
+        self.assertEqual(player.choose_action(observation, set(), False)["kind"], "attack")
+        self.assertEqual(player.button(observation, "物品"), [502, 201])
+        self.assertEqual(player.button(observation, "撤退"), [502, 257])
+        self.assertEqual(player.button(observation, "待机"), [502, 285])
+
+    def test_movement_command_and_cancel_return_do_not_loop(self):
+        observation = battle()
+        observation["state"] = "menu"
+        observation["commands"].append({
+            "text": "移 動", "disabled": False, "input_position": [502, 145]})
+        self.assertEqual(player.choose_action(observation, set(), False)["kind"], "move_menu")
+        self.assertEqual(player.choose_action(
+            observation, set(), False, {"kind": "cancel_move"})["kind"], "defend")
+        observation.update(state="select_move", reachable=[], commands=[])
+        action = player.choose_action(observation, set(), False)
+        self.assertEqual((action["kind"], action["button"]), ("cancel_move", 2))
 
     def test_recovery_never_guesses_popup_ids_or_clicks_missing_inventory(self):
         observation = self.recovery_battle()
@@ -232,6 +288,65 @@ class BattleGuiTests(unittest.TestCase):
         self.assertEqual(action["kind"], "advance")
         self.assertEqual(action["cell"], [11, 12])
         self.assertTrue(player.board_clickable(observation, action["point"]))
+
+    def narrow_gap_battle(self):
+        """OBS-010：目标格中心被按钮遮住，仅在两枚按钮间留下 2 像素横缝。"""
+        observation = battle()
+        observation["state"] = "select_target"
+        column = [29.57, 14.785]
+        row = [-29.57, 14.785]
+        center = [482.85, 232.67]
+        observation["targets"] = [{"cell": [11, 12], "input_position": center}]
+        observation["units"] = [
+            {"id": 0, "ally": True, "alive": True, "hp": 100, "cell": [10, 12],
+             "input_position": [round(center[0] - column[0], 2),
+                                round(center[1] - column[1], 2)]},
+            {"id": 92, "ally": False, "alive": True, "hp": 277, "cell": [11, 12],
+             "input_position": center},
+            {"id": 16, "ally": True, "alive": True, "hp": 82, "cell": [11, 11],
+             "input_position": [round(center[0] - row[0], 2),
+                                round(center[1] - row[1], 2)]},
+        ]
+        observation["reachable"] = []
+        observation["commands"] = [
+            {"text": "物 品", "disabled": False, "input_position": [502, 227],
+             "rect": [[440, 213], [124, 29]]},
+            {"text": "防 御", "disabled": False, "input_position": [502, 257],
+             "rect": [[440, 244], [124, 28]]},
+        ]
+        return observation
+
+    def test_narrow_gap_between_buttons_is_found_in_the_same_cell(self):
+        observation = self.narrow_gap_battle()
+        point = player.board_point(observation, observation["targets"][0])
+        self.assertIsNotNone(point)
+        self.assertTrue(player.board_clickable(observation, point))
+        self.assertGreaterEqual(point[1], 242)
+        self.assertLess(point[1], 244)
+        dx = point[0] - 482.85
+        dy = point[1] - 232.67
+        u = (dx / 29.57 + dy / 14.785) / 2
+        v = (dy / 14.785 - dx / 29.57) / 2
+        self.assertLess(abs(u), 0.5)
+        self.assertLess(abs(v), 0.5)
+
+    def test_narrow_gap_cell_is_refused_when_the_gap_is_closed(self):
+        observation = self.narrow_gap_battle()
+        observation["commands"].append({
+            "text": "待 机", "disabled": False, "input_position": [502, 243],
+            "rect": [[440, 242], [124, 2]]})
+        self.assertIsNone(player.board_point(observation, observation["targets"][0]))
+
+    def test_invalid_projection_uses_only_the_observed_center(self):
+        observation = self.narrow_gap_battle()
+        observation["units"] = observation["units"][:1]
+        center = list(observation["targets"][0]["input_position"])
+        observation["commands"] = []
+        self.assertEqual(player.board_point(observation, observation["targets"][0]), center)
+        observation["commands"] = [{
+            "text": "物 品", "disabled": False, "input_position": center,
+            "rect": [[440, 213], [124, 29]]}]
+        self.assertIsNone(player.board_point(observation, observation["targets"][0]))
 
     def test_fully_covered_cell_and_inconsistent_projection_are_refused(self):
         observation = self.projected_battle()

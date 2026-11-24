@@ -69,24 +69,26 @@ class TravelRetreatTests(unittest.TestCase):
                                  ["inspect"])
 
     def test_random_encounter_uses_the_observed_retreat_button(self):
-        state = {
-            "session_id": "test", "driver": {"failures": 0},
-            "choice": {"active": False}, "minigame": False,
-            "ending": False, "safe_to_save": False,
-            "battle": {
-                "visible": True, "auto": False, "state": "select_move",
-                "active": {"ally": True}, "generation": 1, "turn_serial": 1,
-                "random_encounter": True,
-                "commands": [{"text": "撤 退", "disabled": False,
-                              "input_position": [502, 229]}],
-            },
-        }
-        with patch.object(story_play, "read_state", return_value=state), \
-                patch.object(story_play, "act", return_value={"state": state}) as act:
-            result = story_play.wait(Path("/unused"), 0, escape_battles=True)
-        self.assertEqual(result["escape_attempts"], 1)
-        self.assertEqual(act.call_args_list[-1].args[1],
-                         {"op": "click", "x": 502, "y": 229})
+        for caption in ("撤 退", "脱 离", "脱离战场", "脫離戰場"):
+            with self.subTest(caption=caption):
+                state = {
+                    "session_id": "test", "driver": {"failures": 0},
+                    "choice": {"active": False}, "minigame": False,
+                    "ending": False, "safe_to_save": False,
+                    "battle": {
+                        "visible": True, "auto": False, "state": "select_move",
+                        "active": {"ally": True}, "generation": 1, "turn_serial": 1,
+                        "random_encounter": True,
+                        "commands": [{"text": caption, "disabled": False,
+                                      "input_position": [502, 229]}],
+                    },
+                }
+                with patch.object(story_play, "read_state", return_value=state), \
+                        patch.object(story_play, "act", return_value={"state": state}) as act:
+                    result = story_play.wait(Path("/unused"), 0, escape_battles=True)
+                self.assertEqual(result["escape_attempts"], 1)
+                self.assertEqual(act.call_args_list[-1].args[1],
+                                 {"op": "click", "x": 502, "y": 229})
 
 
 class TaskWaypointTests(unittest.TestCase):

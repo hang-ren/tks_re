@@ -28,9 +28,9 @@ func _ready() -> void:
 	battle._debug_autoplay = false
 	battle.open(5, 0, true)
 	var deadline := Time.get_ticks_msec() + 10000
-	while battle._state != "select_move" and Time.get_ticks_msec() < deadline:
+	while battle._state != "menu" and Time.get_ticks_msec() < deadline:
 		await get_tree().process_frame
-	_check(battle.visible and battle._state == "select_move", "real War5 reaches input")
+	_check(battle.visible and battle._state == "menu", "real War5 reaches its action menu")
 	var actor: Dictionary = battle.active
 	var foe: Dictionary = {}
 	for unit in battle.units:
@@ -65,7 +65,8 @@ func _ready() -> void:
 			Vector2(command.rect[1][0], command.rect[1][1]))
 		center_blocked = center_blocked or rect.has_point(center)
 		offset_blocked = offset_blocked or rect.has_point(point)
-	_check(center_blocked and not offset_blocked, "offset avoids actual command hitboxes")
+	_check(not center_blocked and not offset_blocked,
+		"movement selection hides commands and exposes both cell hit points")
 	_check(battle._reachable.has(Vector2i(11, 12)), "covered fixture cell is legally reachable")
 	var response: Dictionary = await pilot._execute({"op": "click",
 		"x": point.x, "y": point.y, "battle_token": detail.input_token})

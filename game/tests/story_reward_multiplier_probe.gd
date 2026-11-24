@@ -89,4 +89,5 @@ func _ready() -> void:
 		await get_tree().process_frame
 	print("STORY_REWARDS %s checks=%d errors=%d" % [
 		"PASS" if _errors == 0 else "FAIL", _checks, _errors])
+	await Audio.shutdown()
 	get_tree().quit(1 if _errors else 0)

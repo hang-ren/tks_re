@@ -57,7 +57,7 @@ func _run() -> void:
 	# 是解析期错误 —— 脚本加载失败、整个探针不执行，
 	# 表现成"卡住"或"静默不生效"，很容易误判成逻辑问题。
 	# 正确构造与 GameState:1321 一致。
-	var skills := CharacterSkills.new(GameData.skill_catalog)
+	var skills := CharacterSkills.new(GameData.skill_catalog, GameData.item)
 	var stats := CharacterStats.new(GameData.item, GameData.skill_catalog, skills)
 	_check("stats_instance_created", stats != null)
 

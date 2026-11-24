@@ -35,7 +35,48 @@ func _ready() -> void:
 		map = _main.get("current_map") as MapScene
 		target = _find_runtime_entity(map)
 		await _roundtrip(_main, menu, map, target, 2, true)
-	_finish()
+	await _boat_roundtrip(3, false)
+	await _boat_roundtrip(4, true)
+	await _finish()
+
+func _boat_roundtrip(slot: int, native_only: bool) -> void:
+	GameState.reset_new_game()
+	_main._mount_scene(0, Vector2i(2863, 2602), 8)
+	var map := _main.get("current_map") as MapScene
+	map._abort_scripts_and_walks()
+	map.set_process(false)
+	await get_tree().create_timer(0.1, true, false, true).timeout
+	var hero := map.entities.get(0) as EntityRoot
+	var boat := map.entities.get(1758) as EntityRoot
+	_check("slot_%d_boat_entities_present" % slot, hero != null and boat != null)
+	if hero == null or boat == null:
+		return
+	hero.set_map_position(Vector2(2863, 2602))
+	hero.set_direction_value(8)
+	boat.set_map_position(Vector2(3395, 2900))
+	boat.set_direction_value(3)
+	map.set_player_entity(1758)
+	_check("slot_%d_boat_save" % slot, GameState.save_game(slot))
+	if native_only:
+		var remove_error := DirAccess.remove_absolute(
+			ProjectSettings.globalize_path(GameState.save_path(slot)))
+		_check("slot_%d_boat_json_removed" % slot, remove_error == OK)
+	_main._on_title_load(slot)
+	var restored := _main.get("current_map") as MapScene
+	restored._abort_scripts_and_walks()
+	restored.set_process(false)
+	await get_tree().create_timer(0.1, true, false, true).timeout
+	hero = restored.entities.get(0) as EntityRoot
+	boat = restored.entities.get(1758) as EntityRoot
+	_check("slot_%d_boat_controlled" % slot, restored.player == boat)
+	_check("slot_%d_boat_position" % slot, boat != null and boat.position == Vector2(3395, 2900))
+	_check("slot_%d_boat_direction" % slot, boat != null and boat.direction == 3)
+	_check("slot_%d_hidden_hero_position" % slot,
+		hero != null and hero.position == Vector2(2863, 2602))
+	_check("slot_%d_hidden_hero_direction" % slot, hero != null and hero.direction == 8)
+	restored.set_player_entity(0)
+	_check("slot_%d_disembark_position" % slot,
+		restored.player == hero and hero.position == Vector2(2863, 2602))
 
 func _find_runtime_entity(map: MapScene) -> EntityRoot:
 	for value in map.entities.values():

@@ -1,5 +1,5 @@
 extends Node
-## 场景菜单的确定性回归：33组语义快照，可选37张截图。
+## 场景菜单的确定性回归：35组语义快照，可选开窗截图。
 ## 必须在启动进程前设置 SANGUO_SAVE_ROOT=/tmp/...；探针另用其 menu_scene_probe 子目录。
 ## SANGUO_MENU_PROBE_EXPECT 覆盖基准；SANGUO_MENU_PROBE_OUTPUT 写出实际结果。
 ## SANGUO_MENU_SHOT_DIR 非空时需开窗运行；截图不入库。
@@ -43,13 +43,13 @@ func _ready() -> void:
 	GameState.add_character(1)
 	GameState.add_character(11)
 	GameState.party.assign([0, 1, 11])
-	GameState.money = 100000
+	GameState.money = 20000
 	GameState.character(0)["jp"] = 500
 	for category in 6:
 		var picked := 0
-		for item_id in GameData.item_records.keys():
-			if int(GameData.item(int(item_id)).get("tab_code", -1)) == category:
-				GameState.add_item(int(item_id), 10)
+		for item in GameData.item_by_index:
+			if int(item.get("tab_code", -1)) == category:
+				GameState.add_item(int(item.get("item_id", -1)), 10)
 				picked += 1
 				if picked >= 15:
 					break
@@ -74,8 +74,9 @@ func _ready() -> void:
 			GameState.character(0)["jp"] = saved_jp
 			menu._refresh_pages()
 			menu._on_skill_click(Vector2(310, 157))
-			await capture("skills_learn_confirmation")
-			menu._cancel_skill_learning()
+			await capture("skills_learning_confirmation")
+			menu._on_click(Vector2(350, 205))
+			await capture("skills_learned")
 	menu.close()
 	menu.open("items")
 	for category in 6:
@@ -135,26 +136,36 @@ func _ready() -> void:
 	for category in 5:
 		shop.open(1, category)
 		for tab in shop._tabs.size():
-			shop._category_buttons[tab].pressed.emit()
+			shop._select_tab(tab)
 			await capture("shop_category_%d_tab_%d" % [category, tab])
 			results.append(["stock", category, tab, shop._current_items().duplicate()])
 		shop._close()
 	shop.open(1, 0)
 	for quantity in 3:
-		shop._qty_buttons[quantity].pressed.emit()
-		shop._execute_action()
-		results.append(["buy", quantity, shop._selected_item, GameState.item_count(shop._selected_item), GameState.money, shop._message.text])
+		shop._add_quantity(shop._selected_item, [1, 5, 99][quantity])
+		results.append(["buy", quantity, shop._selected_item,
+			GameState.item_count(shop._selected_item), GameState.money,
+			shop._total, shop._pending.duplicate()])
+	var bought_item: int = shop._selected_item
+	shop._execute_action()
+	results.append(["buy_commit", bought_item, GameState.item_count(bought_item),
+		GameState.money, shop._total, shop._pending.duplicate()])
 	await capture("shop_after_buys")
-	shop._mode_buttons[1].pressed.emit()
+	shop._set_mode(1)
+	var sold_item: int = shop._selected_item
 	for quantity in 3:
-		shop._qty_buttons[quantity].pressed.emit()
-		shop._execute_action()
-		results.append(["sell", quantity, shop._selected_item, GameState.item_count(shop._selected_item), GameState.money, shop._message.text])
+		shop._add_quantity(sold_item, [1, 5, 99][quantity])
+		results.append(["sell", quantity, sold_item, GameState.item_count(sold_item),
+			GameState.money, shop._total, shop._pending.duplicate()])
+	shop._execute_action()
+	results.append(["sell_commit", sold_item, GameState.item_count(sold_item),
+		GameState.money, shop._total, shop._pending.duplicate()])
 	await capture("shop_after_sells")
 	shop._set_mode(0)
 	GameState.money = 0
+	shop._add_quantity(shop._selected_item, 1)
 	shop._execute_action()
-	results.append(["no_money", shop._message.text])
+	results.append(["no_money", shop._total, shop._pending.duplicate()])
 	shop._close()
 	shop._close()
 	results.append(["signals", counts])

@@ -184,4 +184,7 @@ func _ready() -> void:
 		" checks=", _checks, " errors=", _errors)
 	if _errors != 0:
 		push_error("BUG053_PORTAL_EXIT failures=%d" % _errors)
+	main.queue_free()
+	await get_tree().process_frame
+	await Audio.shutdown()
 	get_tree().quit(0 if _errors == 0 else 1)

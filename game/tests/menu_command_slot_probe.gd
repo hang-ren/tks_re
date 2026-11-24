@@ -43,18 +43,13 @@ func _ready() -> void:
 	var cost := GameState.learn_skill_cost(0, 11)
 	member.jp = 0
 	await _click(pilot, 310, 157)
-	_check(main.game_menu._pending_skill_id == -1,
-		"insufficient JP prevents opening the learn confirmation")
+	_check(int(member.skill_states[11]) == 10 and int(member.jp) == 0,
+		"insufficient JP prevents learning")
 	member.jp = 1000
 	await _click(pilot, 310, 157)
-	_check(main.game_menu._pending_skill_id == 11 and int(member.jp) == 1000,
-		"clicking a learnable skill opens confirmation without spending JP")
-	await _click(pilot, 356, 260)
-	_check(main.game_menu._pending_skill_id == -1 and int(member.skill_states[11]) == 10 \
-		and int(member.jp) == 1000,
-		"canceling skill confirmation preserves the pending state and JP")
-	await _click(pilot, 310, 157)
-	await _click(pilot, 252, 260)
+	_check(int(member.jp) == 1000 and int(member.skill_states[11]) == 10,
+		"opening the original learning confirmation preserves JP and skill state")
+	await _click(pilot, 350, 205)
 	_check(int(member.jp) == 1000 - cost and int(member.skill_states[11]) == 30,
 		"confirming learning spends JP and marks the treatment skill as a group member")
 	_check(int(member.skill_states[10]) == 21 and not member.skills.has(10),
@@ -86,9 +81,9 @@ func _ready() -> void:
 	cost = GameState.learn_skill_cost(0, 70)
 	await _click(pilot, 235, 114)
 	await _click(pilot, 310, 157)
-	await _click(pilot, 252, 260)
+	await _click(pilot, 350, 205)
 	_check(int(member.jp) == jp - cost and int(member.skill_states[69]) == 21,
-		"confirming learning also unlocks the shooting group")
+		"clicking learning also unlocks the shooting group")
 	jp = int(member.jp)
 	await _click(pilot, 530, 117)
 	await _click(pilot, 310, 250)

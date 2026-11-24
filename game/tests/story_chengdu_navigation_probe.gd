@@ -183,9 +183,8 @@ func _ready() -> void:
 	var result := bounded.debug_walk_towards(Vector2(10, 10))
 	_check(result == Vector2i(-1, -1) and bounded._walk_path.is_empty(),
 		"a partial path outside every valid portal endpoint is rejected")
-	_check(bounded.attempts > 0 and bounded.attempts <= MapScene.PORTAL_PATH_MAX_ATTEMPTS \
-			and bounded.attempts < 20,
-		"the planner stops before exhausting its candidate list")
+	_check(bounded.attempts == 0,
+		"an invalid portal is rejected before candidate search begins")
 	var driver := PlayScript.new()
 	driver.set_current_map(bounded)
 	driver.halt_on_failure = true

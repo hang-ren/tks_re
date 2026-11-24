@@ -10,18 +10,18 @@ const PARTY_SLOT_SCENE: PackedScene = preload("res://features/battle/components/
 @onready var name_label: Label = %NameLabel
 @onready var active_name: Label = %ActiveName
 @onready var active_stats: Label = %ActiveStats
-@onready var hp_bar_bg: ColorRect = %HpBarBackground
-@onready var hp_bar_fill: ColorRect = %HpBarFill
-@onready var mp_bar_bg: ColorRect = %MpBarBackground
-@onready var mp_bar_fill: ColorRect = %MpBarFill
+@onready var hp_bar_fill = %HpBarFill
+@onready var mp_bar_fill = %MpBarFill
 @onready var hp_text: Label = %HpText
 @onready var mp_text: Label = %MpText
 @onready var level_value: Label = %LevelValue
 @onready var top_label: RichTextLabel = %StatusText
 @onready var hint_label: Label = %HintLabel
-@onready var action_frame: Panel = %ActionFrame
+@onready var action_frame: TextureRect = %ActionFrame
 @onready var action_label: Label = %ActionLabel
 @onready var party_strip: Control = %PartyStrip
+@onready var _action_portrait_root: Control = $ActionPortrait
+@onready var _action_portrait: TextureRect = $ActionPortrait/Face
 
 var _font: Font
 var _portrait_texture: Callable
@@ -31,8 +31,8 @@ var _intelligence_labels: Array[Label] = []
 var _intelligence_values: Array[Label] = []
 var _status_icons: Array[TextureRect] = []
 var _status_icon_paths: Array[String] = []
-## 显示行动名时整条 Lv/Hp/Mp 信息栏收起，头像及人物名仍保留。
-var _info_bar_nodes: Array[CanvasItem] = []
+var _display_unit: Dictionary = {}
+var _small_portraits: Array = []
 
 func configure(font: Font, wm_texture: Callable, portrait_texture: Callable) -> void:
 	_font = font
@@ -67,7 +67,6 @@ func configure(font: Font, wm_texture: Callable, portrait_texture: Callable) -> 
 		value.add_theme_font_override("font", font)
 		_intelligence_labels.append(label)
 		_intelligence_values.append(value)
-	_info_bar_nodes.clear()
 	for entry: Array in [[%Sheet, 0], [%Bars, 1]]:
 		var sheet: TextureRect = entry[0]
 		var texture: Texture2D = wm_texture.call(int(entry[1]), 0)
@@ -75,14 +74,16 @@ func configure(font: Font, wm_texture: Callable, portrait_texture: Callable) -> 
 		sheet.visible = texture != null
 		if texture != null:
 			sheet.size = Vector2(texture.get_width(), texture.get_height())
-			_info_bar_nodes.append(sheet)
-	_info_bar_nodes.append_array([
-		hp_bar_bg, hp_bar_fill, mp_bar_bg, mp_bar_fill,
-		hp_text, mp_text, %LevelLabel, level_value, top_label,
-	])
-	_info_bar_nodes.append_array(_intelligence_labels)
-	_info_bar_nodes.append_array(_intelligence_values)
-	_info_bar_nodes.append_array(_status_icons)
+	hp_bar_fill.configure(wm_texture)
+	mp_bar_fill.configure(wm_texture, true)
+	action_frame.texture = wm_texture.call(8, 8)
+	$ActionFrame/Shadow.texture = wm_texture.call(8, 9)
+	$ActionPortrait/Frame.texture = wm_texture.call(6, 0)
+	$ActionPortrait/Shadow.texture = wm_texture.call(6, 1)
+	$QueueBackground.texture = wm_texture.call(9, 0)
+	var faces: Variant = Assets.load_json("jvg/Fa/manifest.json")
+	if faces is Dictionary:
+		_small_portraits = faces.get("blocks", [])
 	# 原版战场没有底部操作提示条，仅调试时显示。
 	hint_label.visible = OS.get_environment("SANGUO_BATTLE_HINT") == "1"
 
@@ -91,15 +92,21 @@ func refresh(active: Dictionary, units: Array) -> void:
 	refresh_active(active)
 
 func show_action_name(text: String) -> void:
-	if action_frame == null:
+	set_selection(text, _display_unit)
+
+func set_selection(action_name: String, actor: Dictionary, hovered: Dictionary = {}) -> void:
+	refresh_active(hovered if not hovered.is_empty() else actor)
+	_display_unit = actor
+	if action_name.is_empty() or actor.is_empty():
 		return
-	var showing := not text.is_empty()
-	action_frame.visible = showing
-	action_label.text = text
-	# 原版：行动名框出现时，Lv/Hp/Mp 整条数值栏让位收起（bili2 移动、bili5 狂风术均如此）。
-	for node in _info_bar_nodes:
-		if node != null and is_instance_valid(node):
-			node.visible = not showing
+	var target_visible := not hovered.is_empty()
+	info_panel_root.visible = target_visible
+	_action_portrait_root.visible = true
+	_action_portrait_root.position = Vector2(6, 392 if target_visible else 6)
+	_action_portrait.texture = _portrait_texture.call(int(actor.get("portrait", -1)))
+	action_frame.position = Vector2(82, 427 if target_visible else 6)
+	action_frame.visible = true
+	action_label.text = action_name
 
 func refresh_party(active: Dictionary, units: Array) -> void:
 	if party_strip == null:
@@ -107,16 +114,41 @@ func refresh_party(active: Dictionary, units: Array) -> void:
 	for child in party_strip.get_children():
 		party_strip.remove_child(child)
 		child.queue_free()
-	var y := 0
-	for i in mini(units.size(), 6):
-		var unit: Dictionary = units[i]
+	var queue: Array = units.filter(func(unit: Dictionary) -> bool:
+		return bool(unit.get("alive", false)))
+	queue.sort_custom(func(candidate: Dictionary, current: Dictionary) -> bool:
+		var before := BattleRules.acts_before(candidate, current)
+		var after := BattleRules.acts_before(current, candidate)
+		if before or after:
+			return before
+		return units.find(candidate) < units.find(current))
+	for index in mini(queue.size(), 6):
+		var unit: Dictionary = queue[index]
 		var frame: BattlePartySlot = PARTY_SLOT_SCENE.instantiate()
-		frame.position = Vector2(0, y)
+		frame.position = Vector2(0, index * 37)
+		frame.set_meta("unit_id", int(unit.get("id", -1)))
 		party_strip.add_child(frame)
-		frame.configure(_portrait_texture.call(int(unit["portrait"])), bool(unit["ally"]), bool(unit["alive"]), unit == active, _font)
-		y += 36
+		var faction := int(unit.get("battle_faction", 100 if bool(unit.get("ally", false)) else 0))
+		faction = ((faction + 128) & 0xff) - 128
+		var border := 3 if faction < 10 else (5 if faction < 20 else (7 if faction < 100 else 1))
+		var selected := unit == active
+		var portrait_id := int(unit.get("portrait", -1))
+		var texture: Texture2D = null
+		var block := portrait_id * 2 + 1
+		if portrait_id >= 0 and block < _small_portraits.size():
+			var frames: Array = _small_portraits[block].get("frames", [])
+			if not frames.is_empty():
+				texture = Assets.load_texture("jvg/Fa/" + String(frames[0].get("png", "")))
+		frame.configure(texture, _wm_texture.call(9, border + (1 if selected else 0)),
+			index + 1 if selected else 0, _font)
+	$QueueBackground.visible = not queue.is_empty()
 
 func refresh_active(active: Dictionary) -> void:
+	_display_unit = active
+	action_frame.visible = false
+	_action_portrait_root.visible = false
+	action_label.text = ""
+	info_panel_root.visible = not active.is_empty()
 	for label in _intelligence_labels:
 		label.text = ""
 	for value in _intelligence_values:
@@ -138,11 +170,16 @@ func refresh_active(active: Dictionary) -> void:
 		if portrait != null:
 			portrait.texture = null
 		if hp_bar_fill != null:
-			hp_bar_fill.size.x = 0
+			hp_bar_fill.set_value(0, 1)
 		if mp_bar_fill != null:
-			mp_bar_fill.size.x = 0
+			mp_bar_fill.set_value(0, 1)
 		return
-	var own := int(active.get("battle_faction", 0)) == 100
+	var faction := ((int(active.get("battle_faction", 0)) + 128) & 0xff) - 128
+	var own := faction == 100
+	var sheet: TextureRect = %Sheet
+	sheet.texture = _wm_texture.call(0 if own or intelligence_flags > 1 else 3, 0)
+	if sheet.texture != null:
+		sheet.size = sheet.texture.get_size()
 	var bars: TextureRect = %Bars
 	bars.texture = _wm_texture.call(1 if own else 4, 0)
 	if bars.texture != null:
@@ -154,15 +191,25 @@ func refresh_active(active: Dictionary) -> void:
 	active_stats.text = ""
 	if name_label != null:
 		name_label.text = String(active["name"])
+		name_label.add_theme_font_size_override("font_size",
+			24 if name_label.text.length() <= 4 else 16)
+		name_label.position.y = 79 if name_label.text.length() <= 4 else 85
+		var color_index := 18
+		if own:
+			color_index = 21
+		elif faction >= 20:
+			color_index = 19
+		elif faction >= 10:
+			color_index = 16
+		# 4379D9/44B028 的索引从 0 开始，GameTextParser.fcolor 从 1 开始。
+		name_label.add_theme_color_override("font_color",
+			GameTextParser.fcolor(color_index + 1))
 	if level_value != null:
-		level_value.text = str(int(active["level"])) if show_basic else ""
-	var hp_ratio := clampf(float(active["hp"]) / maxf(1.0, float(active["max_hp"])), 0.0, 1.0)
-	var mp_ratio := clampf(float(active["mp"]) / maxf(1.0, float(active["max_mp"])), 0.0, 1.0)
+		level_value.text = str(int(active["level"])) if show_basic else "??"
 	if hp_bar_fill != null:
-		hp_bar_fill.size = Vector2(94.0 * hp_ratio, 5)
-		hp_bar_fill.color = Color(0.32, 0.86, 0.34) if hp_ratio > 0.3 else Color(0.9, 0.3, 0.28)
+		hp_bar_fill.set_value(int(active["hp"]), int(active["max_hp"]))
 	if mp_bar_fill != null:
-		mp_bar_fill.size = Vector2(94.0 * mp_ratio, 15)
+		mp_bar_fill.set_value(int(active["mp"]), int(active["max_mp"]))
 	if hp_text != null:
 		hp_text.text = "%d/%d" % [int(active["hp"]), int(active["max_hp"])] if show_basic else ""
 	if mp_text != null:
@@ -187,7 +234,8 @@ func _refresh_status_icons(active: Dictionary) -> void:
 			index += 1
 
 func clear() -> void:
-	show_action_name("")
+	refresh_active({})
+	$QueueBackground.hide()
 	hint_label.text = ""
 	for child in party_strip.get_children():
 		party_strip.remove_child(child)

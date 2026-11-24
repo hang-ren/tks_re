@@ -442,6 +442,9 @@ static func _warpc_to_character(character_id: int, record: PackedByteArray) -> D
 	return character
 
 
+static func _indexed_int(values: Dictionary, index: int) -> int:
+	return int(values.get(index, values.get(str(index), 0)))
+
 ## 把重制版状态写回三段（Block A/B 未覆盖字段保持原值）。
 static func from_state(state: Dictionary, block_a: PackedByteArray, block_b: PackedByteArray, warpc: PackedByteArray) -> Dictionary:
 	var a := block_a.duplicate()
@@ -455,15 +458,15 @@ static func from_state(state: Dictionary, block_a: PackedByteArray, block_b: Pac
 		write_u32(a, A_CURRENT_CHAR, int(state["current_char"]))
 	write_u32(a, A_GAME_ACTIVE, 1)
 	for i in 1024:
-		write_i16(a, A_FLAGS + i * 2, int(state.get("flags", {}).get(str(i), 0)))
+		write_i16(a, A_FLAGS + i * 2, _indexed_int(state.get("flags", {}), i))
 	for i in 250:
-		write_i16(a, A_VARIABLES + i * 2, int(state.get("variables", {}).get(str(i), 0)))
+		write_i16(a, A_VARIABLES + i * 2, _indexed_int(state.get("variables", {}), i))
 	for i in 32:
-		write_i16(a, A_SWITCHES + i * 2, int(state.get("switches", {}).get(str(i), 0)))
+		write_i16(a, A_SWITCHES + i * 2, _indexed_int(state.get("switches", {}), i))
 	for i in 24:
-		write_i16(a, A_RESULTS + i * 2, int(state.get("results", {}).get(str(i), 0)))
+		write_i16(a, A_RESULTS + i * 2, _indexed_int(state.get("results", {}), i))
 	for i in 1000:
-		write_i16(b, B_NOTES + i * 2, int(state.get("notes", {}).get(str(i), 0)))
+		write_i16(b, B_NOTES + i * 2, _indexed_int(state.get("notes", {}), i))
 	write_u16(b, B_GOLD, mini(65535, int(state.get("money", 0))))
 	# 重制版上限 100 万，超出 u16 的部分只活在 JSON 存档里，写回原版格式时钳到 65535。
 	var inventory: Dictionary = state.get("items", {})
@@ -505,13 +508,13 @@ static func from_state(state: Dictionary, block_a: PackedByteArray, block_b: Pac
 	for i in 6:
 		write_i16(b, B_TEAM + i * 2, int(party[i]) if i < party.size() else -1)
 	var counters: Dictionary = state.get("counters", {})
-	write_u16(b, B_WINS, int(counters.get("12", 0)))
-	write_u16(b, B_LOSSES, int(counters.get("13", 0)))
-	write_u16(b, B_KILLS, int(counters.get("15", 0)))
-	write_u16(b, B_QUEST_PCT, int(counters.get("10", 0)))
-	write_u16(b, B_SPECIAL_PCT, int(counters.get("11", 0)))
-	write_u16(b, B_SOULS, int(counters.get("16", 0)))
-	write_u16(b, B_BEASTS, int(counters.get("17", 0)))
+	write_u16(b, B_WINS, _indexed_int(counters, 12))
+	write_u16(b, B_LOSSES, _indexed_int(counters, 13))
+	write_u16(b, B_KILLS, _indexed_int(counters, 15))
+	write_u16(b, B_QUEST_PCT, _indexed_int(counters, 10))
+	write_u16(b, B_SPECIAL_PCT, _indexed_int(counters, 11))
+	write_u16(b, B_SOULS, _indexed_int(counters, 16))
+	write_u16(b, B_BEASTS, _indexed_int(counters, 17))
 	var characters: Dictionary = state.get("characters", {})
 	for key in characters.keys():
 		var character_id := int(key)
@@ -559,14 +562,13 @@ static func from_state(state: Dictionary, block_a: PackedByteArray, block_b: Pac
 		write_i16(c, base + W_JP * 2, int(character.get("jp", 0)))
 		if character.has("physical_resist"):
 			write_i16(c, base + W_PHYSICAL_RESIST * 2, int(character["physical_resist"]))
-		# 原版空槽的填充值在“未入队角色=0 / 已入队=-1”两种写法间不统一，
-		# 空槽一律保持原字节，只有实际装备/技能才覆写。
-		for i in 4:
-			var equipment: Array = character.get("equipment", [])
-			var item_id := int(equipment[i]) if i < equipment.size() else -1
-			if item_id <= 0:
-				continue
-			write_i16(c, base + W_EQUIP_ID * 2 + i * 2, item_id)
+		# 原有空槽保留0/-1写法；已卸下或消耗的旧装备必须清除。
+		var equipment: Array = character.get("equipment", [])
+		for i in mini(4, equipment.size()):
+			var item_id := int(equipment[i])
+			var offset := base + W_EQUIP_ID * 2 + i * 2
+			if item_id > 0 or read_i16(c, offset) > 0:
+				write_i16(c, offset, item_id if item_id > 0 else -1)
 		var slots_arr: Array = character.get("skill_slots", [])
 		if slots_arr.size() >= 6:
 			for i in 6:

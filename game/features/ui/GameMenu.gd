@@ -9,10 +9,13 @@ signal scene_change_requested(scene_id: int, x: int, y: int, direction: int)
 signal travel_denied
 
 const PAGE_KEYS := ["status", "skills", "items", "equip", "party", "system"]
+const CONFIRMATION_PAGE := preload("res://features/ui/menu/GameMenuConfirmationPage.gd")
 
 var _state := GameMenuState.new()
 var _data := GameMenuData.new(_state)
 var _sprites := GameMenuSprites.new()
+var _pending_action_id := -1
+var _pending_member_id := -1
 
 var _page: int:
 	get: return _state.page
@@ -90,16 +93,13 @@ var _detail_item: int:
 	get: return _state.detail_item
 	set(value): _state.detail_item = value
 
-var _pending_skill_id: int:
-	get: return _state.pending_skill_id
-	set(value): _state.pending_skill_id = value
-
 @onready var _canvas: Control = %Canvas
 @onready var _backdrop: TextureRect = %Backdrop
 @onready var _chrome: GameMenuPage = %Chrome
 @onready var _pages: Control = %Pages
 @onready var _save_view: GameMenuPage = %Save
 @onready var _travel_view: GameMenuTravelPage = %Travel
+@onready var _confirmation_view: GameMenuPage = %Confirmation
 
 func _ready() -> void:
 	_sprites.load_sprites()
@@ -109,6 +109,7 @@ func _ready() -> void:
 		page.configure(_state, _data, _sprites)
 	_save_view.configure(_state, _data, _sprites)
 	_travel_view.configure(_state, _data, _sprites)
+	_confirmation_view.configure(_state, _data, _sprites)
 	# 保留原调试入口对 Canvas.queue_redraw() 的支持。
 	_canvas.draw.connect(_refresh_pages)
 	_canvas.gui_input.connect(_on_canvas_input)
@@ -128,6 +129,8 @@ func _refresh_pages() -> void:
 		_save_view.queue_redraw()
 	if _travel_view.visible:
 		_travel_view.queue_redraw()
+	if _confirmation_view.visible:
+		_confirmation_view.queue_redraw()
 
 func open(page: String = "") -> void:
 	if visible:
@@ -145,11 +148,11 @@ func open(page: String = "") -> void:
 	else:
 		_party_index = clampi(_party_index, 0, GameState.party.size() - 1)
 	_skill_focus = -1
-	_pending_skill_id = -1
-	_state.skill_confirm_choice = 0
 	_click_row = -1
 	_detail_dragging = false
 	_detail_item = -1
+	_state.confirmation_kind = 0
+	_confirmation_view.hide()
 	show()
 	get_tree().paused = true
 	Audio.play_bgm(0)
@@ -157,6 +160,9 @@ func open(page: String = "") -> void:
 
 func close() -> void:
 	if not visible:
+		return
+	if _confirmation_view.visible:
+		_confirm_pending_action(false)
 		return
 	if _travel_view.visible:
 		_travel_view.hide()
@@ -214,14 +220,20 @@ func _native_save_index(slot: int) -> Dictionary:
 var _detail_dragging := false
 
 func _on_canvas_input(event: InputEvent) -> void:
+	if _confirmation_view.visible:
+		if event is InputEventMouseMotion:
+			var choice := CONFIRMATION_PAGE.choice_at(event.position)
+			if choice >= 0:
+				_state.confirmation_choice = choice
+				_confirmation_view.queue_redraw()
+		elif event is InputEventMouseButton and event.pressed:
+			if event.button_index == MOUSE_BUTTON_RIGHT:
+				_confirm_pending_action(false)
+			elif event.button_index == MOUSE_BUTTON_LEFT:
+				_confirm_pending_action(CONFIRMATION_PAGE.choice_at(event.position) == 0)
+		return
 	if event is InputEventMouseMotion:
 		_hover = (event as InputEventMouseMotion).position
-		if _pending_skill_id >= 0:
-			var choice := _skill_confirmation_choice_at(_hover)
-			if choice >= 0 and choice != _state.skill_confirm_choice:
-				_state.skill_confirm_choice = choice
-				_refresh_pages()
-			return
 		# 按住右键拖动 = 连续切换说明项（原版按住右键上下滑动切项）
 		if _detail_dragging and (_page == 2 or _page == 3):
 			var drag_row := _row_at((event as InputEventMouseMotion).position)
@@ -239,6 +251,14 @@ func _on_canvas_input(event: InputEvent) -> void:
 			if _travel_view.visible:
 				close()
 			elif _page == 2 or _page == 3:
+				var slot := _equipment_slot_at(mouse.position) if _page == 3 else -1
+				if slot >= 0:
+					_detail_item = -1
+					_detail_dragging = false
+					if GameState.unequip_item(_member_id(), slot):
+						Audio.play_menu_sfx()
+					_refresh_pages()
+					return
 				var row := _row_at(mouse.position)
 				_detail_item = _row_item(row) if row >= 0 else -1
 				_detail_dragging = _detail_item >= 0
@@ -263,20 +283,17 @@ func _unhandled_input(event: InputEvent) -> void:
 		var key := event as InputEventKey
 		if not key.pressed or key.echo:
 			return
-		if _pending_skill_id >= 0:
+		if _confirmation_view.visible:
 			match key.keycode:
-				KEY_ESCAPE:
-					_cancel_skill_learning()
-				KEY_LEFT, KEY_UP:
-					_state.skill_confirm_choice = 0
-					_refresh_pages()
-				KEY_RIGHT, KEY_DOWN:
-					_state.skill_confirm_choice = 1
-					_refresh_pages()
+				KEY_ESCAPE, KEY_TAB, KEY_N:
+					_confirm_pending_action(false)
 				KEY_ENTER, KEY_KP_ENTER:
-					_confirm_skill_learning(_state.skill_confirm_choice == 0)
-				_:
-					return
+					_confirm_pending_action(_state.confirmation_choice == 0)
+				KEY_Y:
+					_confirm_pending_action(true)
+				KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT:
+					_state.confirmation_choice = 1 - _state.confirmation_choice
+					_confirmation_view.queue_redraw()
 			get_viewport().set_input_as_handled()
 			return
 		match key.keycode:
@@ -320,6 +337,15 @@ func _skill_slot_at(pos: Vector2) -> int:
 		return -1
 	return slot
 
+func _equipment_slot_at(pos: Vector2) -> int:
+	# 420844：四个装备槽的有效区域为 y=57..87 + 39*slot。
+	if pos.x < 480 or pos.x > 630 or pos.y < 57:
+		return -1
+	var slot := int((pos.y - 57) / 39)
+	if slot >= 4 or pos.y > 87 + 39 * slot:
+		return -1
+	return slot
+
 func _skill_category_at(pos: Vector2) -> int:
 	if pos.y < 96 or pos.y > 138:
 		return -1
@@ -335,14 +361,10 @@ func _skill_list_row_at(pos: Vector2) -> int:
 		return -1
 	return int((pos.y - 142) / 31)
 
-func _skill_confirmation_choice_at(pos: Vector2) -> int:
-	if pos.y < 244 or pos.y > 276:
-		return -1
-	if pos.x >= 220 and pos.x < 312:
-		return 0
-	if pos.x >= 324 and pos.x < 416:
-		return 1
-	return -1
+## 装备页候选列表的右边界：Mu 82「选中条」从 x=261 起、宽 204，到 465 结束；
+## 465..638 是 Mu 38 属性面板（数值列 486/556/610），不属于列表。
+## BUG-077：右边界曾取 620，导致属性文字区的 hover/click 被当成第 5 行候选。
+const EQUIP_LIST_RIGHT := 465
 
 func _row_at(pos: Vector2) -> int:
 	if _page == 2:
@@ -350,7 +372,8 @@ func _row_at(pos: Vector2) -> int:
 			return -1
 		return int((pos.y - 103) / 31)
 	if _page == 3:
-		if pos.x < 220 or pos.x > 620 or pos.y < 83 or pos.y > 83 + 31 * 12:
+		# 左边界含图标（225..255），右边界止于属性面板起点，避免穿透到属性文字。
+		if pos.x < 220 or pos.x >= EQUIP_LIST_RIGHT or pos.y < 83 or pos.y > 83 + 31 * 12:
 			return -1
 		return int((pos.y - 83) / 31)
 	return -1
@@ -472,10 +495,8 @@ func _move_vertical(delta: int) -> void:
 	_refresh_pages()
 
 func _on_click(pos: Vector2) -> void:
-	if _pending_skill_id >= 0:
-		var choice := _skill_confirmation_choice_at(pos)
-		if choice >= 0:
-			_confirm_skill_learning(choice == 0)
+	if _confirmation_view.visible:
+		_confirm_pending_action(CONFIRMATION_PAGE.choice_at(pos) == 0)
 		return
 	if _travel_view.visible:
 		_confirm_travel(_travel_view.choice_at(pos))
@@ -518,7 +539,6 @@ func _on_click(pos: Vector2) -> void:
 func _on_skill_click(pos: Vector2) -> void:
 	var category := _skill_category_at(pos)
 	if category >= 0:
-		_pending_skill_id = -1
 		_skill_category = category
 		_skill_focus = category
 		_skill_row = 0
@@ -555,9 +575,7 @@ func _on_skill_click(pos: Vector2) -> void:
 			if int(_character().get("jp", 0)) < GameState.learn_skill_cost(_member_id(), skill_id):
 				Audio.play_menu_sfx()
 				return
-			_pending_skill_id = skill_id
-			_state.skill_confirm_choice = 0
-			Audio.play_menu_sfx()
+			_open_confirmation(1, skill_id)
 		elif state < 40:
 			# 41F318：指令槽也可装配；同一指令再次选择不清空。
 			var target := _assign_slot_for(skill_id, _skill_focus - 4 if _skill_focus >= 4 else -1)
@@ -568,31 +586,6 @@ func _on_skill_click(pos: Vector2) -> void:
 		else:
 			# 状态 40 = 关联技能随装备卸下而失效，只能重新装备对应物品恢复（422EF4）。
 			Audio.play_menu_sfx()
-
-func _cancel_skill_learning() -> void:
-	_pending_skill_id = -1
-	_state.skill_confirm_choice = 0
-	_refresh_pages()
-
-func _confirm_skill_learning(accept: bool) -> void:
-	var skill_id := _pending_skill_id
-	_pending_skill_id = -1
-	_state.skill_confirm_choice = 0
-	if accept:
-		var current_rows := _learnable_skills(_skill_category, _skill_focus)
-		var still_learnable := current_rows.any(func(entry):
-			return int(entry[0]) == skill_id and int(entry[1]) >= 10 and int(entry[1]) < 20)
-		if still_learnable \
-				and int(_character().get("jp", 0)) >= GameState.learn_skill_cost(_member_id(), skill_id):
-			# 原版在实际执行学习操作时播放 8 号音效；确认框是用户要求补入的交互。
-			Audio.play_sfx(8)
-			if not GameState.learn_skill(_member_id(), skill_id):
-				Audio.play_menu_sfx()
-		else:
-			Audio.play_menu_sfx()
-	else:
-		Audio.play_menu_sfx()
-	_refresh_pages()
 
 func _first_free_slot(skill_id: int) -> int:
 	var slots: Array = _character().get("skill_slots", [])
@@ -639,17 +632,42 @@ func _on_item_click(pos: Vector2) -> void:
 	Audio.play_menu_sfx()
 	if _data.inventory_item_disabled(item_id):
 		return
+	if item_id == 8073 or GameState.item_usable(item_id):
+		_open_confirmation(2, item_id)
+
+func _open_confirmation(kind: int, action_id: int) -> void:
+	_state.confirmation_kind = kind
+	_state.confirmation_choice = 0
+	_pending_action_id = action_id
+	_pending_member_id = _member_id()
+	_detail_item = -1
+	_detail_dragging = false
+	_confirmation_view.show()
+	_refresh_pages()
+
+func _confirm_pending_action(accepted: bool) -> void:
+	var kind := _state.confirmation_kind
+	var action_id := _pending_action_id
+	var member_id := _pending_member_id
+	_state.confirmation_kind = 0
+	_pending_action_id = -1
+	_pending_member_id = -1
+	_confirmation_view.hide()
+	if accepted and member_id >= 0 and action_id >= 0:
+		if kind == 1:
+			if GameState.learn_skill(member_id, action_id):
+				Audio.play_sfx(8)
+		elif kind == 2:
+			Audio.play_sfx(8)
+			_use_confirmed_item(member_id, action_id)
+	_refresh_pages()
+
+func _use_confirmed_item(member_id: int, item_id: int) -> void:
 	if item_id == 8073 and GameState.item_count(item_id) > 0:
 		_state.travel_choice = 0
-		_detail_item = -1
 		_travel_view.show()
-		_refresh_pages()
 		return
-	var target := _member_id()
-	if GameState.item_usable(item_id) and GameState.use_item_on(target, item_id):
-		Audio.play_menu_sfx()
-	elif GameData.item_is_equipment(item_id) and GameState.equip_item(target, item_id):
-		Audio.play_menu_sfx()
+	GameState.use_item_on(member_id, item_id)
 
 func _confirm_travel(choice: int) -> void:
 	# 两段式关闭是有意设计，不是重复调用：_travel_view 可见时 close() 只收起
@@ -668,15 +686,14 @@ func _confirm_travel(choice: int) -> void:
 	scene_change_requested.emit(destination[0], destination[1], destination[2], destination[3])
 
 func _on_equip_click(pos: Vector2) -> void:
-	if pos.x >= 478 and pos.x <= 630 and pos.y >= 58:
-		var slot := int((pos.y - 58) / 39)
-		if slot >= 0 and slot < 4:
-			_equip_slot = slot
-			_equip_row = 0
-			_equip_scroll = 0
-			_detail_item = -1
-			Audio.play_menu_sfx()
-			return
+	var selected_slot := _equipment_slot_at(pos)
+	if selected_slot >= 0:
+		_equip_slot = selected_slot
+		_equip_row = 0
+		_equip_scroll = 0
+		_detail_item = -1
+		Audio.play_menu_sfx()
+		return
 	var row := _row_at(pos)
 	if row < 0:
 		return
@@ -689,10 +706,6 @@ func _on_equip_click(pos: Vector2) -> void:
 	var slot := clampi(_equip_slot, 0, 3)
 	var equipped := int(_character().equipment[slot]) if slot < _character().equipment.size() else -1
 	if item_id == equipped:
-		# 原版同一件装备再点一次即卸下（422EF4）。
-		if GameState.unequip_item(_member_id(), slot):
-			Audio.play_menu_sfx()
-			_refresh_pages()
 		return
 	if GameState.equip_item(_member_id(), item_id, slot):
 		Audio.play_menu_sfx()
@@ -794,12 +807,17 @@ func _on_save_click(pos: Vector2) -> void:
 	_refresh_pages()
 
 func _activate() -> void:
+	if _confirmation_view.visible:
+		_confirm_pending_action(_state.confirmation_choice == 0)
+		return
 	if _travel_view.visible:
 		_confirm_travel(_state.travel_choice)
 		return
 	if _save_mode > 0:
 		return
-	if _page == 2:
+	if _page == 1:
+		_on_skill_click(Vector2(310, 31 * (_skill_row - _skill_scroll) + 145))
+	elif _page == 2:
 		_on_item_click(Vector2(285, 31 * (_item_row - _item_scroll) + 105))
 	elif _page == 3:
 		_on_equip_click(Vector2(265, 31 * (_equip_row - _equip_scroll) + 85))

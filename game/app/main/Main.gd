@@ -136,6 +136,8 @@ func _on_menu_travel_denied() -> void:
 ## 地图 = 独立场景（`res://features/world/map/scenes/map_NNN.tscn`，全部继承 MapScene.tscn）。
 ## 换地图就是换场景实例：不再对同一个 MapScene 反复 load_scene 改内部状态。
 func _mount_scene(scene_id: int, spawn: Vector2i, direction: int) -> void:
+	if battle_ui != null:
+		battle_ui.cancel()
 	if current_map != null and is_instance_valid(current_map):
 		map_host.remove_child(current_map)
 		current_map.queue_free()
@@ -203,6 +205,8 @@ func _on_ending_closed() -> void:
 		current_map.queue_free()
 		current_map = null
 	MapScene.clear_navigation_cache()
+	if game_cursor != null:
+		game_cursor.set_active(false)
 	Audio.stop_bgm()
 	if fader != null and fader.has_method("clear"):
 		fader.clear()
@@ -210,6 +214,8 @@ func _on_ending_closed() -> void:
 	_show_title()
 
 func _return_to_title() -> void:
+	if battle_ui != null:
+		battle_ui.cancel()
 	if current_map != null and is_instance_valid(current_map):
 		map_host.remove_child(current_map)
 		current_map.queue_free()
@@ -252,6 +258,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if ending_ui != null and ending_ui.visible:
 		return
 	if minigame_ui != null and minigame_ui.visible:
+		return
+	if shop_ui != null and shop_ui.visible:
 		return
 	if game_menu == null or game_menu.visible or changing:
 		return

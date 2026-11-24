@@ -6,6 +6,7 @@ const TITLE_GLYPH_SCENE: PackedScene = preload("res://features/battle/components
 
 var waiting := false
 var confirmed := false
+var _wait_generation := 0
 
 @onready var title_row: Control = %TitleRow
 @onready var exp_label: RichTextLabel = %Experience
@@ -22,6 +23,7 @@ func configure(font: Font) -> void:
 	hint.add_theme_font_override("font", font)
 
 func begin_result() -> void:
+	_wait_generation += 1
 	visible = true
 	confirmed = false
 	waiting = true
@@ -35,6 +37,7 @@ func begin_result() -> void:
 	log_label.modulate.a = 1.0
 
 func show_lines(block: int, experience: Array, drops: Array, lines: Array) -> void:
+	var generation := _wait_generation
 	exp_label.text = "\n".join(experience)
 	var items: Array = []
 	for drop in drops:
@@ -48,7 +51,9 @@ func show_lines(block: int, experience: Array, drops: Array, lines: Array) -> vo
 		exp_label.modulate.a = 0.0
 		items_label.modulate.a = 0.0
 		log_label.modulate.a = 0.0
-		await _delay(1.0)
+		var delay_completed: bool = await _delay(1.0, generation)
+		if not delay_completed:
+			return
 		if not confirmed:
 			var tween := create_tween()
 			tween.tween_property(exp_label, "modulate:a", 1.0, 0.25)
@@ -56,16 +61,24 @@ func show_lines(block: int, experience: Array, drops: Array, lines: Array) -> vo
 			tween.tween_property(log_label, "modulate:a", 1.0, 0.25)
 
 func wait_for_confirmation(wait_limit: float) -> void:
+	var generation := _wait_generation
 	var waited := 0.0
-	while not confirmed and waited < wait_limit:
+	while generation == _wait_generation and not confirmed and waited < wait_limit:
 		await get_tree().process_frame
 		waited += get_process_delta_time()
+	if generation != _wait_generation:
+		return
+	waiting = false
+	visible = false
+
+func cancel_wait() -> void:
+	_wait_generation += 1
+	confirmed = true
 	waiting = false
 	visible = false
 
 func reset() -> void:
-	waiting = false
-	visible = false
+	cancel_wait()
 
 func _gui_input(event: InputEvent) -> void:
 	if waiting and event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
@@ -107,8 +120,11 @@ func _title_texture(block: int, frame: int) -> Texture2D:
 		return null
 	return Assets.load_texture("jvg/wm/" + String(frames[frame].get("png", "")))
 
-func _delay(seconds: float) -> void:
+func _delay(seconds: float, generation: int) -> bool:
 	var remaining := maxf(0.0, seconds)
 	while remaining > 0.0:
 		await get_tree().process_frame
+		if generation != _wait_generation:
+			return false
 		remaining -= get_process_delta_time()
+	return true

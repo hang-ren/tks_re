@@ -313,8 +313,6 @@ func _build_entities(spawn_pos: Vector2i, spawn_dir: int) -> void:
 				moved.queue_free()
 				baked.erase(entity_id)
 			continue
-		if entity_id == 0 and spawn_pos.x >= 0:
-			EntityRecord.apply_spawn(record, spawn_pos, spawn_dir)
 		var entity = baked.get(entity_id)
 		if entity == null:
 			# 场景里没有这条记录（SetScene 搬进来 / 数据新增）→ 运行时补一个实例。
@@ -325,7 +323,7 @@ func _build_entities(spawn_pos: Vector2i, spawn_dir: int) -> void:
 		if entity_id != 0:
 			_apply_entity_override(entity)
 		else:
-			_apply_hero_override(entity, spawn_pos, spawn_dir)
+			_apply_hero_override(entity)
 			# 40C044 changes #0's collision size and pixel budget before
 			# mounting a map. An older runtime snapshot must not undo it.
 			var world_map := scene_id == 0 or scene_id == 201
@@ -356,6 +354,10 @@ func _build_entities(spawn_pos: Vector2i, spawn_dir: int) -> void:
 		push_error("MapScene: scene %d has no player entity" % scene_id)
 		return
 	GameState.controlled_entity = chosen
+	if spawn_pos.x >= 0:
+		player.set_map_position(spawn_pos)
+	if spawn_dir >= 1 and spawn_dir <= 8:
+		player.set_direction_value(spawn_dir)
 
 ## 场景里烘焙的实体节点（entity_id >= 0 的 MapEntity 实例）。
 func _baked_entity_nodes() -> Dictionary:
@@ -382,18 +384,11 @@ func _spawn_entity_node(entity_id: int) -> EntityRoot:
 
 ## 原版 #0 是全局实体，脚本用 SetVisible(0,*)/Disable(0)/Enable(0) 改它的可见与启用
 ## 状态；这些状态必须跨场景生效（开场召唤前就是隐藏的）。
-func _apply_hero_override(entity: EntityRoot, spawn_pos: Vector2i = Vector2i(-1, -1),
-		spawn_dir: int = 0) -> void:
+func _apply_hero_override(entity: EntityRoot) -> void:
 	if not GameState.entity_overrides.has(0):
 		return
 	var hero_override: Dictionary = GameState.entity_overrides[0]
 	var restored_runtime := _apply_runtime_override(entity, hero_override, true)
-	# #0 是全局实体，但进入地图时原版 SetPlayer/传送落点优先于上
-	# 一张地图留下的坐标；运行态快照只恢复脚本/动画/显隐等其余字段。
-	if spawn_pos.x >= 0:
-		entity.set_map_position(spawn_pos)
-	if spawn_dir >= 1 and spawn_dir <= 8:
-		entity.set_direction_value(spawn_dir)
 	if hero_override.has("cha_pic") \
 		and not _runtime_cha_pic_matches(hero_override, restored_runtime):
 		entity.set_cha_pic(int(hero_override["cha_pic"]))
@@ -596,6 +591,11 @@ func _debug_dump_ani() -> void:
 func _update_walk_cursor(delta: float) -> void:
 	if game_cursor == null or player == null:
 		return
+	if ending_ui != null and is_instance_valid(ending_ui) and ending_ui.visible:
+		# 4128C4：结局自循环使用 Cur 第10块，间隔3。
+		game_cursor.set_block(10, 3)
+		game_cursor.set_shown(true)
+		return
 	var battle_open: bool = battle_requested or (battle_ui != null \
 		and is_instance_valid(battle_ui) and battle_ui.visible)
 	if battle_open:
@@ -642,7 +642,10 @@ func _screen_to_world(screen: Vector2) -> Vector2:
 	if camera == null:
 		return screen
 	var center: Vector2 = camera.get_screen_center_position()
-	var half: Vector2 = get_viewport().get_visible_rect().size * 0.5
+	var viewport := get_viewport()
+	if viewport == null:
+		return screen
+	var half: Vector2 = viewport.get_visible_rect().size * 0.5
 	return center + (screen - half)
 
 ## 原版 sub_410B74(2) 的命中判定（逐条对照 0x410BC8..0x410E12）：
@@ -888,19 +891,23 @@ func is_entity_blocked(entity_id: int) -> bool:
 	if override.has("block"):
 		return bool(override.block)
 	var entity: EntityRoot = entities.get(entity_id)
-	return entity != null and entity.entity_type == 10 and entity.record.gate_block_mode > 0
+	return entity != null and entity.entity_type == EntityRecord.TYPE_PORTAL and entity.blocked
 
 func _apply_gate_lines() -> void:
 	for entity in entities.values():
 		if entity == null or not is_instance_valid(entity) or entity.entity_type != 10:
 			continue
-		if not entity.record.has_gate_lines or entity.record.gate_block_mode <= 0:
-			continue
 		# 原版 405CBC 在场景初始化时按封锁写入路径线；若存档里记录过
 		# SetBlock(x,0) 造成的开放状态，则按开放恢复。
 		var override: Dictionary = GameState.entity_overrides.get(entity.entity_id, {})
-		var blocked := not override.has("block") or bool(override.block)
-		_draw_gate_lines(entity, blocked)
+		var blocked: bool = bool(override.get("block", entity.record.gate_block_mode > 0))
+		entity.blocked = blocked
+		var line_blocked: bool = entity.record.gate_block_mode > 0
+		if override.has("block"):
+			line_blocked = blocked
+		if not entity.record.has_gate_lines or entity.record.gate_block_mode <= 0:
+			continue
+		_draw_gate_lines(entity, line_blocked)
 
 func _draw_gate_lines(entity: EntityRoot, blocked: bool) -> void:
 	if l2_bytes.is_empty():
@@ -1019,8 +1026,14 @@ func _begin_click_walk(destination: Vector2) -> void:
 
 func _pending_click_in_range() -> bool:
 	var target: EntityRoot = entities.get(pending_click_entity)
-	return is_instance_valid(target) and target.enabled_state and target.visible_state \
-		and not target.pickup_taken and within_interact_range(target)
+	if not is_instance_valid(target) or not target.enabled_state or not target.visible_state \
+			or target.pickup_taken:
+		return false
+	if _is_clickable_portal(target):
+		# 传送门没有普通交互距离。点击行走必须先把玩家脚底带进
+		# 4081F8 使用的门框，随后由同一拍的 _update_triggers 触发换图。
+		return _trigger_rect(target).intersects(_player_foot_rect())
+	return within_interact_range(target)
 
 func _stop_click_walk() -> void:
 	move_target_active = false
@@ -1033,6 +1046,12 @@ func _finish_click_walk() -> void:
 	if target == null or not is_instance_valid(target):
 		return
 	if target.pickup_taken or not target.visible_state or not target.enabled_state:
+		return
+	if _is_clickable_portal(target):
+		if _trigger_rect(target).intersects(_player_foot_rect()):
+			# 不调用 _interact_with。传送门的 B 链、封锁、方向、
+			# 深度和最终落点都由 _update_triggers/_trigger_portal 统一处理。
+			player.set_direction_value(dir_from_vector(target.position - player.position))
 		return
 	if not within_interact_range(target):
 		return
@@ -1119,7 +1138,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
 		var mouse := event as InputEventMouseButton
 		if mouse.pressed and mouse.button_index == MOUSE_BUTTON_LEFT:
-			handle_world_click(get_global_mouse_position())
+			# 点击与悬停都消费同一套屏幕到世界坐标换算。直接读取
+			# get_global_mouse_position() 会在注入事件或鼠标刚移动的一帧
+			# 仍返回旧位置，导致门指针已经切换但点击落到旧格。
+			handle_world_click(_screen_to_world(mouse.position))
 			get_viewport().set_input_as_handled()
 
 func handle_world_click(click_world: Vector2) -> void:
@@ -1127,6 +1149,12 @@ func handle_world_click(click_world: Vector2) -> void:
 		return
 	var target_entity = entity_at(click_world)
 	if target_entity != null and target_entity != player:
+		if _is_clickable_portal(target_entity):
+			pending_click_entity = target_entity.entity_id
+			# 门的点击目标使用实体中心。完成条件是脚底进入门框，
+			# 不能用普通实体的交互距离（传送门的距离字段为 0）。
+			_begin_click_walk(target_entity.position)
+			return
 		if within_interact_range(target_entity):
 			move_target_active = false
 			pending_click_entity = -1
@@ -1140,6 +1168,9 @@ func handle_world_click(click_world: Vector2) -> void:
 		return
 	pending_click_entity = -1
 	_begin_click_walk(click_world)
+
+func _is_clickable_portal(entity: EntityRoot) -> bool:
+	return entity != null and entity.entity_type == 10 and _portal_has_destination(entity)
 
 ## 调试用：按玩家方向键的方式逐帧走向目标（Godot AStarGrid2D 求格路径，再逐格 _move_player）。
 ## 不瞬移、不绕过 can_walk，所以卡住的位置照样会卡住，能真实反映可玩性。
@@ -1170,6 +1201,10 @@ func debug_walk_towards(target: Vector2) -> Vector2i:
 	var goal_candidates: Array = [requested_goal]
 	var portal_cells: Dictionary = {}
 	var requested_portal := _portal_at(requested_goal)
+	if requested_portal >= 0 and not _is_valid_portal_id(requested_portal):
+		debug_walk_error = "requested portal is invalid"
+		_log_walk_error(start, requested_goal, 0, 0)
+		return Vector2i(-1, -1)
 	# 玩家已经站在这个门的重叠区里时，门的入口候选会被解析回起点自身，
 	# _find_grid_path(from==to) 返回空路径，_walk_to 随即判定「已到达」而
 	# 完全不产生位移——于是原地卡死、也无法走出门盒重新布防。
@@ -1239,7 +1274,7 @@ func debug_walk_towards(target: Vector2) -> Vector2i:
 			break
 		attempts += 1
 		var candidate_cell: Vector2i = candidate
-		var candidate_path: Array = _find_grid_path(planning_start, candidate_cell, requested_portal >= 0)
+		var candidate_path := _find_walk_path(planning_start, candidate_cell, requested_portal)
 		var endpoint := candidate_cell if candidate_path.is_empty() else Vector2i(candidate_path[-1])
 		if requested_portal >= 0 and not portal_cells.has(endpoint):
 			continue
@@ -1275,6 +1310,47 @@ func debug_walk_towards(target: Vector2) -> Vector2i:
 				bad += 1
 		print("[walkto] cells inside forbidden portals: ", bad, "/", _walk_path.size())
 	return goal
+
+func _find_walk_path(from: Vector2i, to: Vector2i, destination_portal: int) -> Array:
+	var path := _find_grid_path(from, to, destination_portal >= 0)
+	var origin_portal := _portal_at(from)
+	var forbidden: Array[Rect2] = []
+	for entity: EntityRoot in entities.values():
+		if not is_instance_valid(entity):
+			continue
+		if entity.entity_id == origin_portal or entity.entity_id == destination_portal \
+				or not _is_valid_portal_id(entity.entity_id) or is_entity_blocked(entity.entity_id):
+			continue
+		forbidden.append(_trigger_rect(entity))
+	var crosses_portal := false
+	for cell: Vector2i in path:
+		var foot := Rect2(Vector2(cell) - Vector2(10, 8), Vector2(20, 16))
+		for rect in forbidden:
+			if rect.intersects(foot):
+				crosses_portal = true
+				break
+		if crosses_portal:
+			break
+	if not crosses_portal:
+		return path
+	# Only this synchronous query excludes foreign triggers. Restore the shared
+	# terrain grid before returning so normal movement and later queries agree.
+	var restored: Array[Vector2i] = []
+	var bounds := Rect2i(Vector2i.ZERO, Vector2i(map_size))
+	for rect in forbidden:
+		var minimum := Vector2i(floori(rect.position.x - 10) + 1, floori(rect.position.y - 8) + 1)
+		var maximum := Vector2i(ceili(rect.end.x + 10), ceili(rect.end.y + 8))
+		var region := Rect2i(minimum, maximum - minimum).intersection(bounds)
+		for y in range(region.position.y, region.end.y):
+			for x in range(region.position.x, region.end.x):
+				var cell := Vector2i(x, y)
+				if not _astar.is_point_solid(cell):
+					restored.append(cell)
+					_astar.set_point_solid(cell, true)
+	path = _find_grid_path(from, to, destination_portal >= 0)
+	for cell in restored:
+		_astar.set_point_solid(cell, false)
+	return path
 
 func _log_walk_error(start: Vector2i, requested_goal: Vector2i,
 		attempts: int, elapsed_ms: int) -> void:
@@ -1362,6 +1438,12 @@ func _portal_at(cell: Vector2i) -> int:
 		if _trigger_rect(entity).intersects(foot):
 			return entity.entity_id
 	return -1
+
+func _is_valid_portal_id(portal_id: int) -> bool:
+	var portal: EntityRoot = entities.get(portal_id)
+	return portal != null and is_instance_valid(portal) \
+		and portal.entity_type == EntityRecord.TYPE_PORTAL \
+		and portal.enabled_state and _portal_has_destination(portal)
 
 ## 原版 sub_4081F8：目标场景/坐标缺失（如 scene 0 → (0,0) 的空门）不会传送，
 ## 数据里这三块是「区域分隔」标记，不是门。
@@ -1660,8 +1742,13 @@ func interaction_define_for(entity_id: int) -> int:
 	return int(interaction_script_for(entity_id).define_id)
 
 func _current_stage(entity_id: int, chain: int) -> int:
-	var fallback := GameData.entity_raw_value(entity_id, 33 + chain)
+	var fallback := _base_stage(entity_id, chain)
 	return GameState.get_entity_stage(entity_id, chain, fallback)
+
+## 原版 4081F8 在 d34=0 时跳过门的 B 链。链头存在也可以尚未激活，
+## 例如 #751 由终局战后、#2075 由貂蝉对话中的 SetNowDef 激活。
+func _base_stage(entity_id: int, chain: int) -> int:
+	return GameData.entity_raw_value(entity_id, 33 + chain)
 
 func _current_define_for_chain(entity_id: int, chain: int) -> int:
 	var stage := _current_stage(entity_id, chain)

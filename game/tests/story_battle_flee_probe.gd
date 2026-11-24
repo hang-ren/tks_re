@@ -23,6 +23,20 @@ func _case(encounter: bool, luck: int, escaped: bool) -> void:
 	_battle.show()
 	_battle.black_fade.hide()
 	var unit: Dictionary = _battle.allies[0]
+	# 98 is an equipped command in the original battle structure. The
+	# isolated fixture starts from a clean character, so install it directly
+	# on the copied battle character instead of changing the production save.
+	var character: Dictionary = unit.get("character", {})
+	var slots: Array = character.get("skill_slots", []).duplicate()
+	while slots.size() < 6:
+		slots.append(-1)
+	slots[0] = 98
+	character["skill_slots"] = slots
+	unit["character"] = character
+	var skills: Array = unit.get("skills", []).duplicate()
+	if not skills.has(98):
+		skills.append(98)
+	unit["skills"] = skills
 	unit.luk = luck
 	_battle.active = unit
 	var money_before := GameState.money
@@ -32,10 +46,10 @@ func _case(encounter: bool, luck: int, escaped: bool) -> void:
 	await get_tree().process_frame
 	var command: Button
 	for child in _battle.cmd_root.get_node("Commands").get_children():
-		if child is Button and child.text.replace(" ", "") == "撤退":
+		if child is Button and child.text.replace(" ", "") == GameData.skill_name(98).replace(" ", ""):
 			command = child
 			break
-	_check(command != null, "movement menu exposes the observed retreat command")
+	_check(command != null, "action menu exposes the equipped retreat command")
 	if command != null:
 		var point := command.get_global_rect().get_center()
 		for pressed in [true, false]:

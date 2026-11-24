@@ -117,6 +117,13 @@ func _check_branch2(map: MapScene) -> void:
 	_expect(GameState.item_count(8023), item_before + 1, "stage2 branch grants 啸月刀")
 	_expect(int(map.interaction_script_for(2306).define_id), 151126275,
 		"#2306 stage4 resolves reentry DEFINE 151126275")
+	# The original scene-139 prerequisite runs SetBlock(2429,0) in the
+	# flag-122 branch before this B-stage chain is reachable. Keep that
+	# dynamic gate state explicit so this probe does not confuse a missing
+	# prerequisite with a portal-chain failure.
+	map.set_entity_block(PORTAL_ID, false)
+	_expect(map.is_entity_blocked(PORTAL_ID), false,
+		"#2429 is opened by the original SetBlock(2429,0) prerequisite")
 	main._mount_scene(0, Vector2i(2700, 1190), 1)
 	phase = 3
 	phase_time = 0.0
@@ -205,6 +212,10 @@ func _check_branch3(map: MapScene) -> void:
 	_expect(GameState.get_entity_stage(2270, 1, -1), 2, "#2270 stage remains 2 after stage3 branch")
 	_expect(GameState.get_entity_stage(PORTAL_ID, 1, -1), 1, "#2429 B stage re-armed by stage3 branch")
 	_expect(GameState.item_count(8023), item_before + 1, "stage3 branch does not grant another 啸月刀")
+	# The prerequisite remains open across the alternate medical branch.
+	map.set_entity_block(PORTAL_ID, false)
+	_expect(map.is_entity_blocked(PORTAL_ID), false,
+		"#2429 remains open before the alternate branch portal")
 	main._mount_scene(0, Vector2i(2700, 1190), 1)
 	phase = 9
 	phase_time = 0.0

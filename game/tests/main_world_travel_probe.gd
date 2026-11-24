@@ -43,6 +43,9 @@ func _open_item(menu: GameMenu) -> void:
 	menu._item_row = menu._inventory_rows(menu._item_category).find(8073)
 	menu._item_scroll = menu._item_row
 	menu._activate()
+	_check("item_waits_for_use_confirmation",
+		menu._confirmation_view.visible and not menu._travel_view.visible)
+	menu._on_click(Vector2(350, 205))
 
 func _run_cases(menu: GameMenu, travel: Control) -> void:
 	_open_item(menu)
@@ -56,6 +59,7 @@ func _run_cases(menu: GameMenu, travel: Control) -> void:
 	_check("cancel_keeps_menu", menu.visible and not travel.visible and get_tree().paused)
 	_check("cancel_keeps_item", GameState.item_count(8073) == 1)
 	menu._activate()
+	menu._on_click(Vector2(350, 205))
 	menu._on_click(Vector2(100, 100))
 	_check("outside_click_cancels", menu.visible and not travel.visible
 		and GameState.current_scene == 0 and not main.changing)

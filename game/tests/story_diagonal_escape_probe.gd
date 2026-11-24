@@ -79,6 +79,8 @@ func _ready() -> void:
 			get_viewport().get_texture().get_image().save_png(shot)
 	main.queue_free()
 	await get_tree().process_frame
+	# Let the freshly started MP3 reach the audio mixer before teardown.
+	await get_tree().create_timer(0.1, true, false, true).timeout
 	await Audio.shutdown()
 	print("STORY_DIAGONAL_ESCAPE ", "PASS" if _errors == 0 else "FAIL",
 		" checks=", _checks, " errors=", _errors)

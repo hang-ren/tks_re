@@ -27,5 +27,5 @@ void fragment() {
 	if (l1 >= signed_depth - 0.01) {
 		discard;
 	}
-	COLOR = texture(TEXTURE, UV) * COLOR;
+	// CanvasItem fragment COLOR already includes the texture and modulation.
 }

@@ -63,6 +63,9 @@ func setup(rec: EntityRecord, owner_map: MapScene, sequence: FrameSequence) -> v
 	direction = rec.direction
 	enabled_state = rec.enabled
 	visible_state = rec.visible
+	# The live flag tracks runtime SetBlock state. Static gate blocking is
+	# represented by the L2 gate lines and is applied by MapScene.
+	blocked = false
 	pickup_taken = rec.picked
 	if rec.is_character() and rec.busy:
 		moving = true

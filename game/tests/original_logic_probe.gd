@@ -39,6 +39,7 @@ func _run() -> void:
 	_test_physical_percentage_rules()
 	_test_combo_rules()
 	_test_dragon_charge_rules()
+	_test_tenglong_rules()
 	_test_original_turn_delta()
 	_test_enemy_initialization()
 	_test_a22_equip_slot_guards()
@@ -73,6 +74,7 @@ func _run() -> void:
 		_test_combo_battle(battle)
 		_test_dragon_charge_battle(battle)
 		_test_rainbow_battle(battle)
+		_test_tenglong_battle(battle)
 		_test_seven_stars_timing(battle)
 		_test_turn_order(battle)
 		_test_integrated_timing(battle)
@@ -101,6 +103,7 @@ func _run() -> void:
 	_test_random_enemy_slots(battle)
 	_test_filtered_party_placement(battle)
 	_test_enemy_slot_hole(battle)
+	_test_battle_placement_safety(battle)
 	await _test_death_match(battle)
 	await _test_death_match_item_and_cleanup(battle)
 	await _test_death_match_attack_and_skill(battle)
@@ -333,7 +336,7 @@ func _test_intelligence_lifecycle(battle: BattleScene) -> void:
 	var saved_status := int(enemy.status)
 	enemy.status = 1
 	battle.battle_hud.refresh_active(enemy)
-	_check("a11_hud_enemy_values_hidden", [battle.battle_hud.hp_text.text, battle.battle_hud.level_value.text, battle.battle_hud._status_icons[0].texture == null], ["", "", true])
+	_check("a11_hud_enemy_values_hidden", [battle.battle_hud.hp_text.text, battle.battle_hud.level_value.text, battle.battle_hud._status_icons[0].texture == null], ["", "??", true])
 	battle.battle_hud.refresh_active(caster)
 	_check("a11_hud_ally_values_visible", battle.battle_hud.hp_text.text.is_empty(), false)
 	var saved_level := int(caster.level)
@@ -408,14 +411,18 @@ func _test_intelligence_lifecycle(battle: BattleScene) -> void:
 	var saved_active := battle.active
 	var saved_state := battle._state
 	var saved_visible := battle.visible
+	var saved_action_name := battle._selection_action_name
+	var saved_camera := battle._camera_offset
 	battle.active = caster
 	battle._state = "select_target"
 	battle.show()
-	battle.battle_hud.refresh_active(caster)
+	battle._focus_camera_on(enemy)
+	battle._show_action_name("")
 	var motion := InputEventMouseMotion.new()
 	motion.position = battle.get_global_transform().affine_inverse() \
 		* (battle.stage.get_global_transform() \
 		* battle.cell_to_px(enemy.cell.x, enemy.cell.y))
+	_check("a11_hover_enemy_in_viewport", battle.BOARD_AREA.has_point(motion.position), true)
 	_check("a11_hover_enemy_cell_roundtrip", battle.cell_from_screen(motion.position), enemy.cell)
 	_check("a11_hover_enemy_cell_occupant", battle._unit_at(enemy.cell), enemy)
 	battle._gui_input(motion)
@@ -423,7 +430,10 @@ func _test_intelligence_lifecycle(battle: BattleScene) -> void:
 	var empty_cell := Vector2i(-1, -1)
 	for index in 1024:
 		var candidate := Vector2i(index % 32, int(index / 32))
-		if battle._unit_at(candidate).is_empty():
+		var candidate_position := battle.get_global_transform().affine_inverse() \
+			* (battle.stage.get_global_transform() \
+			* battle.cell_to_px(candidate.x, candidate.y))
+		if battle.BOARD_AREA.has_point(candidate_position) and battle._unit_at(candidate).is_empty():
 			empty_cell = candidate
 			break
 	_check("a11_hover_empty_fixture", empty_cell != Vector2i(-1, -1), true)
@@ -434,6 +444,9 @@ func _test_intelligence_lifecycle(battle: BattleScene) -> void:
 	_check("a11_hover_empty_returns_active", battle.battle_hud.name_label.text, str(caster.name))
 	battle.active = saved_active
 	battle._state = saved_state
+	battle._show_action_name(saved_action_name)
+	battle._camera_offset = saved_camera
+	battle._layout_board()
 	battle.visible = saved_visible
 	_check("a11_intelligence_independent_and_byte_wrap", [battle._intelligence_flags, battle._intelligence_turns], [7, [10, 5, 4]])
 	battle._age_intelligence()
@@ -1438,6 +1451,52 @@ func _test_enemy_slot_hole(battle: BattleScene) -> void:
 	_check("a23_enemy_position_uses_original_slot", battle.enemies[1].cell, Vector2i(12, 10))
 	battle._cleanup()
 
+func _test_battle_placement_safety(battle: BattleScene) -> void:
+	battle._cleanup()
+	battle.grid = []
+	battle.grid.resize(1024)
+	battle.grid.fill(255)
+	for y in range(2, 30):
+		for x in range(2, 30):
+			battle.grid[y * 32 + x] = 0
+	var blocked := Vector2i(8, 8)
+	battle.grid[blocked.y * 32 + blocked.x] = 255
+	battle.battle_data = {
+		"must_chars": [1, 0, 0, 0, 0, 0],
+		"ally_xy": [blocked.x, blocked.y],
+		"enemy_ids": [1],
+		"enemy_xy": [blocked.x, blocked.y],
+	}
+	battle._create_units()
+	_check("placement_fixed_blocked_cell_falls_back",
+		[battle.allies.size(), battle.enemies.size()], [1, 1])
+	_check("placement_fixed_blocked_cell_is_walkable",
+		[battle._cell_walkable(battle.allies[0].cell),
+		battle._cell_walkable(battle.enemies[0].cell)], [true, true])
+	_check("placement_fixed_blocked_cell_is_not_shared",
+		battle.allies[0].cell == battle.enemies[0].cell, false)
+	_check("placement_candidates_exclude_blocked_and_border",
+		battle._place_candidates().all(func(cell: Vector2i) -> bool:
+			return battle._cell_walkable(cell) and cell.x >= 2 and cell.y >= 2
+	), true)
+	battle.grid.fill(255)
+	battle._cleanup()
+	battle.grid = []
+	battle.grid.resize(1024)
+	battle.grid.fill(255)
+	battle.battle_data = {
+		"must_chars": [1, 0, 0, 0, 0, 0],
+		"ally_xy": [blocked.x, blocked.y],
+		"enemy_ids": [1],
+		"enemy_xy": [blocked.x, blocked.y],
+	}
+	battle._create_units()
+	_check("placement_without_walkable_cell_creates_no_units",
+		[battle.allies.size(), battle.enemies.size()], [0, 0])
+	_check("placement_without_walkable_cell_returns_no_candidates",
+		battle._place_candidates().is_empty(), true)
+	battle._cleanup()
+
 func _test_death_match(battle: BattleScene) -> void:
 	OS.set_environment("SANGUO_BATTLE_COUNT", "1")
 	if not battle._setup_battle(101):
@@ -1714,6 +1773,92 @@ func _test_sleep_field_item(battle: BattleScene) -> void:
 		battle._choose_battle_item(8089)
 		_check("item_8089_resistance_75_roll_%d" % roll, BattleRules.has_status(ally, 26), roll == 25)
 	battle._cleanup()
+
+func _test_tenglong_rules() -> void:
+	var rng := TksRandom.new()
+	var oracle := TksRandom.new()
+	var caster := {"status": (1 << 5) | (1 << 0) | (1 << 24), "status_source_slot": -3}
+	var target := {"physical_resist": 25, "magic_def": 100, "status": 1 << 22}
+	rng.reseed(FIXED_SEED)
+	oracle.reseed(FIXED_SEED)
+	oracle.randi_range(0, 99)
+	_check("tenglong_power_resistance_burn_order",
+		BattleRules.tenglong_damage(caster, target, 3000, rng), 5176)
+	_check("tenglong_fixed_hit_rng", rng.state_value(), oracle.state_value())
+	caster.status = 0
+	caster.status_source_slot = -1
+	target.status = 0
+	for power in [200, 300]:
+		_check("tenglong_positive_record_%d" % power,
+			BattleRules.tenglong_damage(caster, target, power, rng), power * 3 / 4)
+	target.physical_resist = 100
+	_check("tenglong_full_physical_resistance",
+		BattleRules.tenglong_damage(caster, target, 3000, rng), 0)
+	target.reaction_group = 10
+	var before := rng.state_value()
+	_check("tenglong_reaction_ten_immunity",
+		BattleRules.tenglong_damage(caster, target, 3000, rng), -1)
+	_check("tenglong_immunity_skips_hit_roll", rng.state_value(), before)
+	_check("tenglong_no_additive_panel_bonus",
+		BattleRules.skill_flat_damage(caster, target, 118, 0), 0)
+
+
+func _test_tenglong_battle(battle: BattleScene) -> void:
+	var caster: Dictionary = battle.allies[0]
+	var target: Dictionary = battle.enemies[0]
+	var neighbor: Dictionary = battle.enemies[1]
+	var saved_units := battle.units.duplicate()
+	var saved_caster := caster.duplicate(true)
+	var saved_target := target.duplicate(true)
+	var saved_neighbor := neighbor.duplicate(true)
+	var saved_rng := battle._rng.snapshot()
+	battle.units = [caster, target, neighbor]
+	caster.character = {}
+	caster.hp = 10000
+	caster.max_hp = 10000
+	caster.atk = 1
+	caster.hit = -999
+	caster.status = 0
+	caster.status_source_slot = -1
+	for unit: Dictionary in [target, neighbor]:
+		unit.hp = 10000
+		unit.max_hp = 10000
+		unit.alive = true
+		unit.def = 9999
+		unit.eva = 9999
+		unit.magic_def = 100
+		unit.status = 0
+		unit.character = {"passives": [310], "skills": []}
+	target.physical_resist = 20
+	neighbor.physical_resist = 0
+	var shape := GameData.skill_kon_shape(0, 118)
+	_check("tenglong_original_shape",
+		[shape.hp_damage, shape.exec_flags, shape.exclude_center, shape.faction],
+		[-1, 0, true, 0])
+	var skill := {"id": 118, "name": "腾龙八齐", "shape": shape, "atk_type": 1}
+	var oracle := TksRandom.new()
+	for trial in 8:
+		target.hp = 10000
+		neighbor.hp = 10000
+		caster.hp = 10000
+		battle._rng.reseed(trial)
+		oracle.reseed(trial)
+		oracle.randi_range(0, 99)
+		oracle.randi_range(0, 99)
+		battle._resolve_skill_effects(caster, caster, skill, {}, [])
+		_check("tenglong_fixed_all_targets_%d" % trial,
+			[target.hp, neighbor.hp, caster.hp], [7600, 7000, 10000])
+		_check("tenglong_one_roll_per_target_%d" % trial,
+			battle._rng.state_value(), oracle.state_value())
+	battle.units = saved_units
+	battle._rng.restore(saved_rng)
+	caster.clear()
+	caster.merge(saved_caster, true)
+	target.clear()
+	target.merge(saved_target, true)
+	neighbor.clear()
+	neighbor.merge(saved_neighbor, true)
+
 
 func _test_special_item_damage() -> void:
 	var rng := TksRandom.new()
@@ -2530,7 +2675,7 @@ func _test_debate_reinforcement(battle: BattleScene) -> void:
 	battle._encounter_level_basis = 0
 	battle.grid.fill(255)
 	for x in 32:
-		battle.grid[x] = 0
+		battle.grid[2 * 32 + x] = 0
 	var before := battle.enemies.size()
 	battle._random_encounter = true
 	caster.level = 500
@@ -2543,8 +2688,8 @@ func _test_debate_reinforcement(battle: BattleScene) -> void:
 	_check("reinforcement_original_slot_data", added.all(func(unit: Dictionary) -> bool:
 		return int(unit.source_enemy_slot) == 4 and int(unit.id) == 5 and int(unit.level) == 12 \
 			and int(unit.battle_flags) == 0x300 and int(unit.battle_faction) == 0), true)
-	_check("reinforcement_boundary_cells", added.all(func(unit: Dictionary) -> bool:
-		return unit.cell.y == 0 and battle._unit_at(unit.cell) == unit), true)
+	_check("reinforcement_cells_are_walkable", added.all(func(unit: Dictionary) -> bool:
+		return battle._cell_walkable(unit.cell) and battle._unit_at(unit.cell) == unit), true)
 	battle._reinforcement_count = 0
 	fixture.enemy_ids = [0, 2, 3, 4, 0]
 	_check("reinforcement_no_candidate", battle._add_reinforcement(), false)

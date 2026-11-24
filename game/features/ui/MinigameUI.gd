@@ -51,6 +51,10 @@ func open(type: int) -> int:
 	_failed = false
 	_status.text = ""
 	_bg.texture = Assets.load_texture(String(MG_BACKGROUND.get(type, "")))
+	var original_board := type == 2
+	_panel.self_modulate.a = 0.0 if original_board else 1.0
+	for decoration in [_title, _hint, _status, _close_button, _panel.get_node("ColorRect1")]:
+		decoration.visible = not original_board
 	_clear_body()
 	var board_scene: PackedScene = BOARD_SCENES.get(type, EMPTY_BOARD_SCENE)
 	_body = board_scene.instantiate() as BoardScript

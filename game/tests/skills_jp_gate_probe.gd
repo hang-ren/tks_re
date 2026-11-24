@@ -1,9 +1,9 @@
 extends Node
-## 技能页：JP 不足与状态 30 的技能禁用，学习需先确认。
+## 技能页：JP 不足禁用，确认学习后才扣费。
 ##
 ## 原版依据：
-##   - 原版 `41EFA8` 直接调用 `41E248` 学习。本复刻按用户要求增加“学习/取消”确认，
-##     只在确认学习时调用状态变更，并保留实际学习时的 8 号音效。
+##   - 原版 `41DFDC` 打开确认，`41EFA8` 的确认分支调用 `41E248`。
+##     2026-11-23 原版录像 03:17 / 03:28 也显示学习/取消面板。
 ##   - 学习成本由 `41E248` 的 `jp_cost * (250 - wis) / 200` 现算；
 ##     `learn_skill()` 在 `jp < cost` 时返回 false（不扣 JP、不改状态）。
 ##   - 列表着色：已学(state>=20) 与 **JP 不足** 同为灰色，只有当前可学的亮白。
@@ -31,17 +31,15 @@ func _run() -> void:
 	_check("page_checks_learning_cost", page.contains("GameState.learn_skill_cost(_member_id(), skill_id)"))
 	_check("page_uses_disabled_color", page.contains("if disabled:\n\t\t\tcolor = 1"))
 
-	# 2) 点击技能只进入确认，确认后才实际学习并播放原版 8 号音效。
+	# 2) 点击先打开确认，确认分支才学习并播放原版 8 号音效。
 	var learn_block := _slice(menu, "if state >= 10 and state < 20:", "elif state < 40:")
 	_check("learn_block_present", not learn_block.is_empty())
-	_check("learn_block_opens_confirmation", learn_block.contains("_pending_skill_id = skill_id"))
-	_check("learn_block_does_not_learn_directly",
-		learn_block.contains("GameState.learn_skill(_member_id(), skill_id)"), false)
-	var confirm_block := _slice(menu, "func _confirm_skill_learning", "func _first_free_slot")
-	_check("confirmation_learns", confirm_block.contains("GameState.learn_skill(_member_id(), skill_id)"))
-	_check("confirmation_plays_sfx_8", confirm_block.contains("Audio.play_sfx(8)"))
-	_check("confirmation_revalidates_jp", confirm_block.contains("learn_skill_cost(_member_id(), skill_id)"))
-	_check("confirmation_supports_cancel", confirm_block.contains("if accept:"))
+	_check("learn_block_opens_confirmation", learn_block.contains("_open_confirmation(1, skill_id)"))
+	_check("learn_block_defers_learning", not learn_block.contains("GameState.learn_skill("))
+	var confirmation := _slice(menu, "func _confirm_pending_action", "func _use_confirmed_item")
+	_check("confirmation_learns_requested_skill",
+		confirmation.contains("GameState.learn_skill(member_id, action_id)"))
+	_check("confirmation_plays_sfx_8", confirmation.contains("Audio.play_sfx(8)"))
 
 	# 3) 成本公式与 learn_skill 的拒绝条件。
 	var skills := FileAccess.get_file_as_string("res://core/state/CharacterSkills.gd")

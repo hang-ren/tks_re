@@ -42,7 +42,7 @@ func _run() -> void:
 
 	# ---- 3. 对比基准是"当前已装备的那件" ----
 	_check("compares_against_equipped",
-		page.contains("_item_stat(candidate, i)") and page.contains("current_id"))
+		page.contains("_item_stat(selected_item, i)") and page.contains("current_id"))
 
 	# ---- 4. 截图文件确实存在且是装备页尺寸 ----
 	var shot_path := "res://../tools/research/workspaces/original_tks/validation/" \

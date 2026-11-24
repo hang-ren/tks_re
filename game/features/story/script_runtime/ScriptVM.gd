@@ -545,7 +545,7 @@ func _exec_cmd(name: String, args: Array) -> void:
 		"GetItem":
 			var item_id := _arg(args, 0)
 			var count := _arg(args, 1, 1)
-			# 原版 sub_40CE30：qty == -1 是「从队员身上卸下该装备」，其余是入包。
+			# 原版 sub_40CE30 先加减背包数量，无库存且 qty == -1 才回退到队伍卸装。
 			GameState.grant_item(item_id, count)
 			# 第三个参数 show_msg 恒为 1（opcode 40 只传两个参数），
 			# 所以只在真正获得时弹提示：金钱走模板 9、物品走模板 10。
@@ -709,9 +709,7 @@ func _eval_condition(name: String, args: Array) -> bool:
 		"CheckFlag":
 			return GameState.check_flag(_arg(args, 0), _arg(args, 1), _arg(args, 2))
 		"CheckItem":
-			var item_id := _arg(args, 0)
-			var count := GameState.money if item_id == 10000 else GameState.item_count(item_id)
-			return GameState.compare(count, _arg(args, 1), _arg(args, 2))
+			return GameState.check_item(_arg(args, 0), _arg(args, 1), _arg(args, 2))
 		"CheckMember":
 			# 原版 sub_40E88C(char, offset, value, cmp)；offset=0 表示等级。
 			return GameState.check_member(_arg(args, 0), _arg(args, 1), _arg(args, 2), _arg(args, 3))

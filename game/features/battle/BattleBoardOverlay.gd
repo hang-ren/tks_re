@@ -2,7 +2,10 @@ class_name BattleBoardOverlay
 extends Node2D
 ## sub_43A050 的 wm.JVG 地格绘制；仅接收投影数据，不访问战斗宿主。
 var reachable: Array = []
+var range_cells: Array = []
 var targets: Array = []
+var effect_cells: Array = []
+var effect_targets: Array = []
 var hover := Vector2i(-1, -1)
 var active_cell := Vector2i(-1, -1)
 var show_hover := false
@@ -35,15 +38,23 @@ func update_markers(traps: Array, obstacles: Array, units: Array, treasure_revea
 				_treasures.append(cell_to_px(cell.x, cell.y) + Vector2(0, -28))
 
 func _draw() -> void:
-	# 原版叠画顺序与帧号：可达 +8、目标 +10、当前 +24、悬停路径 +7。
+	# 43A050 的候选网格 952D54 用 +1/+7，效果网格 953154 用 +23/+10。
+	for cell in range_cells:
+		if not targets.has(cell):
+			_cell_sprite(cell, 1)
 	for cell in reachable:
 		_cell_sprite(cell, 8)
 	for cell in targets:
+		_cell_sprite(cell, 7)
+	for cell in effect_cells:
+		if not effect_targets.has(cell):
+			_cell_sprite(cell, 23)
+	for cell in effect_targets:
 		_cell_sprite(cell, 10)
 	if active_cell.x >= 0:
 		_cell_sprite(active_cell, 24)
-	if show_hover and hover.x >= 0 and not reachable.has(hover) and not targets.has(hover):
-		_cell_sprite(hover, 7)
+	if show_hover and hover.x >= 0:
+		_cell_sprite(hover, 24)
 	for center in _traps:
 		draw_circle(center, 9.0, Color(0.9, 0.55, 0.3, 0.75))
 	for cell in _obstacles:

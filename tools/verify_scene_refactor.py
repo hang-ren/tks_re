@@ -10,6 +10,7 @@ import os
 from pathlib import Path
 import re
 import shutil
+import socket
 import subprocess
 import tempfile
 
@@ -82,6 +83,8 @@ CHECKS = (
           ("MAP_ENCOUNTER_GROUPS PASS checks=1085 errors=0",)),
     Check("map_portal_background", "map_portal_background_probe",
           ("MAP_PORTAL_BACKGROUND PASS checks=9 errors=0",)),
+    Check("map_portal_click", "map_portal_click_probe",
+          ("MAP_PORTAL_CLICK PASS",)),
     Check("map_portal_encounter_race", "map_portal_encounter_race_probe",
           ("MAP_PORTAL_ENCOUNTER_RACE PASS checks=7 errors=0",)),
     Check("map_transition_fade", "map_transition_fade_probe",
@@ -109,6 +112,34 @@ CHECKS = (
     Check("battle_navigation", "battle_navigation_probe", ("BATTLE_NAV PASS maps=100 cases=404",), (
         ("SANGUO_NAV_EXPECT", "res://tests/baseline/battle_navigation_20261112.txt"),
     )),
+    Check("battle_viewport_interaction", "battle_viewport_interaction_probe",
+          ("BATTLE_VIEWPORT_INTERACTION PASS",)),
+    Check("battle_viewport_visual_measurement", "battle_viewport_visual_measurement_probe",
+          ("BATTLE_VIEWPORT_VISUAL_MEASUREMENT PASS",)),
+    Check("battle_turn_camera", "battle_turn_camera_probe",
+          ("BATTLE_TURN_CAMERA PASS",)),
+    Check("battle_board_overlay_video", "battle_board_overlay_video_probe",
+          ("BATTLE_BOARD_OVERLAY_VIDEO PASS",)),
+    Check("battle_video_flow", "battle_video_flow_probe",
+          ("BATTLE_VIDEO_FLOW PASS",)),
+    Check("video_battle_ui", "video_battle_ui_probe",
+          ("VIDEO_BATTLE_UI PASS checks=15 errors=0",)),
+    Check("battle_hud_faction_color", "battle_hud_faction_color_probe",
+          ("BATTLE_HUD_FACTION_COLOR PASS checks=31 errors=0",)),
+    Check("shop_video_flow", "shop_video_flow_probe",
+          ("SHOP_VIDEO_FLOW PASS",)),
+    Check("menu_palette", "menu_palette_probe",
+          ("MENU_PALETTE PASS",)),
+    Check("bug061_cast_sprite", "bug061_cast_sprite_probe",
+          ("BUG061_CAST_SPRITE PASS",)),
+    Check("bug078_battle_reentry", "bug078_battle_reentry_probe",
+          ("BUG078_BATTLE_REENTRY PASS",)),
+    Check("bug080_attack_range", "bug080_attack_range_probe",
+          ("BUG080_ATTACK_RANGE PASS",)),
+    Check("bug085_ai_attack_range", "bug085_ai_attack_range_probe",
+          ("BUG085_AI_ATTACK_RANGE PASS",)),
+    Check("bug081_item_targets", "bug081_item_self_target_probe",
+          ("BUG081_ITEM_TARGETS PASS",)),
     Check("battle_player", "battle_behavior_probe", ("BATTLE_PROBE PASS",), (
         ("SANGUO_PROBE_MODE", "player"),
         ("SANGUO_PROBE_EXPECT", "res://tests/baseline/original_queue_battle_player_20261114.txt"),
@@ -120,13 +151,21 @@ CHECKS = (
         ("SANGUO_REWARD_TRACE", "1"),
     )),
     Check("ui", "ui_scene_probe", ("UI_SCENE_PASS groups=40",)),
-    Check("menu", "menu_scene_probe", ("MENU_SCENE_PROBE PASS snapshots=33",)),
+    Check("minigame_eight_original", "minigame_eight_original_probe",
+          ("MINIGAME_EIGHT_ORIGINAL PASS checks=", "errors=0")),
+    Check("menu", "menu_scene_probe", ("MENU_SCENE_PROBE PASS snapshots=35",)),
     Check("menu_skill_slot_input", "menu_skill_slot_input_probe",
-          ("MENU_SKILL_SLOT_INPUT PASS checks=17 errors=0",)),
+          ("MENU_SKILL_SLOT_INPUT PASS checks=20 errors=0",)),
+    Check("bug029_skill_list", "bug029_skill_list_probe",
+          ("BUG029_SKILL_LIST PASS",)),
     Check("menu_command_slot", "menu_command_slot_probe",
-          ("MENU_COMMAND_SLOT PASS checks=20 errors=0",)),
+          ("MENU_COMMAND_SLOT PASS checks=24 errors=0",)),
+    Check("menu_confirmation", "menu_confirmation_probe",
+          ("MENU_CONFIRMATION PASS checks=23 errors=0",)),
     Check("battle_choice_popup_input", "battle_choice_popup_input_probe",
-          ("BATTLE_CHOICE_POPUP_INPUT PASS checks=10 errors=0",)),
+          ("BATTLE_CHOICE_POPUP_INPUT PASS checks=14 errors=0",)),
+    Check("battle_item_command_input", "battle_item_command_input_probe",
+          ("BATTLE_ITEM_COMMAND_INPUT PASS",)),
     Check("battle_story_objective", "battle_story_objective_probe",
           ("BATTLE_STORY_OBJECTIVE PASS checks=39 errors=0",)),
     Check("battle_zombie_story_flag", "battle_zombie_story_flag_probe",
@@ -134,9 +173,16 @@ CHECKS = (
     Check("world_battle", "world_battle_scene_probe", ("WORLD_BATTLE_SCENE PASS",)),
     Check("play", "play_harness", ("[harness] done failures=0",)),
     Check("story_pilot", "story_pilot_probe", ("STORY_PILOT PASS checks=52 errors=0",)),
+    Check("story_pilot_input_validation", "story_pilot_input_validation_probe",
+          ("STORY_PILOT_INPUT PASS checks=18 errors=0",)),
+    Check("opening_caption_layout", "opening_caption_layout_probe",
+          ("OPENING_CAPTION_LAYOUT PASS",)),
     Check("story_interaction_guard", "story_interaction_guard_probe",
-          ("STORY_INTERACTION_GUARD PASS checks=9 errors=0",)),
+          ("STORY_INTERACTION_GUARD PASS checks=16 errors=0",)),
+    Check("story_portal_avoidance", "story_portal_avoidance_probe",
+          ("STORY_PORTAL_AVOIDANCE PASS",)),
     Check("story_rewards", "story_reward_multiplier_probe", ("STORY_REWARDS PASS checks=12 errors=0",)),
+    Check("story_getitem", "story_getitem_probe", ("STORY_GETITEM PASS",)),
     Check("original_logic", "original_logic_probe", ("ORIGINAL_LOGIC PASS",)),
     Check("script_pc", "script_pc_probe", ("SCRIPT_PC_PROBE PASS",)),
     Check("script_else_chain", "script_else_chain_probe",
@@ -157,6 +203,8 @@ CHECKS = (
         "STORY_GATE_75_OPENING PASS",
     )),
     Check("setnowdef_stage", "setnowdef_stage_probe", ("SETNOWDEF_STAGE PASS",)),
+    Check("story_initial_stage", "story_initial_stage_probe",
+          ("STORY_INITIAL_STAGE PASS",)),
     Check("main_setwait_save_load", "main_setwait_save_load_probe", (
         "MAIN_SETWAIT_SAVE_LOAD_PROBE PASS",
     ), (("SANGUO_SCENE", "6"),)),
@@ -203,6 +251,8 @@ CHECKS = (
         ("BATTLE_MENU_CATEGORY PASS",)),
     Check("menu_detail_drag", "menu_detail_drag_probe",
         ("MENU_DETAIL_DRAG PASS",)),
+    Check("menu_equip_hit", "menu_equip_hit_probe",
+        ("MENU_EQUIP_HIT PASS",)),
     Check("tks_random", "tks_random_probe", ("TKS_RANDOM PASS",)),
     Check("a12_ai_score", "a12_ai_score_probe", ("A12_AI_SCORE PASS",)),
     Check("a04_status_mark", "a04_status_mark_probe", ("A04_STATUS_MARK PASS",)),
@@ -235,6 +285,8 @@ CHECKS = (
     Check("review_jingsuan", "review_jingsuan_probe", ("JINGSUAN PASS",)),
     Check("review_char_growth", "review_char_growth_probe", ("CHAR_GROWTH PASS",)),
     Check("review_char_equip", "review_char_equip_probe", ("CHAR_EQUIP_JOIN PASS",)),
+    Check("review_party_initialization", "review_party_initialization_probe",
+          ("PARTY_INITIALIZATION PASS",)),
     Check("review_levelup_value", "review_levelup_value_probe", ("LEVELUP_VALUE PASS",)),
     Check("review_anim_timing", "review_anim_timing_probe", ("ANIM_TIMING PASS",)),
     Check("review_sprite_binding", "review_sprite_binding_probe", ("SPRITE_BINDING PASS",)),
@@ -333,6 +385,10 @@ def main() -> int:
     def run_check(check: Check) -> tuple:
         env = environment | dict(check.environment)
         env["SANGUO_SAVE_ROOT"] = str(output / (check.name + "_saves"))
+        # Concurrent verification runs also need distinct bridge ports.
+        with socket.socket() as listener:
+            listener.bind(("127.0.0.1", 0))
+            env["GODOT_BRIDGE_PORT"] = str(listener.getsockname()[1])
         env["SANGUO_ENTITY_RENDER_OUTPUT"] = str(output / "map_entity_render.json")
         env["SANGUO_INTERACTION_OUTPUT"] = str(output / "map_interaction.json")
         env["SANGUO_PICKUP_APPROACH_OUTPUT"] = str(output / "map_pickup_approach.json")
@@ -368,7 +424,10 @@ def main() -> int:
 
     selected = [check for check in CHECKS if not args.only or check.name in args.only]
     with ThreadPoolExecutor(max_workers=max(1, args.jobs)) as pool:
-        futures = [pool.submit(run_check, check) for check in selected]
+        futures = [
+            pool.submit(run_check, check)
+            for check in selected
+        ]
         for future in as_completed(futures):
             result = future.result()
             results.append(result)

@@ -17,7 +17,6 @@ const SKILL_DAMAGE_SCALE := {
 	136: 1.5,             # 修罗刀：43E980:277 "额外 50% 伤害"
 }
 
-const SKILL_FLAT_DAMAGE := {118: 3000}
 
 ## 状态默认持续回合数。**实机实测**（2026-11-16）：原版静态表 `0x4EB790`，
 ## 每状态 2 字节 WORD，按 `param_2 = 状态索引` 直接寻址。
@@ -532,8 +531,8 @@ static func dice_transaction(skill_id: int, rng: TksRandom) -> Dictionary:
 					result["mp_restore"] = 1050
 	return result
 
-## 固定基础值经过公共效果事务时，exec_flags bit2=0 表示法术路径：
-## 命中率为必中，数值再交给目标的法术减免；bit2=1 才进入物理命中判定。
+## exec_flags bit2=0 跳过物理命中判定，抗性另按 atk_type 选择。
+## bit2=1 才进入物理命中判定。
 static func resolve_fixed_effect_damage(
 		attacker: Dictionary,
 		target: Dictionary,
@@ -604,6 +603,27 @@ static func special_item_damage(caster: Dictionary, target: Dictionary, item_id:
 		return base - int(target.get("magic_def", 0)) * base / 100
 	return damage
 
+## 4400DC:118 replaces hp_damage=-1 with 3000, then uses the fixed type-1 path.
+static func tenglong_damage(caster: Dictionary, target: Dictionary, base: int, rng: TksRandom) -> int:
+	var damage := base
+	if has_status(caster, 5):
+		damage += base * 3 / 10
+	if int(caster.get("status_source_slot", -1)) == -3:
+		damage += base * 3 / 10
+	if has_status(caster, 0):
+		damage -= base * 3 / 10
+	if has_status(caster, 24):
+		damage -= base * 15 / 100
+	if damage <= 0:
+		return 0
+	if int(reaction_profile(target).group) == 10:
+		return -1
+	rng.randi_range(0, 99)
+	damage -= int(target.get("physical_resist", 0)) * damage / 100
+	if has_status(target, 22):
+		damage *= 2
+	return damage
+
 static func roll_damage(attacker: Dictionary, target: Dictionary, multiplier: float, rng: TksRandom) -> int:
 	var hit_chance := clampi(50 + stat(attacker, "hit") - stat(target, "eva"), 10, 95)
 	if rng.randi_range(1, 100) > hit_chance:
@@ -671,6 +691,27 @@ static func dragon_charge_damage(caster: Dictionary, target: Dictionary, rng: Tk
 	if has_status(target, 22):
 		damage *= 2
 	return damage
+
+## 4400DC: TKKon hp_damage=-1 with exec_flags=0 uses the caster attack
+## value, consumes the common hit roll, applies physical resistance, and
+## bypasses the ordinary defense transaction. Skill 76 (精准射击) uses this
+## path with a guaranteed hit threshold.
+static func precise_shot_damage(caster: Dictionary, target: Dictionary, rng: TksRandom) -> int:
+	rng.randi_range(0, 99)
+	var base := int(caster.get("atk", 0))
+	var damage := base
+	if has_status(caster, 5):
+		damage += base * 3 / 10
+	if int(caster.get("status_source_slot", -1)) == -3:
+		damage += base * 3 / 10
+	if has_status(caster, 0):
+		damage -= base * 3 / 10
+	if has_status(caster, 24):
+		damage -= base * 15 / 100
+	damage -= int(target.get("physical_resist", 0)) * damage / 100
+	if has_status(target, 22):
+		damage *= 2
+	return maxi(0, damage)
 
 ## 4400DC: TKKon 51 uses 200% of current HP, with a physical hit check
 ## but without the ordinary physical defense formula.
@@ -840,7 +881,7 @@ static func kon_resource_amount(value: int, maximum: int) -> int:
 
 ## 43E980 §3.1：固定值与等级相关特判。返回叠加在通用伤害上的固定值。
 static func skill_flat_damage(caster: Dictionary, target: Dictionary, skill_id: int, weather_state: int) -> int:
-	var flat := int(SKILL_FLAT_DAMAGE.get(skill_id, 0))
+	var flat := 0
 	var level := int(caster.get("level", 1))
 	match skill_id:
 		128:

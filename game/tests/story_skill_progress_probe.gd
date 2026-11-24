@@ -23,8 +23,7 @@ func _skill(main: Node, pilot: Node, skill_id: int) -> void:
 	for row in mini(rows.size(), 10):
 		if int(rows[row][0]) == skill_id:
 			await _click(pilot, 310, 157 + 31 * row)
-			if main.game_menu._pending_skill_id == skill_id:
-				await _click(pilot, 252, 260)
+			await _click(pilot, 350, 205)
 			return
 	_check(false, "fixture skill %d has a visible menu row" % skill_id)
 

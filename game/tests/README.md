@@ -6,14 +6,19 @@
 |---|---|---|
 | `scene_architecture_check.tscn` | 全脚本编译、Node 构造守卫、全部场景实例化、Main 静态树/层序/信号/Audio结构 | 见下文 |
 | `ui_scene_probe.tscn` | 40组属性/行为摘要：标题、对话、命名、浮字、片头、结局及七种小游戏 | `SANGUO_SAVE_ROOT=/tmp/ui_saves godot --headless --path game tests/ui_scene_probe.tscn` |
-| `menu_scene_probe.tscn` | 33组菜单/交易语义，选填37张真实截图 | `SANGUO_SAVE_ROOT=/tmp/menu_saves godot --headless --path game tests/menu_scene_probe.tscn` |
+| `menu_equip_hit_probe.tscn` | BUG-077：装备页属性面板 `(556,250)` 不穿透；Canvas 路由 + 列表 hover/点击、四槽、滚动、右键说明共26项 | `SANGUO_SAVE_ROOT=/tmp/menu_equip_saves godot --headless --path game tests/menu_equip_hit_probe.tscn` |
+| `menu_scene_probe.tscn` | 35组菜单/交易语义，选填41张真实截图 | `SANGUO_SAVE_ROOT=/tmp/menu_saves godot --headless --path game tests/menu_scene_probe.tscn` |
 | `world_battle_scene_probe.tscn` | 战斗呈现与天气/环境逐属性摘要 | 见场景回归说明 |
 | `map_scenes_check.tscn` | 206 张地图场景 ↔ 原版数据一致性（实体、坐标、尺寸、脚本/传送目标） | `godot --headless --path game tests/map_scenes_check.tscn` |
 | `map_behavior_probe.tscn` | 对 12 个场景采样碰撞/深度/传送/寻路签名，用于**改动前后 diff** | 同上，看 `tests/baseline/` |
 | `map_pickup_approach_probe.tscn` | 原版50件隐藏物品、101组传送落点，逐tick真实点击发放与停步；内核固定140组方向、24组Bresenham路径、312组碰撞侧移断言；33组距离外另查Godot AStar可达性 | `python3 tools/verify_scene_refactor.py --only map_pickup_approach` |
 | `map6_p0_reachability_probe.tscn` | 场景6开场落点到隐藏物品交互范围及南门入口的脚底碰撞/AStar可达性 | `python3 tools/verify_scene_refactor.py --only map6_p0_reachability` |
 | `map_portal_landing_probe.tscn` | 遍历原版全部传送落点，在目标地图检查玩家脚底碰撞并输出具体异常门记录 | `python3 tools/verify_scene_refactor.py --only map_portal_landing` |
+| `map_portal_click_probe.tscn` | BUG-083：真实 Main 点击传送门后逐拍走入门框并触发场景切换 | `SANGUO_SAVE_ROOT=/tmp/portal_click_saves godot --headless --path game tests/map_portal_click_probe.tscn` |
 | `map_portal_edge_probe.tscn` | 对 #492/#1074/#4339 做真实 MapScene 首帧、无输入稳定性和逐方向脱离核对 | `godot --headless --path game tests/map_portal_edge_probe.tscn` |
+| `obs012_portal_depth_probe.tscn` | OBS-012：真实南阳城门玩家盒、L2深度与门条件核对 | `SANGUO_SAVE_ROOT=/tmp/obs012_saves godot --headless --path game tests/obs012_portal_depth_probe.tscn` |
+| `story_pilot_input_validation_probe.tscn` | BUG-015/095，点击、鼠标移动、场景前置条件的非法类型结构化错误回执，以及传送门实际封锁状态快照，共18项 | `SANGUO_SAVE_ROOT=/tmp/story_pilot_input_saves godot --headless --path game tests/story_pilot_input_validation_probe.tscn` |
+| `opening_caption_layout_probe.tscn` | BUG-001：开场三幕字幕在 640x480 逻辑视口内完整可见 | `SANGUO_SAVE_ROOT=/tmp/opening_caption_saves godot --headless --path game tests/opening_caption_layout_probe.tscn` |
 | `runtime_pickup_approach_visual_probe.tscn` | 真实Main从原版入口远处点击#921/#903，保存四张截图和背包/停步字段 | `SANGUO_SAVE_ROOT=/tmp/map_saves SANGUO_PICKUP_APPROACH_SHOTS=/tmp/pickup_shots godot --path game tests/runtime_pickup_approach_visual_probe.tscn` |
 | `battle_behavior_probe.tscn` | 固定双随机种子，采样真实战斗逐回合单位/RNG、奖励、状态和战报 | 见下文，支持 `player` / `ai` |
 | `play_harness.tscn` | 像玩家一样跑 `SANGUO_PLAY` 步骤（寻路 + 传送 + 拾取 + 存档） | 改 `play_spec.txt` / `start_scene.txt` 后跑 |
@@ -41,6 +46,7 @@
 | `entity_animation_probe.tscn` | 角色/Ani/JVG 帧序列、方向组和偏移断言 | `godot --headless --path game tests/entity_animation_probe.tscn` |
 | `tkact_action_probe.tscn` | TKAct帧/绑定、定身术四条WarPC链路与四方向本体、数组隔离及真实Main施法，64项；窗口截图另4项 | `python3 tools/verify_scene_refactor.py --only tkact_action`；窗口可设`SANGUO_TKACT_SHOT=/absolute/prefix` |
 | `battle_navigation_probe.tscn` | 全地图战斗入口导航与落点签名 | `python3 tools/verify_scene_refactor.py --only battle_navigation` |
+| `battle_turn_camera_probe.tscn` | BUG-079：真实 `Main.tscn` + 真实 `_battle_loop()`，`_debug_autoplay` 只替代玩家点击（不改分支），逐回合断言镜头等于「行动者格 − 半视口」经边界 clamp 的值，覆盖连续玩家/AI 行动者切换；开窗时另存玩家/AI 回合截图 | `godot --headless --path game tests/battle_turn_camera_probe.tscn`（默认隔离到 `/tmp/battle_turn_camera_saves`；也可传 `SANGUO_SAVE_ROOT`、开窗用 `SANGUO_CAMERA_SHOT_DIR`） |
 | `battle_viewport_interaction_probe.tscn` | 真实 Main 核验 640×480 战场裁剪、1024 格鼠标逆投影、菜单态滚屏门控与四边镜头滚动、单位悬停、空目标攻击范围、施法精灵叠层、指令字块列中心与地图指针隔离 | `SANGUO_SAVE_ROOT=/tmp/battle_viewport_saves godot --headless --path game tests/battle_viewport_interaction_probe.tscn` |
 | `map_collision_probe.tscn` | 全图脚底碰撞、四边采样和方向滑动断言 | `python3 tools/verify_scene_refactor.py --only map_collision` |
 | `map_entity_render_probe.tscn` | 206 张地图实体节点和可见性渲染摘要 | `python3 tools/verify_scene_refactor.py --only map_entity_render` |
@@ -229,3 +235,13 @@ SCRIPT_PC无头578项、窗口582项，覆盖正负End、非法End、直接执�
 修复前无效WaitWalk 37项、参数守卫157项错误分别保留；
 修复后R06敏感回归11/11、完整40/40通过。
 详见`docs/evidence/runtime_review/r06_shared_clock_waitwalk_20261114.md`。
+
+## 2026-11-24 结局图文回归
+
+`main_ending_probe` 经真实Main依次执行结局1、2、0，
+覆盖8张图、22句原文、NAME展开、左键逐句推进、
+右键与Enter/小键盘Enter/Space/Escape保持，以及返回标题和指针复位。
+开窗设置 `SANGUO_MAIN_ENDING_SHOT` 后保存8张逐页截图，
+并检查台词区域的实际绘制像素。窗口260项通过。
+原版地址、修前失败及最终全量日志见
+`docs/runs/bug094_ending_20261124/evidence.md`。

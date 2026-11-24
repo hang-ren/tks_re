@@ -62,6 +62,31 @@ func _ready() -> void:
 	await _click(pilot, 310, 157)
 	_check(int(member.skill_slots[3]) == -1 and int(member.skill_slots[2]) == -1,
 		"reselecting that active skill removes it from the selected slot")
+	# With both active slots occupied, the selected slot remains authoritative
+	# and a different learned active skill replaces only that slot.
+	member.skill_states[278] = 20
+	member.skills.append(278)
+	member.skill_slots[2] = 278
+	member.skill_slots[3] = 277
+	member.skill_states[279] = 20
+	member.skills.append(279)
+	main.game_menu._refresh_pages()
+	await _click(pilot, 277, 114)
+	await _click(pilot, 530, 187)
+	var active_rows: Array = main.game_menu._learnable_skills(1, 7)
+	var replacement_index := -1
+	for index in active_rows.size():
+		if int(active_rows[index][0]) == 279:
+			replacement_index = index
+			break
+	_check(replacement_index >= 0 and replacement_index < 10,
+		"the replacement active skill is visible in the selected slot list")
+	await _click(pilot, 310, 157 + 31 * replacement_index)
+	_check(int(member.skill_slots[3]) == 279 and int(member.skill_slots[2]) == 278,
+		"full active slots replace only the selected active slot")
+	await _click(pilot, 310, 157 + 31 * replacement_index)
+	_check(int(member.skill_slots[3]) == -1 and int(member.skill_slots[2]) == 278,
+		"reselecting the replacement removes it from the selected active slot")
 	await _click(pilot, 235, 114)
 	await _click(pilot, 530, 82)
 	await _click(pilot, 310, 157)

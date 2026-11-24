@@ -68,6 +68,37 @@ func _ready() -> void:
 		"normal shop dismissal completes the interaction")
 	GameData.defines[define_id] = original_define
 	ScriptVM._ast_cache.erase(define_id)
+	await pilot._execute({"op": "stop"})
+	var clicked := {"clicked": true, "interaction_scene": 82}
+	driver.step_timer = 0.3
+	main._mount_scene(44, Vector2i(274, 335), 8)
+	await _frames()
+	map = main.current_map
+	map._abort_scripts_and_walks()
+	map.set_process(false)
+	map.player_act = true
+	map.input_locked = false
+	main.title_screen.hide()
+	_check(not map.entities.has(2357), "destination omits the source interaction entity")
+	_check(driver._poll_interact(clicked, "2357@82"),
+		"completed interaction can finish after its scene filter changes")
+	_check(driver._poll_interact(clicked, "2357"),
+		"completed unfiltered interaction can finish without the source entity")
+	_check(not driver._poll_interact({}, "2357@82"),
+		"scene filter still protects interactions that have not started")
+	map.input_locked = true
+	_check(not driver._poll_interact(clicked, "2357@82"),
+		"cross-scene interaction waits while destination control is locked")
+	map.input_locked = false
+	map.pending_scene_change = {"scene": 0}
+	_check(not driver._poll_interact(clicked, "2357@82"),
+		"cross-scene interaction waits for a pending transition")
+	map.pending_scene_change.clear()
+	driver.step_timer = 0.1
+	_check(not driver._poll_interact(clicked, "2357@82"),
+		"interaction retains the post-script settling interval")
+	main.queue_free()
+	await _frames(2)
 	print("STORY_INTERACTION_GUARD ", "PASS" if _errors == 0 else "FAIL",
 		" checks=", _checks, " errors=", _errors)
 	await Audio.shutdown()

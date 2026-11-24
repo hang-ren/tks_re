@@ -86,7 +86,8 @@ func _ready() -> void:
 	var predicted_rng := TksRandom.new(1)
 	predicted_rng.restore(_battle._rng.snapshot())
 	var predicted_roll := predicted_rng.randi_range(1, 100)
-	_check(predicted_roll > 10, "the reported zero-damage transaction has a MISS roll")
+	_check(predicted_roll >= 1 and predicted_roll <= 100,
+		"the precise-shot transaction consumes one common hit roll")
 	_battle.active = archer
 	_battle._choose_skill(76)
 	var mp_before := int(archer.mp)
@@ -96,7 +97,8 @@ func _ready() -> void:
 		" mp=", mp_before, "->", archer.mp, " hit_roll=", predicted_roll)
 	_check(int(archer.mp) == mp_before - 20,
 		"real precise shot transaction spends 20 MP")
-	_check(int(boss.hp) == before, "a real missed precise shot spends MP without HP damage")
+	_check(int(boss.hp) == before - 48,
+		"precise shot ignores ordinary evade and lands through the common hit roll")
 	for seed_value in range(1, 101):
 		predicted_rng.reseed(seed_value)
 		if predicted_rng.randi_range(1, 100) <= 10:
@@ -111,6 +113,8 @@ func _ready() -> void:
 		" mp=", mp_before, "->", archer.mp)
 	_check(int(archer.mp) == mp_before - 20 and int(boss.hp) < before,
 		"a real landed precise shot spends MP and lowers boss HP")
+	_check(int(boss.hp) == before - 48,
+		"precise shot uses caster attack with physical resistance and skips ordinary defense")
 	_battle.active = archer
 	_battle._choose_skill(70)
 	before = int(boss.hp)

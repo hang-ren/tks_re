@@ -31,7 +31,7 @@ func _use_item(battle: Node, pilot: Node, item_id: int, target: Dictionary) -> b
 	battle._open_action_menu(battle.active)
 	await _frames()
 	var commands: Array = pilot._battle_buttons(battle.cmd_root.get_node("Commands"))
-	if not await _click_entry(pilot, commands, "物品"):
+	if not await _click_entry(pilot, commands, GameData.skill_name(99)):
 		_check(false, "the equipped item command opens through its visible button")
 		return false
 	_check(battle.popup_panel.visible, "the normal item popup opens")
@@ -143,7 +143,7 @@ func _ready() -> void:
 	battle._open_action_menu(unit)
 	await _frames()
 	var commands: Array = pilot._battle_buttons(battle.cmd_root.get_node("Commands"))
-	if await _click_entry(pilot, commands, "物品"):
+	if await _click_entry(pilot, commands, GameData.skill_name(99)):
 		var popup = battle.popup_panel
 		var before_count := GameState.item_count(102)
 		var before_turns := _turns_done

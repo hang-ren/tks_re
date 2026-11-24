@@ -1824,7 +1824,7 @@ func _test_ending_video_playback() -> void:
 			await get_tree().process_frame
 		_check("ending_video_finishes_and_shows_art", screen._bg.texture != null, true)
 		_check("ending_video_selects_sun_shangxiang_art",
-			screen._bg.texture == Assets.load_texture("gxp/05.png"), true)
+			screen._bg.texture == Assets.load_texture("gxp/04.png"), true)
 		screen._close()
 		started_at = Time.get_ticks_msec()
 		while not state.done and Time.get_ticks_msec() - started_at < 1000:

@@ -68,32 +68,50 @@ def grid_basis(battle: dict) -> tuple[list, list] | None:
     return None
 
 
+def cell_offsets(steps: int = 17, inset: float = 0.45) -> list[tuple[float, float]]:
+    """Sample a cell's parallelogram in grid units, nearest to its centre first.
+
+    Clickability gaps between command buttons can be narrower than a coarse
+    offset such as 0.2 cell, so the sample density is derived from the observed
+    grid basis instead of fixed pixel shifts. Every offset stays inside
+    |u|,|v| <= inset < 0.5, which keeps the projected point in the same cell.
+    """
+    axis = [-inset + 2.0 * inset * index / (steps - 1) for index in range(steps)]
+    offsets = [(u, v) for u in axis for v in axis]
+    offsets.sort(key=lambda pair: (pair[0] ** 2 + pair[1] ** 2, pair[0], pair[1]))
+    return offsets
+
+
 def board_point(battle: dict, entry: dict) -> list | None:
     center = entry["input_position"]
-    if board_clickable(battle, center):
-        return center
     basis = grid_basis(battle)
     if basis is None:
-        return None
+        # Without a complete projection the observed input position is the only
+        # trustworthy point; never invent one.
+        return center if board_clickable(battle, center) else None
+    if board_clickable(battle, center):
+        return center
     column, row = basis
-    # cell_from_screen rounds each grid axis. Stay 0.1 cell inside its boundary.
-    candidates = [
-        [round(center[axis] + x * column[axis] + y * row[axis], 2) for axis in (0, 1)]
-        for x in (0, -0.2, 0.2, -0.4, 0.4) for y in (0, -0.2, 0.2, -0.4, 0.4)]
-    candidates = [point for point in candidates if board_clickable(battle, point)]
-    return min(candidates, key=lambda point: sum((a - b) ** 2 for a, b in zip(point, center)),
-               default=None)
+    for u, v in cell_offsets():
+        point = [round(center[axis] + u * column[axis] + v * row[axis], 2)
+                 for axis in (0, 1)]
+        if board_clickable(battle, point):
+            return point
+    return None
 
 
 def button(battle: dict, caption: str) -> list | None:
     for entry in battle.get("commands", []):
-        text = entry["text"].replace(" ", "").replace("擊", "击").replace("禦", "御")
+        text = entry["text"].replace(" ", "").translate(
+            str.maketrans("擊禦動脫離戰場", "击御动脱离战场"))
+        text = {"使用物品": "物品", "休息": "待机", "脱离战场": "撤退"}.get(text, text)
         if text == caption and not entry["disabled"] and visible(entry["input_position"]):
             return entry["input_position"]
     return None
 
 
-def choose_action(battle: dict, protected: set[int], attack_started: bool) -> dict:
+def choose_action(battle: dict, protected: set[int], attack_started: bool,
+                  last: dict | None = None) -> dict:
     """Decide only from visible units, reachable cells and actual GUI targets."""
     active = battle.get("active", {})
     foes = [unit for unit in battle.get("units", []) if unit["alive"] and not unit["ally"]]
@@ -117,10 +135,15 @@ def choose_action(battle: dict, protected: set[int], attack_started: bool) -> di
 
     guarding = int(active["warpc_id"]) in protected
     nearest = min(distance(active["cell"], foe["cell"]) for foe in foes)
-    if not guarding and nearest <= 1:
+    attack_range = int(active.get("attack_range", 1))
+    if not guarding and nearest <= attack_range:
         point = button(battle, "攻击")
         if point is not None:
             return {"kind": "attack", "point": point}
+    if battle["state"] == "menu" and (last or {}).get("kind") != "cancel_move":
+        point = button(battle, "移动")
+        if point is not None:
+            return {"kind": "move_menu", "point": point}
     if battle["state"] == "select_move":
         choices = [{**entry, "input_position": point} for entry in battle.get("reachable", [])
                    if entry["cell"] != active["cell"]
@@ -134,13 +157,15 @@ def choose_action(battle: dict, protected: set[int], attack_started: bool) -> di
                     -distance(active["cell"], entry["cell"])))
                 return {"kind": "retreat_move", "point": chosen["input_position"],
                         "cell": chosen["cell"]}
-        elif nearest > 1 and choices:
+        elif nearest > attack_range and choices:
             chosen = min(choices, key=lambda entry: (
                 min(distance(entry["cell"], foe["cell"]) for foe in foes),
                 sum(distance(entry["cell"], foe["cell"]) <= 2 for foe in foes),
                 distance(active["cell"], entry["cell"])))
             if min(distance(chosen["cell"], foe["cell"]) for foe in foes) < nearest:
                 return {"kind": "advance", "point": chosen["input_position"], "cell": chosen["cell"]}
+        if button(battle, "防御") is None:
+            return {"kind": "cancel_move", "point": [320, 240], "button": 2}
     point = button(battle, "防御")
     return {"kind": "defend", "point": point} if point is not None else {"reason": "command_unavailable"}
 
@@ -175,9 +200,13 @@ def choose_recovery(battle: dict, inventory: dict, hp_pct: float, mp_floor: int,
               if unit.get("ally") and unit.get("alive")]
     if owned:
         item_id, target_id = last["item_id"], last["target"]
+        identity = last.get("target_identity", {"id": target_id})
     elif battle["state"] in ("select_move", "menu") and not battle.get("popup", {}).get("visible"):
         candidates = [unit for unit in allies
-                      if not self_only or unit["id"] == active["id"]]
+                      if not self_only or (
+                          unit["battle_slot"] == active["battle_slot"]
+                          if "battle_slot" in unit and "battle_slot" in active
+                          else unit.get("warpc_id", unit["id"]) == active.get("warpc_id", active["id"]))]
         injured = [unit for unit in candidates if unit.get("max_hp", 0) > 0
                    and unit["hp"] < unit["max_hp"]
                    and unit["hp"] * 100 <= unit["max_hp"] * hp_pct]
@@ -194,9 +223,16 @@ def choose_recovery(battle: dict, inventory: dict, hp_pct: float, mp_floor: int,
         else:
             return None
         target_id = target["id"]
+        identity = {key: target[key] for key in ("id", "warpc_id", "battle_slot")
+                    if key in target}
     else:
         return None
-    context = {"item_id": item_id, "target": target_id}
+    matches = [unit for unit in allies
+               if all(unit.get(key) == value for key, value in identity.items())]
+    context = {"item_id": item_id, "target": target_id, "target_identity": identity}
+    if len(matches) != 1:
+        return {"reason": "recovery_target_not_visible", **context}
+    target = matches[0]
     if int(inventory.get(str(item_id), inventory.get(item_id, 0))) <= 0:
         return {"reason": "recovery_item_unavailable", **context}
     if battle.get("popup", {}).get("visible"):
@@ -227,9 +263,8 @@ def choose_recovery(battle: dict, inventory: dict, hp_pct: float, mp_floor: int,
         if not owned or last["kind"] not in ("item_pick", "item_target") \
                 or battle.get("pending_item") != item_id:
             return {"reason": "recovery_target_context_changed", **context}
-        target = next((unit for unit in allies if unit["id"] == target_id), None)
         cells = {tuple(entry["cell"]): entry for entry in battle.get("targets", [])}
-        entry = cells.get(tuple(target["cell"])) if target is not None else None
+        entry = cells.get(tuple(target["cell"]))
         point = board_point(battle, entry) if entry is not None else None
         if point is None:
             return {"reason": "recovery_target_not_visible", **context}
@@ -240,14 +275,7 @@ def choose_recovery(battle: dict, inventory: dict, hp_pct: float, mp_floor: int,
     if point is not None:
         return {"kind": "item_menu", "point": point, **context}
     if battle["state"] == "select_move":
-        choices = [{**entry, "input_position": point}
-                   for entry in battle.get("reachable", [])
-                   if entry["cell"] != active["cell"]
-                   and (point := board_point(battle, entry)) is not None]
-        if choices:
-            chosen = min(choices, key=lambda entry: distance(entry["cell"], active["cell"]))
-            return {"kind": "prepare_item", "point": chosen["input_position"],
-                    "cell": chosen["cell"], **context}
+        return {"kind": "prepare_item", "point": [320, 240], "button": 2, **context}
     return {"reason": "recovery_command_unavailable", **context}
 
 
@@ -306,7 +334,7 @@ def run(run_root: Path, battle_id: int, protected: set[int], seconds: float,
         action = choose_recovery(battle, detail.get("items", {}), heal_hp_pct, mp_floor,
                                  mp_actors or set(), last, hp_item, mp_item, self_recovery)
         if action is None:
-            action = choose_action(battle, protected, last.get("kind") == "attack")
+            action = choose_action(battle, protected, last.get("kind") == "attack", last)
         if "reason" in action and action["reason"] != "waiting":
             return {**action, "clicks": clicks}
         if "point" in action:

@@ -53,9 +53,9 @@ func _draw_equip() -> void:
 		if selected_index >= 0 and selected_index < rows.size() else -1
 	var current_id := int(equipment[clampi(_state.equip_slot, 0, 3)])
 	for i in 8:
-		# 选中当前已装备的那一件时，对比对象是“卸下它”（即空），显示该项的全部加成。
-		var delta := _item_stat(selected_item, i) \
-			- (_item_stat(current_id, i) if current_id > 0 and selected_item != current_id else 0)
+		# 422268：同件装备差值为零，无候选时也显示零。
+		var delta := _item_stat(selected_item, i) - _item_stat(current_id, i) \
+			if selected_item > 0 else 0
 		_text(String(STAT_LABELS[i][0]) + ":", 486, 240 + 28 * i, 16)
 		_text("%+d" % delta if delta != 0 else "0", 556, 240 + 28 * i, 16)
 		if delta > 0:

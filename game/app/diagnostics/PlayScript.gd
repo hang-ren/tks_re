@@ -282,6 +282,13 @@ func _poll_interact(step: Dictionary, args: String) -> bool:
 	var m = _map()
 	if m == null:
 		return false
+	if bool(step.get("clicked", false)):
+		if not _controllable() or not m.pending_scene_change.is_empty():
+			return false
+		if int(m.scene_id) == int(step.get("interaction_scene", scene_filter)) \
+				and m.vm_scripts.has(entity_id):
+			return false
+		return step_timer >= 0.2
 	if scene_filter >= 0 and int(m.scene_id) != scene_filter:
 		return false
 	if not _controllable():
@@ -290,15 +297,6 @@ func _poll_interact(step: Dictionary, args: String) -> bool:
 	if target == null:
 		# 实体不在当前场景（跑错场景或还没 Enable），等超时。
 		return false
-	if bool(step.get("clicked", false)):
-		# 点完之后要等这段剧情脚本真的演完（真人也是等对话结束才继续走），
-		# 否则下一步的走路会被脚本的 SetWalk/SetPos 拽回原地。
-		if not _controllable():
-			return false
-		if bool(m.vm_scripts.has(entity_id)):
-			return false
-		# 脚本刚结束的同一帧里 input_locked 可能还没刷新，多等两帧更稳。
-		return step_timer >= 0.2
 	# The direct interaction entry skips cursor picking. Keep its eligibility
 	# checks here so a disabled NPC or an automatic-only event cannot be invoked.
 	if not target.enabled_state or (int(target.record.flags) & 5) != 5 \
@@ -313,6 +311,7 @@ func _poll_interact(step: Dictionary, args: String) -> bool:
 		# 走 debug_interact（= _interact_with），而不是 handle_world_click：
 		# handle_world_click 先用 entity_at 做精灵像素命中，站在实体下方时
 		# 点它自己的坐标可能被它/别的实体挡掉，点了没反应。
+		step["interaction_scene"] = int(m.scene_id)
 		m.debug_interact(entity_id)
 		step["clicked"] = true
 		step_timer = 0.0
@@ -366,24 +365,24 @@ func _poll_portal(step: Dictionary, args: String, step_delta: float) -> bool:
 	# 场景变了 = 门已经把我们送走，这一步达成。
 	if int(step.get("scene", -1)) >= 0 and int(m.scene_id) != int(step["scene"]):
 		return true
+	if not _controllable() or not m.pending_scene_change.is_empty():
+		return false
+	var portal_id := int(args.split("~")[0])
+	if not m._is_valid_portal_id(portal_id) or m.is_entity_blocked(portal_id):
+		print("[play] portal ", args, " unavailable in scene ", int(m.scene_id))
+		failures += 1
+		return true
 	if not step.has("portal_cell"):
 		var parsed := _resolve_portal_cell(m, args)
 		print("[play] portal ", args, " cell=", parsed["cell"], " dir=", parsed["dir"],
 			" cond=", parsed.get("cond", -1), " from=", _player_pos())
 		if int(parsed["cell"].x) < 0:
-			# 这扇门不在当前场景（脚本写错场景或还没走到）时，等超时报出来。
-			# 必须把失败也记进 step，否则下一帧又会走一遍这条分支、每帧刷一行
-			# （实测把日志刷成 60 万字）。这里用哨兵格标记「已确认不可达」。
-			step["portal_cell"] = Vector2i(-1, -1)
-			step["warned_missing"] = true
-			print("[play] WARN portal ", args, " not reachable in scene ",
-				int(m.scene_id), " (waiting for timeout)")
-			return false
+			print("[play] portal ", args, " has no walkable entry in scene ",
+				int(m.scene_id))
+			failures += 1
+			return true
 		step["portal_cell"] = parsed["cell"]
 		step["portal_dir"] = parsed["dir"]
-	if bool(step.get("warned_missing", false)):
-		# 已经报过「这扇门不在本场景」，保持安静直到超时把这一步记成失败。
-		return false
 	step["since_plan"] = float(step.get("since_plan", 0.0)) + step_delta
 	var cell: Vector2i = step["portal_cell"]
 	var want_dir := int(step["portal_dir"])
@@ -392,7 +391,6 @@ func _poll_portal(step: Dictionary, args: String, step_delta: float) -> bool:
 	# 传送盒只在「玩家从盒外走进来」时布防（MapScene.load_scene 初始化时若出生点
 	# 已在盒内，armed=false）。真人玩家遇到这种情况会先走出去再走回来，
 	# 这里照做：先离开盒外一格，再重新走进目标格。
-	var portal_id := int(args.split("~")[0])
 	if not bool(m.trigger_armed.get(portal_id, true)):
 		# 门刚刚触发、Main 正在淡出切场景的这段窗口里，地图仍是旧场景、
 		# 门已被清掉布防。此时绝不能当成「找不到离门格」记失败，等切换完成即可。

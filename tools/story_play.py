@@ -153,7 +153,8 @@ def wait(run: Path, seconds: float, escape_battles: bool = False) -> dict:
                     if battle.get("active", {}).get("ally") and battle.get("state") in ("select_move", "menu"):
                         turn = (detail["session_id"], battle["generation"], battle["turn_serial"])
                         button = next((entry for entry in battle.get("commands", [])
-                                       if entry["text"].replace(" ", "") in ("撤退", "脱离")
+                                       if entry["text"].replace(" ", "") in (
+                                           "撤退", "脱离", "脱离战场", "脫離戰場")
                                        and not entry["disabled"] and len(entry["input_position"]) == 2), None)
                         if button is None:
                             reason = "battle_requires_input"

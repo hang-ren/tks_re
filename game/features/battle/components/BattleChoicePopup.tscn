@@ -1,24 +1,9 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://features/battle/components/BattleChoicePopup.gd" id="1_popup"]
+[ext_resource type="PackedScene" path="res://features/battle/components/BattleMenuBackdrop.tscn" id="2_backdrop"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBox_panel"]
-bg_color = Color(0.17, 0.16, 0.21, 0.94)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.86, 0.86, 0.3, 1)
-shadow_color = Color(0, 0, 0, 0.5)
-shadow_size = 4
-
-[sub_resource type="StyleBoxFlat" id="StyleBox_inner"]
-bg_color = Color(0, 0, 0, 0)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.42, 0.3, 0.55, 0.95)
+[sub_resource type="StyleBoxEmpty" id="StyleBox_empty"]
 
 [node name="ChoicePopup" type="Panel"]
 visible = false
@@ -28,27 +13,33 @@ offset_right = 570.0
 offset_bottom = 337.0
 mouse_filter = 0
 z_index = 960
-theme_override_styles/panel = SubResource("StyleBox_panel")
+theme_override_styles/panel = SubResource("StyleBox_empty")
 script = ExtResource("1_popup")
+
+[node name="Backdrop" parent="." instance=ExtResource("2_backdrop")]
 
 [node name="Inner" type="Panel" parent="."]
 unique_name_in_owner = true
-offset_left = 4.0
-offset_top = 4.0
-offset_right = 132.0
-offset_bottom = 164.0
+visible = false
 mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBox_inner")
+theme_override_styles/panel = SubResource("StyleBox_empty")
+
+[node name="Title" type="Label" parent="."]
+offset_left = 8.0
+offset_top = -43.0
+offset_right = 136.0
+offset_bottom = -11.0
+mouse_filter = 1
+theme_override_font_sizes/font_size = 24
+theme_override_colors/font_color = Color(1, 0.95, 0.1, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 2
 
 [node name="Scroll" type="ScrollContainer" parent="."]
 unique_name_in_owner = true
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 5.0
-offset_top = 3.0
-offset_right = -5.0
-offset_bottom = -1.0
 mouse_filter = 1
 horizontal_scroll_mode = 0
 vertical_scroll_mode = 3
@@ -56,5 +47,36 @@ vertical_scroll_mode = 3
 [node name="List" type="VBoxContainer" parent="Scroll"]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(124, 0)
-theme_override_constants/separation = 2
+custom_minimum_size = Vector2(136, 0)
+theme_override_constants/separation = 0
+
+[node name="Description" type="Label" parent="."]
+offset_left = -418.0
+offset_top = -33.0
+offset_right = -38.0
+offset_bottom = 39.0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(0.95, 0.94, 0.83, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 2
+autowrap_mode = 3
+
+[node name="ItemIcon" type="TextureRect" parent="."]
+offset_left = -428.0
+offset_top = 231.0
+offset_right = -398.0
+offset_bottom = 261.0
+mouse_filter = 2
+texture_filter = 1
+
+[node name="ItemCount" type="Label" parent="."]
+offset_left = -426.0
+offset_top = 261.0
+offset_right = -396.0
+offset_bottom = 281.0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 2

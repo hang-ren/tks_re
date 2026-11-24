@@ -4,25 +4,24 @@ class_name EndingScreen
 signal closed
 signal _video_wait_completed
 
-## 原版 sub_4128AC：TheEnd(0/1/2) → word_951940 = 100/101/102
-## → 先播 TKObj.dat（片尾动画）→ 再显示 00.gxp / 04.gxp / 05.gxp 结局图。
-## 结局图里已内嵌对话框与文字，游戏不再自绘结局文案。
-const ENDING_GXP := {
-	0: "gxp/00.png",
-	1: "gxp/04.png",
-	2: "gxp/05.png",
+## 原版 4128AC：片尾后依次显示四图，每图逐句等待确认。
+## 4E805A 为每图句数，412A27 的绘字起点为 (33,340)，字号24、色16。
+const ENDING_PAGES := {
+	1: {"first_image": 0, "first_text": 28727, "counts": [2, 1, 2, 4]},
+	2: {"first_image": 4, "first_text": 28714, "counts": [1, 5, 4, 3]},
 }
 const ENDING_VIDEO := "res://assets/video/TKObj.avi"
 
 @onready var _bg: TextureRect = %Bg
 @onready var _video: VideoStreamPlayer = %Video
-@onready var _button: Button = %Button
 var _ending_id := 0
 var _closing := false
 var _waiting_video := false
+var _page_index := 0
+var _line_index := 0
+var _text_id := 0
 
 func _ready() -> void:
-	_button.pressed.connect(_close)
 	hide()
 
 func _load_texture(path: String) -> Texture2D:
@@ -31,18 +30,50 @@ func _load_texture(path: String) -> Texture2D:
 func show_ending(ending_id: int) -> void:
 	_ending_id = clampi(ending_id, 0, 2)
 	_closing = false
-	modulate.a = 0.0
+	_page_index = 0
+	_line_index = 0
+	_text_id = 0
+	_bg.texture = null
+	modulate.a = 1.0
+	queue_redraw()
 	show()
 	await _play_video()
 	if _closing:
 		hide()
 		return
-	_bg.texture = _load_texture(String(ENDING_GXP.get(_ending_id, ENDING_GXP[0])))
-	_button.grab_focus()
-	var tween := create_tween()
-	tween.tween_property(self, "modulate:a", 1.0, 0.9).set_trans(Tween.TRANS_SINE)
+	if _ending_id == 0:
+		_close()
+		hide()
+		return
+	_text_id = int(ENDING_PAGES[_ending_id]["first_text"])
+	_show_page()
 	await closed
 	hide()
+
+func _show_page() -> void:
+	var image_id := int(ENDING_PAGES[_ending_id]["first_image"]) + _page_index
+	_bg.texture = _load_texture("gxp/%02d.png" % image_id)
+	queue_redraw()
+
+func _advance() -> void:
+	var counts: Array = ENDING_PAGES[_ending_id]["counts"]
+	_line_index += 1
+	if _line_index >= int(counts[_page_index]):
+		_page_index += 1
+		_line_index = 0
+		if _page_index >= counts.size():
+			_close()
+			return
+		_show_page()
+	_text_id += 1
+	queue_redraw()
+
+func _draw() -> void:
+	if _bg.texture == null:
+		draw_rect(Rect2(Vector2.ZERO, size), Color.BLACK)
+	elif _text_id > 0:
+		MenuFont.draw(self, GameData.segments_plain_text(
+			GameData.display_segments(_text_id)), 33, 340, 24, MenuFont.palette(16))
 
 ## 原版先播 TKObj.dat；Godot 仅在 Ogg Theora 可用时解码，失败则直接进入结局图。
 func _play_video() -> void:
@@ -87,11 +118,16 @@ func _close() -> void:
 		_video.stop()
 	closed.emit()
 
-func _unhandled_input(event: InputEvent) -> void:
-	if not visible or _waiting_video:
+func _input(event: InputEvent) -> void:
+	if not visible:
 		return
+	if event is InputEventMouseButton:
+		var mouse := event as InputEventMouseButton
+		get_viewport().set_input_as_handled()
+		if mouse.pressed and mouse.button_index == MOUSE_BUTTON_LEFT \
+				and not _waiting_video and _text_id > 0:
+			_advance()
 	if event is InputEventKey:
 		var key := event as InputEventKey
-		if key.pressed and not key.echo and (key.keycode == KEY_ENTER or key.keycode == KEY_KP_ENTER or key.keycode == KEY_SPACE or key.keycode == KEY_ESCAPE):
-			_close()
+		if key.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE, KEY_ESCAPE]:
 			get_viewport().set_input_as_handled()

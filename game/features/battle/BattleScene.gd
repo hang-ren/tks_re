@@ -5,6 +5,7 @@ extends Control
 ## BattleScene.tscn 持有固定节点树；复刻的公式、映射与播放顺序保持原样。
 
 signal finished(result: int)
+signal turn_started
 signal _unit_turn_done
 
 const BATTLE_UNIT_SCENE: PackedScene = preload("res://features/battle/BattleUnit.tscn")
@@ -97,6 +98,12 @@ var _reachable: Dictionary = {}
 var _targets: Array = []
 var _pending_skill: Dictionary = {}
 var _pending_item := -1
+var _skill_menu_category := -1
+var _target_source: StringName = &""
+var _selection_action_name := ""
+var _movement_preview: Dictionary = {}
+var _extra_move_only := false
+var _input_revision := 0
 var _moved := false
 var _fleeing := false
 var _negotiated_victory := false
@@ -124,6 +131,7 @@ var _kills := 0
 var _debug_speed := 1.0
 var _speed_before_battle := 1.0
 var _battle_generation := 0
+var _turn_signal_serial := 0
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -171,6 +179,7 @@ func open(id: int, encounter_background: int = 0, random_encounter: bool = false
 		print("[battle] cannot start battle ", id, " - auto win")
 		_cleanup()
 		return 1
+	var generation := _battle_generation
 	_start_speed_scale()
 	black_fade.modulate.a = 1.0
 	black_fade.visible = true
@@ -179,17 +188,34 @@ func open(id: int, encounter_background: int = 0, random_encounter: bool = false
 	_play_battle_bgm()
 	_refresh_all_ui()
 	await _fade_to(0.0, 0.25)
+	if generation != _battle_generation:
+		return -1
 	await _show_intro()
+	if generation != _battle_generation:
+		return -1
 	var result: int = await _battle_loop()
+	if generation != _battle_generation:
+		return -1
 	_record_round_flag()
 	_record_battle_stats(result)
 	await _show_result(result)
+	if generation != _battle_generation:
+		return -1
 	await _fade_to(1.0, 0.3)
+	if generation != _battle_generation:
+		return -1
 	_end_speed_scale()
 	hide()
 	_cleanup()
 	finished.emit(result)
 	return result
+
+func cancel() -> void:
+	if not visible and _state == "idle":
+		return
+	_end_speed_scale()
+	hide()
+	_cleanup()
 
 ## 原版 0x43CD89..0x43CE20：战斗收尾时把「本场经过的回合数」写进 flags[354]
 ## （word_756344，与存档 Block A 0x82C 的 map_timer 共址）。
@@ -257,6 +283,9 @@ func _setup_battle(id: int) -> bool:
 	_compute_auto_anchors()
 	_configure_background()
 	_create_units()
+	if allies.is_empty():
+		print("[battle] battle ", id, " has no placeable allies")
+		return false
 	_initial_battle_slot_count = units.size()
 	for slot in _initial_battle_slot_count:
 		var unit: Dictionary = units[slot]
@@ -304,19 +333,25 @@ func _create_units() -> void:
 	var party_slots := BattleRules.participating_party_slots(party, battle_data.get("must_chars", []))
 	for i in party_slots:
 		var character_id := int(party[i])
-		var unit := _make_party_unit(character_id, i)
 		var placement_slot := allies.size()
 		var cell := _resolve_place_req(ally_xy, placement_slot)
 		if not _can_place(cell):
 			cell = _auto_ally_cell(placement_slot)
+		if not _can_place(cell):
+			if OS.get_environment("SANGUO_BATTLE_DEBUG") == "1":
+				print("[battle] skip ally ", character_id, " with no placeable cell")
+			continue
+		var unit := _make_party_unit(character_id, i)
 		allies.append(unit)
 		units.append(unit)
 		_place_unit(unit, cell, 3)
 	if allies.is_empty():
-		var hero := _make_party_unit(0, 0)
-		allies.append(hero)
-		units.append(hero)
-		_place_unit(hero, _auto_ally_cell(0), 3)
+		var cell := _auto_ally_cell(0)
+		if _can_place(cell):
+			var hero := _make_party_unit(0, 0)
+			allies.append(hero)
+			units.append(hero)
+			_place_unit(hero, cell, 3)
 
 	var enemy_ids: Array = battle_data.get("enemy_ids", [])
 	var enemy_factions: Array = battle_data.get("enemy_lv", [])
@@ -325,7 +360,7 @@ func _create_units() -> void:
 	var level_ranges: Array = battle_data.get("enemy_lv_range", [])
 	var delays: Array = battle_data.get("enemy_delay", [])
 	var average := 0
-	if _encounter_average_level:
+	if _encounter_average_level and not allies.is_empty():
 		for ally: Dictionary in allies:
 			average += int(ally["level"])
 		average /= allies.size()
@@ -351,6 +386,13 @@ func _create_units() -> void:
 		if OS.get_environment("SANGUO_BATTLE_LEVEL") != "":
 			level = maxi(1, int(OS.get_environment("SANGUO_BATTLE_LEVEL")))
 		var power := int(enemy_powers[i]) if i < enemy_powers.size() else 0
+		var cell := _resolve_place_req(enemy_xy, i)
+		if not _can_place(cell):
+			cell = _auto_enemy_cell(placed)
+		if not _can_place(cell):
+			if OS.get_environment("SANGUO_BATTLE_DEBUG") == "1":
+				print("[battle] skip enemy ", enemy_id, " with no placeable cell")
+			continue
 		var unit := _make_enemy_unit(enemy_id, level, placed, int(delays[i]) if i < delays.size() else 0, power)
 		# 430F02：旧导出键enemy_lv实际写入阵营9DF761，不是WarPC等级。
 		unit["battle_faction"] = int(enemy_factions[i]) & 0xff if i < enemy_factions.size() else 0
@@ -359,9 +401,6 @@ func _create_units() -> void:
 		# 4307CC copies WarData's flags using the original enemy slot.
 		unit["battle_flags"] = int(enemy_flags[i]) & 0xffff if i < enemy_flags.size() else 0
 		_record_enemy_story_flags(enemy_id)
-		var cell := _resolve_place_req(enemy_xy, i)
-		if not _can_place(cell):
-			cell = _auto_enemy_cell(placed)
 		enemies.append(unit)
 		units.append(unit)
 		_place_unit(unit, cell, 1)
@@ -603,17 +642,17 @@ func _can_place(cell: Vector2i) -> bool:
 ## 原版 sub_431428：WarWay 中值为 1..5 的格是“放置区”。
 ## WarData 的 ally_xy/enemy_xy 用 -m 表示“投放到区域类型 m 的随机空格”，
 ## 正值表示固定坐标，0 表示不使用该槽。
-func _place_candidates(region: int) -> Array:
+func _place_candidates(region: int = -1) -> Array:
 	var result: Array = []
 	for y in 32:
 		for x in 32:
 			var index := y * 32 + x
 			if index >= grid.size():
 				continue
-			if int(grid[index]) != region:
+			if region >= 0 and int(grid[index]) != region:
 				continue
 			var cell := Vector2i(x, y)
-			if _cell_occupied(cell):
+			if not _can_place(cell):
 				continue
 			result.append(cell)
 	return result
@@ -665,14 +704,15 @@ func _auto_cell_near(anchor: Vector2, slot: int, ally: bool) -> Vector2i:
 			break
 	if best.x >= 0:
 		return best
-	return Vector2i(8, 15) if ally else Vector2i(22, 15)
+	return Vector2i(-1, -1)
 
 func _compute_auto_anchors() -> void:
 	var min_v := Vector2(INF, INF)
 	var max_v := Vector2(-INF, -INF)
 	for y in 32:
 		for x in 32:
-			if int(grid[y * 32 + x]) == 255:
+			var index := y * 32 + x
+			if index >= grid.size() or (int(grid[index]) & 0xff) >= 128:
 				continue
 			var p := cell_to_px(x, y)
 			min_v = Vector2(minf(min_v.x, p.x), minf(min_v.y, p.y))
@@ -692,9 +732,7 @@ func _cell_walkable(cell: Vector2i) -> bool:
 	if _obstacle_cells.has(cell):
 		return false
 	var index := cell.y * 32 + cell.x
-	if index >= 0 and index < grid.size() and int(grid[index]) == 255:
-		return false
-	return true
+	return index >= 0 and index < grid.size() and (int(grid[index]) & 0xff) < 128
 
 func _cell_occupied(cell: Vector2i) -> bool:
 	return _occupied.has(cell)
@@ -739,8 +777,6 @@ func _focus_camera_on(unit: Dictionary) -> void:
 
 ## 把相机移到能同时看见给定格子的位置（取其像素包围盒的中心）。
 ## 受地图边界 clamp 约束；只滚到让包围盒尽量落在视口内的程度。
-## 战场单位可能超出 640x480 视口（地图 1280x960），若只聚焦行动者，
-## 施法/攻击的可选目标会落在视口外而点不到（BUG-068 后续）。
 func _focus_camera_on_cells(cells: Array) -> void:
 	var min_px := Vector2(INF, INF)
 	var max_px := Vector2(-INF, -INF)
@@ -763,22 +799,6 @@ func _focus_camera_on_cells(cells: Array) -> void:
 	stage.position = -_camera_offset
 	_redraw_board()
 
-## 相机聚焦用的格集合：行动者自身 + 当前所有合法目标格。
-## 目标在视口外时玩家无法点选，因此进入 select_target 时同时纳入包围盒；
-## 若包围盒超出视口，居中后仍受地图边界 clamp，剩余部分可用游戏内
-## 边缘滚屏（`_advance_battle_camera`）继续调整。
-func _focus_cells_for_targets(unit: Dictionary) -> Array:
-	var cells: Array = []
-	var unit_cell: Vector2i = unit.get("cell", Vector2i(-1, -1))
-	if unit_cell.x >= 0 and unit_cell.y >= 0:
-		cells.append(unit_cell)
-	for target in _targets:
-		if target is Dictionary:
-			cells.append(Vector2i(target.get("cell", Vector2i(-1, -1))))
-	for overlay_cell in overlay.targets:
-		cells.append(overlay_cell)
-	return cells
-
 func cell_from_screen(pos: Vector2) -> Vector2i:
 	# InputEvent positions are local to BattleScene. Convert to map pixels,
 	# then invert the original 42F9C8 grid projection.
@@ -795,7 +815,7 @@ func cell_from_screen(pos: Vector2) -> Vector2i:
 	return Vector2i(gx, gy)
 
 func _advance_battle_camera(delta: float, mouse_pos: Vector2) -> bool:
-	if not _state in ["select_move", "select_target", "select_cell"] \
+	if not _state in ["menu", "inspect", "select_move", "select_target", "select_cell"] \
 		or not BOARD_AREA.has_point(mouse_pos):
 		_camera_tick_accum = 0.0
 		return false
@@ -833,16 +853,22 @@ func _update_battle_hover(mouse_pos: Vector2) -> void:
 	var cell := cell_from_screen(mouse_pos)
 	var show_hover := _state in ["select_move", "select_target", "select_cell"] \
 		and BOARD_AREA.has_point(mouse_pos)
-	var hovered := _unit_at(cell) if _state in ["menu", "select_move", "select_target", "select_cell"] else {}
+	var hovered := _unit_at(cell) if _state in ["inspect", "menu", "select_move", "select_target", "select_cell"] \
+		and BOARD_AREA.has_point(mouse_pos) else {}
 	var status_unit: Dictionary = active if hovered.is_empty() else hovered
 	var status_node := status_unit.get("node") as Node2D
 	var status_node_id := status_node.get_instance_id() if status_node != null else -1
+	if not _selection_action_name.is_empty() and hovered.is_empty():
+		status_node_id = 0
 	var hover_changed := show_hover != overlay.show_hover \
 		or (show_hover and cell != overlay.hover)
 	overlay.hover = cell
 	overlay.show_hover = show_hover
 	if status_node_id != _hovered_status_node_id and not status_unit.is_empty():
-		battle_hud.refresh_active(status_unit)
+		if _selection_action_name.is_empty():
+			battle_hud.refresh_active(status_unit)
+		else:
+			battle_hud.set_selection(_selection_action_name, active, hovered)
 		_hovered_status_node_id = status_node_id
 	if hover_changed:
 		_redraw_board()
@@ -851,9 +877,10 @@ func _on_mouse_exited() -> void:
 	overlay.hover = Vector2i(-1, -1)
 	overlay.show_hover = false
 	if not active.is_empty():
-		battle_hud.refresh_active(active)
+		battle_hud.set_selection(_selection_action_name, active)
 		var active_node := active.get("node") as Node2D
-		_hovered_status_node_id = active_node.get_instance_id() if active_node != null else -1
+		_hovered_status_node_id = 0 if not _selection_action_name.is_empty() else \
+			(active_node.get_instance_id() if active_node != null else -1)
 	_redraw_board()
 
 ## 动画用的全局 tick 时钟。原版所有单位共享 `4099B0` 的 `4E7CD0`（60ms 一 tick），
@@ -1191,7 +1218,10 @@ func _show_intro() -> void:
 	await intro.play(_wm_texture(11, 7))
 
 func _battle_loop() -> int:
+	var generation := _battle_generation
 	while true:
+		if generation != _battle_generation:
+			return -1
 		if _fleeing:
 			return -1
 		if _negotiated_victory:
@@ -1218,15 +1248,33 @@ func _battle_loop() -> int:
 		battle_hud.refresh_active(active)
 		battle_hud.refresh_party(active, units)
 		_begin_turn_effects(unit)
+		# 原版战场以当前行动单位为中心显示（BUG-068 的既有结论）。
+		# 聚焦点放在**回合开始**处而不是只放在 `_player_turn()` 入口：
+		# 只有玩家回合聚焦时，AI 行动者（敌方回合、ai_controlled 队友）
+		# 会落在 640x480 视口外，玩家看不到谁在行动（本轮玩家报告）。
+		# 这里只调用既有 `_focus_camera_on` — 内部走
+		# `_focus_camera_on_cells` 的边界 clamp，不改地图滚屏
+		# （`_advance_battle_camera`）。进入目标选择时保持当前取景。
+		_focus_camera_on(unit)
+		turn_started.emit()
+		if OS.get_environment("SANGUO_BATTLE_DEBUG") == "1":
+			print("[battle] turn focus ", unit["name"], " cell=", unit["cell"],
+				" camera=", _camera_offset, " map=", map_width, "x", map_height)
 		if bool(unit["alive"]):
 			if BattleRules.skip_turn(unit):
 				unit["action_time"] = 100
 				_popup(unit, "无法行动", DIM_TEXT)
 				await _delay(0.45)
+				if generation != _battle_generation:
+					return -1
 			elif bool(unit["ally"]) and not bool(unit.get("ai_controlled", false)) and not _debug_auto:
 				await _player_turn(unit)
+				if generation != _battle_generation:
+					return -1
 			else:
 				await _ai_turn(unit)
+				if generation != _battle_generation:
+					return -1
 		BattleRules.tick_statuses(unit)
 		_end_turn_timing(unit)
 		battle_hud.refresh_party(active, units)
@@ -1335,52 +1383,70 @@ func _end_turn_timing(unit: Dictionary) -> void:
 	hint_label.text = ""
 
 func _player_turn(unit: Dictionary) -> void:
+	var generation := _battle_generation
 	_moved = false
+	_extra_move_only = false
+	_movement_preview = {}
 	# 战场地图（如 800x600）大于 640x480 视口时，相机若停在 (0,0)，
 	# 当前行动单位会落在视口外：玩家既看不到也点不到它的格子，
 	# 表现为“战场格子点击全部无效”（BUG-068）。
 	# 原版战场以当前行动单位为中心显示，这里在每回合开始时把相机
 	# 聚焦到该单位，仍受下方 clamp 的边界约束，不改变边缘滚屏逻辑。
+	# 回合开始的统一聚焦点在 `_battle_loop()` 里（同时覆盖 AI 行动者）；
+	# 这里保留一次，供直接调用 `_player_turn` 的探针/道具链也能正确取景。
 	_focus_camera_on(unit)
-	_reachable = _compute_reachable(unit)
-	var cells: Array = _reachable.keys()
-	overlay.reachable = cells
-	overlay.targets = []
-	overlay.active_cell = unit["cell"]
-	_redraw_board()
-	_state = "select_move"
-	_build_move_commands(unit)
-	hint_label.text = "点击绿色格子移动，或直接选择指令"
+	_open_action_menu(unit)
 	_refresh_all_ui()
 	if OS.get_environment("SANGUO_BATTLE_DEBUG") == "1":
-		print("[battle] turn ", unit["name"], " cell=", unit["cell"], " mov=", BattleRules.stat(unit, "mov"), " reachable=", cells.size())
+		print("[battle] turn ", unit["name"], " cell=", unit["cell"], " mov=", BattleRules.stat(unit, "mov"))
 	if _debug_autoplay:
 		_debug_play_turn(unit)
-	await _unit_turn_done
+	var turn_signal_serial := _turn_signal_serial
+	await _wait_for_unit_turn(turn_signal_serial, generation)
+	if generation != _battle_generation:
+		return
+	_commit_player_movement(unit)
 	# 原版 4355C4:73-82：飘击/移动射击施放后附加一次移动；移动技能 335 飙行同样多一次移动
 	if (_extra_move_pending or BattleRules.has_passive(unit, "extra_move")) and bool(unit["alive"]):
 		_extra_move_pending = false
+		_extra_move_only = true
 		_moved = false
+		_state = "select_move"
 		_reachable = _compute_reachable(unit)
 		overlay.reachable = _reachable.keys()
 		overlay.targets = []
-		overlay.active_cell = unit["cell"]
+		overlay.active_cell = Vector2i(-1, -1)
 		_redraw_board()
-		_state = "select_move"
-		_build_move_commands(unit)
+		_clear_commands()
+		_show_action_name("飄 行")
 		hint_label.text = "可再移动一次"
-		_moved = true
-		await _unit_turn_done
+		turn_signal_serial = _turn_signal_serial
+		await _wait_for_unit_turn(turn_signal_serial, generation)
+		if generation != _battle_generation:
+			return
+		_commit_player_movement(unit)
+		_extra_move_only = false
+
+func _wait_for_unit_turn(previous_serial: int, generation: int) -> void:
+	while generation == _battle_generation and previous_serial == _turn_signal_serial:
+		await get_tree().process_frame
+
+func _emit_unit_turn_done(expected_generation: int = -1) -> void:
+	if expected_generation >= 0 and expected_generation != _battle_generation:
+		return
+	_turn_signal_serial += 1
+	_unit_turn_done.emit()
 
 func _debug_play_turn(unit: Dictionary) -> void:
 	await _delay(0.4)
-	if _state != "select_move":
+	if _state != "menu":
 		return
 	var foe := BattleAI.nearest_foe(unit, units)
 	if foe.is_empty():
 		_on_wait_pressed()
 		return
-	if _grid_dist(unit["cell"], foe["cell"]) > 1:
+	if _grid_dist(unit["cell"], foe["cell"]) > _attack_range(unit):
+		_on_move_pressed()
 		var field := _distance_field(foe["cell"])
 		var best_cell := Vector2i(-1, -1)
 		var best_path: Array = []
@@ -1396,7 +1462,7 @@ func _debug_play_turn(unit: Dictionary) -> void:
 		if best_cell != Vector2i(-1, -1):
 			await _on_board_click(best_cell)
 			await _delay(0.25)
-	var targets := _foes_in_range(unit, 1)
+	var targets := _foes_in_range(unit, _attack_range(unit))
 	if not targets.is_empty():
 		_on_attack_pressed()
 		await _delay(0.15)
@@ -1407,14 +1473,18 @@ func _debug_play_turn(unit: Dictionary) -> void:
 func _build_move_commands(unit: Dictionary) -> void:
 	_clear_commands()
 	_show_action_name("移 動")
-	# The original battle menu is available before movement. Keep the
-	# reachable-cell overlay active while exposing the complete command list.
-	cmd_root.show_commands(_battle_command_rows(unit))
 
 func _open_action_menu(unit: Dictionary) -> void:
+	_input_revision += 1
 	_state = "menu"
+	_pending_item = -1
+	_pending_skill = {}
+	_target_source = &""
+	_reachable = {}
+	_targets = []
 	overlay.reachable = []
 	overlay.targets = []
+	overlay.active_cell = unit.get("cell", Vector2i(-1, -1))
 	_redraw_board()
 	_clear_commands()
 	_show_action_name("")
@@ -1440,10 +1510,10 @@ func _battle_command_rows(unit: Dictionary) -> Array:
 	# 438AFC reads the two equipped commands, not the learned member list.
 	var character: Dictionary = unit.get("character", {})
 	var skills: Array = character.get("skill_slots", []).slice(0, 2)
-	var rows := [
-		[&"move", "移 动"],
-		[&"attack", "攻 击"],
-	]
+	var rows: Array = []
+	if not _moved:
+		rows.append([&"move", "移 動"])
+	rows.append([&"attack", "攻 擊"])
 	# 技能类别：每个拥有的组头占一条
 	for category in BattleRules.skill_categories(unit):
 		rows.append([StringName("skill:%d" % int(category.id)), String(category.name)])
@@ -1467,30 +1537,34 @@ func _battle_command_rows(unit: Dictionary) -> Array:
 		rows.append([StringName("skill:%d" % solo), String(GameData.skill_display_name(solo))])
 	# 447DAC:106 —— 独立技能 99「使用物品」
 	if int(99) in skills:
-		rows.append([&"item", "物 品"])
-	rows.append([&"defend", "防 御"])
+		rows.append([&"item", GameData.skill_name(99)])
+	rows.append([&"defend", "防 禦"])
 	# 447DAC:88 —— 独立技能 98「脱离战场」
 	if int(98) in skills:
-		rows.append([&"escape", "脱 离"])
-	rows.append([&"wait", "待 机"])
+		rows.append([&"escape", GameData.skill_name(98)])
+	rows.append([&"wait", "休 息"])
 	return rows
 
 func _on_move_pressed() -> void:
 	if _state != "menu" and _state != "select_move":
 		return
+	_input_revision += 1
 	_state = "select_move"
 	_reachable = _compute_reachable(active)
 	overlay.reachable = _reachable.keys()
 	overlay.targets = []
+	overlay.active_cell = Vector2i(-1, -1)
 	_redraw_board()
 	_build_move_commands(active)
-	hint_label.text = "点击绿色格子移动"
+	hint_label.text = "点击黄色格子移动"
 
 func _clear_commands() -> void:
 	cmd_root.clear()
 
 func _show_action_name(text: String) -> void:
-	battle_hud.show_action_name(text)
+	_selection_action_name = text
+	_hovered_status_node_id = -1
+	battle_hud.set_selection(text, active)
 
 func _on_attack_pressed() -> void:
 	if _state != "select_move" and _state != "menu":
@@ -1498,12 +1572,18 @@ func _on_attack_pressed() -> void:
 	var unit := active
 	if unit.is_empty():
 		return
-	_targets = _foes_in_range(unit, 1)
+	# BUG-080：射程取自 WarPC[525] → TKKon.exec_mode，而不是固定 1。
+	var attack_range := _attack_range(unit)
+	_targets = _foes_in_range(unit, attack_range)
 	_pending_skill = {}
+	_pending_item = -1
+	_target_source = &""
 	_state = "select_target"
-	overlay.targets = _attack_range_cells(unit, 1)
+	overlay.targets = _target_cells(_targets)
 	overlay.reachable = []
-	_focus_camera_on_cells(_focus_cells_for_targets(unit))
+	overlay.active_cell = Vector2i(-1, -1)
+	_clear_commands()
+	_show_action_name("攻 擊")
 	_redraw_board()
 	hint_label.text = "攻击范围内没有敌人" if _targets.is_empty() else "点击敌人发动攻击"
 
@@ -1556,6 +1636,17 @@ func _resources_available_for(unit: Dictionary, skill_id: int, cost: Dictionary 
 ## category_head >= 0 时只列出该类别（组头及其 sub_count 个成员）内的技能；
 ## -1 表示不限类别（兼容"技 能"总入口）。
 func _open_skill_menu(category_head: int = -1) -> void:
+	_input_revision += 1
+	_state = "menu"
+	_pending_skill = {}
+	_pending_item = -1
+	_targets = []
+	_skill_menu_category = category_head
+	overlay.targets = []
+	overlay.reachable = []
+	overlay.active_cell = active.get("cell", Vector2i(-1, -1))
+	_show_action_name("")
+	_redraw_board()
 	_clear_commands()
 	_popup_kind = &"skill"
 	var allowed: Dictionary = {}
@@ -1576,7 +1667,7 @@ func _open_skill_menu(category_head: int = -1) -> void:
 			"disabled": disabled,
 			"description": GameData.skill_description(int(skill_id)),
 		})
-	popup_panel.begin()
+	popup_panel.begin(GameData.skill_name(category_head) if category_head >= 0 else "技 能")
 	for entry: Dictionary in entries:
 		popup_panel.add_entry(int(entry.id), String(entry.name),
 			bool(entry.disabled), String(entry.description))
@@ -1594,6 +1685,8 @@ func _choose_skill(skill_id: int) -> void:
 		return
 	if not _resources_available(skill_id):
 		return
+	_target_source = &"skill" if popup_panel.visible and _popup_kind == &"skill" else &""
+	_pending_item = -1
 	var desc := GameData.skill_description(skill_id)
 	var name := GameData.skill_name(skill_id)
 	var shape := GameData.skill_kon_shape(int(active.get("warpc_id", active["id"])), skill_id)
@@ -1625,6 +1718,9 @@ func _choose_skill(skill_id: int) -> void:
 		"atk_type": int(record.get("atk_type", 0)),
 	}
 	_close_popup_panel()
+	_clear_commands()
+	_show_action_name(name)
+	overlay.active_cell = Vector2i(-1, -1)
 	# 447DAC: negative range, or zero range with zero effect radius,
 	# executes immediately at the caster's cell even when no unit is affected.
 	if not shape.is_empty() and (int(shape.get("range", 0)) < 0 \
@@ -1670,15 +1766,10 @@ func _choose_skill(skill_id: int) -> void:
 		targets = _allies_in_range(active, range_value, true)
 	else:
 		targets = _foes_in_range(active, range_value)
-	if targets.is_empty() and target_cells.is_empty():
-		hint_label.text = ("没有需要治疗的目标" if heal else "武功范围内没有目标")
-		_restore_command_selection()
-		return
 	_targets = targets
 	_state = "select_target"
 	overlay.targets = _target_cells(targets) + target_cells
 	overlay.reachable = []
-	_focus_camera_on_cells(_focus_cells_for_targets(active))
 	_redraw_board()
 	hint_label.text = "选择目标施展「%s」" % name
 
@@ -1740,18 +1831,48 @@ func _on_item_pressed() -> void:
 	if entries.is_empty():
 		hint_label.text = "没有可用的物品"
 		return
+	_input_revision += 1
 	_clear_commands()
+	_pending_skill = {}
+	_pending_item = -1
+	_targets = []
+	overlay.targets = []
+	overlay.reachable = []
+	overlay.active_cell = active.get("cell", Vector2i(-1, -1))
+	_show_action_name("")
+	_redraw_board()
 	_popup_kind = &"item"
-	popup_panel.begin()
+	popup_panel.begin(GameData.skill_name(99))
 	for item_id in entries:
 		var item_name := GameData.item_name(item_id)
 		var record := GameData.item(item_id)
 		var kon_index := int(record.get("tkkon_index", 0))
 		var disabled := kon_index not in [549, 550, 551, 643] and _battle_item_targets(item_id).is_empty()
-		popup_panel.add_entry(item_id, item_name, disabled)
+		var icon := GameData.item_icon_texture(int(record.get("icon", -1)))
+		popup_panel.add_entry(item_id, item_name, disabled,
+			GameData.item_description(item_id), icon, GameState.item_count(item_id))
 
 func _battle_item_targets(item_id: int) -> Array:
 	var record := GameData.item(item_id)
+	# 恢复类药品（hp_heal/mp_heal>0）是「对自己或近身友军」使用，不是施法型 AOE。
+	# 早前实现无条件套用 TKKon 形状（如 539 续命丹 range=2、faction=同阵营），
+	# 当友军都超出 2 格时目标列表为空 → 条目被判 disabled，战斗中完全不能回血
+	# （实测：库存 102 续命丹×34，战斗内物品列表里却根本不出现）。
+	# 这里让恢复类优先返回「自身 + kon 形状合法范围内的友军」，自身永远可用。
+	var heals_hp := int(record.get("hp_heal", 0)) > 0 or int(record.get("hp_inc", 0)) > 0
+	var heals_mp := int(record.get("mp_heal", 0)) > 0 or int(record.get("mp_inc", 0)) > 0
+	if heals_hp or heals_mp:
+		var healed: Array = []
+		if not active.is_empty() and bool(active.get("alive", false)):
+			healed.append(active)
+		var kon_index := int(record.get("tkkon_index", 0))
+		if kon_index > 0 and kon_index < GameData.tkkon_records.size():
+			var heal_shape := GameData.skill_catalog.kon_shape(GameData.tkkon_records[kon_index])
+			if int(heal_shape.get("range", 0)) > 0 and bool(heal_shape.get("diamond", false)):
+				for ally in _skill_selectable_units(active, heal_shape):
+					if not healed.has(ally):
+						healed.append(ally)
+		return healed
 	var kon_index := int(record.get("tkkon_index", 0))
 	if kon_index > 0 and kon_index < GameData.tkkon_records.size():
 		var shape := GameData.skill_catalog.kon_shape(GameData.tkkon_records[kon_index])
@@ -1773,6 +1894,7 @@ func _choose_battle_item(item_id: int) -> void:
 		return
 	_pending_item = item_id
 	_pending_skill = {}
+	_target_source = &"item"
 	var targets := _battle_item_targets(item_id)
 	var empty_cells: Array = []
 	if kon_index == 551:
@@ -1786,9 +1908,11 @@ func _choose_battle_item(item_id: int) -> void:
 	_state = "select_target"
 	_targets = targets
 	_close_popup_panel()
+	_clear_commands()
+	_show_action_name(GameData.item_name(item_id))
 	overlay.targets = _target_cells(targets) + empty_cells
 	overlay.reachable = []
-	_focus_camera_on_cells(_focus_cells_for_targets(active))
+	overlay.active_cell = Vector2i(-1, -1)
 	_redraw_board()
 	hint_label.text = "选择使用目标"
 
@@ -1798,16 +1922,7 @@ func _back_to_menu() -> void:
 	_open_action_menu(active)
 
 func _restore_command_selection() -> void:
-	if _moved:
-		_open_action_menu(active)
-		return
-	_state = "select_move"
-	_reachable = _compute_reachable(active)
-	overlay.reachable = _reachable.keys()
-	overlay.targets = []
-	_redraw_board()
-	_build_move_commands(active)
-	hint_label.text = "点击绿色格子移动，或直接选择指令"
+	_open_action_menu(active)
 
 func _use_battle_item(item_id: int) -> void:
 	if GameState.item_count(item_id) <= 0:
@@ -1820,7 +1935,7 @@ func _use_battle_item(item_id: int) -> void:
 	_redraw_board()
 	await _use_battle_item_on(item_id, active)
 	if generation == _battle_generation:
-		_unit_turn_done.emit()
+		_emit_unit_turn_done(generation)
 
 func _use_battle_item_on(item_id: int, unit: Dictionary) -> void:
 	if GameState.item_count(item_id) <= 0:
@@ -1976,7 +2091,7 @@ func _end_player_turn() -> void:
 	_redraw_board()
 	if not active.is_empty():
 		_set_anim(active, "idle")
-	_unit_turn_done.emit()
+	_emit_unit_turn_done()
 
 func _close_popup_panel() -> void:
 	popup_panel.visible = false
@@ -1987,23 +2102,23 @@ func _on_board_click(cell: Vector2i) -> void:
 	if cell.x < 0:
 		return
 	match _state:
+		"inspect":
+			if cell == active.get("cell", Vector2i(-1, -1)):
+				_open_action_menu(active)
 		"select_cell":
 			if overlay.targets.has(cell) and _unit_at(cell).is_empty():
 				await _execute_skill({"cell": cell})
 		"select_move":
 			if _reachable.has(cell) and cell != active["cell"]:
+				var generation := _battle_generation
 				await _move_active_to(_reachable[cell])
-				if _state == "busy":
+				if generation != _battle_generation or _state == "busy":
 					return
 				_moved = true
-				_open_action_menu(active)
-			else:
-				var foe := _unit_at(cell)
-				if not foe.is_empty() and not bool(foe["ally"]):
-					if _grid_dist(active["cell"], foe["cell"]) <= 1:
-						await _execute_attack(foe)
-					else:
-						hint_label.text = "距离太远，请先移动"
+				if _extra_move_only:
+					_end_player_turn()
+				else:
+					_open_action_menu(active)
 		"select_target":
 			var target := _unit_at(cell)
 			if target.is_empty():
@@ -2052,7 +2167,7 @@ func _execute_selected_item(target: Dictionary) -> void:
 		return
 	await _delay(0.35)
 	if generation == _battle_generation:
-		_unit_turn_done.emit()
+		_emit_unit_turn_done(generation)
 
 func _execute_attack(target: Dictionary) -> void:
 	var generation := _battle_generation
@@ -2070,7 +2185,7 @@ func _execute_attack(target: Dictionary) -> void:
 	await _delay(0.15)
 	if generation != _battle_generation:
 		return
-	_unit_turn_done.emit()
+	_emit_unit_turn_done(generation)
 
 func _execute_skill(target: Dictionary) -> void:
 	var generation := _battle_generation
@@ -2121,7 +2236,7 @@ func _execute_skill(target: Dictionary) -> void:
 		await _delay(0.3)
 		if generation != _battle_generation:
 			return
-		_unit_turn_done.emit()
+		_emit_unit_turn_done(generation)
 		return
 	var special := await _special_skill(caster, target, skill_id_now, skill.get("swap_first", {}))
 	if generation != _battle_generation:
@@ -2133,7 +2248,7 @@ func _execute_skill(target: Dictionary) -> void:
 		await _delay(0.3)
 		if generation != _battle_generation:
 			return
-		_unit_turn_done.emit()
+		_emit_unit_turn_done(generation)
 		return
 	var action_events: Array = []
 	var apply_effects := func(resolved_action: Dictionary) -> void:
@@ -2148,7 +2263,7 @@ func _execute_skill(target: Dictionary) -> void:
 			return
 	await _delay(0.2)
 	if generation == _battle_generation:
-		_unit_turn_done.emit()
+		_emit_unit_turn_done(generation)
 
 ## 42F86C reads weapon attack through the cached TKItem index.
 func _weapon_attack(unit: Dictionary) -> int:
@@ -2388,7 +2503,18 @@ func _resolve_skill_effects(caster: Dictionary, target: Dictionary, skill: Dicti
 			var physical_percentage_effect := int(skill.get("atk_type", 0)) == 0 \
 				and hp_damage > 1000 and hp_damage <= 2000 \
 				and (int(shape.get("exec_flags", 0)) & 4) != 0
-			var original_physical_effect := physical_percentage_effect or rainbow_effect or (skill_id == 70 and int(shape.get("hp_damage", 0)) in [20, 1005] and int(shape.get("exec_flags", 0)) == 0) or (skill_id == 50 and int(shape.get("hp_damage", 0)) == 2050 and int(shape.get("exec_flags", 0)) == 4) or (skill_id == 112 and int(shape.get("hp_damage", 0)) == 2130 and int(shape.get("exec_flags", 0)) == 0)
+			var precise_shot_effect := skill_id == 76 \
+				and int(shape.get("hp_damage", 0)) == -1 \
+				and int(shape.get("exec_flags", 0)) == 0
+			var tenglong_effect := skill_id == 118 and int(skill.get("atk_type", 0)) == 1 \
+				and (hp_damage == -1 or (hp_damage > 0 and hp_damage <= 1000)) \
+				and int(shape.get("exec_flags", 0)) == 0
+			var original_physical_effect := (
+				physical_percentage_effect or rainbow_effect or precise_shot_effect or tenglong_effect
+				or (skill_id == 70 and hp_damage in [20, 1005] and int(shape.get("exec_flags", 0)) == 0)
+				or (skill_id == 50 and hp_damage == 2050 and int(shape.get("exec_flags", 0)) == 4)
+				or (skill_id == 112 and hp_damage == 2130 and int(shape.get("exec_flags", 0)) == 0)
+			)
 			var is_damaging := int(shape.get("hp_damage", 0)) != 0
 			var multiplier := (1.55 + float(caster["atk"]) / 600.0) * (1.0 + 0.08 * float(skill_level - 1))
 			multiplier *= BattleRules.weather_skill_multiplier(skill_id, _weather_state)
@@ -2418,7 +2544,9 @@ func _resolve_skill_effects(caster: Dictionary, target: Dictionary, skill: Dicti
 				if not bool(unit["alive"]):
 					break
 				var damage: int
-				if rainbow_effect:
+				if tenglong_effect:
+					damage = BattleRules.tenglong_damage(caster, unit, 3000 if hp_damage == -1 else hp_damage, _rng)
+				elif rainbow_effect:
 					damage = BattleRules.rainbow_damage(caster, unit, skill_id, _weapon_attack(caster), int(shape.get("accuracy", 0)), int(shape.get("range", 0)), _rng)
 				elif skill_id == 70 and int(shape.get("hp_damage", 0)) in [20, 1005] and int(shape.get("exec_flags", 0)) == 0:
 					damage = BattleRules.rocket_damage(caster, unit, int(shape["hp_damage"]), _weather_state, _rng)
@@ -2428,6 +2556,8 @@ func _resolve_skill_effects(caster: Dictionary, target: Dictionary, skill: Dicti
 					damage = BattleRules.combo_damage(caster, unit, int(shape.get("accuracy", 0)), int(shape.get("range", 0)), _rng)
 				elif skill_id == 112 and int(shape.get("hp_damage", 0)) == 2130 and int(shape.get("exec_flags", 0)) == 0:
 					damage = BattleRules.dragon_charge_damage(caster, unit, _rng)
+				elif precise_shot_effect:
+					damage = BattleRules.precise_shot_damage(caster, unit, _rng)
 				else:
 					damage = BattleRules.roll_damage(caster, unit, multiplier * kon_multiplier, _rng)
 				if damage >= 0:
@@ -2607,7 +2737,14 @@ func _play_attack_anim(
 	var target_node: Node2D = target.get("node")
 	if is_instance_valid(target_node):
 		_face_unit(target, _facing_toward(target["cell"], attacker["cell"]))
-	var action: Dictionary = GameData.skill_anim(int(attacker.get("warpc_id", attacker["id"])), skill_id) if skill_id >= 0 else GameData.attack_anim(int(attacker.get("warpc_id", attacker["id"])))
+	var action: Dictionary = {}
+	if skill_id >= 0:
+		action = GameData.skill_anim(int(attacker.get("warpc_id", attacker["id"])), skill_id)
+	else:
+		var kon_index := _attack_kon_index(attacker)
+		if kon_index > 0 and kon_index < GameData.tkkon_records.size():
+			var tkact_id := int(GameData.tkkon_records[kon_index].get("tkact_id", -1))
+			action = GameData.tkact_action(tkact_id)
 	if not action.is_empty():
 		# GameData 返回的是数据目录中的字典，运行时字段必须写入深拷贝，
 		# 否则同一个 TKAct 被下一次出手复用时会残留位移状态。
@@ -2632,7 +2769,8 @@ func _play_attack_anim(
 		if not info.is_empty():
 			per_dir = int(info["per_dir"])
 		duration = clampf(float(per_dir) * 0.065, 0.18, 0.65)
-	_play_anim_sounds(attacker, duration, skill_id, int(action.get("total_frames", 0)) if not action.is_empty() else 0)
+	_play_anim_sounds(attacker, duration, skill_id,
+		int(action.get("total_frames", 0)) if not action.is_empty() else 0, action)
 	if is_instance_valid(target_node):
 		_set_unit_frame(target, true)
 	if on_started.is_valid():
@@ -2706,10 +2844,13 @@ func _fire_action_events(action_events: Array, frame: int, flush: bool = false) 
 		)
 
 ## 原版 TKAct 末尾事件队列：按触发帧播放 SWS 战斗音效（敌我皆播放）。
-func _play_anim_sounds(attacker: Dictionary, duration: float, skill_id: int = -1, frame_count: int = 0) -> void:
+func _play_anim_sounds(attacker: Dictionary, duration: float, skill_id: int = -1,
+		frame_count: int = 0, action: Dictionary = {}) -> void:
 	var events: Array = []
 	if skill_id >= 0:
 		events = GameData.skill_sound_events(int(attacker["id"]), skill_id)
+	elif not action.is_empty():
+		events = GameData.skill_catalog.tkact_sound_events(int(action.get("tkact", -1)))
 	if events.is_empty():
 		events = GameData.attack_sound_events(int(attacker["id"]))
 	if events.is_empty():
@@ -2957,26 +3098,30 @@ func _ai_turn(unit: Dictionary) -> void:
 		print("[battle] AI turn ", unit["name"], " cell=", unit["cell"])
 	await _delay(0.25)
 	if not bool(unit["alive"]):
-		_unit_turn_done.emit()
+		_emit_unit_turn_done(generation)
 		return
 	var target := BattleAI.nearest_foe(unit, units)
 	if target.is_empty():
-		_end_ai_turn()
+		_end_ai_turn(generation)
 		return
 	# 已进入技能射程则先施法（原版 sub_4359A4 行动价值评估的简化版）
 	if await _ai_try_skill(unit, target):
 		return
-	if _grid_dist(unit["cell"], target["cell"]) <= 1:
+	# 原版 4359A4 的普通攻击同样走 43D53C，按 TKKon.exec_mode 标出可攻击格，
+	# 因此 AI 的出手距离必须和玩家一样取 WarPC[525] 派生的武器射程。
+	var attack_range := _attack_range(unit)
+	if _grid_dist(unit["cell"], target["cell"]) <= attack_range:
 		_add_action_time(unit, 80)
 		unit["last_skill"] = -1
 		await _attack(unit, target)
 		if generation != _battle_generation:
 			return
-		_end_ai_turn()
+		_end_ai_turn(generation)
 		return
 	var reachable := _compute_reachable(unit)
 	var field := _distance_field(target["cell"])
-	var best_path := BattleAI.movement_path(reachable, field, BattleAI.skill_reach(unit))
+	var move_reach := maxi(BattleAI.skill_reach(unit), attack_range)
+	var best_path := BattleAI.movement_path(reachable, field, move_reach)
 	if best_path.size() > 1:
 		if OS.get_environment("SANGUO_BATTLE_DEBUG") == "1":
 			print("[battle] ", unit["name"], " target=", target["cell"], " move to=", best_path.back(), " steps=", best_path.size() - 1)
@@ -2985,7 +3130,7 @@ func _ai_turn(unit: Dictionary) -> void:
 		# 移动后再判定一次：此时可能已进入技能射程
 		if await _ai_try_skill(unit, target):
 			return
-		if _grid_dist(unit["cell"], target["cell"]) <= 1 and bool(target["alive"]):
+		if _grid_dist(unit["cell"], target["cell"]) <= attack_range and bool(target["alive"]):
 			_add_action_time(unit, 80)
 			unit["last_skill"] = -1
 			await _attack(unit, target)
@@ -3003,7 +3148,7 @@ func _ai_turn(unit: Dictionary) -> void:
 			unit["defending"] = true
 			unit["battle_flags"] = int(unit.get("battle_flags", 0)) | 0x1000
 			_popup(unit, "防御", BLUE)
-	_end_ai_turn()
+	_end_ai_turn(generation)
 
 ## sub_4458B0 / 43E980 中按技能索引硬编码的独特机制。
 ## 返回 true 表示该技能已完全处理，不再走通用伤害流程。
@@ -3340,10 +3485,12 @@ func _reveal_treasures() -> void:
 
 ## 单位走到陷阱格时触发：伤害 = 陷阱类型 × 固定基数。
 ## 移动技能 334 飘浮免疫陷阱，337 解除陷阱会直接拆除。
-func _check_trap(unit: Dictionary) -> void:
+func _check_trap(unit: Dictionary, cell: Vector2i = Vector2i(-1, -1)) -> void:
+	if cell.x < 0:
+		cell = unit["cell"]
 	for i in range(_trap_cells.size() - 1, -1, -1):
 		var trap: Dictionary = _trap_cells[i]
-		if trap["cell"] != unit["cell"]:
+		if trap["cell"] != cell:
 			continue
 		if bool(trap["ally"]) == bool(unit["ally"]):
 			continue
@@ -3368,15 +3515,15 @@ func _check_trap(unit: Dictionary) -> void:
 		return
 
 ## 移动技能 338-340 自愈 / 341-342 回气：每移动 1 格恢复上限的百分比。
-func _apply_move_regen(unit: Dictionary) -> void:
+func _apply_move_regen(unit: Dictionary, distance: int = 1) -> void:
 	if bool(unit["ally"]):
 		var heal_pct := BattleRules.passive_value(unit, "move_heal", "pct", 0)
 		if heal_pct > 0 and int(unit["hp"]) < int(unit["max_hp"]):
-			var amount := maxi(1, int(int(unit["max_hp"]) * heal_pct / 100.0))
+			var amount := int(int(unit["max_hp"]) * heal_pct * distance / 100.0)
 			unit["hp"] = mini(int(unit["max_hp"]), int(unit["hp"]) + amount)
 		var mp_pct := BattleRules.passive_value(unit, "move_mp", "pct", 0)
 		if mp_pct > 0 and int(unit["mp"]) < int(unit["max_mp"]):
-			var mp_amount := maxi(1, int(int(unit["max_mp"]) * mp_pct / 100.0))
+			var mp_amount := int(int(unit["max_mp"]) * mp_pct * distance / 100.0)
 			unit["mp"] = mini(int(unit["max_mp"]), int(unit["mp"]) + mp_amount)
 
 func _move_unit_to_cell(unit: Dictionary, cell: Vector2i) -> void:
@@ -3408,16 +3555,8 @@ func _add_reinforcement() -> bool:
 			candidates.append(i)
 	if candidates.is_empty():
 		return false
-	# 原版按坐标反复抽样；先检查是否存在合法格，避免地图满时无穷循环。
-	var has_space := false
-	for y in 32:
-		for x in 32:
-			if int(grid[y * 32 + x]) < 128 and not _cell_occupied(Vector2i(x, y)):
-				has_space = true
-				break
-		if has_space:
-			break
-	if not has_space:
+	var cells := _place_candidates()
+	if cells.is_empty():
 		return false
 	var source_slot: int = candidates[_rng.randi_range(0, candidates.size() - 1)]
 	var lo := int(ranges[source_slot * 2]) if source_slot * 2 < ranges.size() else 0
@@ -3440,11 +3579,7 @@ func _add_reinforcement() -> bool:
 	_record_enemy_story_flags(enemy_id)
 	var delay := int(delays[source_slot]) if source_slot < delays.size() else 0
 	var facing := delay - 1 if delay > 0 else _rng.randi_range(0, 3)
-	var cell := Vector2i(-1, -1)
-	while true:
-		cell = Vector2i(_rng.randi_range(0, 31), _rng.randi_range(0, 31))
-		if int(grid[cell.y * 32 + cell.x]) < 128 and not _cell_occupied(cell):
-			break
+	var cell: Vector2i = cells[_rng.randi_range(0, cells.size() - 1)]
 	# 444FD4 reads the speed from the selected raw enemy-slot index in the battle array.
 	unit["battle_slot"] = battle_slot
 	_battle_slots[battle_slot] = unit
@@ -3589,6 +3724,15 @@ func _compute_reachable(unit: Dictionary) -> Dictionary:
 	return navigation.reachable(unit["cell"], BattleRules.stat(unit, "mov"), _occupied)
 
 func _move_active_to(path: Array) -> void:
+	var generation := _battle_generation
+	var unit := active
+	_movement_preview = {
+		"cell": unit["cell"],
+		"facing": unit["facing"],
+		"action_time": int(unit.get("action_time", 0)),
+		"moved_steps": int(unit.get("moved_steps", 0)),
+		"path": path.duplicate(),
+	}
 	_state = "busy"
 	_clear_commands()
 	_close_popup_panel()
@@ -3596,12 +3740,47 @@ func _move_active_to(path: Array) -> void:
 	overlay.targets = []
 	_redraw_board()
 	hint_label.text = ""
-	await _move_unit_along(active, path)
+	await _move_unit_along(unit, path, true)
+	if generation != _battle_generation:
+		return
 	_state = "menu"
 
-func _move_unit_along(unit: Dictionary, path: Array) -> void:
+func _undo_player_movement() -> void:
+	if _movement_preview.is_empty():
+		_open_action_menu(active)
+		return
+	var preview := _movement_preview
+	_movement_preview = {}
+	active["action_time"] = int(preview.action_time)
+	active["moved_steps"] = int(preview.moved_steps)
+	_face_unit(active, int(preview.facing))
+	_move_unit_to_cell(active, preview.cell)
+	_moved = false
+	_on_move_pressed()
+
+func _commit_player_movement(unit: Dictionary) -> void:
+	if _movement_preview.is_empty():
+		return
+	var preview := _movement_preview
+	_movement_preview = {}
+	if not bool(unit.get("alive", false)):
+		return
+	# 435240 先按净位移结算回复，再由 434D7C 检查沿途陷阱。
+	var destination: Vector2i = unit["cell"]
+	_settle_movement(unit, preview.path, _grid_dist(preview.cell, destination))
+	_refresh_all_ui()
+
+func _settle_movement(unit: Dictionary, path: Array, distance: int) -> void:
+	_apply_move_regen(unit, distance)
+	for cell: Vector2i in path.slice(1):
+		_check_trap(unit, cell)
+		if not bool(unit.get("alive", false)):
+			break
+
+func _move_unit_along(unit: Dictionary, path: Array, preview_only: bool = false) -> void:
 	if path.size() <= 1:
 		return
+	var generation := _battle_generation
 	_add_action_time(unit, 10)
 	_set_anim(unit, "walk")
 	unit["moved_steps"] = path.size() - 1
@@ -3613,16 +3792,16 @@ func _move_unit_along(unit: Dictionary, path: Array) -> void:
 		var tween := create_tween()
 		tween.tween_property(unit["node"], "position", target_pos, 0.26)
 		await tween.finished
+		if generation != _battle_generation:
+			return
 		unit["cell"] = next
 		unit["node"].z_index = (next.x + next.y) * 10 + 20
 		_update_occupied()
 		if unit == active:
 			overlay.active_cell = next
 			_redraw_board()
-		_check_trap(unit)
-		if not bool(unit["alive"]):
-			break
-		_apply_move_regen(unit)
+	if not preview_only and bool(unit["alive"]):
+		_settle_movement(unit, path, _grid_dist(path[0], unit["cell"]))
 	_set_anim(unit, "idle")
 
 func _set_anim(unit: Dictionary, kind: String) -> void:
@@ -3661,6 +3840,41 @@ func _remove_pending_target(unit: Dictionary) -> void:
 		if candidate is Dictionary \
 				and Vector2i(candidate.get("cell", Vector2i(-2, -2))) == cell:
 			_targets.remove_at(i)
+
+## 普通攻击的射程（BUG-080）。
+## 原版 `447DAC` case 2000 走 `word_9D6C7A`：普通攻击取 **WarPC[525] 的 TKKon**
+## （主角 WarPC[525]=0 → 由 4307CC 按武器 `equip_type` 回落到 TKKon 1/6/5/4/3/2），
+## 该 TKKon 的 `exec_mode` 高字节就是攻击距离。此前重制版把普通攻击硬编码成 1，
+## 于是刀/剑/枪/弓的攻击距离全部退化为近战单格。
+## 返回 1..6；查不到数据时保守回落到 1（保持单体近战行为）。
+func _attack_kon_index(unit: Dictionary) -> int:
+	var warpc_id := int(unit.get("warpc_id", unit.get("id", -1)))
+	if warpc_id < 0:
+		return 0
+	var record := GameData.warpc(warpc_id)
+	if record.is_empty():
+		return 0
+	var raw: Array = record.get("_raw16", [])
+	if raw.size() <= 525:
+		return 0
+	var kon_index := int(raw[525])
+	if kon_index == 0:
+		# 4434BC 对零索引回落到 4307CC 根据主角武器选出的全局索引。
+		var character: Dictionary = unit.get("character", {})
+		if warpc_id != 0 or character.is_empty():
+			character = GameState.character(0)
+		kon_index = _hero_weapon_block(character)
+	return kon_index
+
+func _attack_range(unit: Dictionary) -> int:
+	var kon_index := _attack_kon_index(unit)
+	if kon_index <= 0 or kon_index >= GameData.tkkon_records.size():
+		return 1
+	var shape := GameData.skill_catalog.kon_shape(GameData.tkkon_records[kon_index])
+	var range_value := int(shape.get("range", 1))
+	if bool(shape.get("self_only", false)) or range_value < 1:
+		return 1
+	return mini(range_value, 6)
 
 func _foes_in_range(unit: Dictionary, range_value: int) -> Array:
 	var result: Array = []
@@ -3778,7 +3992,8 @@ func _begin_turn_effects(unit: Dictionary) -> void:
 
 func _refresh_all_ui() -> void:
 	battle_hud.refresh_party(active, units)
-	battle_hud.refresh_active(active)
+	battle_hud.set_selection(_selection_action_name, active)
+	_hovered_status_node_id = -1
 	_refresh_unit_huds()
 
 func _portrait_texture(portrait_id: int) -> Texture2D:
@@ -3814,6 +4029,7 @@ func _popup(
 	label.play(_font, text, color, foot + Vector2(-40, -132 + vertical_offset))
 
 func _show_result(result: int) -> void:
+	var generation := _battle_generation
 	result_root.begin_result()
 	var result_sprite := 13
 	var log_lines: Array = []
@@ -3843,6 +4059,8 @@ func _show_result(result: int) -> void:
 	# 失败时不显示上一场的掉落；奖励事务仍只在胜利时提交。
 	await result_root.show_lines(result_sprite, exp_lines, _rewards.drop_lines if result == 1 else [], log_lines)
 	_rewards.write_back_party(allies)
+	if generation != _battle_generation:
+		return
 	hint_label.text = ""
 	_clear_commands()
 	_refresh_unit_huds()
@@ -3851,7 +4069,11 @@ func _show_result(result: int) -> void:
 	var result_shot := OS.get_environment("SANGUO_RESULT_SHOT")
 	if not result_shot.is_empty():
 		await _delay(1.4)
+		if generation != _battle_generation:
+			return
 		await RenderingServer.frame_post_draw
+		if generation != _battle_generation:
+			return
 		var image := get_viewport().get_texture().get_image()
 		var shot_err := image.save_png(result_shot)
 		print("[battle] result shot=", result_shot, " err=", shot_err)
@@ -3883,7 +4105,7 @@ func _gui_input(event: InputEvent) -> void:
 			return
 		if mouse.button_index != MOUSE_BUTTON_LEFT or not mouse.pressed:
 			return
-		if _state in ["select_move", "select_target", "select_cell"]:
+		if _state in ["inspect", "select_move", "select_target", "select_cell"]:
 			var cell := cell_from_screen(mouse.position)
 			last_mouse_input_position = mouse.position
 			last_mouse_input_cell = cell
@@ -3920,22 +4142,37 @@ func _on_cancel() -> void:
 			_redraw_board()
 			hint_label.text = "选择第一个目标"
 			return
-		_state = "menu"
+		var source := _target_source
 		_targets = []
 		_pending_skill = {}
+		_pending_item = -1
+		_target_source = &""
+		_state = "menu"
 		overlay.targets = []
-		overlay.reachable = _compute_reachable(active).keys()
-		_redraw_board()
-		_open_action_menu(active)
+		if source == &"skill":
+			_open_skill_menu(_skill_menu_category)
+		elif source == &"item":
+			_on_item_pressed()
+		else:
+			_open_action_menu(active)
 	elif popup_panel.visible:
 		_close_popup_panel()
 		_restore_command_selection()
-	elif _state == "menu" and not _moved:
-		_state = "select_move"
-		_reachable = _compute_reachable(active)
-		overlay.reachable = _reachable.keys()
+	elif _state == "select_move":
+		if _extra_move_only:
+			_end_player_turn()
+		else:
+			_open_action_menu(active)
+	elif _state == "menu" and _moved:
+		_undo_player_movement()
+	elif _state == "menu":
+		_state = "inspect"
+		_clear_commands()
+		overlay.targets = []
+		overlay.reachable = []
 		_redraw_board()
-		_build_move_commands(active)
+	elif _state == "inspect":
+		_open_action_menu(active)
 
 func _fade_to(alpha: float, duration: float) -> void:
 	black_fade.visible = true
@@ -4011,6 +4248,10 @@ func _cleanup() -> void:
 	_targets.clear()
 	_pending_skill = {}
 	_pending_item = -1
+	_skill_menu_category = -1
+	_target_source = &""
+	_movement_preview = {}
+	_extra_move_only = false
 	background.texture = null
 	background.visible = false
 	if overlay != null:
@@ -4034,7 +4275,7 @@ func _cleanup() -> void:
 	_restore_scene_bgm()
 	_state = "idle"
 	_fleeing = false
-	result_root.waiting = false
+	result_root.reset()
 	battle_hud.clear()
 
 func _ai_try_skill(unit: Dictionary, target: Dictionary) -> bool:
@@ -4068,13 +4309,64 @@ func _on_command_selected(command: StringName) -> void:
 			# 技能类别项形如 skill:<组头id>，按该类成员过滤技能列表。
 			var cmd := String(command)
 			if cmd.begins_with("skill:"):
-				_open_skill_menu(int(cmd.substr(6)))
+				var skill_id := int(cmd.substr(6))
+				if int(GameData.skill(skill_id).get("sub_count", 0)) == 0:
+					_close_popup_panel()
+					_choose_skill(skill_id)
+				else:
+					_open_skill_menu(skill_id)
 
 func _redraw_board() -> void:
+	overlay.range_cells = []
+	overlay.effect_cells = []
+	overlay.effect_targets = []
+	if _state in ["select_target", "select_cell"] and not active.is_empty():
+		var shape: Dictionary = _pending_skill.get("shape", {})
+		if _pending_item >= 0:
+			var record := GameData.item(_pending_item)
+			var kon_index := int(record.get("tkkon_index", 0))
+			if kon_index > 0 and kon_index < GameData.tkkon_records.size():
+				shape = GameData.skill_catalog.kon_shape(GameData.tkkon_records[kon_index])
+		if shape.is_empty():
+			overlay.range_cells = _attack_range_cells(active, _attack_range(active))
+		else:
+			var radius := maxi(0, int(shape.get("range", 0)))
+			if bool(shape.get("diamond", false)):
+				overlay.range_cells = _attack_range_cells(active, radius)
+				overlay.range_cells.append(active["cell"])
+			else:
+				overlay.range_cells = overlay.targets.duplicate()
+		if overlay.show_hover and overlay.targets.has(overlay.hover):
+			var center := _unit_at(overlay.hover)
+			if center.is_empty():
+				center = {"cell": overlay.hover}
+			if shape.is_empty():
+				overlay.effect_cells = [overlay.hover]
+				overlay.effect_targets = [overlay.hover] if center.has("node") else []
+			else:
+				var effect_radius := maxi(0, int(shape.get("aoe_radius", 0)))
+				var whole := bool(shape.get("whole_field", false)) or bool(shape.get("exclude_center", false))
+				for y in 32:
+					for x in 32:
+						var cell := Vector2i(x, y)
+						if cell == overlay.hover or (whole or _grid_dist(overlay.hover, cell) <= effect_radius) \
+								and y * 32 + x < _effect_terrain.size() and int(_effect_terrain[y * 32 + x]) == 0:
+							overlay.effect_cells.append(cell)
+				if bool(shape.get("exclude_center", false)) or int(_pending_skill.get("id", -1)) in [60, 178]:
+					overlay.effect_cells.erase(overlay.hover)
+				var affected := _compute_skill_effect_targets(active, center, shape,
+					bool(_pending_skill.get("heal", false)), int(_pending_skill.get("id", -1)))
+				if _pending_item >= 0:
+					var record := GameData.item(_pending_item)
+					if int(record.get("hp_heal", 0)) > 0 or int(record.get("mp_heal", 0)) > 0:
+						affected = [center] if center.has("node") else []
+				overlay.effect_targets = _target_cells(affected)
 	overlay.update_markers(_trap_cells, _obstacle_cells, units, _treasure_revealed)
 	overlay.queue_redraw()
 
-func _end_ai_turn() -> void:
+func _end_ai_turn(expected_generation: int = -1) -> void:
+	if expected_generation >= 0 and expected_generation != _battle_generation:
+		return
 	_state = "busy"
 	_set_anim(active, "idle")
-	_unit_turn_done.emit()
+	_emit_unit_turn_done(expected_generation)

@@ -70,9 +70,16 @@ func _ready() -> void:
 	_check(entries.size() == 3, "all three learned spells reach the actual popup")
 	_check(entries.all(func(entry): return entry.input_position.size() == 2),
 		"all short-list spells have visible clickable geometry")
-	_check(popup.find_child("Title", false, false) == null
+	_check(popup.get_node("Title").visible
+		and popup.get_node("Title").text.replace(" ", "") == "仙术"
 		and popup.find_child("Back", false, false) == null,
-		"the original skill list has no title or separate back control")
+		"the original skill list has its category title and uses right-click return")
+	var first_button: Button = popup._list.get_child(0)
+	first_button.mouse_entered.emit()
+	_check(not popup.get_node("Description").text.is_empty()
+		and first_button.get_node("RowBackground").texture
+			== Assets.load_texture("jvg/wm/b008/f0006.png"),
+		"hovering a real spell immediately displays its description and original highlight")
 	var observed: Dictionary = pilot.snapshot(true)
 	_check(observed.battle.popup.entries.size() == 3
 		and int(observed.battle.popup.back_button) == MOUSE_BUTTON_RIGHT,

@@ -59,8 +59,22 @@ func _ready() -> void:
 	add_child(_main)
 	_battle = _main.battle_ui
 	_battle._rng.reseed(FIXED_SEED)
+	_battle.turn_started.connect(_capture_turn)
 	_append("CASE battle=101 mode=%s seed=%d party=0,1,11" % [_mode, FIXED_SEED])
 
+func _capture_turn() -> void:
+	var turn: int = _battle._turn_serial
+	if turn == _last_turn:
+		return
+	_last_turn = turn
+	_append("TURN %d active=%s rng=%s snapshot=%s" % [
+		turn, _active_key(), str(_battle._rng.state_value()), _hash(_units())])
+	if not _trace_path.is_empty():
+		_trace.append({
+			"turn": turn, "active": _active_key(), "rng": str(_battle._rng.state_value()),
+			"units": _trace_units(), "rewards": _trace_rewards(),
+			"log": _battle._battle_log.duplicate(),
+		})
 
 func _process(delta: float) -> void:
 	if _done or _battle == null:
@@ -72,17 +86,8 @@ func _process(delta: float) -> void:
 		return
 	if not _battle.visible:
 		return
-	var turn: int = _battle._turn_serial
-	if turn != _last_turn:
-		_last_turn = turn
-		_append("TURN %d active=%s rng=%s snapshot=%s" % [
-			turn, _active_key(), str(_battle._rng.state_value()), _hash(_units())])
-		if not _trace_path.is_empty():
-			_trace.append({
-				"turn": turn, "active": _active_key(), "rng": str(_battle._rng.state_value()),
-				"units": _trace_units(), "rewards": _trace_rewards(),
-				"log": _battle._battle_log.duplicate(),
-			})
+	if _battle._turn_serial == 0:
+		_capture_turn()
 	if not _waiting_for_result():
 		return
 	_result_elapsed += delta

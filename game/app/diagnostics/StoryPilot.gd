@@ -150,11 +150,16 @@ func _poll_request() -> void:
 
 func _execute(request: Dictionary) -> Dictionary:
 	if request.has("expected_scene"):
+		var expected_scene = request.expected_scene
+		if not (expected_scene is int or expected_scene is float) \
+				or not is_finite(float(expected_scene)):
+			return {"ok": false, "error": "invalid_scene",
+				"field": "expected_scene", "reason": "expected_finite_number"}
 		var map = host.current_map
 		var actual_scene := -1 if not is_instance_valid(map) else int(map.scene_id)
-		if actual_scene != int(request.expected_scene):
+		if actual_scene != int(expected_scene):
 			return {"ok": false, "error": "scene_changed",
-				"expected_scene": int(request.expected_scene), "actual_scene": actual_scene}
+				"expected_scene": int(expected_scene), "actual_scene": actual_scene}
 	var operation := String(request.get("op", ""))
 	var driver = host.play_driver
 	match operation:
@@ -210,13 +215,20 @@ func _execute(request: Dictionary) -> Dictionary:
 			if request.has("battle_token") and (not host.battle_ui.visible \
 					or String(request.battle_token) != _battle_input_token()):
 				return {"ok": false, "error": "stale_battle_context"}
-			var position := Vector2(float(request.get("x", -1)), float(request.get("y", -1)))
+			var coordinates := _read_coordinate_pair(request)
+			if not bool(coordinates.get("ok", false)):
+				return coordinates
+			var position := Vector2(float(coordinates.x), float(coordinates.y))
 			var viewport := get_viewport().get_visible_rect()
 			if not viewport.has_point(position):
 				return {"ok": false, "error": "outside_viewport", "size": _xy(viewport.size)}
 			if host.dialogue._choice_active:
 				return {"ok": false, "error": "use_choice_with_token"}
-			var button := int(request.get("button", MOUSE_BUTTON_LEFT))
+			var button_value = request.get("button", MOUSE_BUTTON_LEFT)
+			if not (button_value is int or button_value is float) \
+					or not is_finite(float(button_value)):
+				return {"ok": false, "error": "invalid_button"}
+			var button := int(button_value)
 			if button not in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT,
 					MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 				return {"ok": false, "error": "invalid_button"}
@@ -236,7 +248,10 @@ func _execute(request: Dictionary) -> Dictionary:
 			# 只移动指针、不落键。战斗地图 1280×960 大于 640×480 视口，
 			# `_advance_battle_camera` 要靠指针停在视口边缘（x≥639 / y≥479）
 			# 才滚动相机；没有这个操作，遥控端够不到屏幕外的格子。
-			var move_pos := Vector2(float(request.get("x", -1)), float(request.get("y", -1)))
+			var move_coordinates := _read_coordinate_pair(request)
+			if not bool(move_coordinates.get("ok", false)):
+				return move_coordinates
+			var move_pos := Vector2(float(move_coordinates.x), float(move_coordinates.y))
 			var move_viewport := get_viewport().get_visible_rect()
 			if not move_viewport.has_point(move_pos):
 				return {"ok": false, "error": "outside_viewport", "size": _xy(move_viewport.size)}
@@ -245,10 +260,9 @@ func _execute(request: Dictionary) -> Dictionary:
 			motion.global_position = move_pos
 			motion.button_mask = 0
 			get_viewport().push_input(motion, true)
-			# `_advance_battle_camera` 读的是 `get_local_mouse_position()`，
-			# 那是**系统光标**的位置，只 push_input 不会改它。
-			# 因此必须真的 warp 光标，否则相机不会滚动。
-			Input.warp_mouse(move_pos)
+			# 邮箱使用逻辑视口坐标，由 Viewport 处理窗口缩放与 HiDPI。
+			# 同步系统光标，使后续逐帧悬停与边缘滚动保持在同一位置。
+			get_viewport().warp_mouse(move_pos)
 			return {"ok": true, "viewport_position": _xy(move_pos)}
 		"scrollcamera":
 			# 无窗口焦点时 `Input.warp_mouse` 无效，`get_local_mouse_position()`
@@ -270,6 +284,35 @@ func _execute(request: Dictionary) -> Dictionary:
 			for _i in ticks:
 				battle._advance_battle_camera(battle.ACTION_TICK_SECONDS, edge)
 			return {"ok": true, "camera": _xy(battle._camera_offset)}
+		"viewprobe":
+			# 只读：报告视口/窗口尺寸与「Control 局部 ← canvas」的变换链。
+			# 用来核对 `Viewport.push_input(..., true)` 收到的坐标到底
+			# 属于哪个坐标系，而不是靠窗口宽高比去猜。
+			var vp := get_viewport()
+			var window := get_window()
+			var battle_node = host.battle_ui
+			var chain := {}
+			if battle_node != null:
+				var gt: Transform2D = battle_node.get_global_transform()
+				var gtc: Transform2D = battle_node.get_global_transform_with_canvas()
+				chain = {
+					"global_origin": _xy(gt.origin),
+					"global_scale": _xy(gt.get_scale()),
+					"canvas_origin": _xy(gtc.origin),
+					"canvas_scale": _xy(gtc.get_scale()),
+					"control_size": _xy((battle_node as Control).size),
+					"control_position": _xy((battle_node as Control).position),
+				}
+			return {
+				"ok": true,
+				"visible_rect_size": _xy(vp.get_visible_rect().size),
+				"viewport_size": _xy(vp.size),
+				"window_size": [window.size.x, window.size.y],
+				"screen_transform_origin": _xy(vp.get_screen_transform().origin),
+				"screen_transform_scale": _xy(vp.get_screen_transform().get_scale()),
+				"content_scale_factor": vp.get_visible_rect().size.x / maxf(1.0, float(window.size.x)),
+				"battle": chain,
+			}
 		"cellprobe":
 			# 只读：把给定的视口坐标反解成棋盘格，并报告它是否在
 			# `_reachable` / `overlay.targets` 里。**不派发任何输入、
@@ -278,7 +321,10 @@ func _execute(request: Dictionary) -> Dictionary:
 			if not host.battle_ui.visible:
 				return {"ok": false, "error": "battle_not_visible"}
 			var probe = host.battle_ui
-			var probe_pos := Vector2(float(request.get("x", -1)), float(request.get("y", -1)))
+			var probe_coordinates := _read_coordinate_pair(request)
+			if not bool(probe_coordinates.get("ok", false)):
+				return probe_coordinates
+			var probe_pos := Vector2(float(probe_coordinates.x), float(probe_coordinates.y))
 			var probe_cell: Vector2i = probe.cell_from_screen(probe_pos)
 			var control_at: Control = probe.get_viewport().gui_get_hovered_control()
 			return {
@@ -367,6 +413,17 @@ func _capture_screenshot() -> Dictionary:
 func _xy(value: Vector2) -> Array:
 	return [snappedf(value.x, 0.01), snappedf(value.y, 0.01)]
 
+func _read_coordinate_pair(request: Dictionary) -> Dictionary:
+	for field in ["x", "y"]:
+		if not request.has(field):
+			return {"ok": false, "error": "invalid_coordinate",
+				"field": field, "reason": "missing"}
+		var value = request[field]
+		if not (value is int or value is float) or not is_finite(float(value)):
+			return {"ok": false, "error": "invalid_coordinate",
+				"field": field, "reason": "expected_finite_number"}
+	return {"ok": true, "x": float(request.x), "y": float(request.y)}
+
 func _battle_cell_input(battle: Node, cell: Vector2i) -> Dictionary:
 	return {"cell": _xy(Vector2(cell)),
 		"input_position": _xy(battle.stage.to_global(battle.cell_to_px(cell.x, cell.y)))}
@@ -374,7 +431,7 @@ func _battle_cell_input(battle: Node, cell: Vector2i) -> Dictionary:
 func _battle_input_token() -> String:
 	var battle = host.battle_ui
 	return JSON.stringify([session_id, battle.battle_id, battle._battle_generation,
-		battle._turn_serial, battle._state, battle.active.get("id", -1),
+		battle._turn_serial, battle._input_revision, battle._state, battle.active.get("id", -1),
 		str(battle.active.get("cell", Vector2i(-1, -1))), battle.popup_panel.visible,
 		battle.result_root.waiting, battle._pending_item,
 		battle._pending_skill.get("id", -1),
@@ -404,33 +461,9 @@ func _shop_button(button: Button, clip: Rect2 = Rect2()) -> Dictionary:
 
 func _shop_state(detail: bool) -> Dictionary:
 	var shop = host.shop_ui
-	var result := {"visible": shop != null and shop.visible}
-	if not result.visible:
-		return result
-	result.merge({"id": shop._shop_id, "category": shop._category,
-		"mode": shop._mode, "tab": shop._tab, "selected_item": shop._selected_item,
-		"quantity_mode": shop._qty, "message": shop._message.text})
-	if detail:
-		var items: Array = shop._current_items()
-		var rows: Array = []
-		var clip: Rect2 = shop._list_scroll.get_global_rect().intersection(
-			get_viewport().get_visible_rect())
-		for index in mini(items.size(), shop._item_buttons.size()):
-			var row := _shop_button(shop._item_buttons[index], clip)
-			row["item_id"] = int(items[index])
-			row["index"] = index
-			rows.append(row)
-		result["items"] = rows
-		for category in ["tabs", "modes", "quantities"]:
-			var buttons: Array = shop._category_buttons if category == "tabs" else (
-				shop._mode_buttons if category == "modes" else shop._qty_buttons)
-			var entries: Array = []
-			for button in buttons:
-				entries.append(_shop_button(button))
-			result[category] = entries
-		result["action"] = _shop_button(shop._action_button)
-		result["close"] = _shop_button(shop._close_button)
-	return result
+	if shop == null or not shop.visible:
+		return {"visible": false}
+	return shop.inspect_state(detail)
 
 func _menu_state(detail: bool) -> Dictionary:
 	var menu = host.game_menu
@@ -624,6 +657,7 @@ func snapshot(detail: bool = false) -> Dictionary:
 						"define_id": map._current_define_for_chain(entity.entity_id, chain)}
 				entry["script_chains"] = chains
 				if entity.entity_type == 10:
+					entry["blocked"] = map.is_entity_blocked(entity.entity_id)
 					entry["destination"] = entity.record.portal_scene
 					entry["direction_mask"] = entity.record.direction_mask
 					entry["depth_condition"] = entity.record.depth_condition
@@ -677,6 +711,7 @@ func snapshot(detail: bool = false) -> Dictionary:
 				"name": battle.active.get("name", ""),
 				"ally": battle.active.get("ally", false),
 				"ai_controlled": battle.active.get("ai_controlled", false),
+				"attack_range": battle._attack_range(battle.active),
 				"battle_faction": int(battle.active.get("battle_faction", 0)),
 				"cell": _xy(Vector2(battle.active.get("cell", Vector2i.ZERO)))}
 			var reachable: Array = []

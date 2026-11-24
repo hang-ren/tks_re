@@ -32,7 +32,8 @@ func _draw_items() -> void:
 			_blit(81, 281, 31 * row + 103, 15.0 / 32.0)
 		var color := 1 if _inventory_item_disabled(item_id) else (2 if selected else 16)
 		_text(GameData.item_name(item_id), 285, 31 * row + 105, color)
-		_text("x%d" % int(GameState.item_count(item_id)), 405, 31 * row + 105, color)
+		# 419458 的 "%-24.24s%3d" 数量段位于 285 + 24*12。
+		_text("%3d" % int(GameState.item_count(item_id)), 573, 31 * row + 105, color)
 
 	if _state.item_scroll > 0:
 		_blit(21, 598, 48)

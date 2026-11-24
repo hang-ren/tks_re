@@ -13,15 +13,23 @@ const MAX_VISIBLE_ROWS := 10
 
 var _font: Font
 
-@onready var _inner: Panel = %Inner
 @onready var _scroll: ScrollContainer = %Scroll
 @onready var _list: VBoxContainer = %List
+@onready var _backdrop: Control = $Backdrop
+@onready var _title: Label = $Title
+@onready var _description: Label = $Description
+@onready var _icon: TextureRect = $ItemIcon
+@onready var _count: Label = $ItemCount
 
 func configure(font: Font) -> void:
 	_font = font
+	for label: Label in [_title, _description, _count]:
+		label.add_theme_font_override("font", font)
 
-func begin() -> void:
+func begin(title: String = "") -> void:
 	clear()
+	_title.text = title
+	_title.visible = not title.is_empty()
 	position = MENU_POSITION
 	size = Vector2(MENU_WIDTH, ROW_HEIGHT)
 	_scroll.scroll_horizontal = 0
@@ -29,16 +37,22 @@ func begin() -> void:
 	_resize_to_rows()
 	visible = true
 
-func add_entry(entry_id: int, text: String, disabled: bool = false, tooltip: String = "") -> void:
+func add_entry(entry_id: int, text: String, disabled: bool = false,
+		description: String = "", icon: Texture2D = null, count: int = -1) -> void:
 	var button: Button = CHOICE_BUTTON_SCENE.instantiate()
 	button.set_meta("entry_id", entry_id)
 	button.text = text
 	button.add_theme_font_override("font", _font)
-	button.custom_minimum_size = Vector2(MENU_WIDTH - 12.0, ROW_HEIGHT - 2.0)
+	button.custom_minimum_size = Vector2(MENU_WIDTH, ROW_HEIGHT)
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	button.mouse_filter = Control.MOUSE_FILTER_PASS
 	button.disabled = disabled
-	button.tooltip_text = tooltip
+	button.set_meta("description", description)
+	button.set_meta("icon", icon)
+	button.set_meta("count", count)
+	button.get_node("RowBackground").texture = Assets.load_texture("jvg/wm/b008/f0004.png")
+	button.mouse_entered.connect(_on_entry_hovered.bind(button, true))
+	button.mouse_exited.connect(_on_entry_hovered.bind(button, false))
 	button.pressed.connect(_on_entry_pressed.bind(entry_id))
 	_list.add_child(button)
 	_resize_to_rows()
@@ -47,12 +61,33 @@ func clear() -> void:
 	for child in _list.get_children():
 		_list.remove_child(child)
 		child.queue_free()
+	_description.text = ""
+	_icon.texture = null
+	_count.text = ""
 
 func _resize_to_rows() -> void:
 	var visible_rows := clampi(_list.get_child_count(), 1, MAX_VISIBLE_ROWS)
 	size = Vector2(MENU_WIDTH, ROW_HEIGHT * visible_rows)
-	_inner.size = size - Vector2(8, 8)
-	_scroll.custom_minimum_size = size - Vector2(8, 6)
+	_scroll.custom_minimum_size = size
+	_backdrop.draw_rows = false
+	_backdrop.update_layout(visible_rows, -1, not _title.text.is_empty())
+
+func _on_entry_hovered(button: Button, hovered: bool) -> void:
+	var background: TextureRect = button.get_node("RowBackground")
+	background.texture = Assets.load_texture(
+		"jvg/wm/b008/f0006.png" if hovered else "jvg/wm/b008/f0004.png")
+	if not hovered:
+		_description.text = ""
+		_icon.texture = null
+		_count.text = ""
+		return
+	_description.text = String(button.get_meta("description", ""))
+	var count := int(button.get_meta("count", -1))
+	var item := count >= 0
+	_description.position = Vector2(-398, 231) if item else Vector2(-418, -33)
+	_description.size = Vector2(380, 72)
+	_icon.texture = button.get_meta("icon") if button.has_meta("icon") else null
+	_count.text = str(count) if item else ""
 
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:

@@ -7,6 +7,10 @@ var _mu_meta: Array = []
 var background: Texture2D
 var save_background: Texture2D
 
+const PAINTED_FRAME_PATHS := {
+	130: "ui/icons/mu_frame_130_painted.png",
+}
+
 func load_sprites() -> void:
 	var manifest = Assets.load_json("jvg/Mu/manifest.json")
 	if manifest != null:
@@ -20,6 +24,8 @@ func load_sprites() -> void:
 func frame_texture(frame: int) -> Texture2D:
 	if frame < 0 or frame >= _mu_paths.size():
 		return null
+	if PAINTED_FRAME_PATHS.has(frame):
+		return Assets.load_texture(PAINTED_FRAME_PATHS[frame])
 	return Assets.load_texture("jvg/Mu/" + String(_mu_paths[frame]))
 
 func frame_offset(frame: int) -> Vector2:

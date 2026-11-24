@@ -44,6 +44,7 @@ static func draw(canvas: CanvasItem, text: String, x: float, y: float, size: int
 	_ensure(size)
 	var glyphs: Dictionary = _metrics[size]["glyphs"]
 	var atlas: Texture2D = _atlas[size]
+	var render_scale: float = float(_metrics[size].get("render_scale", 1))
 	var pos := Vector2(x, y)
 	for ch in text:
 		if ch == "\n":
@@ -59,9 +60,12 @@ static func draw(canvas: CanvasItem, text: String, x: float, y: float, size: int
 		var w: int = entry[2]
 		var h: int = entry[3]
 		var adv: int = entry[4]
+		var destination := Rect2(pos.x, pos.y, w / render_scale, h / render_scale)
 		if shadow:
-			canvas.draw_texture_rect_region(atlas, Rect2(pos.x - 1, pos.y - 1, w, h), Rect2(gx, gy, w, h), Color(0, 0, 0, 0.85))
-		canvas.draw_texture_rect_region(atlas, Rect2(pos.x, pos.y, w, h), Rect2(gx, gy, w, h), color)
+			var shadow_rect := destination
+			shadow_rect.position -= Vector2.ONE
+			canvas.draw_texture_rect_region(atlas, shadow_rect, Rect2(gx, gy, w, h), Color(0, 0, 0, 0.85))
+		canvas.draw_texture_rect_region(atlas, destination, Rect2(gx, gy, w, h), color)
 		pos.x += adv
 
 static func draw_wrapped(canvas: CanvasItem, text: String, x: float, y: float, max_width: float, size: int = 16, color := Color(1, 1, 1), max_y: float = INF) -> void:
@@ -76,6 +80,7 @@ static func _draw_wrapped_segmented(canvas: CanvasItem, segments: Array, x: floa
 	_ensure(size)
 	var glyphs: Dictionary = _metrics[size]["glyphs"]
 	var atlas: Texture2D = _atlas[size]
+	var render_scale: float = float(_metrics[size].get("render_scale", 1))
 	var pos := Vector2(x, y)
 	for seg in segments:
 		var seg_color: Color = color
@@ -100,7 +105,9 @@ static func _draw_wrapped_segmented(canvas: CanvasItem, segments: Array, x: floa
 				var gy: int = entry[1]
 				var w: int = entry[2]
 				var h: int = entry[3]
-				canvas.draw_texture_rect_region(atlas, Rect2(pos.x, pos.y, w, h), Rect2(gx, gy, w, h), seg_color)
+				var destination := Rect2(pos.x, pos.y, w / render_scale, h / render_scale)
+				canvas.draw_texture_rect_region(
+					atlas, destination, Rect2(gx, gy, w, h), seg_color)
 			pos.x += adv
 
 static func palette(index: int) -> Color:

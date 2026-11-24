@@ -91,31 +91,35 @@ simplified = load_simplified_table()
 s2t = build_s2t_map()
 
 
-def glyph_alpha(font: GameFont, ch: str, size: int, half: bool):
+def glyph_alpha(font: GameFont, ch: str, size: int, font_type: int):
     try:
         bs = ch.encode("big5")
     except UnicodeEncodeError:
         return None
+    half = False
     if len(bs) == 1:
         code, half = bs[0], True
     else:
         code = (bs[0] << 8) | bs[1]
-    alpha = font.glyph_alpha(code, 0 if size == 16 else 2, size, half)
+    alpha = font.glyph_alpha(code, font_type, size, half)
     if alpha is None:
         return None
     return np.asarray(alpha, dtype=np.uint8)
 
 
 def bake(font: GameFont, chars: set[str], size: int, atlas_w: int, name: str) -> None:
-    pad = 1
-    cell = size + pad
+    # Keep the original logical size while retaining a higher-resolution glyph mask.
+    render_scale = 2
+    render_size = size * render_scale
+    pad = render_scale
+    cell = render_size + pad
     cols = atlas_w // cell
     entries: dict[str, list[int]] = {}
     glyphs: list[tuple[str, np.ndarray, int, int]] = []
     for ch in sorted(chars):
-        alpha = glyph_alpha(font, ch, size, False)
+        alpha = glyph_alpha(font, ch, render_size, 0 if size == 16 else 2)
         advance = size
-        width = size
+        width = render_size
         if alpha is None:
             continue
         if len(ch.encode("big5")) == 1:
@@ -129,7 +133,7 @@ def bake(font: GameFont, chars: set[str], size: int, atlas_w: int, name: str) ->
     for index, (ch, alpha, width, advance) in enumerate(glyphs):
         gx = (index % cols) * cell
         gy = (index // cols) * cell
-        h = min(size, alpha.shape[0])
+        h = min(render_size, alpha.shape[0])
         w = min(width, alpha.shape[1])
         a = alpha[:h, :w].astype(np.uint16) * 8  # 0..32 -> 0..255
         a = np.clip(a, 0, 255).astype(np.uint8)
@@ -165,6 +169,7 @@ def bake(font: GameFont, chars: set[str], size: int, atlas_w: int, name: str) ->
     image.save(OUT_DIR / f"{name}.png", optimize=True)
     metrics = {
         "size": size,
+        "render_scale": render_scale,
         "cell": cell,
         "atlas": [atlas_w, atlas_h],
         "glyphs": entries,
@@ -179,8 +184,8 @@ def main() -> None:
     chars = collect_chars()
     print(f"unique chars: {len(chars)}")
     font = GameFont(str(FONT_PATH))
-    bake(font, chars, 24, 2048, "menu24")
-    bake(font, chars, 16, 2048, "desc16")
+    bake(font, chars, 24, 4096, "menu24")
+    bake(font, chars, 16, 4096, "desc16")
     font.close()
 
 

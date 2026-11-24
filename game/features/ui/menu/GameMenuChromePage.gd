@@ -9,8 +9,18 @@ func _draw() -> void:
 	_draw_roster()
 
 func _draw_tabs() -> void:
+	var labels := ["狀態", "技能", "物品", "裝備", "隊伍", "系統"]
 	for j in 6:
-		_blit(74 + j if _state.page == j else 68 + j, 209 + 72 * j, 6)
+		var selected := _state.page == j
+		var rect := Rect2(209 + 72 * j, 6, 70, 34)
+		draw_rect(rect, Color("#24404a") if selected else Color("#172830"))
+		draw_rect(rect, Color("#65c4bd") if selected else Color("#45616a"), false, 1.0)
+		if selected:
+			draw_rect(Rect2(rect.position.x + 1, rect.end.y - 3, rect.size.x - 2, 2), Color("#d5b86e"))
+		var label: String = labels[j]
+		var width := MenuFont.text_width(label, 24) * MENU_TEXT_SCALE
+		_text(label, rect.position.x + (rect.size.x - width) * 0.5,
+			rect.position.y + 5, 16)
 
 func _draw_roster() -> void:
 	var party := GameState.party

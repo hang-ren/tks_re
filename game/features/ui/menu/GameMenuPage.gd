@@ -17,6 +17,7 @@ const MENU_INK := Color("#101821")
 const MENU_INK_SOFT := Color(0.06, 0.09, 0.12, 0.94)
 const MENU_EDGE := Color(0.36, 0.55, 0.57, 0.92)
 const MENU_EDGE_SOFT := Color(0.26, 0.39, 0.42, 0.72)
+const MENU_TEXT_SCALE := 0.8
 
 func configure(state: GameMenuState, data: GameMenuData, sprites: GameMenuSprites) -> void:
 	_state = state
@@ -139,10 +140,16 @@ func _panel(frame: int, x: float, y: float, alpha32: int = 32) -> void:
 	_blit(frame, x, y, alpha32 / 32.0)
 
 func _text(text_value: String, x: float, y: float, color_index: int = 16, size: int = 24, shadow := false) -> void:
-	MenuFont.draw(self, text_value, x, y, size, MenuFont.palette(color_index), shadow)
+	var scale_factor := MENU_TEXT_SCALE if size == 24 else 1.0
+	draw_set_transform(Vector2(x, y + (size - size * scale_factor) * 0.5),
+		0.0, Vector2.ONE * scale_factor)
+	MenuFont.draw(self, text_value, 0, 0, size, MenuFont.palette(color_index), shadow)
+	draw_set_transform(Vector2.ZERO)
 
 func _text_right(text_value: String, right_x: float, y: float, color_index: int = 16, size: int = 24) -> void:
-	_text(text_value, right_x - MenuFont.text_width(text_value, size), y, color_index, size)
+	var scale_factor := MENU_TEXT_SCALE if size == 24 else 1.0
+	_text(text_value, right_x - MenuFont.text_width(text_value, size) * scale_factor,
+		y, color_index, size)
 
 func _hpmp_color(current: int, maximum: int) -> int:
 	if current * 2 < maximum:

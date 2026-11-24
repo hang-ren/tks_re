@@ -14,7 +14,7 @@ func load_sprites() -> void:
 			for frame in block.get("frames", []):
 				_mu_paths.append(String(frame.get("png", "")))
 				_mu_meta.append(frame)
-	background = Assets.load_texture("gxp/mb.png")
+	background = Assets.load_texture("gxp/mb_painted.png")
 	save_background = Assets.load_texture("gxp/save.png")
 
 func frame_texture(frame: int) -> Texture2D:

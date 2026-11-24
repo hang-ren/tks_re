@@ -13,10 +13,6 @@ var _state: GameMenuState
 var _data: GameMenuData
 var _sprites: GameMenuSprites
 
-const MENU_INK := Color("#101821")
-const MENU_INK_SOFT := Color(0.06, 0.09, 0.12, 0.94)
-const MENU_EDGE := Color(0.36, 0.55, 0.57, 0.92)
-const MENU_EDGE_SOFT := Color(0.26, 0.39, 0.42, 0.72)
 const MENU_TEXT_SCALE := 0.8
 
 func configure(state: GameMenuState, data: GameMenuData, sprites: GameMenuSprites) -> void:
@@ -25,39 +21,19 @@ func configure(state: GameMenuState, data: GameMenuData, sprites: GameMenuSprite
 	_sprites = sprites
 	queue_redraw()
 
-func _draw_page_surface(accent: Color = Color("#4fc3bd")) -> void:
-	# Shared visual shell. All existing page coordinates remain unchanged.
-	var shell := StyleBoxFlat.new()
-	shell.bg_color = MENU_INK_SOFT
-	shell.border_color = MENU_EDGE
-	shell.set_border_width_all(1)
-	shell.set_corner_radius_all(8)
-	shell.shadow_color = Color(0, 0, 0, 0.48)
-	shell.shadow_size = 8
-	shell.shadow_offset = Vector2(0, 4)
-	draw_style_box(shell, Rect2(204, 43, 424, 424))
-	draw_rect(Rect2(205, 44, 422, 38), Color(accent, 0.15))
-	draw_line(Vector2(205, 82), Vector2(627, 82), Color(accent, 0.68), 1.0)
-	draw_line(Vector2(222, 90), Vector2(222, 450), MENU_EDGE_SOFT, 1.0)
-	draw_line(Vector2(222, 450), Vector2(610, 450), MENU_EDGE_SOFT, 1.0)
-
-func _draw_sidebar_surface() -> void:
-	draw_rect(Rect2(202, 4, 430, 38), Color(0.025, 0.045, 0.06, 0.84))
-	draw_line(Vector2(202, 42), Vector2(632, 42), Color("#4fc3bd", 0.62), 1.0)
-	var sidebar := StyleBoxFlat.new()
-	sidebar.bg_color = Color(0.035, 0.055, 0.075, 0.88)
-	sidebar.border_color = Color(0.33, 0.5, 0.52, 0.78)
-	sidebar.set_border_width_all(1)
-	sidebar.set_corner_radius_all(8)
-	sidebar.shadow_color = Color(0, 0, 0, 0.4)
-	sidebar.shadow_size = 7
-	sidebar.shadow_offset = Vector2(0, 3)
-	draw_style_box(sidebar, Rect2(6, 4, 190, 466))
-	draw_rect(Rect2(7, 5, 188, 30), Color("#4fc3bd", 0.14))
-	draw_line(Vector2(7, 35), Vector2(195, 35), Color("#4fc3bd", 0.7), 1.0)
-	for row in 6:
-		var y := 76.0 + 79.0 * row
-		draw_line(Vector2(12, y), Vector2(190, y), Color(0.32, 0.45, 0.46, 0.34), 1.0)
+func _draw_category_tabs(labels: Array, selected: int, x: float, y: float) -> void:
+	for index in labels.size():
+		var rect := Rect2(x + 61 * index, y, 56, 24)
+		var active := index == selected
+		draw_rect(rect, Color("#868b72") if active else Color("#ae9e7f"))
+		draw_rect(rect, Color("#e1d0a4") if active else Color("#cdbb96"), false, 1.0)
+		var label: String = labels[index]
+		var width := MenuFont.text_width(label, 24) * MENU_TEXT_SCALE
+		draw_set_transform(Vector2(rect.position.x + (rect.size.x - width) * 0.5,
+			rect.position.y + 2.5), 0.0, Vector2.ONE * MENU_TEXT_SCALE)
+		MenuFont.draw(self, label, 0, 0, 24,
+			Color("#adf4dc") if active else Color("#f4e9d0"))
+		draw_set_transform(Vector2.ZERO)
 
 func _member_id() -> int:
 	return _data.member_id()
@@ -123,20 +99,6 @@ func _blit(frame: int, x: float, y: float, alpha: float = 1.0) -> void:
 	self.draw_texture_rect(texture, rect, false, Color(1, 1, 1, alpha))
 
 func _panel(frame: int, x: float, y: float, alpha32: int = 32) -> void:
-	var texture := _mu(frame)
-	if texture != null:
-		var offset := _mu_offset(frame)
-		var panel_rect := Rect2(
-			x + offset.x - 3.0,
-			y + offset.y - 3.0,
-			texture.get_width() + 6.0,
-			texture.get_height() + 6.0)
-		var shadow := StyleBoxFlat.new()
-		shadow.bg_color = Color(0.02, 0.035, 0.05, 0.52)
-		shadow.border_color = MENU_EDGE_SOFT
-		shadow.set_border_width_all(1)
-		shadow.set_corner_radius_all(5)
-		draw_style_box(shadow, panel_rect)
 	_blit(frame, x, y, alpha32 / 32.0)
 
 func _text(text_value: String, x: float, y: float, color_index: int = 16, size: int = 24, shadow := false) -> void:

@@ -4,7 +4,6 @@ extends GameMenuPage
 func _draw() -> void:
 	if _state == null:
 		return
-	_draw_page_surface(Color("#b18ac7"))
 	_draw_system()
 
 func _draw_system() -> void:

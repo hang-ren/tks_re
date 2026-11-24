@@ -4,7 +4,6 @@ extends GameMenuPage
 func _draw() -> void:
 	if _state == null:
 		return
-	_draw_page_surface(Color("#d39a58"))
 	_draw_items()
 
 func _draw_items() -> void:
@@ -12,8 +11,8 @@ func _draw_items() -> void:
 	_blit(33, 216, 85)
 	_panel(26, 246, 428, 10)
 	_blit(206, 450, 430)
-	for i in 6:
-		_blit(i + 27, 61 * i + 229, 54)
+	_draw_category_tabs(["藥品", "道具", "武器", "防具", "飾品", "特殊"],
+		_state.item_category, 229, 53)
 
 	var rows := _inventory_rows(_state.item_category)
 	_state.item_row = clampi(_state.item_row, 0, maxi(0, rows.size() - 1))

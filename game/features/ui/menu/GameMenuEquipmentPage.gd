@@ -4,7 +4,6 @@ extends GameMenuPage
 func _draw() -> void:
 	if _state == null:
 		return
-	_draw_page_surface(Color("#8fa8ca"))
 	_draw_equip()
 
 func _draw_equip() -> void:
@@ -24,7 +23,7 @@ func _draw_equip() -> void:
 
 	var category: int = [2, 3, 4, 4][clampi(_state.equip_slot, 0, 3)]
 	var slot_index: int = _state.equip_slot if _state.equip_slot != 3 else 2
-	_blit(slot_index + 29, 61 * slot_index + 230, 52)
+	_draw_category_tabs(["武器", "防具", "飾品"], slot_index, 230, 51)
 
 	var rows := _equip_candidates(category)
 	_state.equip_row = clampi(_state.equip_row, 0, maxi(0, rows.size() - 1))

@@ -4,6 +4,7 @@ extends GameMenuPage
 func _draw() -> void:
 	if _state == null:
 		return
+	_draw_sidebar_surface()
 	_draw_tabs()
 	_draw_roster()
 

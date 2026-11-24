@@ -9,6 +9,7 @@ func _draw() -> void:
 func _draw_save_page() -> void:
 	if _sprites.save_background != null:
 		self.draw_texture_rect(_sprites.save_background, Rect2(0, 0, 640, 480), false)
+	_draw_page_surface(Color("#d4b06a"))
 	_text("第%d页 共3页" % (_state.save_page + 1), 450, 10, 16)
 	for row in 3:
 		var slot := 3 * _state.save_page + row + 1

@@ -1,6 +1,11 @@
-[gd_scene format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://features/ui/TitleScreen.gd" id="1_n61vk"]
+[ext_resource type="Texture2D" path="res://art/title_bg.png" id="2_bg"]
+[ext_resource type="Texture2D" path="res://art/ui/title_ink.png" id="3_title"]
+[ext_resource type="Texture2D" path="res://art/ui/menu_idle_new.png" id="4_new_idle"]
+[ext_resource type="Texture2D" path="res://art/ui/menu_idle_cont.png" id="6_cont_idle"]
+[ext_resource type="Texture2D" path="res://art/ui/menu_idle_quit.png" id="8_quit_idle"]
 
 [sub_resource type="Gradient" id="Gradient_vmwni"]
 offsets = PackedFloat32Array(0, 0.22, 0.55, 0.82, 1)
@@ -142,6 +147,7 @@ anchor_bottom = 1.0
 color = Color(0.09, 0.1, 0.09, 1)
 
 [node name="Background" type="TextureRect" parent="."]
+texture = ExtResource("2_bg")
 layout_mode = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -185,6 +191,7 @@ anchor_bottom = 1.0
 mouse_filter = 2
 
 [node name="TitleArt" type="TextureRect" parent="Content"]
+texture = ExtResource("3_title")
 texture_filter = 2
 layout_mode = 0
 offset_left = 59.0
@@ -225,6 +232,7 @@ theme_override_styles/disabled = SubResource("StyleBoxEmpty_un7gl")
 theme_override_styles/focus = SubResource("StyleBoxEmpty_kk1xr")
 
 [node name="Art" type="TextureRect" parent="Content/NewButton"]
+texture = ExtResource("4_new_idle")
 texture_filter = 1
 layout_mode = 0
 offset_right = 227.0
@@ -248,6 +256,7 @@ theme_override_styles/focus = SubResource("StyleBoxEmpty_gtu8t")
 disabled = true
 
 [node name="Art" type="TextureRect" parent="Content/ContinueButton"]
+texture = ExtResource("6_cont_idle")
 modulate = Color(0.45, 0.43, 0.39, 0.8)
 texture_filter = 1
 layout_mode = 0
@@ -271,6 +280,7 @@ theme_override_styles/disabled = SubResource("StyleBoxEmpty_xmqjg")
 theme_override_styles/focus = SubResource("StyleBoxEmpty_5yb8w")
 
 [node name="Art" type="TextureRect" parent="Content/QuitButton"]
+texture = ExtResource("8_quit_idle")
 texture_filter = 1
 layout_mode = 0
 offset_right = 231.0

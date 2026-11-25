@@ -18,6 +18,7 @@ class_name FloatText
 ## 居中基线 0x104=260、左对齐基线 0x1CC=460、左对齐 x=5、居中 x=320-宽/2-12。
 
 const MAX_ENTRIES := 10
+## 0040b3b9 `SUB dword ptr [EBP+(-0x18)],0x11`：叠放步长硬常量 17。
 const STACK_STEP := 17.0
 const BOX_H := 24.0
 const TEXT_INSET := 12.0
@@ -36,9 +37,13 @@ class Entry:
 	var blink := false
 	var centered := true
 	var used := false
+	var text_id := 0
 
 var _entries: Array = []
 var _frame_accum := 0.0
+## 最近一次入栈的条目；原版 DAT_004e716c 只记住「上次的 text_id」，
+## 重制版直接持条目引用，用于同 text_id 覆盖合并。
+var _last_entry: Entry = null
 
 func _ready() -> void:
 	for child in get_children():
@@ -58,19 +63,34 @@ func push(text_id: int, base_color: int = 26, frames: int = 40,
 		centered: bool = true, blink: bool = false) -> void:
 	if text_id <= 0:
 		return
-	var entry := _acquire()
-	if entry == null:
-		return
 	var segments := GameData.display_segments(text_id, base_color)
 	if segments.is_empty():
 		return
 	var text := GameData.segments_to_bbcode(segments)
+	# ---- 原版 else 分支（0040B1E7..0040B229）：覆盖最后一条的 4 个字段 ----
+	# 触发条件（0040B1CC）：第 6 参数非 0 && 队列非空 && text_id == 上次的 text_id。
+	# 重制版调用点没有第 6 参数，用「text_id 与最后一条相同且最后一条仍在使用」等价，
+	# 这样一次性 GetItem 多件物品只刷新同一条提示，不会叠出两行重叠提示。
+	if _last_entry != null and _last_entry.used and _last_entry.text_id == text_id:
+		_last_entry.label.text = text
+		_last_entry.timer = maxi(1, frames)
+		_last_entry.blink = blink
+		_last_entry.centered = centered
+		_last_entry.root.visible = true
+		show()
+		_relayout()
+		return
+	var entry := _acquire()
+	if entry == null:
+		return
 	entry.label.text = text
 	entry.timer = maxi(1, frames)
 	entry.blink = blink
 	entry.centered = centered
+	entry.text_id = text_id
 	entry.used = true
 	entry.root.visible = true
+	_last_entry = entry
 	show()
 	_relayout()
 
@@ -85,6 +105,7 @@ func clear() -> void:
 	for entry in _entries:
 		entry.used = false
 		entry.root.visible = false
+	_last_entry = null
 	queue_redraw()
 
 func _process(delta: float) -> void:
@@ -106,6 +127,8 @@ func _process(delta: float) -> void:
 		if entry.timer <= 0:
 			entry.used = false
 			entry.root.visible = false
+			if entry == _last_entry:
+				_last_entry = null
 			relayout = true
 			continue
 		# 原版 0x40B38D：闪烁标志非 0 时，计时器 %4==0 的帧整条跳过。
@@ -116,13 +139,14 @@ func _process(delta: float) -> void:
 		_relayout()
 
 ## 叠放顺序与居中/左对齐：原版按队列下标向上堆叠（越大越靠上）。
+## 文本宽度取 `get_content_width()`：Label 关掉 fit_content 之后
+## `get_combined_minimum_size()` 恒为 0，继续用它会让框宽塌成 24px。
 func _relayout() -> void:
 	var slot := 0
 	for entry in _entries:
 		if not entry.used:
 			continue
-		var text_size: Vector2 = entry.label.get_combined_minimum_size()
-		var text_w: float = text_size.x
+		var text_w: float = maxf(1.0, float(entry.label.get_content_width()))
 		var box_w: float = text_w + TEXT_INSET * 2.0
 		# 原版居中分支 x = 320 - 宽/2 - 12；非居中 x = 5。
 		var x: float = LEFT_X if not entry.centered else SCREEN_W - text_w * 0.5 - TEXT_INSET
@@ -134,6 +158,7 @@ func _relayout() -> void:
 		entry.panel.size = Vector2(box_w, BOX_H)
 		entry.label.position = Vector2(TEXT_INSET, 0)
 		entry.label.size = Vector2(text_w, BOX_H)
+		entry.label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		slot += 1
 
 func _has_used() -> bool:

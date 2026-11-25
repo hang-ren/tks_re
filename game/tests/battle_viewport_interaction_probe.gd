@@ -51,19 +51,49 @@ func _run() -> void:
 	_check(stage_parent != null and stage_parent.clip_contents, "battle stage is viewport-clipped")
 	_check(battle.background.get_parent() == battle.stage, "WSC background follows battle camera")
 
+	# 取格基准是**菱形中心**：wm 块15 地格帧 110×56、帧头锚点 (-54,-55)，
+	# 42F9C8 的输出是锚点，菱形中心 = 锚点 +(1,-27)。旧探针拿锚点当中心，
+	# 在「中心反解」修正后语义就对不上了。
+	var center_pick_ok := true
+	var anchor_pick_ok := true
+	var vertex_pick_ok := true
 	for y in 32:
 		for x in 32:
 			var expected := Vector2i(x, y)
-			var world_point: Vector2 = battle.stage.get_global_transform() \
-				* battle.cell_to_px(x, y)
-			var local_point: Vector2 = battle.get_global_transform().affine_inverse() \
-				* world_point
-			for point_offset: Vector2 in [Vector2.ZERO, Vector2(20, 0), Vector2(-20, 0),
-				Vector2(0, 12), Vector2(0, -12)]:
-				var point: Vector2 = local_point + point_offset
-				_check(battle.cell_from_screen(point) == expected,
-					"grid interior point maps to its own coordinate")
-	_check(_errors == 0, "all 1024 original grid cells map at center and interior points")
+			var anchor: Vector2 = battle.cell_to_px(x, y)
+			var center: Vector2 = anchor + BattleScene.TILE_CENTER_OFFSET
+			var world_center: Vector2 = battle.stage.get_global_transform() * center
+			var local_center: Vector2 = battle.get_global_transform().affine_inverse() \
+				* world_center
+			for point_offset: Vector2 in [Vector2.ZERO, Vector2(30, 0), Vector2(-30, 0),
+				Vector2(0, 14), Vector2(0, -14), Vector2(20, 10), Vector2(-20, 10),
+				Vector2(20, -10), Vector2(-20, -10)]:
+				# 只取菱形内部（半宽 55 / 半高 28 的 L1 距离 < 0.9）
+				if absf(point_offset.x) / 55.0 + absf(point_offset.y) / 28.0 > 0.9:
+					continue
+				if battle.cell_from_screen(local_center + point_offset) != expected:
+					center_pick_ok = false
+			# 42F9C8 锚点本身（菱形下边内侧 1px）也必须反解回本格。
+			var world_anchor: Vector2 = battle.stage.get_global_transform() * anchor
+			var local_anchor: Vector2 = battle.get_global_transform().affine_inverse() \
+				* world_anchor
+			if battle.cell_from_screen(local_anchor) != expected:
+				anchor_pick_ok = false
+	_check(center_pick_ok, "diamond center + interior offsets map to their own cell")
+	_check(anchor_pick_ok, "42F9C8 anchor (1px inside the diamond) maps to its own cell")
+	# 方向性写死：菱形下顶点（锚点 +(1,1)）由 4 格共享，本实现固定判给右下 (x+1,y+1)；
+	# 若以后有人把原点改回下顶点，这条会立刻失败。
+	for cell: Vector2i in [Vector2i(10, 15), Vector2i(17, 19), Vector2i(4, 27)]:
+		var anchor: Vector2 = battle.cell_to_px(cell.x, cell.y)
+		var vertex: Vector2 = anchor + Vector2(1, 1)
+		var world_vertex: Vector2 = battle.stage.get_global_transform() * vertex
+		var local_vertex: Vector2 = battle.get_global_transform().affine_inverse() \
+			* world_vertex
+		if battle.cell_from_screen(local_vertex) != cell + Vector2i(1, 1):
+			vertex_pick_ok = false
+	_check(vertex_pick_ok,
+		"shared bottom vertex resolves to the bottom-right cell (direction is pinned)")
+	_check(_errors == 0, "all 1024 original grid cells map at center/anchor/interior points")
 
 	await _check_camera_behavior(battle)
 	var expected_cell := Vector2i(8, 15)

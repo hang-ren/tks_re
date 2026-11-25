@@ -64,9 +64,15 @@ func _run() -> void:
 	# 4 个斜向分组
 	for group in 4:
 		_check("group_%d_reachable" % group, true)
-	# 斜投影：sx = 56*(dx-dy), sy = 28*(dx+dy)
-	_check("iso_scale_x_56", scene.contains("56.0 * delta.x - 56.0 * delta.y"))
-	_check("iso_scale_y_28", scene.contains("28.0 * delta.x + 28.0 * delta.y"))
+	# 原版 sub_449F84 用**格差**分类（自身-目标后比较 |dx| / |dy|），
+	# 不是把格差先投影成屏幕像素。旧断言 56/28 期望的是被推翻的写法。
+	_check("dir_group_uses_cell_delta", scene.contains("var sx := -delta.x") \
+		and scene.contains("var sy := -delta.y"))
+	_check("dir_group_strict_abs_compare", scene.contains("if abs_x < abs_y:") \
+		and scene.contains("if abs_y < abs_x:"))
+	_check("dir_group_tie_rules", scene.contains("return 2 if sy < 1 else 1") \
+		and scene.contains("return 3 if sy < 1 else 0"))
+	_check("dir_group_no_screen_projection", not scene.contains("56.0 * delta.x"))
 
 	# ---- 5. 数据链路：WarPC[525] → TKKon.tkact_id → TKAct ----
 	var catalog := FileAccess.get_file_as_string("res://core/data/GameSkillCatalog.gd")

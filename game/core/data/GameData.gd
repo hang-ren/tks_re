@@ -96,6 +96,7 @@ func _load_all() -> void:
 		if not entity_scripts.has(entity_id):
 			entity_scripts[entity_id] = []
 		entity_scripts[entity_id].append(define_id)
+	_compute_hidden_item_pickups()
 
 	cha_manifest = Assets.load_json("jvg/Cha/manifest.json")
 	ani_manifest = Assets.load_json("jvg/Ani/manifest.json")
@@ -268,6 +269,27 @@ func chain_defunit_index(head_index: int, stage: int) -> int:
 		step += 1
 	return index
 
+## === 隐形脚本物品（复刻端高光范围）===
+## 原版除 50 条 type110 外，还有一批**完全不可见**的脚本对象：type 5/20、d9
+## (anim_set)=0 因此 406864 拿不到 JVG 句柄、什么都不画，它们自身的 DEFINE 只做
+## 「走位 + GetItem + Disable」——这就是原作里靠瞎点找到的隐藏物品。
+## 实例：左慈住所 #1794（DEFINE 117571840 → GetItem(101,2) 麒麟魂×2）、
+##       于吉住處 #1795（DEFINE 117637376 → GetItem(104,1) 金鹏魂×1）。
+## 复刻端的可发现性高光只认 type110 时，这两间屋子的隐藏物品永远不亮。
+## 判定只看原始数据与脚本文本，不按场景/实体编号硬编码。
+const HIDDEN_PICKUP_TYPES := [5, 20]
+## DEFINE 正文里允许出现的命令：只做走位、发放、收尾，没有任何对话/战斗/
+## 条件分支。出现别的命令就说明它同时承担剧情，不算「拿东西的无形物件」。
+const HIDDEN_PICKUP_COMMANDS := {
+	"SetWalk": true, "SetPos": true, "WaitWalk": true, "GetItem": true,
+	"Disable": true, "End": true, "Nop": true, "SetWait": true,
+	"SetCursor": true, "PlayerAct": true, "SetAni": true, "PlaySound": true,
+	"StopSound": true, "FadeOut": true, "FadeIn": true, "StopWalk": true,
+	"SetVisible": true, "Enable": true, "SetEnabled": true, "SetFlag": true,
+	"AddFlag": true, "SetTick": true,
+}
+var hidden_item_pickups: Dictionary = {}
+
 ## 重制版对原版脚本的数值补丁（资产文件本身不改，只改内存里的脚本文本）。
 ## 94109954 = 司礼监交回蜀国回信的结算段：原版仅 GetItem(10000,300)。
 const SCRIPT_PATCHES := {
@@ -287,6 +309,48 @@ func _apply_script_patches() -> void:
 			body = body.replace(String(patch[0]), String(patch[1]))
 		if body != original:
 			record["body"] = body
+
+## 该实体是否是「隐形脚本物品」：不画任何东西、DEFINE 只拿东西。
+func is_hidden_item_pickup(id: int) -> bool:
+	return hidden_item_pickups.has(id)
+
+func _compute_hidden_item_pickups() -> void:
+	hidden_item_pickups.clear()
+	for entity_id in entity_scripts:
+		var record: Dictionary = entities.get(entity_id, {})
+		if record.is_empty():
+			continue
+		if not HIDDEN_PICKUP_TYPES.has(int(record.get("type", 0))):
+			continue
+		# d9 != 0 的实体本来就会画 Ani/Cha 精灵，是有形物件，不在这里处理。
+		var raw: Array = record.get("raw", [])
+		if raw.size() > 9 and int(raw[9]) != 0:
+			continue
+		var got_item := false
+		var pickup_only := true
+		for define_id in entity_scripts[entity_id]:
+			var body := define_body(int(define_id))
+			if body.contains("GetItem("):
+				got_item = true
+			if not _pickup_only_define(body):
+				pickup_only = false
+				break
+		if pickup_only and got_item:
+			hidden_item_pickups[entity_id] = true
+
+func _pickup_only_define(body: String) -> bool:
+	if body.strip_edges().is_empty():
+		return false
+	for line in body.split("\n"):
+		var text := line.strip_edges()
+		if text.is_empty() or text.begins_with(";") or text.begins_with("//"):
+			continue
+		var paren := text.find("(")
+		if paren <= 0:
+			return false
+		if not HIDDEN_PICKUP_COMMANDS.has(text.substr(0, paren)):
+			return false
+	return true
 
 func entity_stage_define(id: int, chain: int, stage: int) -> int:
 	var head := entity_chain_head(id, chain)

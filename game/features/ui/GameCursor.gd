@@ -22,6 +22,8 @@ class_name GameCursor
 ## 但各页面自己的绘制流程仍会调用 sub_411D18，指针继续跟随鼠标、块号保持最后值。
 
 const TICK_SECONDS := 0.06
+## 原版默认箭头块号（Cur.JVG 块 1）。
+const DEFAULT_BLOCK := 1
 
 ## 当前块号（原版 0x8242C8）。1=默认箭头、0=禁止符、2=对话气泡、3=门、4=张手抓取。
 var block := 1
@@ -91,6 +93,15 @@ func _apply_mouse_mode() -> void:
 		Input.set_mouse_mode(want)
 
 func _process(delta: float) -> void:
+	# 菜单/对话等模态把主循环暂停后，地图的 `_update_walk_cursor()` 不再执行，
+	# 指针会一直保留打开菜单前的块号（门口=3 门、可拾取=4 抓取手、NPC=2 气泡、
+	# 不可走格=0 禁止符）。原版菜单里画的是默认箭头（Cur 块 1），所以暂停期间
+	# 强制回默认箭头。这一步必须在下面的 active/shown 早退之前执行——
+	# 否则被隐藏的指针仍会把旧块号留在 current_state() 里。
+	if get_tree().paused and block != DEFAULT_BLOCK:
+		block = DEFAULT_BLOCK
+		frame = 0
+		_tick = 0.0
 	if not active or not shown:
 		if _sprite.visible:
 			_sprite.visible = false

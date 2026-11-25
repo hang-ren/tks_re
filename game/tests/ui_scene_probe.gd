@@ -144,15 +144,6 @@ func _ready() -> void:
 	title.call("_on_quit")
 	output.title_signals = signals_seen.duplicate()
 	title.free()
-	var opening := make_ui("OpeningCutscene")
-	watch(opening, "finished")
-	opening.call("_spawn_council")
-	output.opening_council = snapshot(opening)
-	opening.play()
-	opening.call("_skip")
-	await get_tree().create_timer(1.1).timeout
-	output.opening_finished = signals_seen.finished
-	opening.free()
 	var ending := make_ui("EndingScreen")
 	watch(ending, "closed")
 	ending.get("_video").speed_scale = 64.0

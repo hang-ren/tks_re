@@ -37,6 +37,10 @@ const ENTITY_TICK_SECONDS := 0.06
 ## 原版 sub_412390 交给 sub_411BA4 的第二个参数：3 拍换一帧。
 const CURSOR_FRAME_TICKS := 3
 
+## === 悬停提示（sub_4070E0 + sub_40711C）===
+## 几何与配色常量都在 HoverHintLabel（独立场景节点），MapScene 只负责
+## 决定「现在该显示哪条文本、鼠标在哪」。
+
 ## === 场景参数（由每图的继承场景设置）===
 ## 原版场景编号（manifest 的 scene_id）。
 @export var scene_id: int = -1
@@ -125,6 +129,10 @@ var _cursor_frame := 3
 var _cursor_visible := false
 var _battle_cursor_suspended := false
 var _battle_cursor_was_shown := false
+## 悬停提示文字（原版 0x7547F0/0x7547E8/0x7547EC 与 40711C 的绘制）。
+## 画布是场景节点（MapScene.tscn 的 HoverHint CanvasLayer/Label），不在脚本里 new。
+var _hover_hint_text_current := ""
+@onready var _hover_hint_label: HoverHintLabel = %HoverHint
 @onready var ambient_layer: MapAmbient = %Ambient
 var encounter_cooldowns: Dictionary = {}
 var _player_moved_this_tick := false
@@ -194,6 +202,7 @@ func _exit_tree() -> void:
 	input_locked = false
 	if speech_bubbles != null and is_instance_valid(speech_bubbles):
 		speech_bubbles.clear()
+	_exit_tree_hover_hint()
 
 static func clear_navigation_cache() -> void:
 	_world_navigation_cache.clear()
@@ -591,11 +600,24 @@ func _debug_dump_ani() -> void:
 func _update_walk_cursor(delta: float) -> void:
 	if game_cursor == null or player == null:
 		return
+	# 结局自循环在 ui_modal_open() 里也算模态，必须排在它前面：
+	# 4128C4 的结局循环仍调用 411D18 画 Cur 第10块，指针不能按菜单那套收起。
 	if ending_ui != null and is_instance_valid(ending_ui) and ending_ui.visible:
 		# 4128C4：结局自循环使用 Cur 第10块，间隔3。
 		game_cursor.set_block(10, 3)
 		game_cursor.set_shown(true)
+		_clear_hover_hint()
 		return
+	if ui_modal_open():
+		game_cursor.set_shown(false)
+		_clear_hover_hint()
+		return
+	if dialogue != null and dialogue.visible:
+		# 对话框也是原版自循环模态（40A518），它不调用 412390，提示不会再被写；
+		# 指针本身由对话框自己的绘制流程画，这里只管收提示。
+		_clear_hover_hint()
+		return
+	game_cursor.set_shown(true)
 	var battle_open: bool = battle_requested or (battle_ui != null \
 		and is_instance_valid(battle_ui) and battle_ui.visible)
 	if battle_open:
@@ -604,6 +626,7 @@ func _update_walk_cursor(delta: float) -> void:
 			_battle_cursor_suspended = true
 		if game_cursor.shown:
 			game_cursor.set_shown(false)
+		_clear_hover_hint()
 		return
 	if _battle_cursor_suspended:
 		game_cursor.set_shown(_battle_cursor_was_shown)
@@ -613,6 +636,10 @@ func _update_walk_cursor(delta: float) -> void:
 	var mask := l2_at(int(mouse.x), int(mouse.y)) if not l2_bytes.is_empty() else 1
 	var hit = _cursor_hit_entity(mouse)
 	var block := -1
+	## 只有走到原版 0x412460 提示分支的实体才允许显示提示：
+	## flags&1 为 0 时 0x412417 直接跳到 0x412511，封锁中的门 0x412438 直接跳到
+	## 0x4124B7，两者都在提示分支之前，原版对它们不显示提示。
+	var hint_entity: EntityRoot = null
 	if hit == null:
 		# 0x4124EE 起：没有实体时，只有「脚下是可行走格」才用箭头，否则禁止符。
 		block = 1 if mask > 0 else 0
@@ -623,6 +650,7 @@ func _update_walk_cursor(delta: float) -> void:
 		elif entity.entity_type == 10 and entity.record.gate_block_mode > 0:
 			block = 0
 		else:
+			hint_entity = entity
 			var cid: int = entity.record.cursor_id
 			var takeable: bool = [5, 20, 110, 200].has(entity.entity_type)
 			if cid != 0:
@@ -633,8 +661,67 @@ func _update_walk_cursor(delta: float) -> void:
 				block = -1
 	if block >= 0:
 		game_cursor.set_block(block, CURSOR_FRAME_TICKS)
-		if hit != null:
-			_hover_hint(hit)
+	if hint_entity != null:
+		_hover_hint(hint_entity)
+	else:
+		# 0x4123D8 的 FUN_004070d8 与本帧未命中：提示立即清空。
+		_clear_hover_hint()
+
+## 原版 0x41246E 的提示分支：`(flags & 8) != 0 && d23 != 0` → sub_4070E0(d23)。
+## flags 位与 d23 都是记录里的原始值，**不做任何兜底**。
+## 实测 395 个门：flags 分布 15(371)/14(6)/13(3)/12(7)/3(2)/2(1)/0(3)/16391/65551。
+## 其中 14 = 0b1110、13 = 0b1101、12 = 0b1100 **都含 bit3(0x8)**；真正没有 bit3 的
+## 只有 3/2/0/16391 这 7 个，而它们的 d23 也都是 0。也就是说数据里「d23>0 但
+## flags 缺 bit3」的门一个都没有（388 个有 d23 的门全部带 bit3），
+## 所以两个条件在原始数据上等价；这里仍按原版两条独立判断实现，
+## 脚本 SetHint(id, hint, 0) 清掉 bit3 时提示必须立刻消失。
+func _hover_hint(entity: EntityRoot) -> void:
+	var flags := int(entity.record.flags)
+	if (flags & 8) == 0:
+		_clear_hover_hint()
+		return
+	var hint: int = entity.record.hint_id
+	if hint <= 0:
+		_clear_hover_hint()
+		return
+	entity.set_hint(hint, true)
+	var text := _hover_hint_text(hint)
+	if text.is_empty():
+		_clear_hover_hint()
+		return
+	_show_hover_hint(text, entity.cursor_id == 3)
+
+## 4070E0 的 hint 是 TKT id，4067E8 在 TKTalk.txt 的 id 表里查表后返回字符串指针。
+## 门的 d23 实测 100..288，全部能在 `assets/text/tkt_sc_by_id.json` 里查到目的地
+## 场景名（d23=103 → 「左慈仙人的小屋」，d23=100 → 「大地图」）。
+## 注意**不能**用 scene_id+300 反推：395 个门的 hint 与 300+target_scene 全不相等。
+func _hover_hint_text(hint: int) -> String:
+	# TKT 文本可能带换行/控制码；提示条只画第一行（原版 40711C 也是单行底框）。
+	var text := GameData.display_text_raw(hint)
+	if text.contains("\n"):
+		text = text.split("\n")[0]
+	return text.strip_edges()
+
+## 4070E0 写 0x7547F0/0x7547E8/0x7547EC；40711C 再据此布局底框与文字。
+## 鼠标屏幕坐标由 GameCursor 提供（与指针绘制的同一套换算），
+## x 以鼠标为中心、y 取鼠标上方 0x20 像素——几何全在 HoverHintLabel 里。
+func _show_hover_hint(text: String, avoid_portal_cursor: bool = false) -> void:
+	if _hover_hint_label == null:
+		return
+	_hover_hint_label.place_at(game_cursor.mouse_position(), text, avoid_portal_cursor)
+	_hover_hint_text_current = text
+
+## 鼠标离开实体 / 打开模态 / 换图时清空（对应 4123D8 的 FUN_004070d8 写 0x7547F0=0）。
+func _clear_hover_hint() -> void:
+	_hover_hint_text_current = ""
+	if _hover_hint_label != null:
+		_hover_hint_label.clear()
+
+## 场景销毁时只清文本：提示画布是 MapScene.tscn 的固定节点，随场景一起释放。
+func _exit_tree_hover_hint() -> void:
+	_hover_hint_text_current = ""
+	if _hover_hint_label != null and is_instance_valid(_hover_hint_label):
+		_hover_hint_label.clear()
 
 ## 原版 0x824280/0x824284 = 视口原点 + 鼠标客户区坐标（sub_406CE0 每帧重算）。
 ## 这里用同一个换算：屏幕点 → 世界点，命中判定与渲染用的是同一套坐标。
@@ -766,15 +853,6 @@ func _sprite_pixel_hit(entity: EntityRoot, mouse: Vector2) -> bool:
 	if entity.sprite.flip_v:
 		py = image_size.y - 1 - py
 	return alpha.get_bit(px, py)
-
-## 原版 0x412482：flags & 8 且 d23 > 0 时调用 sub_4070E0 在鼠标上方画提示文字。
-func _hover_hint(entity: EntityRoot) -> void:
-	if (entity.record.flags & 8) == 0:
-		return
-	var hint: int = entity.record.hint_id
-	if hint <= 0:
-		return
-	entity.set_hint(hint, true)
 
 ## 光标命中矩形。原版 sub_410B74 的 bbox 兜底读的就是 d18..d21（世界坐标碰撞盒），
 ## type 110 没有精灵可采样，统一用它，命中范围才和原版一致。
@@ -1030,9 +1108,12 @@ func _pending_click_in_range() -> bool:
 			or target.pickup_taken:
 		return false
 	if _is_clickable_portal(target):
-		# 传送门没有普通交互距离。点击行走必须先把玩家脚底带进
-		# 4081F8 使用的门框，随后由同一拍的 _update_triggers 触发换图。
-		return _trigger_rect(target).intersects(_player_foot_rect())
+		# 传送门没有普通交互距离。原版点击后就是 40701C/407AA8 的直线行走，
+		# 停步要等 4081F8 的两道条件（d50 深度、d51 朝向）都成立——只踩到门框
+		# 外缘时深度还不对（例 #6 左慈住所门：门框边 d22=1，门内才是 99），
+		# 提前停步会让换图永远不触发，所以这里按触发条件判定。
+		return _trigger_rect(target).intersects(_player_foot_rect()) \
+			and _portal_condition_ok(target)
 	return within_interact_range(target)
 
 func _stop_click_walk() -> void:
@@ -1150,9 +1231,10 @@ func handle_world_click(click_world: Vector2) -> void:
 	var target_entity = entity_at(click_world)
 	if target_entity != null and target_entity != player:
 		if _is_clickable_portal(target_entity):
+			# 门没有交互距离，也不会调用 _interact_with：点击只负责把玩家用
+			# 407AA8 的直线点击行走带到门中心，换图由 _update_triggers 判定
+			# 脚底进门框且 d50/d51 成立后统一处理。
 			pending_click_entity = target_entity.entity_id
-			# 门的点击目标使用实体中心。完成条件是脚底进入门框，
-			# 不能用普通实体的交互距离（传送门的距离字段为 0）。
 			_begin_click_walk(target_entity.position)
 			return
 		if within_interact_range(target_entity):
@@ -1163,7 +1245,8 @@ func handle_world_click(click_world: Vector2) -> void:
 			_interact_with(target_entity)
 			return
 		pending_click_entity = target_entity.entity_id
-		# 原版4099B0→40701C直接传目标d10/d11，没有额外脚底偏移。
+		# 原版4099B0→40701C直接传目标d10/d11，没有额外脚底偏移；传送门同样
+		# 走这条直线点击行走（407AA8），不做 A* 绕行，速度与普通移动一致。
 		_begin_click_walk(target_entity.position)
 		return
 	pending_click_entity = -1
@@ -2183,6 +2266,13 @@ func _update_triggers() -> void:
 		return
 
 func _trigger_portal(entity: EntityRoot) -> void:
+	# 触发已经由 _update_triggers 判定：点击行走的状态到此结束，剩下的换图/B 链
+	# 由下面统一处理。必须连 move_target_active / pending_click_entity 一起清，
+	# 否则换图后这张地图的「点击行走」状态还留在 true。
+	move_target_active = false
+	pending_click_entity = -1
+	if player != null and is_instance_valid(player):
+		player.set_manual_motion(Vector2.ZERO)
 	if OS.get_environment("SANGUO_WALK_DEBUG") == "1":
 		var record: EntityRecord = entity.record
 		print("[portal] TRIGGER id=", entity.entity_id, " cond=", record.depth_condition,

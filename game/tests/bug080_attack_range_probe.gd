@@ -145,10 +145,19 @@ func _run() -> void:
 		var expected_damage := BattleRules.roll_damage(hero, far_enemy, 1.0, expected_rng)
 		_battle._rng.reseed(1234)
 		await _battle._attack(hero, far_enemy)
+		# 伤害数字在缺陷 17 修复后走原版 FONT9696 通道（BattleDamageText），
+		# 不再生成 BattleFloatText 标签；两种来源都要收，才能断言「飘字与伤害一致」。
 		var damage_labels: Array[String] = []
 		for child in _battle.hud_root.get_children():
 			if child is BattleFloatText and child.text.begins_with("-"):
 				damage_labels.append(child.text)
+		var number_layer: Node = _battle.hud_root.get_node_or_null("BattleDamageText")
+		if number_layer != null and number_layer.has_method("records"):
+			for record: Dictionary in number_layer.records():
+				if int(record.get("damage", 0)) < 0:
+					damage_labels.append("miss")
+				else:
+					damage_labels.append("-%d" % int(record.get("damage", 0)))
 		_check(expected_damage > 0 and int(far_enemy["hp"]) == 100000 - expected_damage,
 			"武器 %d 普通攻击只结算一次伤害" % weapon[0])
 		_check(damage_labels == ["-%d" % expected_damage],

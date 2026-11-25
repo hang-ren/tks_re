@@ -17,6 +17,11 @@ var reward_multiplier := 1
 var drop_lines: Array = []
 var drop_queue: Array[Dictionary] = []
 var level_lines: Array = []
+## 结算页 43B648 的掉落行直接用「物品 id + 数量」画图标/名字/数量；
+## drop_queue 在 flush_drops 里会被清空，这里留存本场实际入队的条目副本。
+var granted_drops: Array[Dictionary] = []
+## 43B7FC 里升级会把 word_9D6F50[unit] 置 1，结算循环据此闪「Lv Up」(wm 块14)。
+var leveled_ids: Dictionary = {}
 
 func reset() -> void:
 	exp_pool = 0
@@ -31,6 +36,8 @@ func reset() -> void:
 	drop_lines.clear()
 	drop_queue.clear()
 	level_lines.clear()
+	granted_drops.clear()
+	leveled_ids.clear()
 
 ## 原版 4400DC：只有阵营100击中阵营signed byte<10的目标才生成普通奖励。
 ## B(v)=v+trunc(v*signed_byte(enemy_power)/3)，与人物等级无关。
@@ -114,6 +121,8 @@ func queue_drop(item_id: int, count: int) -> void:
 		drop_queue.append({"item_id": item_id, "count": count})
 
 func flush_drops() -> void:
+	# 43B648 逐条画掉落队列（不合并同类），结算页需要原始条目，先留副本。
+	granted_drops = drop_queue.duplicate(true)
 	for entry: Dictionary in drop_queue:
 		var count := mini(99, int(entry["count"]))
 		if count <= 0:
@@ -210,6 +219,7 @@ func grant_rewards(living: Array, rng: TksRandom) -> void:
 			unit["eva"] = int(character.eva)
 			unit["spd"] = int(character.spd)
 			level_lines.append("%s 升到了 Lv%d！" % [String(unit["name"]), int(character.level)])
+			leveled_ids[character_id] = true
 	flush_drops()
 	if gold_pool > 0:
 		granted_gold = gold_pool

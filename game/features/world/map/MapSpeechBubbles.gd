@@ -26,6 +26,11 @@ const MAX_TALK_BUBBLES := 16
 const FONT_SIZE := 16
 const TILE_SIZE := 16
 const BORDER_ALPHA := 28.0 / 32.0
+## 气泡中部填充 RGB = Cur 块20 边框瓷砖的中心像素 (49,60,82)。
+## 中部与四边必须同色同 alpha（28/32），否则文字行后会出现一条明显的横带。
+const FILL_R := 49
+const FILL_G := 60
+const FILL_B := 82
 
 var _bubbles: Array[Bubble] = []
 var _talk_bubbles: Array[Bubble] = []
@@ -252,17 +257,22 @@ func _draw() -> void:
 func _draw_background(entry: Bubble) -> void:
 	var pos := Vector2(entry.rect.position)
 	var size := entry.size
+	# 40A9BC 的 style=1 顺序**必须照抄**，否则会出现接缝：
+	#   ① 上下两条 16px 瓷砖（先画，随后被 ② 覆盖大半，只在上/下留 2px 亮边）
+	#   ② `local_58` = `local_48` 左右各 +10/−10，**上下不变**，`44F8B4` 填充
+	#   ③ 左右两条瓷砖  ④ 四角  ⑤ 尾巴(side+3)
+	# 中部填充的高度必须是整块，只按 10px 上下内缩会在字行上下留出
+	# 与边框不同色的横带——就是用户报的「字体段落背景」。
+	var fill := Color(FILL_R / 255.0, FILL_G / 255.0, FILL_B / 255.0, BORDER_ALPHA)
 	if entry.style == 0:
-		draw_rect(Rect2(entry.rect), Color(0, 0, 0, 24.0 / 32.0))
+		draw_rect(Rect2(entry.rect), fill)
 		return
 	if entry.style != 1:
 		return # 40A9BC 只有 style=0/1 绘制背景，其余仅绘制文字。
-	# 40A9BC：中部填充、四边16px瓷砖、四角、尾巴（side+3）。
-	draw_rect(Rect2(pos + Vector2(10, 10), Vector2(size - Vector2i(20, 20))),
-		Color(0, 0, 0, BORDER_ALPHA))
 	for i in maxi(0, (size.x - 20 + 15) / TILE_SIZE):
 		_draw_frame(entry.frame_base + 6, pos + Vector2(10 + i * TILE_SIZE, -2), BORDER_ALPHA)
 		_draw_frame(entry.frame_base + 9, pos + Vector2(10 + i * TILE_SIZE, size.y - 10), BORDER_ALPHA)
+	draw_rect(Rect2(pos + Vector2(10, 0), Vector2(size.x - 20, size.y)), fill)
 	for i in maxi(0, (size.y - 20 + 15) / TILE_SIZE):
 		_draw_frame(entry.frame_base + 7, pos + Vector2(-2, 10 + i * TILE_SIZE), BORDER_ALPHA)
 		_draw_frame(entry.frame_base + 8, pos + Vector2(size.x - 10, 10 + i * TILE_SIZE), BORDER_ALPHA)

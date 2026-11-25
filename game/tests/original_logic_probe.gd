@@ -312,9 +312,13 @@ func _test_intelligence_lifecycle(battle: BattleScene) -> void:
 				panel_inverse * label.get_global_transform().origin, label.size,
 				label.get_theme_font_size("font_size"),
 			])
+			# 2026-11-25：六维标题/数值改为原版位图字（437F68 的 ctx 是
+			# FTYPE1@24，438100.. 的数值用同一 ctx 的 "%3d"）。字号因此从旧版
+			# 系统字体的 13 改为 24，Label 高度随字体行高 25（24px 字格 + 1）。
+			# 位置（254/307/354/407/454/507, 12/44）不变。
 			expected_geometry.append([
 				Vector2(254 + index % 3 * 100 + entry * 53, 12 if index < 3 else 44),
-				Vector2(96 if entry == 0 else 43, 23), 13,
+				Vector2(96 if entry == 0 else 43, 25), 24,
 			])
 	_check("a11_static_attribute_geometry", attribute_geometry, expected_geometry)
 	var icon_geometry: Array = []
@@ -348,7 +352,10 @@ func _test_intelligence_lifecycle(battle: BattleScene) -> void:
 	battle._set_intelligence(235, 1)
 	battle._set_intelligence(236, 52)
 	battle.battle_hud.refresh_active(enemy)
-	_check("a11_hud_details_and_status", [battle.battle_hud._intelligence_labels[0].text, battle.battle_hud._intelligence_values[0].text, battle.battle_hud._status_icons[0].texture != null], ["攻击", str(int(enemy.atk)), true])
+	# 2026-11-25：标题改回原版字符串（0x4EBABD 起的 Big5「攻擊/命中/移動/防禦/
+	# 閃避/速度」，字库按繁体字形绘制）；数值改原版 "%3d" 右对齐到 3 位
+	# （438100..，FTYPE1@24 → ASCII 半宽步进 12）。
+	_check("a11_hud_details_and_status", [battle.battle_hud._intelligence_labels[0].text, battle.battle_hud._intelligence_values[0].text, battle.battle_hud._status_icons[0].texture != null], ["攻擊", "%3d" % int(enemy.atk), true])
 	_check("a11_hud_enemy_uses_plain_bars", battle.battle_hud.get_node("%Bars").texture, battle._wm_texture(4, 0))
 	battle.battle_hud.refresh_active(caster)
 	_check("a11_hud_ally_uses_status_bars", battle.battle_hud.get_node("%Bars").texture, battle._wm_texture(1, 0))

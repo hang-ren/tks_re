@@ -284,27 +284,11 @@ func _ready() -> void:
 	_main._return_to_title()
 	response = await pilot._execute({"op": "click", "x": 320, "y": 314})
 	await _frames(3)
-	_check(response.ok and _main.opening_cutscene.visible and not _main.title_screen.visible,
+	_check(response.ok and not _main.title_screen.visible,
 		"logical click starts a real new game from the title")
-	var captions: Array[String] = []
-	for index in 3:
-		deadline = Time.get_ticks_msec() + 5000
-		var opening = _main.opening_cutscene
-		while opening.visible and not (opening._prompt.visible and opening._waiting) \
-				and Time.get_ticks_msec() < deadline:
-			await get_tree().process_frame
-		var caption := String(opening._caption.text)
-		_check(opening.visible and opening._prompt.visible and not captions.has(caption),
-			"opening caption %d becomes ready" % index)
-		captions.append(caption)
-		response = await pilot._execute({"op": "key", "key": "Enter"})
-		await _frames(3)
-		print("STORY_PILOT caption ", index, " after key ", pilot.snapshot().get("opening_caption", {}))
-	deadline = Time.get_ticks_msec() + 5000
-	while _main.opening_cutscene.visible and Time.get_ticks_msec() < deadline:
-		await get_tree().process_frame
-	_check(not _main.opening_cutscene.visible and is_instance_valid(_main.current_map),
-		"ordinary Enter inputs finish all opening captions and mount the real map")
+	_check(is_instance_valid(_main.current_map) and _main.current_map.scene_id == 1,
+		"new game mounts the initial map directly")
+	_check(GameState.intro_stage == 2, "new game marks the skipped opening as completed")
 	print("STORY_PILOT ", "PASS" if _errors == 0 else "FAIL",
 		" checks=", _checks, " errors=", _errors)
 	await Audio.shutdown()

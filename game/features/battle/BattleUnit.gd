@@ -10,6 +10,9 @@ extends Node2D
 ## 都按字典跑），本场景只负责「这具身体」——位移、朝向帧、HUD 跟随。
 
 @onready var sprite: Sprite2D = $Sprite
+@onready var hit_overlay: Sprite2D = $HitOverlay
+@onready var hit_overlay_mid: Sprite2D = $HitOverlayMid
+@onready var hit_overlay_far: Sprite2D = $HitOverlayFar
 @onready var hud: Node2D = $Hud
 @onready var action_layers: Node2D = $ActionLayers
 @onready var action_sprites: Array[Sprite2D] = [
@@ -86,6 +89,59 @@ func clear_action_visuals() -> void:
 	for layer_sprite in action_sprites:
 		layer_sprite.visible = false
 		layer_sprite.texture = null
+	if sprite != null:
+		sprite.visible = true
+	clear_hit_overlay()
+
+## 原版受击反馈是**把当前 Awt 待机帧再叠画几遍**，不是受击动作、也不是整只染色。
+## `004434bc.asm:00443f57-004440b8`（`9D6FC6[unit] > 0 且 != 10` 分支）：
+##   · 正常 1 次：直接 `454d24`（原样贴）
+##   · alpha=0x14(20) 原位再贴 1 次
+##   · alpha=0x0c(12) 偏移 1 次：x -= (8-h)/2, y += (8-h)/4
+##   · alpha=0 反向偏移 1 次：x += (8-h)/4, y += (8-h)/2
+## 其中 `h` = `9D7048[]` 里该单位那一项（0..14，每帧 +1，到 15 封顶）；
+## 幅度 `(8-h)` 随 h 增大递减到 0，也就是抖动快速停下。
+## 叠画用的是**同一条待机帧**，所以底层 sprite 本身不能变色。
+func show_hit_overlay(texture: Texture2D, offset: Vector2, h: int) -> void:
+	if hit_overlay == null:
+		return
+	if texture == null:
+		clear_hit_overlay()
+		return
+	# `004434bc.asm` 受击分支（`9D6FC6 > 0 且 != 10`）把**本体那一帧**替换成 3 层：
+	#   0x443fe9  `454D24(..., frame, a6=0x14)` → alpha 20/32，原位
+	#   0x44401a  `454D24(..., frame, a6=0x0c)` → alpha 12/32，
+	#             x −= (8−h)/2、y += (8−h)/4（h = 9D7048[unit]，0..14）
+	#   0x444069  `4559D0(..., 0x6, 0x0)`        → alpha 6/32，
+	#             x += (8−h)/4、y += (8−h)/2
+	# 注意这 3 层**取代**原始不透明帧（分支里没有再画一次原样帧），
+	# 所以受击期间本体要隐藏，才能复现原版「闪烁 + 抖动」的观感。
+	var slack := maxf(0.0, float(8 - clampi(h, 0, 8)))
+	var layers: Array = [
+		[hit_overlay, offset, 20.0 / 32.0],
+		[hit_overlay_mid, offset + Vector2(-slack * 0.5, slack * 0.25), 12.0 / 32.0],
+		[hit_overlay_far, offset + Vector2(slack * 0.25, slack * 0.5), 6.0 / 32.0],
+	]
+	for layer: Array in layers:
+		var node: Sprite2D = layer[0]
+		if node == null:
+			continue
+		node.texture = texture
+		node.position = layer[1]
+		node.modulate = Color(1, 1, 1, float(layer[2]))
+		node.visible = true
+	if sprite != null:
+		sprite.visible = false
+
+func clear_hit_overlay() -> void:
+	for node in [hit_overlay, hit_overlay_mid, hit_overlay_far]:
+		var overlay := node as Sprite2D
+		if overlay == null:
+			continue
+		overlay.visible = false
+		overlay.texture = null
+		overlay.position = Vector2.ZERO
+		overlay.modulate = Color.WHITE
 	if sprite != null:
 		sprite.visible = true
 

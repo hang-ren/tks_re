@@ -101,6 +101,15 @@ func tkact_action(tkact_id: int) -> Dictionary:
 		"layers": layers,
 	}
 
+## TKAct 记录本身不带 exec_flags（它在 TKKon 上），但渲染时要靠这一位决定
+## 是否保留 Awt 待机层。`004434bc.asm:00444136-00444147`：
+##   CMP 单位==出招单位 → TEST byte[0x9d6c4e],0x1 → JZ 跳过 Awt。
+## `9D6C4E` 就是该 TKKon 的 exec_flags 低字节。数据自洽（零例外）：
+## 650 条 TKKon 里 exec_flags&1==1 的 59 条**全部没有 type=1 层**；
+## 反过来 548 条有 type=1 层的**全部 bit0=0**（另 8 条是完全没有层的空动作）。
+func _kon_exec_flags(kon: Dictionary) -> int:
+	return int(kon.get("exec_flags", 0))
+
 ## 原版 sub_4434BC 对 TKAct[4..11] 的事件帧统计。
 ## 只有严格递增、且小于动作总帧数的有效前缀会计入分段数。
 func action_event_frames(action: Dictionary) -> Array:
@@ -152,6 +161,7 @@ func attack_anim(character_id: int) -> Dictionary:
 	var action := tkact_action(tkact_id)
 	if action.is_empty():
 		return {}
+	action["exec_flags"] = _kon_exec_flags(tkkon_records[kon_idx])
 	for layer in action.get("layers", []):
 		if int(layer.get("type", 0)) == 1:
 			action["block"] = int(layer.get("block", -1))
@@ -171,6 +181,7 @@ func skill_anim(character_id: int, skill_id: int) -> Dictionary:
 	var action := tkact_action(tkact_id)
 	if action.is_empty():
 		return attack_anim(character_id)
+	action["exec_flags"] = _kon_exec_flags(kon)
 	return action
 
 ## 原版 WarPC[527*i + 273 + skill] -> TKKon 记录索引。

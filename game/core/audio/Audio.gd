@@ -25,6 +25,7 @@ var _sfx_playback: AudioStreamPlaybackPolyphonic
 ## voice id → sound_id，用于 StopSound 精确停某一路。
 var _voice_sounds: Dictionary = {}
 var _sfx_muted := false
+var _bgm_muted := false
 var _sfx_volume := 4
 var _bgm_volume := 5
 var _shutdown_requested := false
@@ -115,6 +116,8 @@ func stop_bgm() -> void:
 
 func set_sfx_muted(muted: bool) -> void:
 	_sfx_muted = muted
+	# 已开始播放的 voice 不受 `play_sfx` 的早退保护，必须同步把通道压到 -80dB。
+	_apply_volume(_sfx, _sfx_volume)
 
 ## 原版音量档位 1..5（存档 var 1/2），每档 3dB。
 func set_sfx_volume(volume: int) -> void:
@@ -125,5 +128,15 @@ func set_bgm_volume(volume: int) -> void:
 	_bgm_volume = clampi(volume, 1, 5)
 	_apply_volume(_bgm, _bgm_volume)
 
+func set_bgm_muted(muted: bool) -> void:
+	_bgm_muted = muted
+	_apply_volume(_bgm, _bgm_volume)
+
 func _apply_volume(player: AudioStreamPlayer, volume: int) -> void:
-	player.volume_db = -3.0 * (5 - volume)
+	if player == null:
+		return
+	var muted := _bgm_muted if player == _bgm else _sfx_muted
+	if muted:
+		player.volume_db = -80.0
+	else:
+		player.volume_db = -3.0 * (5 - volume)

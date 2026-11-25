@@ -605,7 +605,7 @@ func snapshot(detail: bool = false) -> Dictionary:
 		"scene_name": "" if not is_instance_valid(map) else GameData.scene_name(map.scene_id),
 		"title": host.get_parent().title_screen.visible,
 		"title_ui": _title_state(detail),
-		"opening": host.get_parent().opening_cutscene.visible,
+		"opening": false,
 		"position": [] if not is_instance_valid(map) or map.player == null else _xy(map.player.position),
 		"controllable": host._debug_controllable(),
 		"safe_to_save": _safe_to_save(), "money": GameState.money, "party": party,
@@ -622,12 +622,6 @@ func snapshot(detail: bool = false) -> Dictionary:
 		"battle": {"visible": battle.visible, "state": battle._state,
 			"round": battle._round, "auto": battle_auto},
 	}
-	var opening = host.get_parent().opening_cutscene
-	if opening.visible:
-		result["opening_caption"] = {
-			"text": opening._caption.text,
-			"ready": opening._prompt.visible and opening._waiting,
-		}
 	if is_instance_valid(map):
 		result["locked"] = map.input_locked
 		result["player_act"] = map.player_act

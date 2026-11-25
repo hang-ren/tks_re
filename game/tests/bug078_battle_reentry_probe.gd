@@ -43,7 +43,8 @@ func _wait_for_result_confirmation(panel: BattleResultPanel, label: String) -> v
 	_result_waits_finished[label] = true
 
 func _show_stale_result_display(panel: BattleResultPanel) -> void:
-	await panel.show_lines(12, [], [], [])
+	# 结算标题现在是独立的异步开场（43BFE8）；旧开场被新结算作废时必须自己退出。
+	await panel.play_title_intro(12)
 	_stale_result_display_finished = true
 
 func _finish(main: Node) -> void:
@@ -140,7 +141,8 @@ func _ready() -> void:
 	await get_tree().process_frame
 	result_panel.cancel_wait()
 	result_panel.begin_result()
-	result_panel.exp_label.modulate.a = 0.25
+	var exp_row: Label = result_panel.rows_root.get_node("Row0/Exp")
+	exp_row.modulate.a = 0.25
 	for frame in 120:
 		if _stale_result_display_finished:
 			break
@@ -149,7 +151,7 @@ func _ready() -> void:
 		await get_tree().process_frame
 	_check(_stale_result_display_finished,
 		"cancelling an old result display releases its animation wait")
-	_check(is_equal_approx(result_panel.exp_label.modulate.a, 0.25),
+	_check(is_equal_approx(exp_row.modulate.a, 0.25),
 		"cancelling an old result display does not animate the newer panel")
 	_check(result_panel.visible and result_panel.waiting,
 		"an old result display cannot close a newer panel")

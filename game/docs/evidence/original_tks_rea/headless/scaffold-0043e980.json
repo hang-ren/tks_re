@@ -1,8 +1,0 @@
-{
-  "provider": "Ghidra headless 12.1.4",
-  "operation": "exact_function_decompile",
-  "target_sha256": "6536d244e65aed6189d9fb5a9b6a52e19f6eb7f4c4d49c28e20c9e4612d81e2a",
-  "target_name": "game_payload.exe",
-  "requested_address": "0x0043e980",
-  "status": "exact_function_not_found"
-}

@@ -3,11 +3,24 @@ extends Control
 ## 原版 sub_452658 命令矩形 (434,129,136,28*n)；只呈现指令并向上发送选择。
 signal command_selected(command: StringName)
 
+## 战斗指令文字的原版位图字体（FONT9696 + 1px 黑投影）。
+const BATTLE_FONT := preload("res://features/ui/BattleBitmapFont.gd")
+
+## 原版 sub_452658 的硬编码矩形：x=434、y=129、w=136、行高 28。
+const MENU_POSITION := Vector2(434, 129)
+const MENU_WIDTH := 136.0
 const ROW_HEIGHT := 28
 const LABEL_COLUMN_WIDTH := 52.0
-const LABEL_COLUMN_POSITIONS := [Vector2(8, -2), Vector2(59, -2)]
-const LABEL_NORMAL := Color(0.96, 0.95, 0.9, 1)
-const LABEL_HOVER := Color(0.45, 0.95, 0.92, 1)
+## 行内两列的**局部**左上角（相对按钮，按钮 = 整条行矩形）。
+## 绝对落点 = 面板原点 434,129 + 按钮(0,28i) + 这里 → 文字盒 (448,130) / (499,130)，
+## 即原版 439411 的 `44E49C(x+8, row_y+2)` 再按 52px 列居中；录像 0655 实测
+## 「移」ink 起 x_game 469.4、「動」517.7，对应盒中心 474 / 525。
+const LABEL_COLUMN_POSITIONS := [Vector2(14, 1), Vector2(65, 1)]
+## 439601 `44B028(0x1F=31)` = 调色板白（FCOLOR32 0xFFFF）；悬停 4394DD
+## `44B028(0x15=21)` = 调色板青（FCOLOR22 0x07FF）。原版只用这两档
+## （43961C 的 0x01 是禁用项灰，重制版没有禁用指令）。
+const LABEL_NORMAL := Color(1, 1, 1, 1)
+const LABEL_HOVER := Color(0, 1, 1, 1)
 const COMMAND_BUTTON_SCENE: PackedScene = preload("res://features/battle/components/BattleCommandButton.tscn")
 
 var _font: Font
@@ -20,7 +33,8 @@ var _font: Font
 
 func configure(font: Font) -> void:
 	_font = font
-	_description.add_theme_font_override("font", font)
+	# 439549：悬停说明是 FTYPE0@16（desc16），调色板 0x10=16 → FCOLOR17 米白。
+	BATTLE_FONT.apply(_description, &"desc16", BATTLE_FONT.palette(16))
 
 func show_commands(commands: Array) -> void:
 	clear()
@@ -56,8 +70,11 @@ func _add_command(text: String, row: int, callback: Callable, description: Strin
 	var button: Button = COMMAND_BUTTON_SCENE.instantiate()
 	button.text = text
 	button.set_meta("description", description)
-	button.size = Vector2(124, ROW_HEIGHT - 2)
-	button.position = Vector2(440, 132 + row * ROW_HEIGHT)
+	# 原版 4393A8 的每行是整条 (434, 129+28i, 136, 28)：命中矩形与绘制矩形相同，
+	# 指针落在行内任意位置都亮黄条（4394A5 选中的行画 wm b8 f6）。旧实现把按钮
+	# 缩到 (440,132,124,26)，行内 3~6px 的边带不触发高亮，与录像手感不同。
+	button.size = Vector2(MENU_WIDTH, ROW_HEIGHT)
+	button.position = MENU_POSITION + Vector2(0, row * ROW_HEIGHT)
 	button.add_theme_font_override("font", _font)
 	var transparent_text := Color(0, 0, 0, 0)
 	button.add_theme_color_override("font_color", transparent_text)
@@ -74,7 +91,10 @@ func _add_command(text: String, row: int, callback: Callable, description: Strin
 		if label == null:
 			continue
 		label.text = String(entry[1])
-		label.add_theme_font_override("font", _font)
+		# 439411：指令名是 FTYPE2@24（menu24 同一区段），投影开；行内两列各自居中，
+		# 垂直改成顶端对齐，避免 24px 字在 26px 框里被居中到半个像素导致笔画发虚。
+		BATTLE_FONT.apply(label, &"text24", LABEL_NORMAL)
+		label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 		labels.append(label)
 	button.mouse_entered.connect(_set_command_label_color.bind(labels, LABEL_HOVER))
 	button.mouse_exited.connect(_set_command_label_color.bind(labels, LABEL_NORMAL))

@@ -1,4 +1,0 @@
-[gd_scene format=3]
-
-[node name="OpeningEffect" type="Sprite2D"]
-texture_filter = 2

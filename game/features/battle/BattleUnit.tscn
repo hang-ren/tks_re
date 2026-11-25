@@ -9,6 +9,24 @@ script = ExtResource("1_unit")
 centered = false
 texture_filter = 1
 
+[node name="HitOverlay" type="Sprite2D" parent="."]
+centered = false
+visible = false
+texture_filter = 1
+z_index = 20
+
+[node name="HitOverlayMid" type="Sprite2D" parent="."]
+centered = false
+visible = false
+texture_filter = 1
+z_index = 21
+
+[node name="HitOverlayFar" type="Sprite2D" parent="."]
+centered = false
+visible = false
+texture_filter = 1
+z_index = 22
+
 [node name="Hud" type="Node2D" parent="."]
 
 [node name="ActionLayers" type="Node2D" parent="."]

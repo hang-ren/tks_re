@@ -135,6 +135,11 @@ func _refresh_pages() -> void:
 func open(page: String = "") -> void:
 	if visible:
 		return
+	# 上一次读档/存档页可能是直接 hide() 退出的（读档成功路径），
+	# 没有经过 close() 的清零分支；不重置的话下次普通打开菜单会直接落在存档页。
+	_save_mode = 0
+	_state.travel_choice = 0
+	_travel_view.hide()
 	if not page.is_empty():
 		if page == "save":
 			_page = 5
@@ -156,7 +161,26 @@ func open(page: String = "") -> void:
 	show()
 	get_tree().paused = true
 	Audio.play_bgm(0)
+	_sync_audio_state()
 	_refresh_pages()
+
+## 原版 sub_411624 在初始化时写入系统页的状态初值（0x41193e..0x411965）：
+##   0x755c78=1 / 0x755c7a=2 → 第一行（y=100）= BGM，开、音量 2
+##   0x755c74=1 / 0x755c76=3 → 第二行（y=165）= 音效，开、音量 3
+## 哪一行是谁以 sub_41FAAC case 5 操作对象为准（第一行 mp3、第二行 WAV）；
+## 早期文档把两行命名写反了。重制版把这些值放进 GameState.switches/variables
+## （随存档往返），但新游戏不会主动写，缺省读出来就是 0 → 系统页会把「开」画成「关」，
+## Audio 通道也没有按状态静音/调音量。这里在每次打开菜单时补齐并同步。
+const DEFAULT_AUDIO_SWITCH := 1
+const DEFAULT_AUDIO_VOLUME := [2, 3]
+
+func _sync_audio_state() -> void:
+	for i in 2:
+		if not GameState.switches.has(i + 1):
+			GameState.set_switch(i + 1, DEFAULT_AUDIO_SWITCH)
+		if not GameState.variables.has(i + 1):
+			GameState.set_var(i + 1, int(DEFAULT_AUDIO_VOLUME[i]))
+		_apply_volume(i)
 
 func close() -> void:
 	if not visible:
@@ -346,10 +370,17 @@ func _equipment_slot_at(pos: Vector2) -> int:
 		return -1
 	return slot
 
+## 技能页四类页签：原版几何 42*i+219（x）、y=98、42x42。
+const SKILL_CATEGORY_X := 219.0
+const SKILL_CATEGORY_Y := 98.0
+const SKILL_CATEGORY_SIZE := 42.0
+
 func _skill_category_at(pos: Vector2) -> int:
-	if pos.y < 96 or pos.y > 138:
+	if pos.y < SKILL_CATEGORY_Y or pos.y > SKILL_CATEGORY_Y + SKILL_CATEGORY_SIZE:
 		return -1
-	var index := int((pos.x - 218) / 42)
+	if pos.x < SKILL_CATEGORY_X or pos.x > SKILL_CATEGORY_X + SKILL_CATEGORY_SIZE * 4:
+		return -1
+	var index := int((pos.x - SKILL_CATEGORY_X) / SKILL_CATEGORY_SIZE)
 	if index >= 0 and index <= 3:
 		return index
 	return -1
@@ -402,17 +433,8 @@ func _update_hover() -> void:
 		_refresh_pages()
 		return
 	if _page == 1:
-		var slot := _skill_slot_at(_hover)
-		if slot >= 0 and _skill_focus != slot + 4:
-			_skill_focus = slot + 4
-			_skill_row = 0
-			_skill_scroll = 0
-		var category := _skill_category_at(_hover)
-		if category >= 0 and (_skill_focus != category or _skill_category != category):
-			_skill_focus = category
-			_skill_category = category
-			_skill_row = 0
-			_skill_scroll = 0
+		# 原版 sub_4212E0：hover 只更新选中行（a1[614891]），不切焦点（a1[614866]）。
+		# 分类页签与右侧技能槽的焦点都只能由点击改变（见 _on_skill_click）。
 		var list_row := _skill_list_row_at(_hover)
 		if list_row >= 0:
 			_skill_row = clampi(list_row + _skill_scroll, 0, maxi(0,
@@ -711,13 +733,24 @@ func _on_equip_click(pos: Vector2) -> void:
 		Audio.play_menu_sfx()
 		_refresh_pages()
 
+## 队伍页四类页签：sub_41A080 `frame(50+i) @ (60*i+215, 56)`，帧宽 62、高 30。
+const PARTY_TAB_X := 215.0
+const PARTY_TAB_Y := 56.0
+const PARTY_TAB_W := 62.0
+const PARTY_TAB_H := 30.0
+
+func _party_tab_at(pos: Vector2) -> int:
+	for i in 4:
+		if Rect2(PARTY_TAB_X + 60.0 * i, PARTY_TAB_Y, PARTY_TAB_W, PARTY_TAB_H).has_point(pos):
+			return i
+	return -1
+
 func _on_party_click(pos: Vector2) -> void:
-	if pos.y >= 56 and pos.y <= 88:
-		var tab := int((pos.x - 215) / 60)
-		if tab >= 0 and tab < 4:
-			_team_tab = tab
-			_journal_page = 0
-			Audio.play_menu_sfx()
+	var tab := _party_tab_at(pos)
+	if tab >= 0:
+		_team_tab = tab
+		_journal_page = 0
+		Audio.play_menu_sfx()
 		return
 	if _team_tab != 0:
 		return
@@ -739,62 +772,88 @@ func _on_party_click(pos: Vector2) -> void:
 			_party_index = GameState.party.find(int(members[row]))
 			Audio.play_menu_sfx()
 
+## 系统页命中几何，全部取自 sub_41FAAC case 5 的立即数：
+##   第一行 y∈[0x61,0x81]=[97,129]（BGM，mp3）；第二行 y∈[0xa4,0xc6]=[164,198]（音效，WAV）。
+##   ON  x∈[0x1b9,0x1f8]=[441,504]；OFF x∈[0x21d,0x25c]=[541,604]；
+##   音量档 v 的滑块 x∈[13v+0x14c, 13v+0x158]（v=1..5 → 345..409）。
+const SYSTEM_ROW_Y := [97, 164]
+const SYSTEM_ROW_H := 33.0
+const SYSTEM_ON_RECT := Rect2(441, 0, 64, 33)
+const SYSTEM_OFF_RECT := Rect2(541, 0, 64, 33)
+const SYSTEM_OPTION_ROWS := [
+	Rect2(240, 229, 66, 35),  # 存档
+	Rect2(240, 294, 66, 35),  # 读档
+	Rect2(240, 359, 66, 35),  # 离开
+]
+
 func _on_system_click(pos: Vector2) -> void:
 	for i in 2:
-		var y := 100 + 65 * i
-		if pos.y < y or pos.y > y + 39:
+		var top: float = SYSTEM_ROW_Y[i]
+		if pos.y < top or pos.y > top + SYSTEM_ROW_H:
 			continue
-		if pos.x >= 440 and pos.x <= 505:
+		var on_rect := Rect2(SYSTEM_ON_RECT.position + Vector2(0, top), SYSTEM_ON_RECT.size)
+		var off_rect := Rect2(SYSTEM_OFF_RECT.position + Vector2(0, top), SYSTEM_OFF_RECT.size)
+		if on_rect.has_point(pos):
 			GameState.set_switch(i + 1, 1)
 			_apply_volume(i)
 			Audio.play_menu_sfx()
-		elif pos.x >= 540 and pos.x <= 605:
+		elif off_rect.has_point(pos):
 			GameState.set_switch(i + 1, 0)
 			_apply_volume(i)
 			Audio.play_menu_sfx()
-		elif pos.x >= 332 and pos.x <= 410 and GameState.get_switch(i + 1) != 0:
-			var volume := clampi(int((pos.x - 332) / 13) + 1, 1, 5)
-			GameState.set_var(i + 1, volume)
-			_apply_volume(i)
-			Audio.play_menu_sfx()
+		else:
+			# 音量滑杆不要求开关为 ON：OFF 状态下也允许调档并重绘，
+			# 这样静音时仍能先设好档位再打开（重制版有意放宽的交互）。
+			for volume in range(1, 6):
+				var bar := Rect2(13.0 * volume + 332.0, top, 13.0, SYSTEM_ROW_H)
+				if bar.has_point(pos):
+					GameState.set_var(i + 1, volume)
+					_apply_volume(i)
+					Audio.play_menu_sfx()
+					break
 		return
-	if pos.y >= 229 and pos.y <= 263 and pos.x >= 240 and pos.x <= 305:
+	if SYSTEM_OPTION_ROWS[0].has_point(pos):
 		_save_mode = 2
 		_save_page = 0
 		Audio.play_menu_sfx()
-	elif pos.y >= 294 and pos.y <= 328 and pos.x >= 240 and pos.x <= 305:
+	elif SYSTEM_OPTION_ROWS[1].has_point(pos):
 		_save_mode = 1
 		_save_page = 0
 		Audio.play_menu_sfx()
-	elif pos.y >= 359 and pos.y <= 393 and pos.x >= 240 and pos.x <= 305:
+	elif SYSTEM_OPTION_ROWS[2].has_point(pos):
 		close()
 		closed.emit()
 
 func _apply_volume(index: int) -> void:
 	if index == 0:
 		Audio.set_bgm_volume(clampi(GameState.get_var(1), 1, 5))
+		Audio.set_bgm_muted(GameState.get_switch(1) == 0)
 	else:
 		Audio.set_sfx_volume(clampi(GameState.get_var(2), 1, 5))
 		Audio.set_sfx_muted(GameState.get_switch(2) == 0)
 
 func _on_save_click(pos: Vector2) -> void:
-	if pos.x >= 613:
-		if pos.y >= 190 and pos.y <= 216:
+	# 命中区必须与 GameMenuSavePage 的绘制矩形同一份常量，否则会出现
+	# "画在 118、点在 128" 以及取消按钮无限上界这类错位。
+	var hit := GameMenuSavePage.hit_test(pos)
+	match String(hit.get("kind", "")):
+		"up":
 			_save_page = maxi(0, _save_page - 1)
-		elif pos.y >= 240 and pos.y <= 266:
+			_refresh_pages()
+			return
+		"down":
 			_save_page = mini(2, _save_page + 1)
-		_refresh_pages()
-		return
-	if pos.x >= 516:
-		_save_mode = 0
-		_refresh_pages()
-		return
-	if pos.x < 452 or pos.x > 515:
-		return
-	var row := int((pos.y - 128) / 150)
-	if row < 0 or row > 2:
-		return
-	var slot := 3 * _save_page + row + 1
+			_refresh_pages()
+			return
+		"cancel":
+			_save_mode = 0
+			_refresh_pages()
+			return
+		"action":
+			pass
+		_:
+			return
+	var slot := 3 * _save_page + int(hit["row"]) + 1
 	if _save_mode == 2:
 		GameState.save_game(slot)
 		Audio.play_menu_sfx()

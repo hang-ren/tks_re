@@ -12,6 +12,9 @@ const BATTLE_UNIT_SCENE: PackedScene = preload("res://features/battle/BattleUnit
 const UNIT_HUD_SCENE: PackedScene = preload("res://features/battle/components/BattleUnitHud.tscn")
 const FLOAT_TEXT_SCENE: PackedScene = preload("res://features/battle/components/BattleFloatText.tscn")
 const BATTLE_FONT: Font = preload("res://features/battle/BattleFont.tres")
+## 原版 FONT9696 伤害数字 / MISS 飘字层（433F04 + 433D44）。
+## 用 preload 而不是全局类名，避免 .godot 全局类缓存未刷新时引用不到新脚本。
+const BATTLE_DAMAGE_TEXT := preload("res://features/battle/BattleDamageText.gd")
 
 const GOLD := Color(0.95, 0.84, 0.56)
 const TEXT_COLOR := Color(0.93, 0.9, 0.83)
@@ -33,6 +36,10 @@ const CAMERA_SCROLL_SHIFT_STEP := 24.0
 ## 原版战场画布就是整屏 640×480：左上信息面板是覆盖在战场之上的 HUD，
 ## 角色可以走到面板底下（见 refs/screens/bili1.jpg 中敌人被面板遮住上半身）。
 const BOARD_AREA := Rect2(0, 0, 640, 480)
+## 42F9C8 输出的是地格锚点；wm.JVG 块15 的地格帧 110×56、帧头锚点 (-54,-55)，
+## 故菱形中心 = 锚点 +(-54+110/2, -55+56/2) = 锚点 +(1,-27)。
+## cell_from_screen 用它当反解原点，cell_to_px 的下顶点往返也不受影响。
+const TILE_CENTER_OFFSET := Vector2(1, -27)
 
 static var _manifests: Dictionary = {}
 
@@ -158,6 +165,21 @@ func _wm_texture(block: int, frame: int) -> Texture2D:
 		return null
 	return Assets.load_texture("jvg/wm/" + String(frames[frame].get("png", "")))
 
+## wm.JVG 的标题块是「成对」素材：偶数帧是彩色字、紧随其后的奇数帧是同一个字的投影。
+## 返回 count 组 {"color", "shadow"}，供 BattleIntro（开战四字）与
+## BattleResultPanel（胜负两字）共用同一套抽样/叠放规则。
+func _wm_glyph_pairs(block: int, count: int) -> Array:
+	var result: Array = []
+	for index in count:
+		result.append({
+			"color": _wm_texture(block, index * 2),
+			"shadow": _wm_texture(block, index * 2 + 1),
+		})
+	return result
+
+func _wm_intro_glyphs(block: int, count: int) -> Array:
+	return _wm_glyph_pairs(block, count)
+
 func _configure_views() -> void:
 	battle_hud.configure(_font, _wm_texture, _portrait_texture)
 
@@ -201,7 +223,12 @@ func open(id: int, encounter_background: int = 0, random_encounter: bool = false
 	await _show_result(result)
 	if generation != _battle_generation:
 		return -1
-	await _fade_to(1.0, 0.3)
+	# 战败收尾是**硬切**回大地图：0x43bfe8 末尾 0x43c324 `CMP word[EBP+0x8],0x1;
+	# JNZ 0x43c32b`（非胜利直接返回，不进 43B7FC），录像 578.70s 红幕布+「战败」
+	# 仍在、578.72s 直接是大地图，中间没有黑场。胜利仍保留既有整面淡出：
+	# 录像里没有一场胜利收尾（全片只在 577.0~578.5 出现过一次红幕布），无法核实。
+	if result == 1:
+		await _fade_to(1.0, 0.3)
 	if generation != _battle_generation:
 		return -1
 	_end_speed_scale()
@@ -462,6 +489,13 @@ func _make_party_unit(character_id: int, slot: int) -> Dictionary:
 		"luk": maxi(1, int(character.get("luk", 1))),
 		"mov": clampi(int(character.get("mov", 2)), 1, 10),
 		"cell": Vector2i(-1, -1),
+		# 原版 `4307CC` 在 `00430abb PUSH 0x4; CALL 0x00452ac0` 取 0..3 写进
+		# 单位 +0xC（朝向）。重制版这里不能真去抽 `_rng`：`452AC0` 在原版是
+		# 与战斗判定共用的同一条随机流，在建单位时多抽一次会让整场战斗的
+		# 随机序列整体偏移（tests/baseline 的 TURN trace 就是锁这个序列的）。
+		# 而本实现的 `_place_unit(unit, cell, facing)` 一定会用显式朝向覆盖
+		# 这个初值（我方 3＝面向左上/敌方 1＝面向右下，即双方相对而立），
+		# 所以这里只是占位，实际开场朝向由放置逻辑决定。
 		"facing": 3,
 		"anim_group": 3,
 		"anim_kind": "idle",
@@ -512,6 +546,14 @@ func _unit_skills(character: Dictionary) -> Array:
 
 # Aa.jvg 与 Awt/Awk 的块编号体系不同，块号取自 WarPC[525] -> TKKon -> TKAct。
 
+## 主角武器块号：原版 `004307cc:112-141`（FUN_004307cc）只把 equip_type
+## 1/2/4/8/16/32 映射成 1/6/5/4/3/2；其余所有值（空手 0、戟 64、锤 128…）
+## 全部合流到 `00430a2b MOV AX,[EBP-6]`，而 `[EBP-6]` 在 `00430840` 清 0 后
+## 再也没有赋值 → **块号 0（空手拳架）**。
+## 旧实现 `_: return 1` 会让空手主角走 KON 1（刀），
+## 这正是「NPC 攻击/施法时角色变成别的角色」那类错误的同源问题。
+## 该值同时写进 `word_9D6C84`，又被 `004434bc:44-56` 当普攻 KON 索引，
+## 所以空手普攻会跟着落到 TKKon[0] → Aa 块 0。
 func _hero_weapon_block(character: Dictionary) -> int:
 	var weapon_type := 0
 	var equipment: Array = character.get("equipment", [])
@@ -531,7 +573,7 @@ func _hero_weapon_block(character: Dictionary) -> int:
 		32:
 			return 2
 		_:
-			return 1
+			return 0
 
 func _make_enemy_unit(enemy_id: int, level: int, slot: int, delay: int, power: int = 0) -> Dictionary:
 	var warpc_id := enemy_id + 35
@@ -574,6 +616,7 @@ func _make_enemy_unit(enemy_id: int, level: int, slot: int, delay: int, power: i
 		"luk": stats["luk"],
 		"mov": stats["mov"],
 		"cell": Vector2i(-1, -1),
+		# 同上：初值会被 `_place_unit` 覆盖，不在这里抽随机流。
 		"facing": 1,
 		"anim_group": 1,
 		"anim_kind": "idle",
@@ -802,10 +845,20 @@ func _focus_camera_on_cells(cells: Array) -> void:
 func cell_from_screen(pos: Vector2) -> Vector2i:
 	# InputEvent positions are local to BattleScene. Convert to map pixels,
 	# then invert the original 42F9C8 grid projection.
+	#
+	# 关键：42F9C8 输出的 (359,365) 是地格锚点，而 wm.JVG 块15 的地格帧是
+	# 110×56、帧头锚点 (-54,-55)（frame 左上角 = 42F9C8 输出 + 该锚点），
+	# 因此**菱形中心**落在 42F9C8 输出 +(1,-27)：
+	#   左 359-54 .. 右 359+56 → 中心 x=360；上 365-55 .. 下 365+1 → 中心 y=338。
+	# 鼠标反解必须以菱形中心为原点，否则「光标所在的格子」会被判成相邻格
+	# （旧实现用 y=365，菱形内部约 70% 的点判错，选中框与指针错位）。
+	# 同时 (1,-27) 也保证 42F9C8 锚点本身仍反解回本格（锚点距菱形下边只有 1px），
+	# 现有「锚点 → cell_from_screen」往返探针因此继续成立。
 	var map_pos := stage.get_global_transform().affine_inverse() \
 		* (get_global_transform() * pos)
-	var x_delta := map_pos.x - 359.0
-	var y_delta := map_pos.y - 365.0
+	var origin := cell_to_px(10, 15) + TILE_CENTER_OFFSET
+	var x_delta := map_pos.x - origin.x
+	var y_delta := map_pos.y - origin.y
 	var x_component := x_delta / 56.0
 	var y_component := y_delta / 28.0
 	var gx := roundi(10.0 + (x_component + y_component) * 0.5)
@@ -851,8 +904,21 @@ func _advance_battle_camera(delta: float, mouse_pos: Vector2) -> bool:
 
 func _update_battle_hover(mouse_pos: Vector2) -> void:
 	var cell := cell_from_screen(mouse_pos)
+	# 原版 `4371DC` 在战斗主循环**每帧**对状态 2/3、10/11、14/15、22/23、40~43
+	# 调 `449F84(鼠标悬停格 0x82432C/0x824330)`，由它单独推进 `9D6F56` 指向单位的
+	# 朝向。重制版原来只在出手瞬间与移动每步改朝向，所以鼠标扫过时角色不转身。
+	# 这里在「选移动格/选目标」阶段对当前行动单位逐帧跟随悬停格转向。
 	var show_hover := _state in ["select_move", "select_target", "select_cell"] \
 		and BOARD_AREA.has_point(mouse_pos)
+	# 只在**真人操作**时跟随：自动/托管模式（SANGUO_AUTO、SANGUO_BATTLE_AUTO、
+	# SANGUO_BATTLE_AUTOPLAY）没有真实鼠标，若也逐帧改朝向，会把 `facing` 写进
+	# 单位的快照哈希，令 tests/baseline 的 TURN trace 整体失配
+	# （`UNIT_FIELDS` 包含 facing，见 tests/battle_behavior_probe.gd:7-13）。
+	if show_hover and not _auto_mode and not _debug_auto and not _debug_autoplay \
+			and not active.is_empty() and bool(active.get("alive", false)):
+		var hover_cell := cell
+		if hover_cell.x >= 0 and hover_cell.y >= 0:
+			_face_unit(active, _dir_group(hover_cell - Vector2i(active["cell"])))
 	var hovered := _unit_at(cell) if _state in ["inspect", "menu", "select_move", "select_target", "select_cell"] \
 		and BOARD_AREA.has_point(mouse_pos) else {}
 	var status_unit: Dictionary = active if hovered.is_empty() else hovered
@@ -958,19 +1024,34 @@ func _process(delta: float) -> void:
 				# 也不污染战斗随机流。原版那种随机抖动需要实机对照才能定值。
 				unit["anim_hold"] = ACTION_TICK_SECONDS * 3.0
 		_set_unit_frame(unit, false)
+	_tick_hit_flash()
 	_refresh_unit_huds()
 
 ## Awk/Awt 每块按 4 个斜向分组：0=右上(背面) 1=右下(正面) 2=左下(正面) 3=左上(背面)。
 ## 依据：块内首帧与 Cha.JVG 同角色 8 方向逐像素比对（Awk0≈Cha dir2、Awk8≈dir4、
 ## Awk16≈dir6、Awk24≈dir8），且 f0==flip(f24)、f8==flip(f16) 证实左右互为镜像。
+##
+## 分组判定直接照抄原版 `00449f84`（FUN_00449f84，朝向函数）：
+##   sVar1 = 自身x - 目标x   （注意是「自身减目标」，与直觉相反）
+##   sVar2 = 自身y - 目标y
+##   |sx| < |sy| → (sy<1)? 2 : 0
+##   |sy| < |sx| → (sx<0)? 1 : 3
+##   相等        → sx<1 ? (sy<1? 2 : 1) : (sy<1? 3 : 0)
+## 旧实现用等距屏幕投影 (56*dx-56*dy, 28*dx+28*dy) 判断，四个正方向恰好对，
+## 但两个对角线错位：(+1,-1) 应得 1 实得 0、(+1,+1) 应得 2 实得 1。
 func _dir_group(delta: Vector2i) -> int:
-	var sx := 56.0 * delta.x - 56.0 * delta.y
-	var sy := 28.0 * delta.x + 28.0 * delta.y
-	if sx > 0.0:
-		return 1 if sy > 0.0 else 0
-	if sx < 0.0:
-		return 2 if sy > 0.0 else 3
-	return 1 if sy > 0.0 else 0
+	# 原版参数是「自身 - 目标」，这里入参是「目标 - 自身」，取反后再照抄分支。
+	var sx := -delta.x
+	var sy := -delta.y
+	var abs_x := absi(sx)
+	var abs_y := absi(sy)
+	if abs_x < abs_y:
+		return 2 if sy < 1 else 0
+	if abs_y < abs_x:
+		return 1 if sx < 0 else 3
+	if sx < 1:
+		return 2 if sy < 1 else 1
+	return 3 if sy < 1 else 0
 
 ## 面向换算：返回 -1 表示「同格/无位移」，调用方应保留原朝向而不是退化成背面。
 ## 等距投影下 tile 轴是屏幕斜向：delta(0,-1)→屏幕正上、delta(0,+1)→正下、
@@ -1183,7 +1264,34 @@ func _render_action_frame(unit: Dictionary) -> void:
 		node.clear_action_visuals()
 		return
 	var visuals := _action_visuals(action, int(unit.get("anim_group", 0)), int(unit.get("action_frame", 0)))
-	node.set_action_visuals(visuals, true)
+	# 动作播放时要隐藏 Awt 待机层，但「没有身体动画」的动作例外。
+	# 原版 `004434bc.asm:00444136-00444147`：
+	#   CMP 单位==出招单位 → TEST byte[0x9d6c4e],0x1 → JZ 跳过 Awt
+	# `9D6C4E` = 该 TKKon 的 exec_flags 低字节：置位就跳过 Awt、保留待机帧。
+	# 数据自洽：exec_flags&1 的 59 条 TKKon 全部没有 type=1 身体层。
+	# 注意原版 Cha 本体层**始终绘制**（`00443bd9` 无条件），被抑制的是
+	# Awt 待机/武器层；重制版没有 Cha 层，所以这里控制的就是单位 `sprite`。
+	# 重制版的 `sprite` 就是 Awt 层（Cha 没有对应资源），因此按原版语义
+	# **在动作播放期间隐藏它**；身体由动作自带的 type=1 层（Aa）提供。
+	# 两个护栏避免重演「角色消失」：
+	#   1) 只在真实播放时隐藏（`action_active`），单独渲染一帧的调试/探针
+	#      路径不受影响（tests/bug061_cast_sprite_probe.gd）；
+	#   2) 只有当 action 里存在**可解析的** type=1 层时才隐藏。
+	var suppress_base := bool(unit.get("action_active", false)) \
+		and (int(action.get("exec_flags", 0)) & 1) == 0 \
+		and _action_has_body_layer(action)
+	node.set_action_visuals(visuals, not suppress_base)
+
+## 判断 TKAct 是否有可绘制的 type=1（身体）层。
+## 有身体层时才能安全隐藏 Awt 待机帧，否则单位会整只消失。
+func _action_has_body_layer(action: Dictionary) -> bool:
+	for layer: Dictionary in action.get("layers", []):
+		if int(layer.get("type", 0)) != 1:
+			continue
+		if not _block_info("Aa", int(layer.get("block", -1))).is_empty():
+			return true
+	return false
+
 
 func _unit_hud_root(unit: Dictionary) -> Control:
 	if unit["hud"].is_empty():
@@ -1214,8 +1322,11 @@ func _refresh_unit_huds() -> void:
 		(root as BattleUnitHud).refresh(unit, unit == active and _state != "busy")
 
 func _show_intro() -> void:
-	# 原版开战标题使用 wm.JVG 块11 的第8帧，时序由固定子场景负责。
-	await intro.play(_wm_texture(11, 7))
+	# 原版开战标题是 wm.JVG 块11 的 8 帧成对素材：「战斗开始」4 个字，
+	# 每字一层彩色帧（偶数帧 f0/f2/f4/f6）+ 一层投影帧（奇数帧 f1/f3/f5/f7）。
+	# 旧实现只画 _wm_texture(11, 7)——第 4 个字的投影帧，所以标题既缺字又只剩阴影。
+	# 投影的叠放偏移与四字居中规则见 BattleIntro.gd 顶部注释（实测值）。
+	await intro.play(_wm_intro_glyphs(11, 4))
 
 func _battle_loop() -> int:
 	var generation := _battle_generation
@@ -2151,6 +2262,8 @@ func _on_board_click(cell: Vector2i) -> void:
 
 func _execute_selected_item(target: Dictionary) -> void:
 	var item_id := _pending_item
+	# 新动作开始：原版 4400DC 会清空尚未飘完的伤害数字。
+	_clear_damage_numbers()
 	var generation := _battle_generation
 	_pending_item = -1
 	_state = "busy"
@@ -2171,6 +2284,8 @@ func _execute_selected_item(target: Dictionary) -> void:
 
 func _execute_attack(target: Dictionary) -> void:
 	var generation := _battle_generation
+	# 新动作开始：原版 4400DC 会清空尚未飘完的伤害数字。
+	_clear_damage_numbers()
 	_state = "busy"
 	_clear_commands()
 	overlay.reachable = []
@@ -2189,6 +2304,8 @@ func _execute_attack(target: Dictionary) -> void:
 
 func _execute_skill(target: Dictionary) -> void:
 	var generation := _battle_generation
+	# 新动作开始：原版 4400DC 会清空尚未飘完的伤害数字。
+	_clear_damage_numbers()
 	var selected_cell := Vector2i(-1, -1)
 	if _state == "select_cell":
 		selected_cell = target.get("cell", selected_cell)
@@ -2212,7 +2329,8 @@ func _execute_skill(target: Dictionary) -> void:
 	# 原版 4458B0:70：修罗刀额外扣 50 气血
 	if int(extra_cost["hp"]) > 0:
 		caster["hp"] = maxi(0, int(caster["hp"]) - int(extra_cost["hp"]))
-		_popup(caster, "-%d" % int(extra_cost["hp"]), RED)
+		# 代价提示不走伤害数字通道（无原版依据），用通用浮字。
+		_popup(caster, "-%d" % int(extra_cost["hp"]), RED, 0.0, false, false)
 		if int(caster["hp"]) <= 0:
 			_kill_unit(caster)
 	# 原版 4458B0: 消耗金钱/兽元/灵魂（sub_40CE30 10000=金钱）
@@ -2743,8 +2861,13 @@ func _play_attack_anim(
 	else:
 		var kon_index := _attack_kon_index(attacker)
 		if kon_index > 0 and kon_index < GameData.tkkon_records.size():
-			var tkact_id := int(GameData.tkkon_records[kon_index].get("tkact_id", -1))
+			var kon_record: Dictionary = GameData.tkkon_records[kon_index]
+			var tkact_id := int(kon_record.get("tkact_id", -1))
 			action = GameData.tkact_action(tkact_id)
+			# 普攻路径直接用 TKKon 记录构造 action，必须把 exec_flags 一起带上，
+			# 否则 _render_action_frame 的 Awt 抑制位永远读不到值（见该函数注释）。
+			if not action.is_empty():
+				action["exec_flags"] = int(kon_record.get("exec_flags", 0))
 	if not action.is_empty():
 		# GameData 返回的是数据目录中的字典，运行时字段必须写入深拷贝，
 		# 否则同一个 TKAct 被下一次出手复用时会残留位移状态。
@@ -2763,12 +2886,10 @@ func _play_attack_anim(
 		if OS.get_environment("SANGUO_BATTLE_DEBUG") == "1":
 			print("[battle] action anim ", attacker["name"], " tkact=", int(action.get("tkact", -1)), " layers=", action.get("layers", []).size(), " frames=", total_frames)
 	else:
-		_set_anim(attacker, "attack")
-		var info := _block_info("Aa", int(attacker["block_attack"]))
-		var per_dir := 4
-		if not info.is_empty():
-			per_dir = int(info["per_dir"])
-		duration = clampf(float(per_dir) * 0.065, 0.18, 0.65)
+		# 没有 TKAct 时不再把 Aa 当基图播（那会让没有身体动画的动作也换掉待机帧）。
+		# 按 action 语义：空动作 = 本次没有身体动画，保留 Awt 待机帧，
+		# 只把 duration 给出去让特效/飘字照常推进。
+		duration = clampf(4.0 * 0.065, 0.18, 0.65)
 	_play_anim_sounds(attacker, duration, skill_id,
 		int(action.get("total_frames", 0)) if not action.is_empty() else 0, action)
 	if is_instance_valid(target_node):
@@ -2985,13 +3106,11 @@ func _apply_damage(
 func _popup_damage(target: Dictionary, damage: int, action: Dictionary) -> void:
 	var segment_count := GameData.action_event_frames(action).size() if not action.is_empty() else 1
 	var parts: Array = GameData.split_action_damage(damage, segment_count)
-	if parts.size() <= 1:
-		_popup(target, "-%d" % damage, RED)
-		return
-	# 多条记录在同一结算点生成，使用轻微竖向错位保持每段可见；
-	# 实际结算仍只发生一次，后续逐帧时序接入时会移除该错位。
+	# 分段值全部走原版飘字队列：同一次结算内连续入队，
+	# 队列序号参与 X 偏移（0x433DD0 `ADD AX,word ptr [EBP-0x4]`）自然错开，
+	# 不再需要旧实现 `-16*index` 的竖向硬错位。
 	for index in parts.size():
-		_popup(target, "-%d" % int(parts[index]), RED, -float(index) * 16.0)
+		_popup(target, "-%d" % int(parts[index]), RED)
 
 func _queue_damage_events(action_events: Array, action: Dictionary, target: Dictionary, damage: int) -> void:
 	var event_frames := GameData.action_event_frames(action)
@@ -3057,13 +3176,86 @@ func _log_battle(text: String) -> void:
 	if _battle_log.size() > 40:
 		_battle_log.pop_front()
 
-func _flash_unit(unit: Dictionary, color: Color) -> void:
-	var sprite: Sprite2D = unit["sprite"]
-	if sprite == null:
+## 受击反馈：原版没有受击动作/帧块，而是在**当前 Awt 待机帧**上重复叠画。
+## `004434bc.asm:00443f57-004440b8`：`9D6FC6[unit] > 0 且 != 10` 时
+##   正常 1 次 + alpha=20 原位 1 次 + alpha=12 偏移 1 次 + alpha=0 反向偏移 1 次，
+##   偏移量随 `h`（0..14，每帧 +1）以 `(8-h)/2`、`(8-h)/4` 递减，动作结束即停。
+## `9D6FC6` 在每个动作开始时清零，伤害写 `damage+1000`、0 伤写 `2`、
+## 特殊写 `0xFFFF`、**治疗写 10（不闪）**。
+## 旧实现是 0.25 秒的整只 sprite 染色 tween：武器一起变红、治疗也闪、无抖动。
+##
+## 状态存在**单位字典自身**的 `_hit_flash` 字段上（不另建以 Dictionary 为键的表）：
+## 用字典当键时，单位被 `_cleanup()` 释放后键仍留在表里，
+## `_tick_hit_flash` 再去 `unit["node"] as BattleUnit` 就会
+## 「Trying to cast a freed object」（story_pilot 实测刷屏）。存回单位字典后，
+## 状态随单位本身一起消失。
+func _flash_unit(unit: Dictionary, _color: Color = Color(1, 0.4, 0.35), heal: bool = false) -> void:
+	if unit.is_empty():
 		return
-	sprite.modulate = color
-	var tween := create_tween()
-	tween.tween_property(sprite, "modulate", Color(1, 1, 1, 1), 0.25)
+	if heal:
+		# 原版治疗写 10（`9D6FC6 == 10`）→ 不闪。
+		unit.erase("_hit_flash")
+		unit.erase("_hit_ref")
+		return
+	# h 从 0 开始，幅度 (8-h)；h 到 8 之后幅度为 0（原版 h 上限 15，但
+	# (8-h) 在 h>=8 时已无位移，再往后只是把同一帧叠画）。
+	unit["_hit_flash"] = 15
+	unit["_hit_ref"] = weakref(unit.get("node"))
+	_apply_hit_flash(unit)
+
+## 按当前 h 重画受击叠加层。h=0 时幅度最大。
+## 单位节点用 WeakRef 持有：直接对 `unit["node"]` 做 is_instance_valid / 类型转换
+## 在节点已被释放时会抛 "Trying to cast a freed object"，WeakRef.get_ref() 对
+## 已释放对象安全返回 null。
+func _hit_overlay_node(unit: Dictionary) -> BattleUnit:
+	var ref = unit.get("_hit_ref")
+	if ref == null:
+		return null
+	return ref.get_ref() as BattleUnit
+
+func _apply_hit_flash(unit: Dictionary) -> void:
+	var node := _hit_overlay_node(unit)
+	if node == null or node.hit_overlay == null:
+		unit.erase("_hit_flash")
+		unit.erase("_hit_ref")
+		return
+	if not bool(unit.get("alive", true)):
+		node.clear_hit_overlay()
+		return
+	var remaining := int(unit.get("_hit_flash", 0))
+	if remaining <= 0:
+		node.clear_hit_overlay()
+		return
+	var h := clampi(15 - remaining, 0, 15)
+	# 三层叠画全部由 BattleUnit 按 h 计算（见 show_hit_overlay 的地址注释），
+	# 这里只把当前待机帧与基础偏移交出去。
+	var offset: Vector2 = node.sprite.position if node.sprite != null else Vector2.ZERO
+	node.show_hit_overlay(node.sprite.texture if node.sprite != null else null, offset, h)
+
+## 每 tick 推进一步受击抖动。原版 `9D7048[]` 每帧 +1、上限 15（60ms/帧），
+## 幅度 `(8-h)` 随之衰减；h 到 15 或无伤害标记后不再叠画。
+func _tick_hit_flash() -> void:
+	for unit: Dictionary in units:
+		if not unit.has("_hit_flash"):
+			continue
+		var node := _hit_overlay_node(unit)
+		if node == null:
+			unit.erase("_hit_flash")
+			unit.erase("_hit_ref")
+			continue
+		if not bool(unit.get("alive", false)):
+			node.clear_hit_overlay()
+			unit.erase("_hit_flash")
+			unit.erase("_hit_ref")
+			continue
+		var remaining := int(unit["_hit_flash"]) - 1
+		if remaining <= 0:
+			node.clear_hit_overlay()
+			unit.erase("_hit_flash")
+			unit.erase("_hit_ref")
+			continue
+		unit["_hit_flash"] = remaining
+		_apply_hit_flash(unit)
 
 func _kill_unit(unit: Dictionary, killer: Dictionary = {}) -> void:
 	if not bool(unit["alive"]):
@@ -3991,6 +4183,9 @@ func _begin_turn_effects(unit: Dictionary) -> void:
 			unit["mp"] = mini(int(unit["max_mp"]), int(unit["mp"]) + int(lost_mp * 0.5))
 
 func _refresh_all_ui() -> void:
+	# 上一场收尾把 HUD 整体藏起来过（43BFE8 只画战场），新开局一律复原。
+	battle_hud.visible = true
+	cmd_root.visible = true
 	battle_hud.refresh_party(active, units)
 	battle_hud.set_selection(_selection_action_name, active)
 	_hovered_status_node_id = -1
@@ -4019,8 +4214,17 @@ func _popup(
 		text: String,
 		color: Color,
 		vertical_offset: float = 0.0,
-		allow_dead: bool = false
+		allow_dead: bool = false,
+		as_damage_number: bool = true
 	) -> void:
+	# 伤害数字与 MISS 在原版是**独立**的 FONT9696 飘字通道
+	# （`sub_433F04` 入队 + `sub_433D44` 逐帧绘制），不是通用浮字；
+	# 这里按文本分流，其余浮字（+生命 / 状态 / 连击段数…）仍走通用 Label。
+	# `as_damage_number = false` 供「技能扣气血」这类**代价**提示使用：
+	# 原版只有 `sub_433F04` 的伤害记录走位图数字通道，扣代价没有对应依据，
+	# 所以保守地留在通用浮字（未经原版核实的扩展点，改这里即可切换）。
+	if as_damage_number and _popup_battle_number(unit, text):
+		return
 	if unit.is_empty() or (not allow_dead and not bool(unit.get("alive", false))):
 		return
 	var label: BattleFloatText = FLOAT_TEXT_SCENE.instantiate()
@@ -4028,42 +4232,81 @@ func _popup(
 	var foot: Vector2 = unit["node"].get_global_transform().origin
 	label.play(_font, text, color, foot + Vector2(-40, -132 + vertical_offset))
 
+## 原版伤害数字通道的分流口：`sub_433F04`（0x433F04）入队，`sub_433D44`（0x433D44）绘制。
+## 只接管两种原版确实走该通道的文本：
+##   `MISS`  → 小写 `miss`，调色板 31 白（0x433E99 `PUSH 0x1f`）；
+##   `-数字` → `"%d"` 伤害，调色板 18/23（0x441CF1 按分段序号奇偶取 0x12/0x17）。
+## 注意原版只要伤害值为负就画 `miss`，因此这里用 "<0" 而非 "闪避" 之类的文案判断。
+func _popup_battle_number(unit: Dictionary, text: String) -> bool:
+	if unit.is_empty() or hud_root == null:
+		return false
+	var node: Node2D = unit.get("node")
+	if node == null:
+		return false
+	var sprite: Sprite2D = unit.get("sprite")
+	if text == "MISS":
+		BATTLE_DAMAGE_TEXT.popup(hud_root, node, sprite, -1)
+		return true
+	if text.length() < 2 or not text.begins_with("-") or not text.substr(1).is_valid_int():
+		return false
+	BATTLE_DAMAGE_TEXT.popup(hud_root, node, sprite, int(text.substr(1)))
+	return true
+
+## 原版 `sub_4400DC`（0x4400F6 `MOV word[0x009E028A],0`）在每个新动作开始时把
+## 飘字队列计数清零，上一动作还没飘完的伤害数字立即消失；所以数字可见寿命是
+## 「min(18 帧, 到下一个动作开始)」。录像三例实测：狮子吼 6 帧、快速射击 13 帧、
+## 火 箭 18 帧（详见 BattleDamageText.clear_all 注释）。
+func _clear_damage_numbers() -> void:
+	BATTLE_DAMAGE_TEXT.clear(hud_root)
+
+## 收尾画面（43BFE8）只画战场：信息栏、队伍栏、指令菜单、单位血条全部不画。
+## 录像 576.08s 起（幕布开始收拢的那一刻）状态栏/队伍栏已经消失。
+## 开新局由 `_refresh_all_ui()` 复原。
+func _battle_hud_visible(showing: bool) -> void:
+	battle_hud.visible = showing
+	cmd_root.visible = showing
+	hint_label.text = ""
+	for unit in units:
+		var root: Control = _unit_hud_root(unit)
+		if root != null:
+			root.visible = showing and bool(unit.get("alive", false))
+
+## 原版战后流程（43BFE8 → 43B7FC）：
+##   ① 在**战场画面之上**滑入 wm 块12「获胜」/ 块13「战败」标题（43BFE8，
+##      11 帧 × 60ms、每帧 28px，落点 x=134 / 372、y=159），同一帧 f 把上下两条
+##      纯色幕布带收拢到 6f / 12f（f>=7 固定 42 / 84，见 BattleResultPanel 顶部）；
+##   ② 只有胜利才进入 lm.gxp 结算页（43BFE8 里是
+##      `if (param_1 == 1) FUN_0043b7fc();`，失败/逃跑没有结算页）；
+##   ③ 页面内容 = 43B2D4（队伍头像 + 每人 Exp/JP 数字 + 金钱）
+##      + 43B648（物品列表 7 行/页、页码）。
 func _show_result(result: int) -> void:
 	var generation := _battle_generation
-	result_root.begin_result()
 	var result_sprite := 13
-	var log_lines: Array = []
-	var exp_lines: Array = []
+	var rows: Array = []
+	var drops: Array = []
+	var money := 0
 	if result == 1:
 		result_sprite = 12
 		var living := _living_allies()
 		_rewards.grant_rewards(living, _rng)
-		exp_lines.append("[color=#8ff0f0]获得 Exp[/color]  [color=#ffe066]%d[/color]" % _rewards.shared_exp)
-		exp_lines.append("[color=#8ff0f0]获得 JP [/color]  [color=#ffe066]%d[/color]" % \
-			(_rewards.jp_pool * _rewards.reward_multiplier))
-		if _rewards.reward_multiplier > 1:
-			exp_lines.append("战斗收益 ×%d" % _rewards.reward_multiplier)
-		if _rewards.granted_gold > 0:
-			exp_lines.append("[color=#8ff0f0]获得金钱[/color]  [color=#ffe066]%d[/color]" % _rewards.granted_gold)
-		for line in _rewards.level_lines:
-			exp_lines.append("[color=#9fd6ff]%s[/color]" % String(line))
-		log_lines = _battle_log.duplicate()
-		if log_lines.is_empty():
-			log_lines.append("敌军已被击退。")
-	elif result == 2:
-		log_lines.append("超过回合限制，被迫撤退。")
-	elif result == -1:
-		log_lines.append("队伍脱离了战斗。")
-	else:
-		log_lines.append("队伍败下阵来……")
-	# 失败时不显示上一场的掉落；奖励事务仍只在胜利时提交。
-	await result_root.show_lines(result_sprite, exp_lines, _rewards.drop_lines if result == 1 else [], log_lines)
+		rows = _result_rows(living)
+		drops = _rewards.granted_drops
+		money = _rewards.granted_gold
+	# 收尾画面只保留战场：43BFE8 每帧只调 43A050（战场）+ 标题 + 幕布，
+	# 不再画信息栏/队伍栏/指令菜单/说明文字。录像 576.08s（幕布起长）到 578.70s
+	# 的画面上没有 Lv/HP/MP 状态栏与右侧队伍栏，只有战场、红幕布带和「战败」。
+	_clear_commands()
+	_battle_hud_visible(false)
+	await result_root.play_title_intro(result_sprite)
+	if generation != _battle_generation:
+		return
+	if result == 1:
+		await result_root.enter_page(rows, money, drops)
+		if generation != _battle_generation:
+			return
 	_rewards.write_back_party(allies)
 	if generation != _battle_generation:
 		return
-	hint_label.text = ""
-	_clear_commands()
-	_refresh_unit_huds()
 	if OS.get_environment("SANGUO_BATTLE_DEBUG") == "1":
 		print("[battle] result=", result, " exp=", _rewards.exp_pool, " jp=", _rewards.jp_pool, " gold=", _rewards.gold_pool, " drops=", _rewards.drop_lines)
 	var result_shot := OS.get_environment("SANGUO_RESULT_SHOT")
@@ -4077,10 +4320,35 @@ func _show_result(result: int) -> void:
 		var image := get_viewport().get_texture().get_image()
 		var shot_err := image.save_png(result_shot)
 		print("[battle] result shot=", result_shot, " err=", shot_err)
-	var wait_limit := 1.2 if (_auto_mode or _debug_auto) else 3.0
+	# 真人模式：**无限等待点击**（原版「按键/点击继续」；用户要求结算页不自动消失）。
+	# 无真实输入的场景必须给有界等待，否则战斗永远不返回：
+	#   · 自动/托管（SANGUO_AUTO / SANGUO_BATTLE_AUTO / SANGUO_BATTLE_AUTOPLAY）
+	#   · headless 回归探针（`--headless` 下没有人能点结算页）
+	# story_pilot 的 `while battle.visible and ticks < deadline`（8~15 秒）
+	# 就是被「headless 也无限等待」卡住的。
+	var human_can_click := DisplayServer.get_name() != "headless" \
+		and not _auto_mode and not _debug_auto and not _debug_autoplay
+	var wait_limit := -1.0 if human_can_click else 1.2
 	if OS.get_environment("SANGUO_BATTLE_HOLD_RESULT") == "1":
-		wait_limit = 60.0
+		wait_limit = 60.0 if human_can_click else 1.2
 	await result_root.wait_for_confirmation(wait_limit)
+
+## 43B2D4 的结算行：行号用原版单位数组下标（= 队伍槽位），不压缩空位。
+## 原版把「存活单位」逐个画在 y=79+42*i，阵亡/空槽位留空。
+func _result_rows(living: Array) -> Array:
+	var rows: Array = []
+	for unit in living:
+		if unit.get("character", {}).is_empty():
+			continue
+		var character_id := int(unit["id"])
+		rows.append({
+			"slot": int(unit.get("slot", 0)),
+			"portrait": int(unit.get("portrait", 0)),
+			"exp": int(_rewards.granted_exp.get(character_id, 0)),
+			"jp": int(_rewards.granted_jp.get(character_id, 0)),
+			"leveled": _rewards.leveled_ids.has(character_id),
+		})
+	return rows
 
 func _gui_input(event: InputEvent) -> void:
 	if not visible:
@@ -4125,7 +4393,19 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not visible:
 		return
 	if result_root.waiting:
-		if event is InputEventKey and event.pressed and (event.keycode == KEY_ENTER or event.keycode == KEY_SPACE or event.keycode == KEY_ESCAPE):
+		# 43B7FC 的翻页键（PgUp/PgDn）先交给面板消费，其余任意键仍算确认。
+		if result_root.handle_page_key(event):
+			return
+		# 原版结算页是「按键/点击继续」。这里把任意键盘键、任意手柄键
+		# 都当作确认，不再只认 Enter/Space/Esc。
+		var accepted := false
+		if event is InputEventKey and event.pressed and not event.echo:
+			accepted = true
+		elif event is InputEventJoypadButton and event.pressed:
+			accepted = true
+		elif event is InputEventJoypadMotion and absf(event.axis_value) > 0.5:
+			accepted = true
+		if accepted:
 			result_root.confirmed = true
 			get_viewport().set_input_as_handled()
 		return

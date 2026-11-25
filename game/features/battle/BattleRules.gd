@@ -1308,6 +1308,32 @@ static func status_slots(unit: Dictionary) -> Array:
 		unit["status_slots"] = slots
 	return slots
 
+## 单位记录 +0xA8..+0xAE（4 个 WORD，0xFFFF = 空槽）＝「装备技能槽」。
+##
+## 依据（均为 game_restored.exe 反编译）：
+##  * `0042234C`（重算面板数值）先按装备逐件加固定值，然后把这 4 个槽逐个交给
+##    `00422BBC` 结算加成：type1 按 hp/mp/攻/防/命/闪/速 的百分比、type3 按移动
+##    （回氣系列 mp_move）。槽偏移就是 `param_2 + 0xA8 / +0xAA / +0xAC / +0xAE`。
+##  * 同一个 `param_2`（= 单位基址 0x9D707A）下，`00437664` 的 `'d'`（己方）分支
+##    从 `&DAT_009d7122` 起按 2 字节步进读 4 条，正是这 4 个槽。
+##  * 重制版对应数据：`WarPC[84..87]` → `character.skill_slots[2..5]`，与
+##    `CharacterStats.apply_equipment_stats()` 里交给 422BBC 的那 4 个槽完全一致。
+##
+## 只在显示侧消费：本函数不参与数值结算（结算仍在 CharacterStats）。
+## 返回长度固定 4 的数组，空槽为 -1，顺序即原版槽顺序（HUD 的填充顺序）。
+static func effect_skills(unit: Dictionary) -> Array:
+	if unit.has("effect_skills"):
+		var explicit: Array = unit["effect_skills"]
+		var listed: Array = []
+		for index in 4:
+			listed.append(int(explicit[index]) if index < explicit.size() else -1)
+		return listed
+	var slots: Array = unit.get("character", {}).get("skill_slots", []) if unit.has("character") else []
+	var result: Array = []
+	for index in range(2, 6):
+		result.append(int(slots[index]) if index < slots.size() else -1)
+	return result
+
 static func add_status(unit: Dictionary, bits: int, turns: int, allow_mirror: bool = false) -> int:
 	if not allow_mirror and has_status(unit, 29):
 		return 0

@@ -189,7 +189,37 @@ func _reward(property: String) -> Variant:
 func _result_text(property: String, legacy_property: String) -> String:
 	if _has_property(_battle.result_root, property):
 		return _battle.result_root.get(property).text
-	return _battle.get(legacy_property).text
+	return _legacy_result_text(legacy_property)
+
+## 结算页已按原版 lm.gxp 改成「头像 + Exp/JP 数字 + 物品列表 + 金钱」，
+## 不再有原来的三段 RichTextLabel；RESULT_TEXT 是 baseline 的
+## 「奖励数值 + 战斗记录」指纹，这里按原格式从 _rewards / _battle_log 重建，
+## 保证 baseline 仍然校验数值链路（而不是校验已删除的排版）。
+func _legacy_result_text(legacy_property: String) -> String:
+	match legacy_property:
+		"result_exp":
+			var lines: Array = []
+			lines.append("[color=#8ff0f0]获得 Exp[/color]  [color=#ffe066]%d[/color]" % int(_reward("shared_exp")))
+			lines.append("[color=#8ff0f0]获得 JP [/color]  [color=#ffe066]%d[/color]" % \
+				(int(_reward("jp_pool")) * int(_reward("reward_multiplier"))))
+			if int(_reward("reward_multiplier")) > 1:
+				lines.append("战斗收益 ×%d" % int(_reward("reward_multiplier")))
+			if int(_reward("granted_gold")) > 0:
+				lines.append("[color=#8ff0f0]获得金钱[/color]  [color=#ffe066]%d[/color]" % int(_reward("granted_gold")))
+			for line in _reward("level_lines"):
+				lines.append("[color=#9fd6ff]%s[/color]" % String(line))
+			return "\n".join(lines)
+		"result_items":
+			var items: Array = []
+			for drop in _reward("drop_lines"):
+				items.append("[color=#dfe6c0]%s[/color]" % String(drop))
+			return "\n".join(items)
+		"result_label":
+			var log_lines: Array = _battle._battle_log.duplicate()
+			if log_lines.size() > 3:
+				log_lines = log_lines.slice(log_lines.size() - 3)
+			return "\n".join(log_lines)
+	return ""
 
 
 func _units() -> Array[Dictionary]:

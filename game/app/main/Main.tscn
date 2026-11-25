@@ -10,7 +10,6 @@
 [ext_resource type="PackedScene" path="res://features/ui/GameCursor.tscn" id="scene_GameCursor"]
 [ext_resource type="PackedScene" path="res://features/ui/GameMenu.tscn" id="scene_GameMenu"]
 [ext_resource type="PackedScene" path="res://features/ui/MinigameUI.tscn" id="scene_Minigame"]
-[ext_resource type="PackedScene" path="res://features/ui/OpeningCutscene.tscn" id="scene_Opening"]
 [ext_resource type="PackedScene" path="res://features/ui/ShopUI.tscn" id="scene_ShopUI"]
 [ext_resource type="PackedScene" path="res://features/ui/TitleScreen.tscn" id="scene_Title"]
 
@@ -51,9 +50,6 @@ unique_name_in_owner = true
 unique_name_in_owner = true
 grow_horizontal = 2
 grow_vertical = 2
-
-[node name="Opening" parent="UILayer" unique_id=759845132 instance=ExtResource("scene_Opening")]
-unique_name_in_owner = true
 
 [node name="Title" parent="UILayer" unique_id=203650279 instance=ExtResource("scene_Title")]
 unique_name_in_owner = true

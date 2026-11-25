@@ -7,7 +7,6 @@ const ShopUIScript := preload("res://features/ui/ShopUI.gd")
 const TitleScreenScript := preload("res://features/ui/TitleScreen.gd")
 const MinigameUIScript := preload("res://features/ui/MinigameUI.gd")
 const EndingScreenScript := preload("res://features/ui/EndingScreen.gd")
-const OpeningCutsceneScript := preload("res://features/ui/OpeningCutscene.gd")
 const FloatTextScript := preload("res://features/ui/FloatText.gd")
 const GameCursorScript := preload("res://features/ui/GameCursor.gd")
 
@@ -24,7 +23,6 @@ const GameCursorScript := preload("res://features/ui/GameCursor.gd")
 @onready var minigame_ui: MinigameUIScript = %Minigame
 @onready var ending_ui: EndingScreenScript = %Ending
 @onready var title_screen: TitleScreenScript = %Title
-@onready var opening_cutscene: OpeningCutsceneScript = %Opening
 @onready var diagnostics: MainDiagnostics = %Diagnostics
 var play_driver: PlayScript:
 	get: return diagnostics.play_driver
@@ -96,11 +94,9 @@ func _start_new_game(debug_spawn: bool) -> void:
 		fader.clear()
 	get_tree().paused = false
 	changing = false
-	# 原版新游戏先播片头（Logo/Title.avi），这里用同一开场叙事过场
+	# 新游戏跳过三页开场旁白，直接进入初始地图。
 	if not debug_spawn and GameState.intro_stage == 0:
-		GameState.intro_stage = 1
-		Audio.stop_bgm()
-		await opening_cutscene.play()
+		GameState.intro_stage = 2
 	_mount_scene(start_scene, spawn, 0)
 
 func _on_title_load(slot: int) -> void:

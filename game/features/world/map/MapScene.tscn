@@ -1,10 +1,11 @@
-[gd_scene load_steps=6 format=3 uid="uid://c0mapscene0002"]
+[gd_scene load_steps=7 format=3 uid="uid://c0mapscene0002"]
 
 [ext_resource type="Script" path="res://features/world/map/MapScene.gd" id="1_scene"]
 [ext_resource type="Script" path="res://features/world/map/FrameSequence.gd" id="2_frames"]
 [ext_resource type="PackedScene" path="res://features/world/map/MapAmbient.tscn" id="3_ambient"]
 [ext_resource type="Script" path="res://features/world/map/MapClickWalk.gd" id="4_click_walk"]
 [ext_resource type="PackedScene" path="res://features/world/map/MapSpeechBubbles.tscn" id="5_speech"]
+[ext_resource type="PackedScene" path="res://features/world/map/HoverHintLabel.tscn" id="6_hint"]
 
 [node name="MapScene" type="Node2D"]
 script = ExtResource("1_scene")
@@ -55,3 +56,9 @@ unique_name_in_owner = true
 unique_name_in_owner = true
 layer = 5
 visible = false
+
+[node name="HoverHint" type="CanvasLayer" parent="."]
+layer = 8
+
+[node name="HoverHint" parent="HoverHint" instance=ExtResource("6_hint")]
+unique_name_in_owner = true

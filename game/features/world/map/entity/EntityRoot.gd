@@ -16,6 +16,8 @@ const OCCLUSION_SHADER := preload("res://features/world/map/Occlusion.gdshader")
 const SUBTRACT_SHADER := preload("res://features/world/map/SubtractBlend.gdshader")
 ## 原版 sub_412BE8 剧情地图主循环节流 0x3C=60ms；实体 tick（d4）以该帧为单位。
 const TICK_SECONDS := 0.06
+## 隐藏物品高光的呼吸节拍：与主循环同一拍（409618 的 60ms），不是渲染帧。
+const GLINT_TICK_SECONDS := 0.06
 
 signal walk_finished
 
@@ -73,7 +75,7 @@ func setup(rec: EntityRecord, owner_map: MapScene, sequence: FrameSequence) -> v
 	speed = _default_speed()
 	_apply_layer_z()
 	_setup_shadow()
-	if rec.is_pickup():
+	if _shows_pickup_glint():
 		_setup_glint()
 		return
 	# 原版406864先按d9选择JVG；d9=0的门/脚本/事件/遇敌区没有精灵。
@@ -213,10 +215,29 @@ func _apply_occlusion() -> void:
 	# setup之后地图还会应用门线；保留首拍重算，同时让首帧材质已有正确参数。
 	depth_dirty = true
 
+## 隐藏物品（type 110）的拾取高光。**原版没有这个高光**，证据：
+##   · `sub_408B30`（00408b30.c）只有掉落随机（+0xd4..+0x100）、`flags |= 0x100`、
+##     `sub_40CE30`(GetItem) 和 `sub_40B1B4`(提示)，全文没有任何绘制调用；
+##   · `sub_406864`（00406864.c:20）取的是 `dword_755AC0[该实体自己的 d9(anim_set)]`，
+##     不是玩家 anim_set；而 50 条 type110 的 anim_set 恒为 0，且 00411624.asm:11
+##     启动时 `dword_755AC0[0] = 0`，所以 `if (DAT_00754814 != 0)` 直接跳过——
+##     原版 type110 既不画精灵也不画高光。
+## 因此这里的高光是复刻端为「可发现性」新增的表现，不是原版元素：
+## 只要实体可见且未拾取就常闪（不受玩家距离影响），呼吸节拍仍按 60ms 主循环拍。
 func _setup_glint() -> void:
 	glint.texture = _sparkle_texture()
-	glint.visible = visible_state and not pickup_taken
+	glint.visible = enabled_state and visible_state and not pickup_taken
 	sprite.visible = false
+
+## 高光覆盖两类「原版什么都不画、但能拿到东西」的实体：
+##   · type 110：拾取物（408B30 无绘制调用，d9 恒 0）；
+##   · type 5/20 的隐形脚本物品（DEFINE 只走位 + GetItem + Disable），例如
+##     左慈住所 #1794（麒麟魂×2）、于吉住處 #1795（金鹏魂×1）。
+## 判定由 GameData 按原始数据算好，这里只查表。
+func _shows_pickup_glint() -> bool:
+	if record == null:
+		return false
+	return record.is_pickup() or GameData.is_hidden_item_pickup(entity_id)
 
 func _sparkle_texture() -> Texture2D:
 	var size: int = 21
@@ -236,7 +257,7 @@ func _sparkle_texture() -> Texture2D:
 func _process(delta: float) -> void:
 	if record == null:
 		return
-	if record.is_pickup():
+	if _shows_pickup_glint():
 		_process_glint(delta)
 		return
 	# 正式地图的动画/移动只由实体门控推进，不能再随渲染帧独立计时。
@@ -247,18 +268,22 @@ func _process(delta: float) -> void:
 func _process_glint(delta: float) -> void:
 	if glint == null:
 		return
-	if pickup_taken or not visible_state:
+	# enabled 也要参与：脚本物品拿完后由 Disable(-2) 关掉启用位，
+	# 只在拾取那一刻清一次高光不够（重挂载/重进图会重新点亮）。
+	if pickup_taken or not visible_state or not enabled_state:
 		glint.visible = false
 		return
-	var player = map.player if map != null else null
-	var near: bool = player != null and is_instance_valid(player) and position.distance_to(player.position) < 96.0
-	glint.visible = near
-	if not near:
-		return
+	# 原版 type110 不绘制任何东西，见下面对 406864/408B30 的说明；高光是
+	# 复刻端为可读性新增的表现，因此不按玩家距离做门限：只要实体可见且
+	# 尚未拾取就常闪，离得远也看得见。
+	glint.visible = true
 	glint_phase += delta
-	glint.scale = Vector2.ONE * (0.8 + 0.2 * sin(glint_phase * 3.6))
-	glint.rotation = sin(glint_phase * 1.3) * 0.12
-	glint.modulate.a = 0.6 + 0.4 * (0.5 + 0.5 * sin(glint_phase * 2.6))
+	# 呼吸/闪烁节拍量化到主循环 60ms 一拍（与 409618 的拍长一致），
+	# 避免高帧率下相位连续推进导致「频率随帧率变化」。
+	var beat := floorf(glint_phase / GLINT_TICK_SECONDS) * GLINT_TICK_SECONDS
+	glint.scale = Vector2.ONE * (0.8 + 0.2 * sin(beat * 3.6))
+	glint.rotation = sin(beat * 1.3) * 0.12
+	glint.modulate.a = 0.6 + 0.4 * (0.5 + 0.5 * sin(beat * 2.6))
 
 func _update_occlusion() -> void:
 	if _occlusion_material == null or sprite == null:
@@ -383,9 +408,9 @@ func apply_runtime_raw(values: Array) -> void:
 	entity_depth = record.terrain_depth
 	_apply_layer_z()
 	visible = visible_state
-	if record.is_pickup():
+	if _shows_pickup_glint():
 		if glint != null:
-			glint.visible = visible_state and not pickup_taken
+			glint.visible = enabled_state and visible_state and not pickup_taken
 		return
 	if animator != null:
 		animator.configure_character()
@@ -423,8 +448,10 @@ func set_entity_visible(on: bool) -> void:
 	visible = on
 	if shadow != null:
 		shadow.visible = on and record != null and record.shadow_id > 0
-	if glint != null and record != null and record.is_pickup():
-		glint.visible = on and not pickup_taken
+	if glint != null and _shows_pickup_glint():
+		# 与 _setup_glint/_process_glint 同一条件：显隐必须同步，否则
+		# set_entity_visible(false) 之后 glint 还会被 _process_glint 重新点亮。
+		glint.visible = on and enabled_state and not pickup_taken
 
 func set_entity_enabled(on: bool) -> void:
 	if record != null:
@@ -432,6 +459,9 @@ func set_entity_enabled(on: bool) -> void:
 		if record.raw.size() > 2:
 			record.raw[2] = record.flags
 	enabled_state = on
+	# 隐形脚本物品拿完后走 Disable(-2)，高光必须跟着启用位一起灭。
+	if glint != null and _shows_pickup_glint():
+		glint.visible = on and visible_state and not pickup_taken
 
 func mark_pickup_taken() -> void:
 	pickup_taken = true

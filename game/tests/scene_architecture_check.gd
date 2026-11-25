@@ -6,7 +6,7 @@ const MAIN_PATH := "res://app/main/Main.tscn"
 const SOURCE_ROOTS := ["res://app", "res://core", "res://features"]
 const UI_ORDER := [
 	"Dialogue", "FloatText", "GameMenu", "ShopUI", "Battle",
-	"Minigame", "Opening", "Title", "Fader", "Ending",
+	"Minigame", "Title", "Fader", "Ending",
 ]
 
 var _errors: Array[String] = []

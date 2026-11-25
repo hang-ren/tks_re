@@ -1,6 +1,0 @@
-Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
-
-Assets: /Users/tianzuoxin/Desktop/sanguo/game/assets
-MAP_ENTITY_RENDER PASS maps=206 entities=3089 no_sprite_records=1485 phantom_visible=0 errors=0
-WARNING: 1 ObjectDB instance was leaked at exit (run with `--verbose` for details).
-   at: cleanup (core/object/object.cpp:2536)

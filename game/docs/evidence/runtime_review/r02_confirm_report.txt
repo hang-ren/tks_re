@@ -1,8 +1,0 @@
-Scene regression: 7/7 passed
-Logs: /private/tmp/sanguo_r02_confirm_20261112
-Exit warnings:
-entity_animation: WARNING: 1 ObjectDB instance was leaked at exit (run with `--verbose` for details).
-map_behavior: WARNING: 1 ObjectDB instance was leaked at exit (run with `--verbose` for details).
-map_entity_render: WARNING: 1 ObjectDB instance was leaked at exit (run with `--verbose` for details).
-map_interaction: WARNING: 1 ObjectDB instance was leaked at exit (run with `--verbose` for details).
-play: WARNING: 3 ObjectDB instances were leaked at exit (run with `--verbose` for details).

@@ -1,5 +1,0 @@
-Scene regression: 4/4 passed
-Logs: /private/tmp/sanguo_a03_map_recheck_20261112
-Exit warnings:
-maps: WARNING: 1 ObjectDB instance was leaked at exit (run with `--verbose` for details).
-architecture: WARNING: 1 ObjectDB instance was leaked at exit (run with `--verbose` for details).

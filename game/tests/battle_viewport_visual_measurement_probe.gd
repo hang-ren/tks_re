@@ -107,9 +107,23 @@ func _ready() -> void:
 	battle.map_height = map_height_before
 	battle._layout_board()
 
+	# 原版 0043C734 段的受击反馈不是给底图染色，而是把当前 Awt 帧叠画出来
+	# （h<8 时带 (8-h)/2 的抖动偏移），15 tick 后清除。
+	# alpha 是 32 级混合度而不是 0..255 字节：0x454d9b `CMP a6,0x0` /
+	# 0x454da1 `CMP a6,0x1f` / 0x454dce `MOV AX,0x20; SUB AX,a6` → 混合 = a6/32。
+	# 0x443feb 的 `PUSH 0x14` = 20 → 20/32 = 0.625（同函数画结算标题用 0x1c=28/32）。
 	battle._flash_unit(unit, Color(1.0, 0.4, 0.35))
-	_check(sprite.modulate == Color(1.0, 0.4, 0.35),
-		"damage feedback has the recorded transient tint")
+	_check(int(unit.get("_hit_flash", 0)) == 15 \
+		and unit_node.hit_overlay.visible \
+		and unit_node.hit_overlay.texture == sprite.texture \
+		and is_equal_approx(unit_node.hit_overlay.modulate.a, 20.0 / 32.0),
+		"damage feedback relays the original 15 tick alpha-20/32 hit overlay")
+	_check(sprite.modulate == Color.WHITE,
+		"hit feedback leaves the base sprite untinted")
+	for i in 15:
+		battle._tick_hit_flash()
+	_check(not unit_node.hit_overlay.visible and not unit.has("_hit_flash"),
+		"hit overlay clears itself after the original tick budget")
 	await get_tree().create_timer(0.4).timeout
 	_check(sprite.modulate.is_equal_approx(Color.WHITE) \
 		and unit_node.modulate.is_equal_approx(Color.WHITE) \

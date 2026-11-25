@@ -24,6 +24,7 @@ GameState="*res://core/state/GameState.gd"
 TKSSaveCodec="*res://core/save/TKSSaveCodec.gd"
 Audio="*res://core/audio/Audio.tscn"
 McpInteractionServer="*res://autoload/mcp_interaction_server.gd"
+
 [debug]
 
 gdscript/warnings/unused_variable=0

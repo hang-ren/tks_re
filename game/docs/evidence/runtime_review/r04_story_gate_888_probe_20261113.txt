@@ -1,8 +1,0 @@
-Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
-
-Assets: /Users/tianzuoxin/Desktop/sanguo/game/assets
-[minigame] type 2 score=1
-[story-gate-888] VM finished
-STORY_GATE_888 PASS checks=3077 errors=0
-WARNING: 2 ObjectDB instances were leaked at exit (run with `--verbose` for details).
-   at: cleanup (core/object/object.cpp:2536)

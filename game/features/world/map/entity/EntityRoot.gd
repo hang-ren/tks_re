@@ -43,6 +43,8 @@ var entity_depth := 1.0
 
 var pickup_taken := false
 var glint_phase := 0.0
+var _glint_beat := -1.0
+static var _shared_glint_texture: Texture2D
 ## 原版 d23：鼠标悬停提示 id（0 = 无提示）。由 set_hint 维护。
 var hint_id: int = 0
 
@@ -240,6 +242,8 @@ func _shows_pickup_glint() -> bool:
 	return record.is_pickup() or GameData.is_hidden_item_pickup(entity_id)
 
 func _sparkle_texture() -> Texture2D:
+	if _shared_glint_texture != null:
+		return _shared_glint_texture
 	var size: int = 21
 	var image := Image.create(size, size, false, Image.FORMAT_RGBA8)
 	var center := (size - 1) * 0.5
@@ -252,7 +256,8 @@ func _sparkle_texture() -> Texture2D:
 			var alpha := clampf(maxf(star, core * 0.85), 0.0, 1.0)
 			var tint := Color(1.0, 0.94, 0.62, alpha).lerp(Color(1, 1, 1, alpha), core * 0.7)
 			image.set_pixel(x, y, tint)
-	return ImageTexture.create_from_image(image)
+	_shared_glint_texture = ImageTexture.create_from_image(image)
+	return _shared_glint_texture
 
 func _process(delta: float) -> void:
 	if record == null:
@@ -263,7 +268,9 @@ func _process(delta: float) -> void:
 	# 正式地图的动画/移动只由实体门控推进，不能再随渲染帧独立计时。
 	if map == null and record.uses_ani() and enabled_state and animator != null:
 		animator.tick_ani(delta)
-	_update_occlusion()
+	if depth_dirty:
+		_update_occlusion()
+		depth_dirty = false
 
 func _process_glint(delta: float) -> void:
 	if glint == null:
@@ -272,6 +279,7 @@ func _process_glint(delta: float) -> void:
 	# 只在拾取那一刻清一次高光不够（重挂载/重进图会重新点亮）。
 	if pickup_taken or not visible_state or not enabled_state:
 		glint.visible = false
+		_glint_beat = -1.0
 		return
 	# 原版 type110 不绘制任何东西，见下面对 406864/408B30 的说明；高光是
 	# 复刻端为可读性新增的表现，因此不按玩家距离做门限：只要实体可见且
@@ -281,6 +289,9 @@ func _process_glint(delta: float) -> void:
 	# 呼吸/闪烁节拍量化到主循环 60ms 一拍（与 409618 的拍长一致），
 	# 避免高帧率下相位连续推进导致「频率随帧率变化」。
 	var beat := floorf(glint_phase / GLINT_TICK_SECONDS) * GLINT_TICK_SECONDS
+	if is_equal_approx(beat, _glint_beat):
+		return
+	_glint_beat = beat
 	glint.scale = Vector2.ONE * (0.8 + 0.2 * sin(beat * 3.6))
 	glint.rotation = sin(beat * 1.3) * 0.12
 	glint.modulate.a = 0.6 + 0.4 * (0.5 + 0.5 * sin(beat * 2.6))

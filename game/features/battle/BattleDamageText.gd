@@ -76,6 +76,7 @@ const PALETTE_DAMAGE_ODD := 23
 const PALETTE_MISS := 31
 
 const ATLAS_BASE := "res://art/font/battle_num24"
+static var _damage_text_scene: PackedScene
 
 ## 用 Node2D 而不是自身类名做静态类型：本脚本可能还没被 .godot 全局类缓存收录，
 ## 自引用 BattleDamageText 会解析失败（见 tests/battle_damage_text_probe.gd 的 preload 用法）。
@@ -100,8 +101,9 @@ static func ensure(hud: CanvasItem) -> Node2D:
 	# 用场景实例化而不是 `Script.new()`：架构守卫禁止在 app|core|features 里
 	# 运行期 new 出 Node（tests/scene_architecture_check.gd）。本场景只含一个
 	# 挂着本脚本的 Node2D，等价于原来的 new()。
-	var scene: PackedScene = load("res://features/battle/BattleDamageText.tscn")
-	_layer = scene.instantiate()
+	if _damage_text_scene == null:
+		_damage_text_scene = load("res://features/battle/BattleDamageText.tscn") as PackedScene
+	_layer = _damage_text_scene.instantiate()
 	_layer.name = "BattleDamageText"
 	_layer.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	# hud_root 是 z_index 900 的全屏 Control，单位精灵在更低层。

@@ -259,7 +259,11 @@ func _resolve_map_size() -> void:
 ## HD 图按贴图实际尺寸回落到逻辑地图尺寸，而不是固定 0.5：2x 图结果与原来一致，
 ## 非整 2 倍的水彩图也能铺满而不留黑边、不错位（L1 遮挡与实体坐标都以逻辑尺寸为准）。
 func _setup_background() -> void:
-	var hd_texture := _load_hd_background(scene_id)
+	# 地图场景把高清背景直接关联到 Background 节点，编辑器可即时预览。
+	# 运行时保留按 scene_id 查找的回退，兼容旧场景和外部生成的地图。
+	var hd_texture: Texture2D = background.texture
+	if hd_texture == null:
+		hd_texture = _load_hd_background(scene_id)
 	var bg_texture: Texture2D = hd_texture
 	if bg_texture == null and scene_info.has("image"):
 		bg_texture = Assets.load_texture("grp/sc/" + String(scene_info.image))

@@ -231,8 +231,9 @@ func _speaker_extent_height(entity: EntityRoot) -> int:
 		return -1
 	# extract_tks.py 把帧头 y_max 转为 y_off=y_max-h+1；454418
 	# 返回 h-min(y_max,0)，因此需要先恢复 y_max，不能直接使用 y_off。
-	var height := texture.get_height()
-	var y_max := int(sprite.offset.y) + height - 1
+	# 2x 纹理 + scale 0.5：offset 是 2x 局部坐标，换算回 1x 逻辑高度。
+	var height := int(round(float(texture.get_height()) / 2.0))
+	var y_max := int(round(float(sprite.offset.y) / 2.0)) + height - 1
 	return height - mini(y_max, 0)
 
 func _speaker_extent_width(entity: EntityRoot) -> int:
@@ -240,7 +241,7 @@ func _speaker_extent_width(entity: EntityRoot) -> int:
 	if sprite == null or sprite.sprite_frames == null:
 		return -1
 	var texture := sprite.sprite_frames.get_frame_texture(sprite.animation, sprite.frame)
-	return texture.get_width() if texture != null else -1
+	return int(round(float(texture.get_width()) / 2.0)) if texture != null else -1
 
 func _draw() -> void:
 	for entry in _bubbles:

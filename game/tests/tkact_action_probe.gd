@@ -81,7 +81,7 @@ func _test_paralysis() -> void:
 			var frame_matches := true
 			for tick in int(action.total_frames):
 				var expected := Assets.load_texture("jvg/Aa/b%03d/f%04d.png" % [
-					block, group * stride + mini(tick, stride - 1)])
+					block, group * stride + mini(tick, stride - 1)], true)
 				var found := false
 				for visual: Dictionary in battle._action_visuals(action, group, tick):
 					if visual.texture == expected and expected != null:
@@ -127,7 +127,7 @@ func _test_paralysis() -> void:
 	for group in 4:
 		caster["anim_group"] = group
 		battle._render_action_frame(caster)
-		var expected := Assets.load_texture("jvg/Aa/b047/f%04d.png" % (group * 12 + 5))
+		var expected := Assets.load_texture("jvg/Aa/b047/f%04d.png" % (group * 12 + 5), true)
 		var found := false
 		for sprite: Sprite2D in node.action_sprites:
 			found = found or (sprite.visible and sprite.texture == expected)
@@ -140,7 +140,7 @@ func _test_paralysis() -> void:
 	target["cell"] = caster.cell + Vector2i(-1, 0)
 	var started := func(_action: Dictionary) -> void:
 		var found := false
-		var expected := Assets.load_texture("jvg/Aa/b047/f0036.png")
+		var expected := Assets.load_texture("jvg/Aa/b047/f0036.png", true)
 		for sprite: Sprite2D in node.action_sprites:
 			found = found or (sprite.visible and sprite.texture == expected)
 		_check(found and int(caster.anim_group) == 3, "actual cast keeps Aa facing upper left")

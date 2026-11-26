@@ -258,7 +258,8 @@ func _on_frame_changed() -> void:
 	var list: Array = _offsets.get(animated.animation, [])
 	if list.is_empty():
 		return
-	animated.offset = list[clampi(animated.frame, 0, list.size() - 1)]
+	# 2x 纹理 + scale 0.5：offset 也在局部坐标里，必须乘 2。
+	animated.offset = list[clampi(animated.frame, 0, list.size() - 1)] * 2.0
 
 func _sync_cha_frame_global() -> void:
 	if animated == null or record == null or record.uses_ani() or record.raw.size() <= 14:

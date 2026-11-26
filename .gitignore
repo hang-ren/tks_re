@@ -12,3 +12,6 @@
 
 # 片尾视频只保留转码后的 .ogv，原始 AVI 不入库
 game/assets/video/TKObj.avi
+
+# 本地 2x WebP 验收产物（约 610MB），不入库；需要时用 hd/README.md 复现
+/hd/

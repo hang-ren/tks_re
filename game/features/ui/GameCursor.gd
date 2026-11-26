@@ -44,6 +44,8 @@ var _applied_frame := -1
 var _override_screen := Vector2(-1, -1)
 
 func _ready() -> void:
+	_sprite.scale = Vector2(0.5, 0.5)
+	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	_apply_mouse_mode()
 
 func set_block(new_block: int, interval: int = 3) -> void:
@@ -120,7 +122,7 @@ func _process(delta: float) -> void:
 	var index := clampi(frame, 0, frames.size() - 1)
 	if block != _applied_block or index != _applied_frame:
 		var data_load: Dictionary = frames[index]
-		_sprite.texture = Assets.load_texture("jvg/Cur/" + String(data_load.get("png", "")))
+		_sprite.texture = Assets.load_texture("jvg/Cur/" + String(data_load.get("png", "")), true)
 		_applied_block = block
 		_applied_frame = index
 	var current: Dictionary = frames[index]

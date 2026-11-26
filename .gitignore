@@ -16,6 +16,10 @@ game/assets/video/TKObj.avi
 # 本地 2x WebP 验收产物（约 610MB），不入库；需要时用 hd/README.md 复现
 /hd/
 
+# 原版游戏安装目录与压缩包（约 1.3GB 本地对照资料），不入库；
+# 运行游戏与核对逆向结论用的是 game/assets/ 下的提取副本，克隆后无需原版。
+/原版/
+
 # Godot 编辑器缓存/导入产物（自动生成，不入库）
 /game/.godot/
 

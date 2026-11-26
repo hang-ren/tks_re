@@ -199,6 +199,10 @@ func _check_camera_behavior(battle: BattleScene) -> void:
 		[Vector2(320, 479), Vector2(0, 1)],
 		[Vector2(0, 0), Vector2(-1, -1)],
 		[Vector2(639, 479), Vector2(1, 1)],
+		# 窗口右/下边界：缩放后指针贴边反算出 x==640 / y==480，也必须滚动
+		# （见 battle/_advance_battle_camera 的 on_border 注释）。
+		[Vector2(640, 240), Vector2(1, 0)],
+		[Vector2(320, 480), Vector2(0, 1)],
 	]
 	for edge: Array in edges:
 		battle._camera_offset = Vector2(64, 64)
@@ -211,7 +215,7 @@ func _check_camera_behavior(battle: BattleScene) -> void:
 
 	for point: Vector2 in [Vector2(1, 240), Vector2(638, 240),
 		Vector2(320, 1), Vector2(320, 478), Vector2(320, 240),
-		Vector2(-1, 240), Vector2(640, 240), Vector2(320, -1), Vector2(320, 480)]:
+		Vector2(-1, 240), Vector2(320, -1)]:
 		battle._camera_offset = Vector2(64, 64)
 		battle._camera_tick_accum = 0.03
 		_check(not battle._advance_battle_camera(0.06, point) \

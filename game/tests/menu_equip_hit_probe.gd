@@ -123,56 +123,42 @@ func _run() -> void:
 	menu._equip_scroll = 0
 	menu._refresh_pages()
 
-	# ---- 8. 右键说明：点一下右键 → 显示并常驻；拖动 → 跟随；松开 → 仍显示 ----
+	# ---- 8. 右键说明：按住显示、hover 换行跟随、松手/移出立即消失 ----
 	menu._equip_slot = 0
 	menu._refresh_pages()
 	menu._detail_item = -1
-	menu._detail_dragging = false
+	menu._detail_held = false
 	_push_button(Vector2(300, 250), MOUSE_BUTTON_RIGHT, true)
 	await get_tree().process_frame
 	var pressed_row := menu._row_at(Vector2(300, 250))
 	var pressed_item := menu._row_item(pressed_row)
 	_check("detail_pressed_sets_item", menu._detail_item, pressed_item)
-	_check("detail_pressed_sets_dragging", menu._detail_dragging)
+	_check("detail_pressed_holds", menu._detail_held)
 	_push_motion(Vector2(300, 281))
 	await get_tree().process_frame
 	var dragged_item := menu._row_item(menu._row_at(Vector2(300, 281)))
 	_check("detail_drag_follows_row", menu._detail_item, dragged_item)
-	# 新语义：松开右键只结束拖动跟随，说明框保持显示（旧的"松手即消失"是 bug）。
+	# 原版：松开右键立即消失。
 	_push_button(Vector2(300, 281), MOUSE_BUTTON_RIGHT, false)
 	await get_tree().process_frame
-	_check("detail_release_keeps_item", menu._detail_item, dragged_item)
-	_check("detail_release_stops_dragging", menu._detail_dragging, false)
-	# 同一行再次右键：按下先保持（这样按住拖动还能跟随），松开且没拖动过才收起。
-	_push_button(Vector2(300, 281), MOUSE_BUTTON_RIGHT, true)
-	await get_tree().process_frame
-	_check("detail_repeat_press_keeps_item", menu._detail_item, dragged_item)
-	_check("detail_repeat_press_flags", menu._detail_repeat_press)
-	_push_button(Vector2(300, 281), MOUSE_BUTTON_RIGHT, false)
-	await get_tree().process_frame
-	_check("detail_same_row_right_click_hides", menu._detail_item, -1)
-	# 同一行按下后再拖到别行 = 拖动跟随，松手不得收起。
-	_push_button(Vector2(300, 250), MOUSE_BUTTON_RIGHT, true)
-	await get_tree().process_frame
-	_push_button(Vector2(300, 250), MOUSE_BUTTON_RIGHT, false)
-	await get_tree().process_frame
-	_push_button(Vector2(300, 250), MOUSE_BUTTON_RIGHT, true)
-	await get_tree().process_frame
-	_push_motion(Vector2(300, 281))
-	await get_tree().process_frame
-	_push_button(Vector2(300, 281), MOUSE_BUTTON_RIGHT, false)
-	await get_tree().process_frame
-	_check("detail_repeat_then_drag_keeps", menu._detail_item, dragged_item)
-	# 换到另一行重新显示，再用左键清除。
+	_check("detail_release_hides", menu._detail_item, -1)
+	_check("detail_release_stops_hold", menu._detail_held, false)
+	# 按住期间把指针移出列表行：说明立即消失，不停留在上一行。
 	_push_button(Vector2(300, 250), MOUSE_BUTTON_RIGHT, true)
 	await get_tree().process_frame
 	_check("detail_second_row_shows", menu._detail_item, pressed_item)
-	_push_button(Vector2(300, 250), MOUSE_BUTTON_RIGHT, false)
+	_push_motion(Vector2(556, 250))
 	await get_tree().process_frame
-	_check("detail_survives_release_2", menu._detail_item, pressed_item)
+	_check("detail_motion_outside_hides", menu._detail_item, -1)
+	_push_button(Vector2(556, 250), MOUSE_BUTTON_RIGHT, false)
+	# 左键仍可清除按住中的说明。
+	_push_button(Vector2(300, 250), MOUSE_BUTTON_RIGHT, true)
+	await get_tree().process_frame
+	_check("detail_before_left_click", menu._detail_item, pressed_item)
 	_push_click(Vector2(300, 250))
 	await get_tree().process_frame
 	_check("detail_left_click_clears", menu._detail_item, -1)
+	_check("detail_left_click_ends_hold", menu._detail_held, false)
 
 	# ---- 9. 属性区右键不产生说明项（也不崩）----
 	_push_button(Vector2(556, 250), MOUSE_BUTTON_RIGHT, true)
@@ -183,7 +169,7 @@ func _run() -> void:
 	# ---- 10. 装备页三个分类页签可点击（BUG：命中表里原先没有它们）----
 	# 页签几何 = (230 + 61*i, 51, 56, 24)，与 _draw_equip 的 _draw_category_tabs 同源。
 	menu._detail_item = -1
-	menu._detail_dragging = false
+	menu._detail_held = false
 	menu._equip_slot = 0
 	menu._refresh_pages()
 	_check("equip_tab_hit_armor", menu._equip_tab_at(Vector2(296, 60)), 1)

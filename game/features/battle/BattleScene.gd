@@ -15,6 +15,8 @@ const BATTLE_FONT: Font = preload("res://features/battle/BattleFont.tres")
 ## 原版 FONT9696 伤害数字 / MISS 飘字层（433F04 + 433D44）。
 ## 用 preload 而不是全局类名，避免 .godot 全局类缓存未刷新时引用不到新脚本。
 const BATTLE_DAMAGE_TEXT := preload("res://features/battle/BattleDamageText.gd")
+## 状态/被动图标飘层：原版 `sub_433690` 与伤害数字共用 18 帧 Y 曲线。
+const BATTLE_STATUS_FLOAT := preload("res://features/battle/BattleStatusFloat.gd")
 
 const GOLD := Color(0.95, 0.84, 0.56)
 const TEXT_COLOR := Color(0.93, 0.9, 0.83)
@@ -965,10 +967,17 @@ func _on_mouse_exited() -> void:
 ## 同种子的战斗可复现（headless 下尤其重要）。
 var _anim_accum := 0.0
 var _anim_tick := 0
+## 动作自身的 60ms 时钟。原版 `sub_4434BC` 在动作开始处会把共享节拍
+## `DAT_004E7CD0` 重置为当前 GetTickCount，然后在 0x3C ms 的内层循环里推进；
+## 因此**第一帧固定显示满 60ms**，不跟着场景全局 tick 的相位走。
+## 旧实现直接等 `_anim_tick` 的下一个整数拍，动作若在全局拍中间开始，
+## 第一帧只剩 0~60ms，整套攻击/特效会比原版提前，命中帧对不上挥剑帧。
+var _action_clock := 0.0
 
 func _process(delta: float) -> void:
 	if not visible:
 		return
+	_action_clock += delta * 1000.0
 	# 原版 `43709C`（待机动画推进）只在**战斗动作函数**里被调用
 	# （`43339C`/`433690`/`433A38`/`434188`），不是从场景一加载就常驻运行。
 	# 因此单位未就绪、或没有单位时不应推进动画 —— 否则待机循环里的
@@ -982,6 +991,8 @@ func _process(delta: float) -> void:
 	while _anim_accum >= ACTION_TICK_SECONDS:
 		_anim_accum -= ACTION_TICK_SECONDS
 		_anim_tick += 1
+	_tick_death_animations(delta)
+	_tick_status_icon_popups()
 	for unit in units:
 		if not bool(unit["alive"]):
 			continue
@@ -1246,14 +1257,15 @@ func _action_visuals(action: Dictionary, group: int, action_frame: int) -> Array
 				var move_delta: Vector2 = action.get("move_mode1_delta", Vector2.ZERO)
 				x_offset += int(round(move_delta.x * progress))
 				y_offset += int(round(move_delta.y * progress))
-		# 普通攻击的打击特效画在**被打中的单位**身上，而不是攻击者身上。
-		# 依据：用户提供的两段原版实机录像（VID_20261126_204229.mp4 与
-		# VID_20261126_205257.mp4，均 30fps）逐帧看，普攻只有攻击者挥砍帧，
-		# 命中那一拍在被攻击者身体上炸出爆点/火花，伤害数字同时出现在其头顶；
-		# 攻击者本体始终没有光效。动作数据里的 type2/3 层偏移是相对动作起点的，
-		# 所以这里给普攻注入「目标 − 攻击者」的锚点增量；技能（skill_id >= 0）
-		# 不带这个字段，火箭/快速射击这类从施法者出发的特效保持原样。
-		if int(layer.get("type", 0)) != 1 and action.has("effect_anchor_delta"):
+		# 普通攻击的打击特效分两种锚点，不能一律加到目标身上（原版 4434BC）：
+		#   · type=2「Af 主段」用**施术者**坐标 + x_off/y_off（004440xx 的绘制分支）；
+		#     长剑 TKAct1 的 block79 黄色剑弧 x_off=36/29… 正是从施术者挥向目标。
+		#   · type=3「Af 延迟/受击段」用**目标格**坐标 + x_off/y_off
+		#     （004442B3 `CMP [layer],3` → 004442E7 `ADD x, [EBP-0x12]`，
+		#      [EBP-0x12] 来自 004441BF 对 9D6F7C/7E 目标格的屏幕换算）。
+		# 旧实现把所有非 type1 层都加「目标−施术者」，type2 剑弧因此被多推了一个
+		# 目标距离；命中帧只剩受击爆点，看不到同时叠在目标上的挥剑帧。
+		if int(layer.get("type", 0)) == 3 and action.has("effect_anchor_delta"):
 			var effect_delta: Vector2 = action.get("effect_anchor_delta", Vector2.ZERO)
 			x_offset += int(round(effect_delta.x))
 			y_offset += int(round(effect_delta.y))
@@ -1273,6 +1285,8 @@ func _action_visuals(action: Dictionary, group: int, action_frame: int) -> Array
 			"position": Vector2(float(frame.get("x_off", 0)) + x_offset, float(frame.get("y_off", 0)) + y_offset),
 			"blend_mode": blend_mode,
 			"modulate": modulate,
+			"type": layer_type,
+			"slot": slot,
 		})
 	return visuals
 
@@ -1356,6 +1370,11 @@ func _battle_loop() -> int:
 			return -1
 		if _fleeing:
 			return -1
+		# 最后一个敌人被击败时，先让 18 帧闪动消失播完，再判定胜负；
+		# 否则结算页会盖在还在闪动的尸体上（原版 43C340 是阻塞播放的）。
+		if _dying_active():
+			await _delay(ACTION_TICK_SECONDS)
+			continue
 		if _negotiated_victory:
 			return 1
 		var outcome := _battle_outcome()
@@ -1648,9 +1667,12 @@ func _battle_command_rows(unit: Dictionary) -> Array:
 	var owned: Dictionary = {}
 	for skill_id in unit.get("skills", []):
 		owned[int(skill_id)] = true
+	# 原版 447DAC：移动后「移動」不会从菜单消失，只是调用 43961C 的
+	# `44B028(0x01)` 禁用色把它画灰；此时右键仍是「撤回移动」，也可以直接选
+	# 攻擊/技能/防禦/休息。旧实现在 `_moved` 时把整项删掉，菜单会少一行，
+	# 和原版几何（136, 28*n）也对不上。
 	var rows: Array = []
-	if not _moved:
-		rows.append([&"move", "移 動"])
+	rows.append([&"move", "移 動", _moved])
 	rows.append([&"attack", "攻 擊"])
 	# 只有两个指令槽（0/1）进菜单，严格按槽位顺序；主动技能槽 2/3 不显示。
 	for slot_index in mini(2, slots.size()):
@@ -2913,9 +2935,9 @@ func _play_attack_anim(
 		action["runtime_total_frames"] = total_frames
 		var target_position := target_node.position if is_instance_valid(target_node) else cell_to_px(target["cell"].x, target["cell"].y)
 		action["move_mode1_delta"] = target_position - attacker["node"].position
-		# 普攻的 type2/3 特效层锚到目标身上（见 _action_visuals 的说明与录像依据）。
-		if skill_id < 0:
-			action["effect_anchor_delta"] = target_position - attacker["node"].position
+		# type3「Af 延迟/受击段」在 4434BC 里始终锚目标格，type2 锚施术者；
+		# 两种动作（普攻/技能）都要把「目标−施术者」交给渲染层，由它只给 type3 使用。
+		action["effect_anchor_delta"] = target_position - attacker["node"].position
 		duration = maxf(ACTION_TICK_SECONDS, float(total_frames) * ACTION_TICK_SECONDS)
 		attacker["action_active"] = true
 		attacker["action_record"] = action
@@ -2937,15 +2959,17 @@ func _play_attack_anim(
 	_fire_action_events(action_events, 0)
 	if not action.is_empty():
 		var total := _action_total_frames(action)
-		# 动作帧必须踩在**共享逻辑拍**（4099B0 的 4E7CD0，60ms）上推进，
-		# 不能用 await 实时累加：后者每次至少要等一个渲染帧，
-		# 60fps 下 0.06s 会被量化成 4 帧（66.7ms），整套动作慢 11%，
-		# 而且节拍随帧率漂移 —— 实机观感就是「比原版僵硬」。
-		var start_tick := _anim_tick
+		# 原版 `sub_4434BC` 在动作开始时把 `DAT_004E7CD0` 重置为当前时间，
+		# 内层循环按 `GetTickCount()-DAT_004E7CD0 >= 0x3C` 推进；所以每帧
+		# 都是**从动作起点算满 60ms**，不是等场景全局 tick 的下一拍。
+		# `_action_clock` 用真实 delta（含 Engine.time_scale）累加毫秒，
+		# 既避免 60fps 下 0.06s 被量化成 4 帧，也避免动作起点落在全局拍中间
+		# 导致第一帧被截短、整套动作提前。
+		var start_ms := _action_clock
 		for frame_index in range(1, total):
-			var deadline := start_tick + frame_index
+			var deadline := start_ms + float(frame_index) * ACTION_TICK_SECONDS * 1000.0
 			var stall := 0
-			while _anim_tick < deadline and stall < 600:
+			while _action_clock < deadline and stall < 600:
 				await get_tree().process_frame
 				stall += 1
 				if generation != _battle_generation:
@@ -2957,9 +2981,9 @@ func _play_attack_anim(
 			attacker["action_frame"] = frame_index
 			_render_action_frame(attacker)
 			_fire_action_events(action_events, frame_index)
-		var flush_deadline := start_tick + total
+		var flush_deadline := start_ms + float(total) * ACTION_TICK_SECONDS * 1000.0
 		var flush_stall := 0
-		while _anim_tick < flush_deadline and flush_stall < 600:
+		while _action_clock < flush_deadline and flush_stall < 600:
 			await get_tree().process_frame
 			flush_stall += 1
 			if generation != _battle_generation:
@@ -3150,13 +3174,10 @@ func _make_hit_callback(target: Dictionary, damage: int, attacker: Dictionary,
 	return func() -> void:
 		if int(target.get("hp", 0)) <= 0:
 			return
-		_apply_damage(target, damage, attacker, {}, false, [])
-		var frames: Array = GameData.action_event_frames(action)
-		var parts: Array = GameData.split_action_damage(damage, maxi(1, frames.size()))
-		_popup(target, "-%d" % int(parts[0]), RED)
-		for index in range(1, parts.size()):
-			_queue_popup_event(events, action, target, "-%d" % int(parts[index]), RED,
-				true, int(frames[mini(index, frames.size() - 1)]))
+		# 原版 `sub_4400DC` 在命中帧把本次伤害的分段值**同批**连续送入
+		# `sub_433F04`；队列序号参与 X 偏移，所以多段数字会横向递进错开，
+		# 而不是各帧独立入队后全部叠在同一点。`_popup_damage` 已是同批入队。
+		_apply_damage(target, damage, attacker, action, true, [])
 
 ## 天候切换仍由战场编排，元素倍率由 BattleRules 计算。
 func _apply_weather_skill(skill_id: int) -> void:
@@ -3211,14 +3232,13 @@ func _queue_damage_events(action_events: Array, action: Dictionary, target: Dict
 	var event_frames := GameData.action_event_frames(action)
 	var segment_count := maxi(1, event_frames.size())
 	var parts: Array = GameData.split_action_damage(damage, segment_count)
-	if parts.size() <= 1:
-		# 只有一段伤害时也要落在**命中帧**（原版事件帧表的第一项），
-		# 不能写死 0：否则数字会在动作第一帧就飘出来，和帧序列错位。
-		var trigger := int(event_frames[0]) if not event_frames.is_empty() else 0
-		_queue_popup_event(action_events, action, target, "-%d" % damage, RED, true, trigger)
-		return
-	for index in parts.size():
-		_queue_popup_event(action_events, action, target, "-%d" % int(parts[index]), RED, true, int(event_frames[index]))
+	# 原版 4400DC 在一次结算里连续入队所有分段（0x441CBE~0x441D48 的循环），
+	# 队列序号 0,1,2… 直接加到 X 上（433DD0 `ADD AX,[EBP-4]`），形成横向递进；
+	# 不是每个事件帧各自入队、各自由序号 0 开始。这里把同一批 parts 全部挂在
+	# **命中帧**（事件帧表第一项）上，由 _fire_action_events 依次入队。
+	var trigger := int(event_frames[0]) if not event_frames.is_empty() else 0
+	for part in parts:
+		_queue_popup_event(action_events, action, target, "-%d" % int(part), RED, true, trigger)
 
 func _battle_finished() -> bool:
 	return _negotiated_victory or _battle_outcome() != 0
@@ -3362,24 +3382,100 @@ func _kill_unit(unit: Dictionary, killer: Dictionary = {}) -> void:
 	_remove_unit(unit)
 
 ## 原版 43C988/43C734：死亡清理与杀敌计数，不负责普通攻击的奖励累积。
+## 击败表现是 `43C340` 的 **18 帧闪动消失**（0x12 帧 × 60ms）：
+##   每帧把该单位当前 Awt 帧以 `(frame & 3)` 的抖动量向两侧偏移、同时把
+##   alpha 从 0x24（36）逐帧减到 0，最后不再绘制——没有「击破」文字。
+## 旧实现直接显示金色“击破”并在 0.55s 线性淡出，既多了一个原版没有的飘字，
+## 也不是原版的帧动画。这里保留节点、只标记 `dying`，由 `_tick_death_animations`
+## 按 60ms 帧推进；战斗主循环在动画结束前不会结算胜负。
 func _remove_unit(unit: Dictionary) -> void:
 	if not bool(unit["alive"]):
 		return
-	# 原版击破提示在死亡清理前入队；先显示浮字，再隐藏 HUD/标记死亡，
-	# 避免 _popup 的存活过滤把最后一条“击破”吞掉。
-	_popup(unit, "击破", GOLD, 0.0, true)
 	unit["alive"] = false
 	unit["hp"] = 0
+	unit["dying"] = true
+	unit["death_frame"] = 0
+	unit["death_accum"] = 0.0
+	var node: BattleUnit = unit.get("node") as BattleUnit
+	if node != null:
+		node.clear_hit_overlay()
+		node.clear_action_visuals()
+		unit["_death_base_position"] = node.position
 	_update_occupied()
 	var hud: Control = _unit_hud_root(unit)
 	if hud != null:
 		hud.visible = false
-	_log_battle("  %s 被击破" % String(unit["name"]))
+	_log_battle("  %s 被击败" % String(unit["name"]))
 	if not bool(unit["ally"]):
 		_kills += 1
 	_record_objective_removal(unit)
-	var tween := create_tween()
-	tween.tween_property(unit["node"], "modulate:a", 0.0, 0.55)
+
+
+## 43C340 的逐帧死亡表现：18 帧、60ms/帧。
+##   e = frame & 3（0..3），左右/上下交替抖动；
+##   alpha = clamp(1 - frame/18, 0, 1)，叠一层轻微闪白。
+## 结束后把节点从战场移除（原版在 43C734 里清槽位，但视觉上最后一帧 alpha=0）。
+func _tick_death_animations(delta: float) -> void:
+	for unit: Dictionary in units:
+		if not bool(unit.get("dying", false)):
+			continue
+		var node: BattleUnit = unit.get("node") as BattleUnit
+		if node == null:
+			unit["dying"] = false
+			continue
+		unit["death_accum"] = float(unit.get("death_accum", 0.0)) + delta * 1000.0
+		while float(unit["death_accum"]) >= ACTION_TICK_SECONDS * 1000.0:
+			unit["death_accum"] = float(unit["death_accum"]) - ACTION_TICK_SECONDS * 1000.0
+			unit["death_frame"] = int(unit.get("death_frame", 0)) + 1
+		var frame := int(unit.get("death_frame", 0))
+		if frame >= 18:
+			unit["dying"] = false
+			node.visible = false
+			node.modulate = Color.WHITE
+			continue
+		var base: Vector2 = unit.get("_death_base_position", node.position)
+		var wobble := frame & 3
+		var wobble_dir := 1.0 if (frame & 4) == 0 else -1.0
+		node.position = base + Vector2(wobble * wobble_dir, wobble * wobble_dir * 0.5)
+		var alpha := clampf(1.0 - float(frame) / 18.0, 0.0, 1.0)
+		# 闪动：原版 43C340 每帧用 (frame & 3) 的抖动叠画，并让混合度 0x24-2*frame
+		# 递减；视觉上是「亮一下、暗一下」的残影而不是平滑淡出。这里用 2 帧通/2 帧断
+		# 的闪烁乘到 alpha 上，保留 18 帧总时长。
+		var blink := 1.0 if (frame & 2) == 0 else 0.28
+		node.modulate = Color(1, 1, 1, alpha * blink)
+
+
+func _dying_active() -> bool:
+	for unit: Dictionary in units:
+		if bool(unit.get("dying", false)):
+			return true
+	return false
+
+
+## 原版 `sub_442D44` 每次写入状态槽后调 `sub_433690(unit, status, draw=1, 0, 0)`：
+## 把**本次新增**的状态图标放到单位头顶，按 18 帧 Y 曲线浮起。
+## 重制版在 `_process` 里比较上一帧的 status 位，只对新增位生成一次飘图标；
+## 已存在的状态不会每帧重复弹。`_status_seen` 存回单位字典，随单位一起清理。
+func _tick_status_icon_popups() -> void:
+	if hud_root == null:
+		return
+	for unit: Dictionary in units:
+		var bits := int(unit.get("status", 0))
+		var seen := int(unit.get("_status_seen", 0))
+		var added := bits & ~seen
+		unit["_status_seen"] = bits
+		if added == 0:
+			continue
+		var node: Node2D = unit.get("node")
+		var sprite: Sprite2D = unit.get("sprite")
+		if node == null or not is_instance_valid(node):
+			continue
+		for bit in 32:
+			if added & (1 << bit) == 0:
+				continue
+			var texture := GameData.status_icon_texture(bit)
+			if texture != null:
+				BATTLE_STATUS_FLOAT.popup(hud_root, node, sprite, texture)
 
 func _ai_turn(unit: Dictionary) -> void:
 	var generation := _battle_generation
@@ -4551,12 +4647,17 @@ func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
 		var mouse := event as InputEventMouseButton
 		if mouse.button_index == MOUSE_BUTTON_RIGHT and mouse.pressed:
-			# 原版战斗里右键 = **隐藏战场所有界面元素**（信息栏/队伍栏/指令菜单/
-			# 单位血条/地格高亮全部消失，只剩战场与单位），再按一次恢复。
-			# 选择目标/移动格、弹窗打开时仍按「取消」处理，避免把选择态藏起来。
+			# 原版战斗右键的优先级（用户 2026-11-26 实测）：
+			#   1) 界面已隐藏 → 恢复界面；
+			#   2) 正在做任何选项动作（选目标/选移动格/指令菜单/弹窗）→ **取消该动作**：
+			#      撤回移动、退出攻击/施法目标选择、关闭弹窗；
+			#   3) 没有任何操作（inspect/idle/busy）→ 隐藏战场所有界面元素。
+			# 旧实现只在 select_target/select_cell 时取消，移动后按右键会直接把
+			# 整个界面藏起来，而不是撤回移动。
 			if _ui_hidden:
 				_set_battle_ui_hidden(false)
-			elif _state in ["select_target", "select_cell"] or popup_panel.visible:
+			elif _state in ["select_target", "select_cell", "select_move", "menu"] \
+					or popup_panel.visible:
 				_on_cancel()
 			else:
 				_set_battle_ui_hidden(true)
@@ -4707,6 +4808,7 @@ func _restore_scene_bgm() -> void:
 
 func _cleanup() -> void:
 	_battle_generation += 1
+	BATTLE_STATUS_FLOAT.clear(hud_root)
 	for unit in units:
 		var node: Node = unit.get("node")
 		if node != null and is_instance_valid(node):

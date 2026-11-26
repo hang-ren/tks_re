@@ -1,10 +1,10 @@
 extends Node
-## 战斗中右键 = 隐藏**战场所有界面元素**（原版行为，用户 2026-11-26 实测）。
-##
-## 现状要求：
-##   · 右键一次：信息栏、右侧队伍栏、指令菜单、单位头顶血条、地格高亮全部消失，
-##     只留战场与单位；再右键一次恢复，且恢复时信息栏数值是最新的。
-##   · 选择目标/移动格或弹窗打开时，右键仍然是「取消」，不会把选择态藏起来。
+## 战斗中右键的优先级（用户 2026-11-26 更正）：
+##   · 正在做任何选项动作（指令菜单/选目标/选移动格/弹窗）→ **取消该动作**：
+##     关闭菜单、退出目标选择、撤回移动；不会隐藏界面。
+##   · 只有没有任何操作（inspect/idle）时 → 隐藏**战场所有界面元素**；
+##     再右键一次恢复，信息栏数值是最新的。
+##   · 移动后「移動」仍在指令菜单里，但置灰禁用；右键可撤回移动。
 ##
 ## 运行：godot --headless --path game tests/battle_ui_hide_probe.tscn
 
@@ -40,7 +40,7 @@ func _ready() -> void:
 	_check(_battle._setup_battle(9), "real Main battle fixture starts")
 	_battle.show()
 	_battle.black_fade.hide()
-	_battle._state = "menu"
+	_battle._state = "inspect"
 	_battle.active = _battle.allies[0]
 	_battle._refresh_all_ui()
 	await get_tree().process_frame
@@ -102,6 +102,16 @@ func _run() -> void:
 		"command menu slid back to origin (got %s)" % str(_battle.cmd_root.position))
 	_check(_unit_hud_visible() > 0, "unit hud bars visible again")
 
+	# 指令菜单打开时右键 = 关闭菜单（取消这一层），不进入隐藏态。
+	_battle._state = "inspect"
+	_battle._refresh_all_ui()
+	_battle._open_action_menu(_battle.active)
+	_check(_battle._state == "menu", "command menu opens")
+	await _right_click()
+	_check(_battle._state == "inspect", "right click cancels the command menu")
+	_check(not _battle._ui_hidden and _battle.battle_hud.visible,
+		"menu cancel does not hide the battle UI")
+
 	# 选择目标时右键 = 取消，不进入隐藏态。
 	_battle._state = "menu"
 	_battle._on_attack_pressed()
@@ -110,6 +120,27 @@ func _run() -> void:
 	_check(_battle._state == "menu", "right click cancels target selection")
 	_check(not _battle._ui_hidden and _battle.battle_hud.visible,
 		"cancel path does not hide the battle UI")
+
+	# 移动后：菜单保留「移動」但置灰；右键撤回移动，不隐藏界面。
+	var unit: Dictionary = _battle.active
+	var origin: Vector2i = unit["cell"]
+	unit["cell"] = origin + Vector2i(1, 0)
+	_battle._moved = true
+	_battle._movement_preview = {
+		"cell": origin, "facing": int(unit.get("facing", 0)),
+		"action_time": int(unit.get("action_time", 0)),
+		"moved_steps": 0, "path": [origin],
+	}
+	_battle._open_action_menu(unit)
+	var rows: Array = _battle._battle_command_rows(unit)
+	var move_rows: Array = rows.filter(func(row): return StringName(row[0]) == &"move")
+	_check(move_rows.size() == 1, "post-movement menu keeps the move row")
+	_check(move_rows.size() == 1 and move_rows[0].size() > 2 and bool(move_rows[0][2]),
+		"post-movement move row is disabled/gray, not removed")
+	await _right_click()
+	_check(not _battle._moved, "right click undoes the movement")
+	_check(not _battle._ui_hidden and _battle.battle_hud.visible,
+		"undo movement does not hide the battle UI")
 
 	# 新一场战斗必须复位隐藏态。
 	_battle._set_battle_ui_hidden(true)

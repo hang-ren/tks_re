@@ -113,6 +113,7 @@ func _ready() -> void:
 	# 保留原调试入口对 Canvas.queue_redraw() 的支持。
 	_canvas.draw.connect(_refresh_pages)
 	_canvas.gui_input.connect(_on_canvas_input)
+	_canvas.mouse_exited.connect(_on_canvas_mouse_exited)
 	hide()
 	_refresh_pages()
 
@@ -154,8 +155,7 @@ func open(page: String = "") -> void:
 		_party_index = clampi(_party_index, 0, GameState.party.size() - 1)
 	_skill_focus = -1
 	_click_row = -1
-	_detail_dragging = false
-	_detail_repeat_press = false
+	_detail_held = false
 	_detail_item = -1
 	_state.confirmation_kind = 0
 	_confirmation_view.hide()
@@ -199,9 +199,8 @@ func close() -> void:
 		_refresh_pages()
 		return
 	hide()
-	# 右键说明是常驻状态，关闭菜单时必须清掉，否则下次打开会残留上一次的说明行。
-	_detail_dragging = false
-	_detail_repeat_press = false
+	# 按住右键的说明不是常驻状态；关闭菜单时必须清掉，避免下次打开残留。
+	_detail_held = false
 	_detail_item = -1
 	_state.hover_equip_tab = -1
 	get_tree().paused = false
@@ -243,19 +242,13 @@ func _save_index(slot: int) -> Dictionary:
 func _native_save_index(slot: int) -> Dictionary:
 	return _data.native_save_index(slot)
 
-## 原版交互（用户实测 + 录像复核）：
-##   物品页/装备页在列表行上**点一下右键**显示该行说明并**常驻**；
-##   按住右键不放**上下滑动**仍会切到指针所在行（说明框跟随）；
-##   松开右键只结束"拖动跟随"，说明框不消失。
-## 清除时机：下一次左键点击 / 切页 / 关闭菜单 / 在同一行再次右键（切换语义）。
-##
-## 旧实现是"松开右键立即清空"（原版按住期间的临时显示）。桌面鼠标一次右键
-## press+release 落在同一帧附近，说明框只存活一帧，玩家观感就是"右键没有描述"。
-var _detail_dragging := false
-## 右键按下时"这一下点在了已经显示的那一行"的标记。
-## 只有**没有拖动换行**的情况下，松开才收起说明框——否则"同一行再次右键收起"
-## 会吃掉"按住右键上下拖动切项"：第二次按下就被清掉，接下来拖动无从跟随。
-var _detail_repeat_press := false
+## 原版交互（用户 2026-11-26 实测/更正）：
+##   物品页/装备页**按住右键**后，指针 hover 到哪一行就显示该行说明；
+##   **松开右键**立即消失；**指针移出列表行**也立即消失。
+## 不是「点一下常驻」，也不是「按住期间离开行仍保留上一行」。
+## 旧实现按“点一下常驻”做了持久化，桌面鼠标 press/release 一次就留下说明框，
+## 与用户实际看到的原版行为相反。
+var _detail_held := false
 
 ## 原版「操作成功」确认音 SSF 5：换装/装技能成功时播放，普通点击仍是 SSF 0。
 ## 证据（tests/menu_equip_sfx_probe.gd 里有复现参数）：录像 4 处独立观测——换武器
@@ -282,17 +275,14 @@ func _on_canvas_input(event: InputEvent) -> void:
 		return
 	if event is InputEventMouseMotion:
 		_hover = (event as InputEventMouseMotion).position
-		# 按住右键拖动 = 连续切换说明项（原版按住右键上下滑动切项）
-		if _detail_dragging and (_page == 2 or _page == 3):
+		# 原版：右键按住时，指针 hover 到哪一行就显示哪一行的说明；
+		# 移出列表行（或移到空行）立即收起，不停留在上一行。
+		if _detail_held and (_page == 2 or _page == 3):
 			var drag_row := _row_at((event as InputEventMouseMotion).position)
-			# 指针滑出列表区时保持上一项，不让说明框闪没（原版按住期间说明框常驻）。
-			if drag_row >= 0:
-				var drag_item := _row_item(drag_row)
-				if drag_item >= 0 and drag_item != _detail_item:
-					_detail_item = drag_item
-					# 真的拖到了别的行 → 这次不是"重复点同一行"，松手不收起。
-					_detail_repeat_press = false
-					_refresh_pages()
+			var drag_item := _row_item(drag_row) if drag_row >= 0 else -1
+			if drag_item != _detail_item:
+				_detail_item = drag_item
+				_refresh_pages()
 			return
 		_update_hover()
 	elif event is InputEventMouseButton:
@@ -311,11 +301,8 @@ func _on_canvas_input(event: InputEvent) -> void:
 					return
 				var row := _row_at(mouse.position)
 				var row_item := _row_item(row) if row >= 0 else -1
-				# 同一行再次右键：按下先保持显示（这样按住拖动仍能跟随），
-				# 松开时再看有没有拖动过，没拖过才收起（见 _detail_repeat_press）。
-				_detail_repeat_press = row_item >= 0 and row_item == _detail_item
+				_detail_held = true
 				_detail_item = row_item
-				_detail_dragging = row_item >= 0
 				_refresh_pages()
 			else:
 				close()
@@ -325,26 +312,30 @@ func _on_canvas_input(event: InputEvent) -> void:
 			_scroll(1)
 		elif mouse.button_index == MOUSE_BUTTON_LEFT and mouse.pressed:
 			# 左键是"离开说明"的清除点：点行/点页签/点关闭都先收起说明框。
-			var had_detail := _detail_item >= 0 or _detail_dragging
-			_detail_dragging = false
-			_detail_repeat_press = false
+			var had_detail := _detail_item >= 0 or _detail_held
+			_detail_held = false
 			_detail_item = -1
 			_on_click(mouse.position)
 			if had_detail:
 				_refresh_pages()
 		elif mouse.button_index == MOUSE_BUTTON_RIGHT and not mouse.pressed:
-			# 松开右键：只结束拖动跟随；"同一行再次右键且没拖动"时收起说明框，
-			# 其余情况说明框保持显示，直到上面列出的清除时机。
-			_detail_dragging = false
-			if _detail_repeat_press:
-				_detail_repeat_press = false
+			# 原版：松开右键，说明框立即消失。
+			_detail_held = false
+			if _detail_item >= 0:
 				_detail_item = -1
-			_refresh_pages()
+				_refresh_pages()
+
+## 右键按住时指针离开菜单画布：原版 hover 离开元素即收起；同时防止
+## 松手事件落在画布外时 `_detail_held` 残留。
+func _on_canvas_mouse_exited() -> void:
+	if _detail_held or _detail_item >= 0:
+		_detail_held = false
+		_detail_item = -1
+		_refresh_pages()
 
 ## 收起右键说明框（几何不动，只清状态）。
 func _clear_detail() -> void:
-	_detail_dragging = false
-	_detail_repeat_press = false
+	_detail_held = false
 	if _detail_item >= 0:
 		_detail_item = -1
 	_refresh_pages()
@@ -448,7 +439,7 @@ func _select_equip_tab(tab: int) -> void:
 	_equip_slot = target
 	_equip_row = 0
 	_equip_scroll = 0
-	_detail_dragging = false
+	_detail_held = false
 	_detail_item = -1
 	_play_equip_tab_sfx()
 	_refresh_pages()
@@ -559,8 +550,9 @@ func _scroll(delta: int) -> void:
 		3:
 			_equip_row = clampi(_equip_row + delta, 0, maxi(0, _equip_candidates([2, 3, 4, 4][clampi(_equip_slot, 0, 3)]).size() - 1))
 		4:
-			if _team_tab != 0:
-				_journal_page += delta
+			# 原版记事/功绩/历史的翻页只走 sub_417F0C 的两个箭头（见 _on_party_click），
+			# 滚轮不改变页码。旧实现把滚轮也接到 _journal_page，和原版输入不一致。
+			pass
 	_refresh_pages()
 
 func _move_horizontal(delta: int) -> void:
@@ -758,8 +750,7 @@ func _open_confirmation(kind: int, action_id: int) -> void:
 	_pending_action_id = action_id
 	_pending_member_id = _member_id()
 	_detail_item = -1
-	_detail_dragging = false
-	_detail_repeat_press = false
+	_detail_held = false
 	_confirmation_view.show()
 	_refresh_pages()
 
@@ -855,6 +846,20 @@ func _on_party_click(pos: Vector2) -> void:
 		Audio.play_menu_sfx()
 		return
 	if _team_tab != 0:
+		# 原版 sub_417F0C 的记事/功绩翻页箭头：左箭头 (460,50)、右箭头 (480,55)，
+		# 页码在 (525,60)。重制版此前只画了箭头没有命中区，滚轮虽能翻页但
+		# 玩家按原版习惯点箭头时没有任何反应（用户反馈“列表项不能滑动”）。
+		var pages := maxi(1, (_journal_entries(_team_tab).size() + 2) / 3)
+		if pos.x >= 456 and pos.x <= 476 and pos.y >= 46 and pos.y <= 70:
+			if _journal_page > 0:
+				_journal_page -= 1
+				Audio.play_menu_sfx()
+			return
+		if pos.x >= 476 and pos.x <= 500 and pos.y >= 51 and pos.y <= 75:
+			if _journal_page + 1 < pages:
+				_journal_page += 1
+				Audio.play_menu_sfx()
+			return
 		return
 	if pos.x >= 560 and pos.x <= 620:
 		var row := int((pos.y - 270) / 35)

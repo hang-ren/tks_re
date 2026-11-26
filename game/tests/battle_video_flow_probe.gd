@@ -131,8 +131,11 @@ func _ready() -> void:
 	await _wait_state("menu")
 	_check(unit.cell == destination and _battle._moved,
 		"movement returns to the post-movement command menu")
-	_check(not _battle._battle_command_rows(unit).any(func(row): return row[0] == &"move"),
-		"post-movement commands omit a second movement")
+	var post_rows: Array = _battle._battle_command_rows(unit)
+	var post_move_rows: Array = post_rows.filter(func(row): return StringName(row[0]) == &"move")
+	_check(post_move_rows.size() == 1 and post_move_rows[0].size() > 2
+		and bool(post_move_rows[0][2]),
+		"post-movement commands keep a disabled move row")
 	_check(int(unit.hp) == 10 and int(unit.mp) == 1,
 		"movement preview grants no recovery before commitment")
 	await _click(Vector2(200, 200), MOUSE_BUTTON_RIGHT)

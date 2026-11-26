@@ -21,6 +21,9 @@ const LABEL_COLUMN_POSITIONS := [Vector2(14, 1), Vector2(65, 1)]
 ## （43961C 的 0x01 是禁用项灰，重制版没有禁用指令）。
 const LABEL_NORMAL := Color(1, 1, 1, 1)
 const LABEL_HOVER := Color(0, 1, 1, 1)
+## 43961C `44B028(0x01)`：移动后「移動」仍留在菜单里，只换成 0 基色板 1 的灰色；
+## 439601 的白色/青色只用于可用项。禁用项不响应悬停青色、点击也不派发命令。
+const LABEL_DISABLED := Color(0.52, 0.52, 0.52, 1)
 const COMMAND_BUTTON_SCENE: PackedScene = preload("res://features/battle/components/BattleCommandButton.tscn")
 
 var _font: Font
@@ -42,12 +45,13 @@ func show_commands(commands: Array) -> void:
 	for row in commands.size():
 		var command := StringName(commands[row][0])
 		var description := ""
+		var disabled: bool = commands[row].size() > 2 and bool(commands[row][2])
 		if String(command).begins_with("skill:"):
 			description = GameData.skill_description(int(String(command).trim_prefix("skill:")))
 		elif command == &"item" or command == &"escape":
 			description = GameData.skill_description(99 if command == &"item" else 98)
 		_add_command(String(commands[row][1]), row,
-			_on_command_selected.bind(command), description)
+			_on_command_selected.bind(command), description, disabled)
 
 func clear() -> void:
 	_panel.visible = false
@@ -66,15 +70,19 @@ func _draw_panel(rect: Rect2) -> void:
 	_panel.visible = true
 	_backdrop.update_layout(int(rect.size.y / ROW_HEIGHT))
 
-func _add_command(text: String, row: int, callback: Callable, description: String = "") -> void:
+func _add_command(text: String, row: int, callback: Callable, description: String = "",
+		disabled: bool = false) -> void:
 	var button: Button = COMMAND_BUTTON_SCENE.instantiate()
 	button.text = text
 	button.set_meta("description", description)
+	button.set_meta("disabled_row", disabled)
 	# 原版 4393A8 的每行是整条 (434, 129+28i, 136, 28)：命中矩形与绘制矩形相同，
 	# 指针落在行内任意位置都亮黄条（4394A5 选中的行画 wm b8 f6）。旧实现把按钮
 	# 缩到 (440,132,124,26)，行内 3~6px 的边带不触发高亮，与录像手感不同。
 	button.size = Vector2(MENU_WIDTH, ROW_HEIGHT)
 	button.position = MENU_POSITION + Vector2(0, row * ROW_HEIGHT)
+	button.disabled = disabled
+	button.focus_mode = Control.FOCUS_NONE if disabled else Control.FOCUS_ALL
 	button.add_theme_font_override("font", _font)
 	var transparent_text := Color(0, 0, 0, 0)
 	button.add_theme_color_override("font_color", transparent_text)
@@ -93,14 +101,15 @@ func _add_command(text: String, row: int, callback: Callable, description: Strin
 		label.text = String(entry[1])
 		# 439411：指令名是 FTYPE2@24（menu24 同一区段），投影开；行内两列各自居中，
 		# 垂直改成顶端对齐，避免 24px 字在 26px 框里被居中到半个像素导致笔画发虚。
-		BATTLE_FONT.apply(label, &"text24", LABEL_NORMAL)
+		BATTLE_FONT.apply(label, &"text24", LABEL_DISABLED if disabled else LABEL_NORMAL)
 		label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 		labels.append(label)
-	button.mouse_entered.connect(_set_command_label_color.bind(labels, LABEL_HOVER))
-	button.mouse_exited.connect(_set_command_label_color.bind(labels, LABEL_NORMAL))
-	button.mouse_entered.connect(_set_hover_row.bind(row))
-	button.mouse_exited.connect(_set_hover_row.bind(-1))
-	button.pressed.connect(callback)
+	if not disabled:
+		button.mouse_entered.connect(_set_command_label_color.bind(labels, LABEL_HOVER))
+		button.mouse_exited.connect(_set_command_label_color.bind(labels, LABEL_NORMAL))
+		button.mouse_entered.connect(_set_hover_row.bind(row))
+		button.mouse_exited.connect(_set_hover_row.bind(-1))
+		button.pressed.connect(callback)
 	_commands.add_child(button)
 
 func _set_command_label_color(labels: Array[Label], color: Color) -> void:
@@ -108,6 +117,10 @@ func _set_command_label_color(labels: Array[Label], color: Color) -> void:
 		label.add_theme_color_override("font_color", color)
 
 func _set_hover_row(row: int) -> void:
+	if row >= 0 and row < _commands.get_child_count():
+		var button := _commands.get_child(row) as Button
+		if button != null and bool(button.get_meta("disabled_row", false)):
+			row = -1
 	_backdrop.update_layout(_commands.get_child_count(), row)
 	_description.text = String(_commands.get_child(row).get_meta("description", "")) \
 		if row >= 0 else ""

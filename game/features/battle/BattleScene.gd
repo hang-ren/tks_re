@@ -115,6 +115,8 @@ var _moved := false
 var _fleeing := false
 var _negotiated_victory := false
 var _objective_result := 0
+## 右键「隐藏战场所有界面元素」的开关（原版行为）。
+var _ui_hidden := false
 var _auto_mode := false
 var _debug_auto := false
 var _debug_autoplay := false
@@ -868,8 +870,16 @@ func cell_from_screen(pos: Vector2) -> Vector2i:
 	return Vector2i(gx, gy)
 
 func _advance_battle_camera(delta: float, mouse_pos: Vector2) -> bool:
-	if not _state in ["menu", "inspect", "select_move", "select_target", "select_cell"] \
-		or not BOARD_AREA.has_point(mouse_pos):
+	# 原版：鼠标碰到窗口四边就平移战场视角，直到地图边界为止。
+	# 界面隐藏（右键看战场）时也要能滚，所以隐藏态下不受行动状态限制。
+	var scrolling_state := _state in ["menu", "inspect", "select_move", "select_target",
+		"select_cell"] or _ui_hidden
+	# 指针落在**窗口四边**（含恰好等于 640/480 的那一列/行）都要触发平移：
+	# 窗口缩放后指针贴边时反算出来的就是 x==640 / y==480，用 Rect2.has_point
+	# 会把这一列排除，于是「碰到边框不动」。
+	var on_border := mouse_pos.x >= 0.0 and mouse_pos.y >= 0.0 \
+		and mouse_pos.x <= BOARD_AREA.end.x and mouse_pos.y <= BOARD_AREA.end.y
+	if not scrolling_state or not on_border:
 		_camera_tick_accum = 0.0
 		return false
 	var direction := Vector2.ZERO
@@ -1321,7 +1331,7 @@ func _refresh_unit_huds() -> void:
 		var root: Control = _unit_hud_root(unit)
 		if root == null:
 			continue
-		if not bool(unit["alive"]) or not visible:
+		if not bool(unit["alive"]) or not visible or _ui_hidden:
 			root.visible = false
 			continue
 		root.visible = true
@@ -4271,9 +4281,18 @@ func _begin_turn_effects(unit: Dictionary) -> void:
 			unit["mp"] = mini(int(unit["max_mp"]), int(unit["mp"]) + int(lost_mp * 0.5))
 
 func _refresh_all_ui() -> void:
-	# 上一场收尾把 HUD 整体藏起来过（43BFE8 只画战场），新开局一律复原。
+	# 上一场收尾把 HUD 整体藏起来过（43BFE8 只画战场），新开局一律复原；
+	# 右键「隐藏战场界面」的状态也在这里归零，并把滑出的节点放回原位。
+	_ui_hidden = false
+	if _ui_tween != null and _ui_tween.is_valid():
+		_ui_tween.kill()
+	for node in _ui_slide_base.keys():
+		if is_instance_valid(node):
+			(node as Control).position = _ui_slide_base[node]
+	_ui_slide_base.clear()
 	battle_hud.visible = true
 	cmd_root.visible = true
+	overlay.visible = true
 	battle_hud.refresh_party(active, units)
 	battle_hud.set_selection(_selection_action_name, active)
 	_hovered_status_node_id = -1
@@ -4351,13 +4370,89 @@ func _clear_damage_numbers() -> void:
 ## 录像 576.08s 起（幕布开始收拢的那一刻）状态栏/队伍栏已经消失。
 ## 开新局由 `_refresh_all_ui()` 复原。
 func _battle_hud_visible(showing: bool) -> void:
+	_ui_hidden = not showing
 	battle_hud.visible = showing
 	cmd_root.visible = showing
+	# 地格高亮（可达格/目标格/选中框）也是战场界面元素，隐藏时一并收起。
+	overlay.visible = showing
 	hint_label.text = ""
 	for unit in units:
 		var root: Control = _unit_hud_root(unit)
 		if root != null:
 			root.visible = showing and bool(unit.get("alive", false))
+	if showing:
+		_refresh_all_ui()
+
+## 战斗界面整体显隐（右键切换）。原版是**滑出/滑入**的 translate 过渡，
+## 不是淡出：上排信息栏与行动名牌向上滑出，底部提示向下滑，右侧队伍栏与
+## 指令菜单向右滑出；再按一次沿原路滑回。单位血条与地格高亮随界面一起收起。
+const UI_SLIDE_SECONDS := 0.18
+var _ui_tween: Tween
+## 滑出前各节点的位置，用于滑回时复位（节点 → Vector2）。
+var _ui_slide_base: Dictionary = {}
+
+func _battle_ui_slide_parts() -> Array:
+	var parts: Array = battle_hud.ui_slide_parts()
+	# 指令菜单在最右侧（面板 x=434..570），整体向右滑出屏幕。
+	parts.append({"node": cmd_root, "offset": Vector2(220.0, 0.0)})
+	return parts
+
+func _set_battle_ui_hidden(hidden: bool) -> void:
+	if _ui_hidden == hidden:
+		return
+	_ui_hidden = hidden
+	if _ui_tween != null and _ui_tween.is_valid():
+		_ui_tween.kill()
+	var parts := _battle_ui_slide_parts()
+	if hidden:
+		_ui_slide_base.clear()
+		for part in parts:
+			var node: Control = part["node"]
+			if node == null:
+				continue
+			_ui_slide_base[node] = node.position
+		battle_hud.visible = true
+		cmd_root.visible = true
+		_ui_tween = create_tween()
+		_ui_tween.set_parallel(true)
+		for part in parts:
+			var node: Control = part["node"]
+			if node != null:
+				_ui_tween.tween_property(node, "position", node.position + part["offset"],
+					UI_SLIDE_SECONDS)
+		_ui_tween.chain().tween_callback(_finish_battle_ui_slide.bind(true))
+		# 单位血条很小，跟着界面一起立即收起；地格高亮同理。
+		for unit in units:
+			var root: Control = _unit_hud_root(unit)
+			if root != null:
+				root.visible = false
+		overlay.visible = false
+	else:
+		battle_hud.visible = true
+		cmd_root.visible = true
+		overlay.visible = true
+		for part in parts:
+			var node: Control = part["node"]
+			if node == null:
+				continue
+			var base: Vector2 = _ui_slide_base.get(node, node.position - part["offset"])
+			node.position = base + part["offset"]
+		_ui_tween = create_tween()
+		_ui_tween.set_parallel(true)
+		for part in parts:
+			var node: Control = part["node"]
+			if node != null:
+				var base: Vector2 = _ui_slide_base.get(node, node.position - part["offset"])
+				_ui_tween.tween_property(node, "position", base, UI_SLIDE_SECONDS)
+		_ui_tween.chain().tween_callback(_finish_battle_ui_slide.bind(false))
+
+func _finish_battle_ui_slide(hidden: bool) -> void:
+	if hidden:
+		battle_hud.visible = false
+		cmd_root.visible = false
+		return
+	# 滑回后按原位复位（期间 HUD 数值可能已经变化，顺便整屏刷新一次）。
+	_refresh_all_ui()
 
 ## 原版战后流程（43BFE8 → 43B7FC）：
 ##   ① 在**战场画面之上**滑入 wm 块12「获胜」/ 块13「战败」标题（43BFE8，
@@ -4456,10 +4551,21 @@ func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
 		var mouse := event as InputEventMouseButton
 		if mouse.button_index == MOUSE_BUTTON_RIGHT and mouse.pressed:
-			_on_cancel()
+			# 原版战斗里右键 = **隐藏战场所有界面元素**（信息栏/队伍栏/指令菜单/
+			# 单位血条/地格高亮全部消失，只剩战场与单位），再按一次恢复。
+			# 选择目标/移动格、弹窗打开时仍按「取消」处理，避免把选择态藏起来。
+			if _ui_hidden:
+				_set_battle_ui_hidden(false)
+			elif _state in ["select_target", "select_cell"] or popup_panel.visible:
+				_on_cancel()
+			else:
+				_set_battle_ui_hidden(true)
 			accept_event()
 			return
 		if mouse.button_index != MOUSE_BUTTON_LEFT or not mouse.pressed:
+			return
+		# 界面隐藏期间不接受作战点击（右键恢复后才继续）。
+		if _ui_hidden:
 			return
 		if _state in ["inspect", "select_move", "select_target", "select_cell"]:
 			var cell := cell_from_screen(mouse.position)

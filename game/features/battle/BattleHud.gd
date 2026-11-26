@@ -118,6 +118,18 @@ func refresh(active: Dictionary, units: Array) -> void:
 	refresh_party(active, units)
 	refresh_active(active)
 
+## 右键隐藏战场界面时的滑出方向（原版是 translate 过渡，不是淡出）：
+## 上排信息栏/行动名牌向上、左下行动头像向左、底部提示向下、右侧队伍栏向右。
+## 每条返回 {node, offset}；BattleScene 负责补上指令菜单并做补间。
+func ui_slide_parts() -> Array:
+	return [
+		{"node": info_panel_root, "offset": Vector2(0.0, -112.0)},
+		{"node": hint_label, "offset": Vector2(0.0, 26.0)},
+		{"node": action_frame, "offset": Vector2(0.0, -42.0)},
+		{"node": _action_portrait_root, "offset": Vector2(-90.0, 0.0)},
+		{"node": party_strip, "offset": Vector2(66.0, 0.0)},
+	]
+
 func show_action_name(text: String) -> void:
 	set_selection(text, _display_unit)
 

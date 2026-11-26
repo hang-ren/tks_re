@@ -1177,9 +1177,13 @@ func _action_visuals(action: Dictionary, group: int, action_frame: int) -> Array
 			continue
 		var start_delay := maxi(0, int(layer.get("start_delay", 0)))
 		var tick_interval := maxi(1, int(layer.get("tick_interval", 1)))
-		# sub_4434BC 保留首帧等待 start_delay，再按 tick_interval 推进图层帧。
-		# 延迟期间仍绘制 first_frame；这是运行时 countdown 而非隐藏标记。
-		var local_frame := int(floor(float(maxi(0, action_frame - start_delay)) / float(tick_interval)))
+		# 4434BC 的绘制循环在 `start_delay != 0` 时**整层跳过**（00443F5F 与
+		# 004442C3 都先查 `[layer+0x2C] == 0`），不是"延迟期间先画首帧"。
+		# 这决定了攻击段(type2)和受击段(type3)的起播时间差：例如 TKKon6/TKAct6
+		# 的 type2 delay=4、type3 delay=5，受击爆点比剑弧晚 1 tick(60ms)。
+		if action_frame < start_delay:
+			continue
+		var local_frame := int(floor(float(action_frame - start_delay) / float(tick_interval)))
 		var first_frame := int(layer.get("first_frame", 0))
 		var last_frame := int(layer.get("last_frame", -1))
 		var frame_direction := int(layer.get("frame_direction", 0))

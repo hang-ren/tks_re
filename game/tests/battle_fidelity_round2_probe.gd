@@ -20,6 +20,13 @@ func _ready() -> void:
 	_run.call_deferred()
 
 
+func _has_visual_type(visuals: Array, layer_type: int) -> bool:
+	for visual: Dictionary in visuals:
+		if int(visual.get("type", 0)) == layer_type:
+			return true
+	return false
+
+
 func _check(good: bool, message: String) -> void:
 	checks += 1
 	if not good:
@@ -62,6 +69,17 @@ func _run() -> void:
 		_check(is_equal_approx(anchored_type3["position"].x, base_type3["position"].x + 56.0),
 			"type3 shifts by the target anchor (got %s vs %s)"
 			% [anchored_type3["position"], base_type3["position"]])
+
+	# ---- 1b. start_delay 期间整层跳过：type2/type3 可以有时间差 ----
+	var at_three: Array = battle._action_visuals(action, 0, 3)
+	_check(not _has_visual_type(at_three, 2) and not _has_visual_type(at_three, 3),
+		"TKAct1 frame 3 still shows only the body swing (no sword arc / hit burst)")
+	var a6: Dictionary = GameData.tkact_action(6)
+	var at_four: Array = battle._action_visuals(a6, 0, 4)
+	var at_five: Array = battle._action_visuals(a6, 0, 5)
+	_check(_has_visual_type(at_four, 2), "TKAct6 type2 starts at delay 4")
+	_check(not _has_visual_type(at_four, 3), "TKAct6 type3 is hidden at frame 4 (delay 5)")
+	_check(_has_visual_type(at_five, 3), "TKAct6 type3 appears one tick later at frame 5")
 
 	# ---- 2. 分段伤害同批、同命中帧 ----
 	var skill_action: Dictionary = GameData.tkact_action(24)

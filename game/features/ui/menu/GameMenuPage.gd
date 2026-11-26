@@ -21,12 +21,19 @@ func configure(state: GameMenuState, data: GameMenuData, sprites: GameMenuSprite
 	_sprites = sprites
 	queue_redraw()
 
-func _draw_category_tabs(labels: Array, selected: int, x: float, y: float) -> void:
+## 分类页签几何：每格 56x24、水平间距 61（x 起点由调用方给）。
+## `hovered` 只改描边颜色，不改几何：原版页签是「选中=深底亮框」，
+## hover 没有独立帧，这里用更亮的描边表示指针所在格。
+func _draw_category_tabs(labels: Array, selected: int, x: float, y: float,
+		hovered: int = -1) -> void:
 	for index in labels.size():
 		var rect := Rect2(x + 61 * index, y, 56, 24)
 		var active := index == selected
 		draw_rect(rect, Color("#868b72") if active else Color("#ae9e7f"))
-		draw_rect(rect, Color("#e1d0a4") if active else Color("#cdbb96"), false, 1.0)
+		var border := Color("#e1d0a4") if active else Color("#cdbb96")
+		if not active and index == hovered:
+			border = Color("#f4e9d0")
+		draw_rect(rect, border, false, 1.0)
 		var label: String = labels[index]
 		var width := MenuFont.text_width(label, 24) * MENU_TEXT_SCALE
 		draw_set_transform(Vector2(rect.position.x + (rect.size.x - width) * 0.5,

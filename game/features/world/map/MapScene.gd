@@ -97,6 +97,9 @@ var pending_scene_change: Dictionary = {}
 ## 渲染帧或 0.35s 的扫描间隔代替实体自己的 wait/tick 门控。
 ## 原版4E7CD0跨地图/同步更新循环共用，不写入存档。
 static var _logic_frame_stamp_msec: int = 0
+## SANGUO_FIXED_LOGIC=1（影片录制）时改用游戏内时间累加的逻辑拍，见 claim_logic_frame。
+var fixed_logic_clock := false
+var _logic_accum_msec := 0.0
 var _normal_script_tick_running := false
 var _script_dispatch_revisions: Dictionary = {}
 var _redraw_scripts: Dictionary = {}
@@ -226,6 +229,8 @@ func enter(spawn_pos: Vector2i = Vector2i(-1, -1), spawn_dir: int = 0) -> void:
 	camera_target = null
 	_cancel_camera_slide()
 	player_act = GameState.player_act
+	fixed_logic_clock = OS.get_environment("SANGUO_FIXED_LOGIC") == "1"
+	_logic_accum_msec = 0.0
 
 	_setup_background()
 	_load_collision_layers()
@@ -800,15 +805,21 @@ func _cursor_hits(entity: EntityRoot, mouse: Vector2) -> bool:
 	# 无精灵：原版 bbox 兜底，同样要求 flags & 4。
 	if (flags & 4) == 0:
 		return false
-	if not _point_in_entity_box(entity, mouse):
+	if _point_in_entity_box(entity, mouse):
+		# 原版 0x410CD6：`d50 > 0` 时还要求 L2 掩码值 == d50（0x4E700C 里的索引是 50，
+		# 不是 d23——d23 是 hover 提示 id，走的是另一条 0x412482 分支）。
+		var mask_id: int = entity.record.depth_condition
+		if mask_id > 0 and not l2_bytes.is_empty():
+			if l2_at(int(mouse.x), int(mouse.y)) != mask_id:
+				return false
+		return true
+	# 原版 410B74 到此为止（bbox 不含就判否）。bbox 之外只剩一条**复刻端**
+	# 补偿路径：复刻端给隐藏物品新画了高光，而高光通常画在 bbox 上方，
+	# 玩家点「看得见的高光」会落进这个缝隙里（BUG：#809 因此永远点不到）。
+	# 详细依据见 _glint_world_rect；非高光实体在这里立即返回，原版语义不动。
+	if not entity._shows_pickup_glint():
 		return false
-	# 原版 0x410CD6：`d50 > 0` 时还要求 L2 掩码值 == d50（0x4E700C 里的索引是 50，
-	# 不是 d23——d23 是 hover 提示 id，走的是另一条 0x412482 分支）。
-	var mask_id: int = entity.record.depth_condition
-	if mask_id > 0 and not l2_bytes.is_empty():
-		if l2_at(int(mouse.x), int(mouse.y)) != mask_id:
-			return false
-	return true
+	return _glint_world_rect(entity).has_point(mouse)
 
 ## 精灵不透明像素判定：把鼠标世界坐标换算到当前帧贴图的像素坐标再取 alpha。
 ## AnimatedSprite2D 没有 texture 属性，要经 sprite_frames 取当前帧的纹理。
@@ -867,6 +878,52 @@ func _point_in_entity_box(entity: EntityRoot, point: Vector2) -> bool:
 	var box := _entity_box_rect(entity)
 	# 原版410B74用<=比较右/下边界；Rect2.has_point排除这两条边。
 	return point.x >= box.position.x and point.y >= box.position.y and point.x <= box.end.x and point.y <= box.end.y
+
+## 高光的世界矩形：只给「复刻端新增了高光」的实体做命中补偿。
+##
+## 依据（为什么原版没有可对照的矩形）：
+##   · 原版 sub_410B74 的 bbox 兜底读 d18..d21，即 TKMat 的碰撞盒；#809 的盒子是
+##     (545,248,40,24) → 世界坐标 x 545..585、y 248..272，实体 position=(565,260)
+##     正好是盒子中心。
+##   · 高光是**复刻端新增的表现**：原版 type110（408B30 无任何绘制调用，d9 恒 0）
+##     和隐形脚本物品（DEFINE 只跑 GetItem/Disable）都不画东西，原版命中语义里
+##     根本没有「高光」这个概念（见 EntityRoot._setup_glint 的逆向说明）。
+##     所以这里不存在「原版高光矩形」可以对齐，只能按复刻端实际画出来的东西算。
+##   · MapEntity.tscn 的 Glint 是 position=(0,-14)、21×21 贴图 → 世界中心
+##     (565,246)、纵向 235.5..256.5，整块落在 bbox（y 248..272）**上方**；
+##     点高光中心 (565,246) 时 bbox 判否，#809 永远点不到。
+## 结论：对这些实体把命中区取「bbox ∪ 高光矩形」——画出来的东西必须可点；
+## 其它实体（门 / NPC / 有精灵物件）完全保持原版 bbox / 逐像素语义不变。
+##
+## 尺寸用 Glint 的**基准贴图尺寸**（21×21）：呼吸动画只改 scale/rotation，
+## 若把 scale 乘进去，命中区会随呼吸缩到 0.8（≈16.8px）；基准尺寸是
+## 「看得见的那块区域」的下限。旋转（±0.12rad 摆动）仍按实际全局变换换成
+## 轴对齐包围盒，保证高光转到哪边都能点。
+func _glint_world_rect(entity: EntityRoot) -> Rect2:
+	var glint: Sprite2D = entity.glint
+	if glint == null or not is_instance_valid(glint):
+		return Rect2()
+	# 只认真正画出来的高光：拾取完成 / 实体被 Disable / 被设为不可见后
+	# glint 会灭（见 EntityRoot.mark_pickup_taken / set_entity_enabled），
+	# 这时不该再留一块看不见的命中区在原处。
+	if not glint.is_visible_in_tree():
+		return Rect2()
+	var texture: Texture2D = glint.texture
+	var half: Vector2 = (texture.get_size() if texture != null else Vector2(21.0, 21.0)) * 0.5
+	# Glint 在场景里是默认 centered=true 的 Sprite2D，贴图以节点原点为中心。
+	var xform := glint.get_global_transform()
+	# 只取方向（normalized 掉呼吸动画的 scale），rotation 生效、scale 不生效。
+	var axis_x := xform.x.normalized()
+	var axis_y := xform.y.normalized()
+	if axis_x == Vector2.ZERO:
+		axis_x = Vector2.RIGHT
+	if axis_y == Vector2.ZERO:
+		axis_y = Vector2.DOWN
+	var extent := Vector2(
+		absf(axis_x.x) * half.x + absf(axis_y.x) * half.y,
+		absf(axis_x.y) * half.x + absf(axis_y.y) * half.y)
+	var center: Vector2 = glint.global_position
+	return Rect2(center - extent, extent * 2.0)
 
 func _entity_box_rect(entity: EntityRoot) -> Rect2:
 	var box: Rect2 = entity.record.box
@@ -1937,7 +1994,22 @@ func _run_menu_talk_refresh_tick() -> void:
 
 ## 412BE8/40C6EC/409B30均先等待共享DWORD差值>=60，再写当前时间。
 ## 每次只认领一拍；卡顿和模态结束后不按经过时间补跑。
+##
+## Movie Maker 录制（--write-movie）时引擎以固定 1/fps 推进游戏时间、却按最快
+## 速度跑渲染，墙钟比游戏时间快数倍。这时仍用墙钟门控会让剧本 tick 在成片里被
+## 拉长（动作照常、等待变慢）。SANGUO_FIXED_LOGIC=1 把逻辑拍改成按游戏内时间
+## 累加，成片节奏与真人游玩一致。
 func claim_logic_frame(now_msec: int = -1) -> bool:
+	if now_msec < 0 and fixed_logic_clock:
+		var step := float(ScriptVM.REDRAW_FRAME_MSEC)
+		_logic_accum_msec += get_process_delta_time() * 1000.0
+		if _logic_accum_msec < step:
+			return false
+		_logic_accum_msec -= step
+		# 只认领一拍：掉帧后不补跑，与原版语义一致。
+		if _logic_accum_msec > step:
+			_logic_accum_msec = step
+		return true
 	if now_msec < 0:
 		now_msec = Time.get_ticks_msec()
 	now_msec &= 0xffffffff

@@ -87,9 +87,13 @@ func _run() -> void:
 		rules.contains("!= 0") and rules.contains("sub_count"))
 	_check("scene_builds_rows_dynamically",
 		scene.contains("func _battle_command_rows"))
-	_check("scene_emits_category_rows", scene.contains("skill_categories(unit)"))
-	_check("scene_has_item_standalone", scene.contains("if int(99) in skills"))
-	_check("scene_has_escape_standalone", scene.contains("if int(98) in skills"))
+	# 菜单生成改为「按槽位顺序」：98/99 与组头都在同一次槽位遍历里出现。
+	_check("scene_emits_category_rows", scene.contains("sub_count := int(record.get"))
+	_check("scene_has_item_standalone", scene.contains("skill_id == 99"))
+	_check("scene_has_escape_standalone", scene.contains("skill_id == 98"))
+	_check("scene_iterates_slots_in_order", scene.contains("for slot_index in mini(2, slots.size())"))
+	_check("scene_escape_before_defend",
+		scene.find("rows.append([&\"escape\"") < scene.find("rows.append([&\"defend\""))
 	_check("scene_dispatches_category_prefix", scene.contains("skill:"))
 	_check("scene_escape_probability",
 		scene.contains('int(active.get("luk", 0))')

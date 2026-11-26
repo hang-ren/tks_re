@@ -1236,6 +1236,17 @@ func _action_visuals(action: Dictionary, group: int, action_frame: int) -> Array
 				var move_delta: Vector2 = action.get("move_mode1_delta", Vector2.ZERO)
 				x_offset += int(round(move_delta.x * progress))
 				y_offset += int(round(move_delta.y * progress))
+		# 普通攻击的打击特效画在**被打中的单位**身上，而不是攻击者身上。
+		# 依据：用户提供的两段原版实机录像（VID_20261126_204229.mp4 与
+		# VID_20261126_205257.mp4，均 30fps）逐帧看，普攻只有攻击者挥砍帧，
+		# 命中那一拍在被攻击者身体上炸出爆点/火花，伤害数字同时出现在其头顶；
+		# 攻击者本体始终没有光效。动作数据里的 type2/3 层偏移是相对动作起点的，
+		# 所以这里给普攻注入「目标 − 攻击者」的锚点增量；技能（skill_id >= 0）
+		# 不带这个字段，火箭/快速射击这类从施法者出发的特效保持原样。
+		if int(layer.get("type", 0)) != 1 and action.has("effect_anchor_delta"):
+			var effect_delta: Vector2 = action.get("effect_anchor_delta", Vector2.ZERO)
+			x_offset += int(round(effect_delta.x))
+			y_offset += int(round(effect_delta.y))
 		var blend_mode := int(layer.get("blend_mode", 0))
 		var blend_value := int(layer.get("blend_param", 255))
 		var blend_step := int(layer.get("blend_param_step", 0))
@@ -1606,53 +1617,57 @@ func _open_action_menu(unit: Dictionary) -> void:
 	cmd_root.show_commands(_battle_command_rows(unit))
 	hint_label.text = "选择行动"
 
-## 按角色拥有的技能生成动作菜单。
+## 按角色**技能槽**生成动作菜单（用户实机确认的顺序）。
 ##
-## 原版的层级（用户说明 + 数据验证）：
-##   菜单项 = 基础项 + **技能类别** + **独立技能**，三者在同一层平级。
-##   - 技能类别：TKSkill.type==0 且 sub_count>0 的组头（全表 20 个），如
-##     「武术技能」sub_count=25、「辅助技能」sub_count=14。角色拥有该类
-##     任一子技能时，菜单显示一条类别项。
-##   - 独立技能：TKT 9599/9600 文本明确写「独立技能」——技能 98「脱离战场」、
-##     99「使用物品」。它们既不在任何组头的子项范围内，自身也不是组头，
-##     因此与类别平级，各占一条菜单项。
-##   - 原版 447DAC 对 98 有 `== 0x62` 分支、对 99 有 `== 99` 分支。
+## 原版顺序（用户确认）：移動 → 攻擊 → 指令技能1 → 指令技能2 → 防禦 → 休息；
+## 「脫離战场」排在「防禦」**前面**（它装在指令槽 0/1 时按槽位出现）。
+## 即：菜单项顺序 = 指令槽槽位顺序，槽里装的是什么，菜单就显示什么顺序，不做归类重排。
+##
+## 槽位类型（CharacterSkills.skill_slot_type）：0/1=指令技能(type 0)、2/3=主动技能(type 1)、
+## 4/5=被动(type 2/3)。**主动技能与被动都不进战斗指令菜单**（用户 2026-11-26 更正：
+## 之前把主动技能列进菜单是写错了），菜单只读两个指令槽。
+##   · 指令槽装「组头」（TKSkill.type==0 且 sub_count>0，如武术技能/射击技能）→
+##     显示类别项，选中后展开该类已学会的子技能（4466F0 的类别层）。
+##   · 指令槽装「独立技能」（type 0 且 sub_count==0，含 98 脫離战场 / 99 使用物品，
+##     以及 112–117 等武将绝技）→ 直接显示为可选项。
+##   · 主动槽装 type 1 技能 → 直接显示为可选项。
+## 组头必须至少学会一个子技能才显示（否则是空菜单项）。
 func _battle_command_rows(unit: Dictionary) -> Array:
-	# 438AFC reads the two equipped commands, not the learned member list.
 	var character: Dictionary = unit.get("character", {})
-	var skills: Array = character.get("skill_slots", []).slice(0, 2)
+	var slots: Array = character.get("skill_slots", [])
+	var owned: Dictionary = {}
+	for skill_id in unit.get("skills", []):
+		owned[int(skill_id)] = true
 	var rows: Array = []
 	if not _moved:
 		rows.append([&"move", "移 動"])
 	rows.append([&"attack", "攻 擊"])
-	# 技能类别：每个拥有的组头占一条
-	for category in BattleRules.skill_categories(unit):
-		rows.append([StringName("skill:%d" % int(category.id)), String(category.name)])
-	# 447DAC：指令槽里「非组头」的独立指令技能各占一条。
-	# 这类技能 type=0 且 sub_count=0（如 114 鳳舞九天 / 112 龍奔百里 /
-	# 113 連破五嶽 / 115 破魔斬 / 116 殺神斬 / 117 神並天地 等武将绝技），
-	# 原版可单独选取；此前的实现只遍历 sub_count>0 的组头，导致装备到
-	# 槽 0/1 后菜单里完全不出现，等同于无法施展。
-	# 98「脱离战场」与 99「使用物品」有专属菜单项，下面单独处理，不在此重复。
-	for i in mini(2, skills.size()):
-		var solo := int(skills[i])
-		if solo < 0 or solo == 98 or solo == 99:
+	# 只有两个指令槽（0/1）进菜单，严格按槽位顺序；主动技能槽 2/3 不显示。
+	for slot_index in mini(2, slots.size()):
+		var skill_id := int(slots[slot_index])
+		if skill_id < 0:
 			continue
-		var solo_record := GameData.skill(solo)
-		if solo_record.is_empty():
+		if skill_id == 98:
+			rows.append([&"escape", GameData.skill_name(98)])
 			continue
-		if int(solo_record.get("type", -1)) != 0:
+		if skill_id == 99:
+			rows.append([&"item", GameData.skill_name(99)])
 			continue
-		if int(solo_record.get("sub_count", 0)) > 0:
+		var record := GameData.skill(skill_id)
+		if record.is_empty():
 			continue
-		rows.append([StringName("skill:%d" % solo), String(GameData.skill_display_name(solo))])
-	# 447DAC:106 —— 独立技能 99「使用物品」
-	if int(99) in skills:
-		rows.append([&"item", GameData.skill_name(99)])
+		if int(record.get("type", -1)) != GameState.skill_slot_type(slot_index):
+			continue
+		var sub_count := int(record.get("sub_count", 0))
+		if sub_count > 0:
+			var members: Array = []
+			for offset in range(1, sub_count + 1):
+				if owned.has(skill_id + offset):
+					members.append(skill_id + offset)
+			if members.is_empty():
+				continue
+		rows.append([StringName("skill:%d" % skill_id), GameData.skill_display_name(skill_id)])
 	rows.append([&"defend", "防 禦"])
-	# 447DAC:88 —— 独立技能 98「脱离战场」
-	if int(98) in skills:
-		rows.append([&"escape", GameData.skill_name(98)])
 	rows.append([&"wait", "休 息"])
 	return rows
 
@@ -2841,20 +2856,11 @@ func _skill_shape_for(skill_id: int) -> Dictionary:
 		return {}
 	return GameData.skill_kon_shape(int(active["id"]), skill_id)
 
-func _play_attack_anim(
-		attacker: Dictionary,
-		target: Dictionary,
-		skill_id: int = -1,
-		on_started: Callable = Callable(),
-		action_events: Array = []
-	) -> Dictionary:
-	var generation := _battle_generation
-	# 原版 sub_449F84：出手前按 target-current 的 delta 定朝向；同格（治疗自己等）保持原朝向。
-	_face_unit(attacker, _facing_toward(attacker["cell"], target["cell"]))
-	# 被攻击者在出手瞬间就转向攻击者，而不是等受伤动画播完才转。
-	var target_node: Node2D = target.get("node")
-	if is_instance_valid(target_node):
-		_face_unit(target, _facing_toward(target["cell"], attacker["cell"]))
+## 解出本次出手使用的 TKAct 动作（普攻 = WarPC[525] → TKKon → TKAct；
+## 技能 = WarPC[273+id]）。返回深拷贝，调用方可以自由写入运行时字段。
+## 普攻路径直接用 TKKon 记录构造 action，必须把 exec_flags 一起带上，
+## 否则 _render_action_frame 的 Awt 抑制位永远读不到值（见该函数注释）。
+func _prepare_attack_action(attacker: Dictionary, skill_id: int = -1) -> Dictionary:
 	var action: Dictionary = {}
 	if skill_id >= 0:
 		action = GameData.skill_anim(int(attacker.get("warpc_id", attacker["id"])), skill_id)
@@ -2864,20 +2870,42 @@ func _play_attack_anim(
 			var kon_record: Dictionary = GameData.tkkon_records[kon_index]
 			var tkact_id := int(kon_record.get("tkact_id", -1))
 			action = GameData.tkact_action(tkact_id)
-			# 普攻路径直接用 TKKon 记录构造 action，必须把 exec_flags 一起带上，
-			# 否则 _render_action_frame 的 Awt 抑制位永远读不到值（见该函数注释）。
 			if not action.is_empty():
 				action["exec_flags"] = int(kon_record.get("exec_flags", 0))
 	if not action.is_empty():
 		# GameData 返回的是数据目录中的字典，运行时字段必须写入深拷贝，
 		# 否则同一个 TKAct 被下一次出手复用时会残留位移状态。
 		action = action.duplicate(true)
+	return action
+
+func _play_attack_anim(
+		attacker: Dictionary,
+		target: Dictionary,
+		skill_id: int = -1,
+		on_started: Callable = Callable(),
+		action_events: Array = [],
+		action_override: Dictionary = {}
+	) -> Dictionary:
+	var generation := _battle_generation
+	# 原版 sub_449F84：出手前按 target-current 的 delta 定朝向；同格（治疗自己等）保持原朝向。
+	_face_unit(attacker, _facing_toward(attacker["cell"], target["cell"]))
+	# 被攻击者在出手瞬间就转向攻击者，而不是等受伤动画播完才转。
+	var target_node: Node2D = target.get("node")
+	if is_instance_valid(target_node):
+		_face_unit(target, _facing_toward(target["cell"], attacker["cell"]))
+	# 调用方可以预先把 action 解出来（普攻需要在起手前拿到事件帧来安排命中时点），
+	# 但运行时字段仍要写进深拷贝，避免复用数据目录里的同一份 TKAct。
+	var action: Dictionary = _prepare_attack_action(attacker, skill_id) \
+		if action_override.is_empty() else action_override.duplicate(true)
 	var duration := 0.0
 	if not action.is_empty():
 		var total_frames := _action_total_frames(action)
 		action["runtime_total_frames"] = total_frames
 		var target_position := target_node.position if is_instance_valid(target_node) else cell_to_px(target["cell"].x, target["cell"].y)
 		action["move_mode1_delta"] = target_position - attacker["node"].position
+		# 普攻的 type2/3 特效层锚到目标身上（见 _action_visuals 的说明与录像依据）。
+		if skill_id < 0:
+			action["effect_anchor_delta"] = target_position - attacker["node"].position
 		duration = maxf(ACTION_TICK_SECONDS, float(total_frames) * ACTION_TICK_SECONDS)
 		attacker["action_active"] = true
 		attacker["action_record"] = action
@@ -2899,16 +2927,35 @@ func _play_attack_anim(
 	_fire_action_events(action_events, 0)
 	if not action.is_empty():
 		var total := _action_total_frames(action)
+		# 动作帧必须踩在**共享逻辑拍**（4099B0 的 4E7CD0，60ms）上推进，
+		# 不能用 await 实时累加：后者每次至少要等一个渲染帧，
+		# 60fps 下 0.06s 会被量化成 4 帧（66.7ms），整套动作慢 11%，
+		# 而且节拍随帧率漂移 —— 实机观感就是「比原版僵硬」。
+		var start_tick := _anim_tick
 		for frame_index in range(1, total):
-			await _delay(ACTION_TICK_SECONDS)
-			if generation != _battle_generation:
-				return action
+			var deadline := start_tick + frame_index
+			var stall := 0
+			while _anim_tick < deadline and stall < 600:
+				await get_tree().process_frame
+				stall += 1
+				if generation != _battle_generation:
+					return action
+				if not bool(attacker.get("alive", false)):
+					break
 			if not bool(attacker.get("alive", false)):
 				break
 			attacker["action_frame"] = frame_index
 			_render_action_frame(attacker)
 			_fire_action_events(action_events, frame_index)
-		await _delay(ACTION_TICK_SECONDS)
+		var flush_deadline := start_tick + total
+		var flush_stall := 0
+		while _anim_tick < flush_deadline and flush_stall < 600:
+			await get_tree().process_frame
+			flush_stall += 1
+			if generation != _battle_generation:
+				return action
+			if not bool(attacker.get("alive", false)):
+				break
 		if generation != _battle_generation:
 			return action
 		_fire_action_events(action_events, total, true)
@@ -2950,12 +2997,18 @@ func _queue_popup_event(
 	})
 
 func _fire_action_events(action_events: Array, frame: int, flush: bool = false) -> void:
-	for event in action_events:
+	# 事件回调可能继续往队列里追加分段飘字，遍历快照避免边迭代边扩容。
+	for event in action_events.duplicate():
 		if bool(event.get("fired", false)):
 			continue
 		if not flush and int(event.get("trigger_frame", 0)) > frame:
 			continue
 		event["fired"] = true
+		var callback: Variant = event.get("callable", null)
+		if callback is Callable and (callback as Callable).is_valid():
+			# 命中结算（掉血/闪烁/击破）必须发生在动作的命中帧，而不是整套动作播完之后。
+			(callback as Callable).call()
+			continue
 		_popup(
 			event.get("unit", {}),
 			String(event.get("text", "")),
@@ -3001,9 +3054,13 @@ func _attack(attacker: Dictionary, target: Dictionary) -> void:
 			_apply_damage(attacker, preempt, target)
 			if not bool(attacker["alive"]):
 				return
-	var action: Dictionary = await _play_attack_anim(attacker, target)
-	if generation != _battle_generation:
-		return
+	# 原版普攻的伤害在**动作的命中帧**结算并刷出飘字（434BC/43D53C），
+	# 不是整套动作播完后再统一结算。先把 action 解出来拿到 TKAct 事件帧
+	# （param16[4..11]），再把「掉血 + 飘字」挂到命中帧上，由
+	# _fire_action_events 在那一拍执行。动画播放期间不消耗 a2c6a8 随机流，
+	# 所以提前掷骰与原版随机顺序一致。
+	var action: Dictionary = _prepare_attack_action(attacker)
+	var event_frames: Array = GameData.action_event_frames(action)
 	var distance := _grid_dist(attacker["cell"], target["cell"])
 	if distance > 1:
 		# 被动 307/308 远程反击（反应组 2）
@@ -3022,33 +3079,39 @@ func _attack(attacker: Dictionary, target: Dictionary) -> void:
 	if hits > 1:
 		_popup(attacker, "%d 连击" % hits, Color(1.0, 0.86, 0.5))
 		_log_battle("  %d 连击" % hits)
+	var events: Array = []
 	var landed := 0
 	for hit in hits:
 		if not bool(target["alive"]):
 			break
 		var damage := BattleRules.roll_damage(attacker, target, 1.0, _rng)
+		var trigger := _hit_trigger_frame(event_frames, hit)
 		if damage < 0:
-			_popup(target, "MISS", DIM_TEXT)
+			_queue_popup_event(events, action, target, "MISS", DIM_TEXT, false, trigger)
 			_log_battle("  %s 闪避了攻击" % String(target["name"]))
 			if OS.get_environment("SANGUO_BATTLE_DEBUG") == "1":
 				print("[battle] ", attacker["name"], " -> ", target["name"], " MISS")
 			continue
 		landed += 1
-		_apply_damage(target, damage, attacker, action)
+		events.append({
+			"trigger_frame": trigger,
+			"callable": _make_hit_callback(target, damage, attacker, action, events),
+			"fired": false,
+		})
 		_log_battle("  %s 受到 %d 点伤害" % [String(target["name"]), damage])
-		if OS.get_environment("SANGUO_BATTLE_DEBUG") == "1":
-			print("[battle] ", attacker["name"], " -> ", target["name"], " -", damage, " hp=", target["hp"], "/", target["max_hp"])
-		# 注：损伤赔偿（318-320）在 `BattleRewards.damage_compensation` 里
-		# 已按 `(1<<shift)*10 + 10` = 20/40/80 计入战后 gold_pool，
-		# 此处不再重复发放。
-		# 被动 324-326 国色天香：敌人攻击时按几率反让**攻击者**陷入『迷恋』
-		# （TKT：「当敌人攻击装备者时，有20％的机会对装备者陷入『迷恋』状态」）
+	await _play_attack_anim(attacker, target, -1, Callable(), events, action)
+	if generation != _battle_generation:
+		return
+	# 被动 324-326 国色天香 / 303-305 近战反击：伤害已经在命中帧结算，
+	# 这里只处理出手之后的被动反应，不再重复扣血。
+	for hit in landed:
+		if not bool(attacker["alive"]) or not bool(target["alive"]):
+			break
 		var charm := BattleRules.passive_chance(target, "charm_attacker")
 		if charm > 0 and bool(attacker["alive"]) and _rng.randi_range(1, 100) <= charm:
 			BattleRules.add_original_status(attacker, 1 << 28)
 			_popup(attacker, "迷恋", Color(0.9, 0.7, 1.0))
 			_log_battle("  国色天香：%s 陷入迷恋" % String(attacker["name"]))
-		# 被动 303-305 近战反击：受近身攻击时按几率反击
 		if bool(target["alive"]) and not _can_start_death_match(attacker, target) \
 				and _grid_dist(attacker["cell"], target["cell"]) <= 1:
 			var chance := BattleRules.passive_chance(target, "melee_counter")
@@ -3058,10 +3121,32 @@ func _attack(attacker: Dictionary, target: Dictionary) -> void:
 					_popup(target, "反击", Color(1.0, 0.85, 0.4))
 					_log_battle("  %s 近战反击" % String(target["name"]))
 					_apply_damage(attacker, counter, target)
-		if hit + 1 < hits and bool(target["alive"]):
+		if hit + 1 < landed:
 			await _delay(0.12)
 	if generation == _battle_generation and _can_start_death_match(attacker, target):
 		await _death_match(attacker, target)
+
+## 第 hit 段伤害落在哪个动作帧：优先取 TKAct 事件帧表，没有事件帧时落在起手帧。
+func _hit_trigger_frame(event_frames: Array, hit: int) -> int:
+	if event_frames.is_empty():
+		return 0
+	return int(event_frames[mini(hit, event_frames.size() - 1)])
+
+## 生成「命中帧结算」回调：扣血 / 受击闪烁 / 击破判定 / 分段飘字。
+## 分段规则与原版 4400DC 一致（split_action_damage），第一段在命中帧立刻显示，
+## 其余分段按事件帧排队；HP 总量在命中帧一次扣除（原版也是一次结算）。
+func _make_hit_callback(target: Dictionary, damage: int, attacker: Dictionary,
+		action: Dictionary, events: Array) -> Callable:
+	return func() -> void:
+		if int(target.get("hp", 0)) <= 0:
+			return
+		_apply_damage(target, damage, attacker, {}, false, [])
+		var frames: Array = GameData.action_event_frames(action)
+		var parts: Array = GameData.split_action_damage(damage, maxi(1, frames.size()))
+		_popup(target, "-%d" % int(parts[0]), RED)
+		for index in range(1, parts.size()):
+			_queue_popup_event(events, action, target, "-%d" % int(parts[index]), RED,
+				true, int(frames[mini(index, frames.size() - 1)]))
 
 ## 天候切换仍由战场编排，元素倍率由 BattleRules 计算。
 func _apply_weather_skill(skill_id: int) -> void:
@@ -3117,7 +3202,10 @@ func _queue_damage_events(action_events: Array, action: Dictionary, target: Dict
 	var segment_count := maxi(1, event_frames.size())
 	var parts: Array = GameData.split_action_damage(damage, segment_count)
 	if parts.size() <= 1:
-		_queue_popup_event(action_events, action, target, "-%d" % damage, RED, true, 0)
+		# 只有一段伤害时也要落在**命中帧**（原版事件帧表的第一项），
+		# 不能写死 0：否则数字会在动作第一帧就飘出来，和帧序列错位。
+		var trigger := int(event_frames[0]) if not event_frames.is_empty() else 0
+		_queue_popup_event(action_events, action, target, "-%d" % damage, RED, true, trigger)
 		return
 	for index in parts.size():
 		_queue_popup_event(action_events, action, target, "-%d" % int(parts[index]), RED, true, int(event_frames[index]))

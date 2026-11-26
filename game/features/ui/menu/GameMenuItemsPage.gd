@@ -43,4 +43,7 @@ func _draw_items() -> void:
 	_text(str(GameState.money), 528, 440, 19)
 	if _state.detail_item >= 0 and rows.has(_state.detail_item):
 		var row_index := rows.find(_state.detail_item) - _state.item_scroll
-		_draw_item_description(_state.detail_item, row_index, 103)
+		# 说明框只在目标行确实可见时画：右键说明常驻后，列表可能被滚走，
+		# 越界行会把 Mu 158 面板画到列表外面（原版说明框永远贴着可见行）。
+		if row_index >= 0 and row_index < mini(10, rows.size()):
+			_draw_item_description(_state.detail_item, row_index, 103)

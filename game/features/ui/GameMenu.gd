@@ -155,6 +155,7 @@ func open(page: String = "") -> void:
 	_skill_focus = -1
 	_click_row = -1
 	_detail_dragging = false
+	_detail_repeat_press = false
 	_detail_item = -1
 	_state.confirmation_kind = 0
 	_confirmation_view.hide()
@@ -198,6 +199,11 @@ func close() -> void:
 		_refresh_pages()
 		return
 	hide()
+	# 右键说明是常驻状态，关闭菜单时必须清掉，否则下次打开会残留上一次的说明行。
+	_detail_dragging = false
+	_detail_repeat_press = false
+	_detail_item = -1
+	_state.hover_equip_tab = -1
 	get_tree().paused = false
 	closed.emit()
 
@@ -237,11 +243,29 @@ func _save_index(slot: int) -> Dictionary:
 func _native_save_index(slot: int) -> Dictionary:
 	return _data.native_save_index(slot)
 
-## 原版交互（用户实测）：物品页/装备页在列表区**按住右键**显示选中项说明；
-## 按住不放**上下滑动**会切换到其他项并同步换说明；**松开右键**说明框消失。
-## 因此按下时置 _detail_dragging，拖动时按当前指针所在行重算 _detail_item，
-## 松手时清空。其它页右键仍是"关闭菜单"。
+## 原版交互（用户实测 + 录像复核）：
+##   物品页/装备页在列表行上**点一下右键**显示该行说明并**常驻**；
+##   按住右键不放**上下滑动**仍会切到指针所在行（说明框跟随）；
+##   松开右键只结束"拖动跟随"，说明框不消失。
+## 清除时机：下一次左键点击 / 切页 / 关闭菜单 / 在同一行再次右键（切换语义）。
+##
+## 旧实现是"松开右键立即清空"（原版按住期间的临时显示）。桌面鼠标一次右键
+## press+release 落在同一帧附近，说明框只存活一帧，玩家观感就是"右键没有描述"。
 var _detail_dragging := false
+## 右键按下时"这一下点在了已经显示的那一行"的标记。
+## 只有**没有拖动换行**的情况下，松开才收起说明框——否则"同一行再次右键收起"
+## 会吃掉"按住右键上下拖动切项"：第二次按下就被清掉，接下来拖动无从跟随。
+var _detail_repeat_press := false
+
+## 原版「操作成功」确认音 SSF 5：换装/装技能成功时播放，普通点击仍是 SSF 0。
+## 证据（tests/menu_equip_sfx_probe.gd 里有复现参数）：录像 4 处独立观测——换武器
+## 240.76s、换防具 172.25s、技能槽装配 210.69s、技能槽替换 258.82s，互相关
+## 0.73~0.95、残差 0.04~0.10，且这四处都不伴随 SSF 0 的普通点击音。
+## 卸下（右键装备槽 / 清空技能槽）在录像里没有单独样本，按"同一个确认音"处理。
+const EQUIP_CONFIRM_SFX := 5
+## 装备页三个分类页签的原版点击音：SSF 23 起播后 0.183s 叠 SSF 7。
+const EQUIP_TAB_SFX := [23, 7]
+const EQUIP_TAB_SFX_GAP := 0.183
 
 func _on_canvas_input(event: InputEvent) -> void:
 	if _confirmation_view.visible:
@@ -266,6 +290,8 @@ func _on_canvas_input(event: InputEvent) -> void:
 				var drag_item := _row_item(drag_row)
 				if drag_item >= 0 and drag_item != _detail_item:
 					_detail_item = drag_item
+					# 真的拖到了别的行 → 这次不是"重复点同一行"，松手不收起。
+					_detail_repeat_press = false
 					_refresh_pages()
 			return
 		_update_hover()
@@ -277,15 +303,19 @@ func _on_canvas_input(event: InputEvent) -> void:
 			elif _page == 2 or _page == 3:
 				var slot := _equipment_slot_at(mouse.position) if _page == 3 else -1
 				if slot >= 0:
-					_detail_item = -1
-					_detail_dragging = false
+					_clear_detail()
 					if GameState.unequip_item(_member_id(), slot):
-						Audio.play_menu_sfx()
+						# 卸下装备同样走原版确认音（见 EQUIP_CONFIRM_SFX 说明）。
+						Audio.play_sfx(EQUIP_CONFIRM_SFX)
 					_refresh_pages()
 					return
 				var row := _row_at(mouse.position)
-				_detail_item = _row_item(row) if row >= 0 else -1
-				_detail_dragging = _detail_item >= 0
+				var row_item := _row_item(row) if row >= 0 else -1
+				# 同一行再次右键：按下先保持显示（这样按住拖动仍能跟随），
+				# 松开时再看有没有拖动过，没拖过才收起（见 _detail_repeat_press）。
+				_detail_repeat_press = row_item >= 0 and row_item == _detail_item
+				_detail_item = row_item
+				_detail_dragging = row_item >= 0
 				_refresh_pages()
 			else:
 				close()
@@ -294,11 +324,30 @@ func _on_canvas_input(event: InputEvent) -> void:
 		elif mouse.button_index == MOUSE_BUTTON_WHEEL_DOWN and mouse.pressed:
 			_scroll(1)
 		elif mouse.button_index == MOUSE_BUTTON_LEFT and mouse.pressed:
-			_on_click(mouse.position)
-		elif mouse.button_index == MOUSE_BUTTON_RIGHT and not mouse.pressed:
+			# 左键是"离开说明"的清除点：点行/点页签/点关闭都先收起说明框。
+			var had_detail := _detail_item >= 0 or _detail_dragging
 			_detail_dragging = false
+			_detail_repeat_press = false
 			_detail_item = -1
+			_on_click(mouse.position)
+			if had_detail:
+				_refresh_pages()
+		elif mouse.button_index == MOUSE_BUTTON_RIGHT and not mouse.pressed:
+			# 松开右键：只结束拖动跟随；"同一行再次右键且没拖动"时收起说明框，
+			# 其余情况说明框保持显示，直到上面列出的清除时机。
+			_detail_dragging = false
+			if _detail_repeat_press:
+				_detail_repeat_press = false
+				_detail_item = -1
 			_refresh_pages()
+
+## 收起右键说明框（几何不动，只清状态）。
+func _clear_detail() -> void:
+	_detail_dragging = false
+	_detail_repeat_press = false
+	if _detail_item >= 0:
+		_detail_item = -1
+	_refresh_pages()
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not visible:
@@ -370,6 +419,50 @@ func _equipment_slot_at(pos: Vector2) -> int:
 		return -1
 	return slot
 
+## 装备页三个分类页签（武器/防具/飾品）：GameMenuEquipmentPage._draw_equip() 用
+## `_draw_category_tabs(["武器","防具","飾品"], slot_index, 230, 51)` 绘制，
+## 每格 56x24、水平间距 61，所以 i 号页签矩形 = (230+61*i, 51, 56, 24)。
+## BUG：命中表原先完全没有这三个页签，点"防具"页签 `_equip_slot` 不变。
+const EQUIP_TAB_X := 230.0
+const EQUIP_TAB_Y := 51.0
+const EQUIP_TAB_W := 56.0
+const EQUIP_TAB_H := 24.0
+const EQUIP_TAB_STEP := 61.0
+
+func _equip_tab_at(pos: Vector2) -> int:
+	for i in 3:
+		var rect := Rect2(EQUIP_TAB_X + EQUIP_TAB_STEP * i, EQUIP_TAB_Y,
+			EQUIP_TAB_W, EQUIP_TAB_H)
+		if rect.has_point(pos):
+			return i
+	return -1
+
+## 点第 i 个分类页签 → 选中的装备槽。
+## 装备槽→物品类别是 [2,3,4,4]：槽 2、3 都是饰品（第 3 个页签），
+## 所以点饰品页签时若当前已在 2/3 就保持原槽，不把第 3 槽硬挪到第 2 槽。
+func _select_equip_tab(tab: int) -> void:
+	var previous_slot := _equip_slot
+	var target := tab
+	if tab == 2 and (previous_slot == 2 or previous_slot == 3):
+		target = previous_slot
+	_equip_slot = target
+	_equip_row = 0
+	_equip_scroll = 0
+	_detail_dragging = false
+	_detail_item = -1
+	_play_equip_tab_sfx()
+	_refresh_pages()
+
+## 装备页分类页签的原版点击音是两段：SSF 23 起播后 0.183s 再叠 SSF 7。
+func _play_equip_tab_sfx() -> void:
+	Audio.play_sfx(int(EQUIP_TAB_SFX[0]))
+	var tree := get_tree()
+	if tree == null:
+		return
+	# 菜单期间 get_tree().paused = true，所以必须 process_always = true。
+	tree.create_timer(EQUIP_TAB_SFX_GAP, true, false, true).timeout.connect(
+		func() -> void: Audio.play_sfx(int(EQUIP_TAB_SFX[1])))
+
 ## 技能页四类页签：原版几何 42*i+219（x）、y=98、42x42。
 const SKILL_CATEGORY_X := 219.0
 const SKILL_CATEGORY_Y := 98.0
@@ -427,6 +520,8 @@ func _update_hover() -> void:
 		_state.travel_choice = _travel_view.choice_at(_hover)
 		_travel_view.queue_redraw()
 		return
+	# 装备页分类页签的 hover 高亮（原版只有两态底色，这里只换描边色）。
+	_state.hover_equip_tab = _equip_tab_at(_hover) if _page == 3 and _save_mode == 0 else -1
 	var tab := _tab_at(_hover)
 	var row := _roster_at(_hover)
 	if tab >= 0 or row >= 0:
@@ -591,7 +686,7 @@ func _on_skill_click(pos: Vector2) -> void:
 			if slot_skill == skill_id:
 				# 点右侧技能槽里已装备的技能 = 卸下（原版 422EF4 的装备技能栏清除）。
 				GameState.clear_skill_slot(_member_id(), _skill_focus - 4)
-				Audio.play_menu_sfx()
+				Audio.play_sfx(EQUIP_CONFIRM_SFX)
 				return
 		if state >= 10 and state < 20:
 			if int(_character().get("jp", 0)) < GameState.learn_skill_cost(_member_id(), skill_id):
@@ -602,7 +697,7 @@ func _on_skill_click(pos: Vector2) -> void:
 			# 41F318：指令槽也可装配；同一指令再次选择不清空。
 			var target := _assign_slot_for(skill_id, _skill_focus - 4 if _skill_focus >= 4 else -1)
 			if target >= 0 and GameState.assign_skill_slot(_member_id(), target, skill_id):
-				Audio.play_menu_sfx()
+				Audio.play_sfx(EQUIP_CONFIRM_SFX)
 			else:
 				Audio.play_menu_sfx()
 		else:
@@ -664,6 +759,7 @@ func _open_confirmation(kind: int, action_id: int) -> void:
 	_pending_member_id = _member_id()
 	_detail_item = -1
 	_detail_dragging = false
+	_detail_repeat_press = false
 	_confirmation_view.show()
 	_refresh_pages()
 
@@ -716,6 +812,12 @@ func _on_equip_click(pos: Vector2) -> void:
 		_detail_item = -1
 		Audio.play_menu_sfx()
 		return
+	# 三个分类页签必须排在候选列表命中之前：页签在 y=51..75，
+	# 列表行从 y=83 起，两者不重叠，但顺序保证"点页签"不会被当成行。
+	var tab := _equip_tab_at(pos)
+	if tab >= 0:
+		_select_equip_tab(tab)
+		return
 	var row := _row_at(pos)
 	if row < 0:
 		return
@@ -730,7 +832,7 @@ func _on_equip_click(pos: Vector2) -> void:
 	if item_id == equipped:
 		return
 	if GameState.equip_item(_member_id(), item_id, slot):
-		Audio.play_menu_sfx()
+		Audio.play_sfx(EQUIP_CONFIRM_SFX)
 		_refresh_pages()
 
 ## 队伍页四类页签：sub_41A080 `frame(50+i) @ (60*i+215, 56)`，帧宽 62、高 30。

@@ -23,7 +23,8 @@ func _draw_equip() -> void:
 
 	var category: int = [2, 3, 4, 4][clampi(_state.equip_slot, 0, 3)]
 	var slot_index: int = _state.equip_slot if _state.equip_slot != 3 else 2
-	_draw_category_tabs(["武器", "防具", "飾品"], slot_index, 230, 51)
+	_draw_category_tabs(["武器", "防具", "飾品"], slot_index, 230, 51,
+		_state.hover_equip_tab)
 
 	var rows := _equip_candidates(category)
 	_state.equip_row = clampi(_state.equip_row, 0, maxi(0, rows.size() - 1))
@@ -65,4 +66,6 @@ func _draw_equip() -> void:
 
 	if _state.detail_item >= 0 and rows.has(_state.detail_item):
 		var row_index := rows.find(_state.detail_item) - _state.equip_scroll
-		_draw_item_description(_state.detail_item, row_index, 83)
+		# 同物品页：右键说明常驻后列表可能滚走，越界行不画 Mu 158 面板。
+		if row_index >= 0 and row_index < mini(12, rows.size()):
+			_draw_item_description(_state.detail_item, row_index, 83)

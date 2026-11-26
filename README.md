@@ -259,18 +259,85 @@ godot --path game
 ```text
 sanguo/
 ├── README.md                 项目说明
-├── sources/                  README 使用的图片与演示素材
-├── extracted/                原始提取数据和资源
-└── game/
-    ├── app/                  Main、诊断和运行入口
-    ├── art/                  高清地图、字体和 UI 素材
-    ├── assets/               JVG、GRP、GXP、音频、文本和游戏数据
-    ├── autoload/             Godot 运行时交互服务器
-    ├── core/                 数据、状态、存档、音频和脚本 VM
-    ├── features/             地图、战斗、UI、商店和小游戏
-    ├── tests/                headless、视觉和运行时回归测试
-    └── project.godot         Godot 项目配置
+├── sources/                  说明文档使用的截图与演示素材
+├── extracted/                原版游戏提取出的原始文件
+└── game/                     Godot 工程
 ```
+
+### game 目录
+
+```text
+game/
+├── project.godot             Godot 4.7 项目配置：autoload、640×480 逻辑视口、GL Compatibility
+│
+├── app/                      应用层：组合根与调试入口
+│   ├── main/                 Main.tscn / Main.gd —— 唯一组合根，负责挂载地图、UI 与场景切换
+│   └── diagnostics/          MainDiagnostics（调试环境变量）、PlayScript（脚本化操作）、
+│                             StoryPilot（剧情请求/响应探针）、MainDataChecks（数据自检）
+│
+├── core/                     核心服务层，多为 autoload 或纯逻辑，不含场景表现
+│   ├── assets/               Assets.gd：定位 extracted/ 或 assets/ 下的原始资源，缓存图片、音频、JSON
+│   ├── audio/                Audio.tscn：BGM、SFX、语音三路播放
+│   ├── data/                 GameData（地图/实体/物品/技能等原版表）、
+│   │                         GameSkillCatalog（技能目录）、GameTextParser（文本与颜色标记）
+│   ├── save/                 TKSSaveCodec：原版存档格式编解码
+│   └── state/                GameState（运行时状态与存档接口）、CharacterStats / CharacterSkills
+│                             （角色属性与技能）、GameSaveRepository（存档读写）、TksRandom（原版随机）
+│
+├── features/                 玩法与界面，一个子目录一类场景
+│   ├── world/map/            地图运行时
+│   │   ├── MapScene.tscn    地图基场景：FrameSequence、ClickWalk、背景、实体层、相机、
+│   │   │                    气泡、环境特效、天气层与悬停提示
+│   │   ├── *.gd / *.tscn    帧序列、点击寻路、气泡、悬停提示、环境粒子、天气叠加、遮挡 shader
+│   │   ├── entity/          EntityRoot（实体编排）、EntityRecord（原版记录）、
+│   │   │                    EntityAnimator（Cha/Ani 帧动画）、MapEntity.tscn
+│   │   └── scenes/          map_000.tscn … map_213.tscn，共 206 张地图场景；
+│   │                        每张地图继承基场景，声明自身实体并预关联对应高清背景
+│   │
+│   ├── battle/               回合制战斗
+│   │   ├── BattleScene.tscn 战斗根场景：战场、单位、HUD、指令菜单、结算与开场标题
+│   │   ├── *.gd             BattleRules（规则）、BattleAI（敌方决策）、BattleRewards（结算奖励）、
+│   │   │                    BattleNavigation、BattleBoardOverlay（棋盘与地格反解）、
+│   │   │                    BattleHud、BattleCommandMenu、BattleResultPanel、BattleDamageText（飘字）
+│   │   └── components/      单位、HUD、指令按钮、浮字、情报面板、选择弹窗等可复用组件场景
+│   │
+│   ├── story/script_runtime/ ScriptVM.tscn：原版脚本指令解释器，驱动剧情、传送、奖励与旗标
+│   │
+│   └── ui/                   界面层
+│       ├── *.tscn / *.gd    标题、对话框、主菜单、商店、小游戏、结尾、淡入淡出、指针、浮字
+│       ├── menu/            菜单各页面场景：状态、技能、物品、装备、队伍、存档、系统
+│       ├── shop/            商店行与分类按钮
+│       ├── minigames/       各小游戏棋盘场景（Type1–Type7、EmptyBoard）
+│       └── components/      对话框选项按钮、小游戏棋子与骰子、存档行等基础组件
+│
+├── art/                      重制版美术
+│   ├── hd/                   高清地图背景 000.webp … 213.webp，共 206 张
+│   ├── ui/                   标题用水墨图与菜单按钮的常态/悬停态
+│   ├── font/                 位图字体（战斗 16/24px、属性、描述等 PNG + JSON 度量）
+│   └── title_bg.png          标题背景
+│
+├── assets/                   原版游戏资源（运行时按需读取）
+│   ├── jvg/                  动画帧：Cha（角色）、Ani（特效）、Aa/Af/Awk/Awt（技能与场景）、
+│   │                         wm（界面与标题字形）、Fa（头像）、Mu/Mu2（图标与状态）、MG_*（小游戏）
+│   ├── grp/                  地图底图与 L1 遮挡 / L2 行走层：sc/（场景）、wsc/（世界地图）
+│   ├── gxp/                  界面底图（结算页 lm.png、菜单、存档页等）
+│   ├── audio/                bgm/、wav/、voice/ 三类音频
+│   ├── text/                 原版文本表与 DEFINE 脚本数据
+│   ├── data/                 解析后的数据表与 raw/ 原始数据
+│   ├── ui/                   图标等界面用图
+│   └── video/                片尾视频
+│
+├── autoload/                 mcp_interaction_server.gd：运行时交互服务，供调试工具驱动游戏
+│
+└── tests/                    回归测试
+    ├── *.gd / *.tscn         197 个探针脚本、195 个测试场景，覆盖地图、实体、战斗、存档、UI
+    ├── fixtures/             基准数据（UI 快照哈希、字体度量等）
+    └── baseline/             基线输出
+```
+
+阅读顺序建议：先看 `app/main/Main.gd` 了解组合根如何挂载场景，再看
+`features/world/map/MapScene.gd` 与 `features/battle/BattleScene.gd` 两条主玩法线，
+数据来源统一在 `core/data/GameData.gd` 与 `core/state/GameState.gd`。
 
 ## 开发优先级
 

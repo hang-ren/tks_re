@@ -260,13 +260,13 @@ godot --path game
 sanguo/
 ├── README.md                 项目说明
 ├── sources/                  说明文档使用的截图与演示素材
-├── extracted/                原版提取出的数据与文本（媒体资源不入库）
+├── extracted/                本地提取源（不入库）
 └── game/                     Godot 工程
 ```
 
-> `extracted/` 只入库 JSON、TXT、DAT 等数据与文本文件。原版提取出的 png / wav / mp3 / avi
-> 体积超过 1GB，由 `.gitignore` 排除，克隆后不会出现；游戏运行时读取的是 `game/assets/`
-> 下的副本，因此缺少这些文件不影响运行。需要原始媒体时，可用提取脚本从原版安装目录重新生成。
+> `extracted/` 是本地提取源，整个目录不入库（原版媒体与数据合计 1.0GB）。
+> 游戏运行时读取的是 `game/assets/` 下的副本，克隆后缺少 `extracted/` 不影响运行；
+> 需要原始文件时，可用提取脚本从原版安装目录重新生成。
 
 ### game 目录
 

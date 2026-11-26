@@ -10,7 +10,8 @@ const ENDING_PAGES := {
 	1: {"first_image": 0, "first_text": 28727, "counts": [2, 1, 2, 4]},
 	2: {"first_image": 4, "first_text": 28714, "counts": [1, 5, 4, 3]},
 }
-const ENDING_VIDEO := "res://assets/video/TKObj.avi"
+## 片尾视频基名：仓库只保留转码后的 .ogv（AVI 不受 Godot 支持且体积过大）。
+const ENDING_VIDEO_BASE := "res://assets/video/TKObj"
 
 @onready var _bg: TextureRect = %Bg
 @onready var _video: VideoStreamPlayer = %Video
@@ -100,11 +101,9 @@ func _play_video() -> void:
 	_waiting_video = false
 
 func _load_video() -> VideoStream:
-	var absolute := ProjectSettings.globalize_path(ENDING_VIDEO)
-	if not FileAccess.file_exists(absolute):
-		return null
-	# AVI(MPEG-4/ADPCM) 不受 Godot 支持；只有当视频被转码成 .ogv 时才播放。
-	var ogg_path := ENDING_VIDEO.get_basename() + ".ogv"
+	# AVI(MPEG-4/ADPCM) 不受 Godot 支持，仓库只保留转码后的 .ogv；
+	# 因此这里只看 .ogv 是否存在，不能要求原始 AVI 也在仓库里。
+	var ogg_path := ENDING_VIDEO_BASE + ".ogv"
 	if not FileAccess.file_exists(ProjectSettings.globalize_path(ogg_path)):
 		return null
 	var loaded := load(ogg_path)

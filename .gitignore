@@ -1,24 +1,14 @@
-# extracted/ 只入库数据与文本，媒体资源留在本地
+# extracted/ 是本地提取源，整个目录不入库
 #
-# 原版提取出的 png / wav / mp3 / avi 体积超过 1GB，不入库；
-# 运行时实际读取的是 game/assets/ 下的副本，因此克隆后缺少这些文件不影响运行。
-# 需要的同学可用仓库中的提取脚本从原版安装目录重新生成。
+# 原版提取出的 png / wav / mp3 / avi 体积超过 1GB；运行时实际读取的是
+# game/assets/ 下的副本，因此克隆后缺少 extracted/ 不影响游戏运行。
+# 需要原始文件时，可用提取脚本从原版安装目录重新生成。
 
-/extracted/**/*.png
-/extracted/**/*.jpg
-/extracted/**/*.jpeg
-/extracted/**/*.webp
-/extracted/**/*.bmp
-/extracted/**/*.gif
-/extracted/**/*.wav
-/extracted/**/*.mp3
-/extracted/**/*.ogg
-/extracted/**/*.avi
-/extracted/**/*.ogv
+/extracted/
 
-# Godot 对这些媒体生成的导入元数据同样不入库
-/extracted/**/*.import
-
-# macOS
+# macOS / 编辑器产物
 .DS_Store
 .idea/
+
+# 片尾视频只保留转码后的 .ogv，原始 AVI 不入库
+game/assets/video/TKObj.avi

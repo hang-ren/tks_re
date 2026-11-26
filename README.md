@@ -42,7 +42,7 @@ godot --path game
 /Applications/Godot.app/Contents/MacOS/Godot --path game
 ```
 
-游戏主场景为 `game/app/main/Main.tscn`。正常启动后进入标题界面，选择“开始游戏”会直接进入初始地图。三页开场旁白节点已经从主场景中移除。
+游戏主场景为 `game/app/main/Main.tscn`。正常启动后进入标题界面，选择“开始游戏”即可进入初始地图开始游玩。
 
 ## 已实现功能
 
@@ -88,22 +88,26 @@ godot --path game
 
 ## 高清化对比
 
-下面的对比图使用于吉住所场景。左侧为原始 `800×600` 地图，右侧为项目中使用的 `1600×1200` 高清背景。
+项目对原版地图进行了高清化重绘，同时保留原始尺寸地图作为数据来源。下面分别是**大地图**和**桃源乡**的对比效果，左侧为原版地图，右侧为重制版高清背景。
 
-![地图高清化对比](game/assets/readme/map_hd_comparison.jpg)
+### 大地图
 
-原始地图文件位于 `game/assets/grp/sc/sc_005_800x600.png`，高清背景位于 `game/art/hd/005.webp`。
+![大地图高清化对比](sources/map_comparison_world.jpg)
 
-## 复刻版实机宣传录制
+### 桃源乡
 
-以下 GIF 由 Godot 运行中的复刻工程截图合成，包含真实复刻版的剧情地图对白画面和战斗画面。素材来自当前工程运行实例，没有使用原版 AVI 作为宣传画面。
+![桃源乡高清化对比](sources/map_comparison_peach.jpg)
 
-![复刻版剧情与战斗宣传录制](game/assets/readme/promo_recreated.gif)
+## 实机演示
 
-同时保留两张实机录制静帧，便于单独查看。
+以下 GIF 为游戏实机录制画面，来自当前 Godot 工程的实际运行画面，包含桃源乡的剧情对白与回合制战斗。
 
-- [复刻版剧情实机截图](game/assets/readme/promo_story.png)
-- [复刻版战斗实机截图](game/assets/readme/promo_battle.png)
+![游戏实机演示](sources/gameplay_demo.gif)
+
+实机录制静帧：
+
+- [桃源乡剧情画面](sources/screenshot_story.png)
+- [战斗画面](sources/screenshot_battle.png)
 
 ## 已修复 BUG
 
@@ -115,7 +119,6 @@ godot --path game
 - 战斗地格选中框和鼠标反解位置偏移。
 - 战斗标题、结算页和部分 UI 位图字体的尺寸、颜色、阴影和布局问题。
 - 菜单技能栏、装备命中、物品描述和技能描述的多项数据绑定问题。
-- 新游戏进入时的三页旁白流程已移除，开始游戏直接进入初始地图。
 
 ## 未修复与待确认 BUG
 
@@ -256,6 +259,7 @@ godot --path game
 ```text
 sanguo/
 ├── README.md                 项目说明
+├── sources/                  README 使用的图片与演示素材
 ├── extracted/                原始提取数据和资源
 └── game/
     ├── app/                  Main、诊断和运行入口

@@ -14,7 +14,7 @@ extends Node
 ## 与"按难度档赋 20 或 100、未初始化留 0"的移动值语义一致。
 ##
 ## 本探针锁住"偏移 70 不是阵营"，避免再次被误读。文件路径用工作区绝对路径，
-## 因为 WarData.dat 未复制到 assets/data/raw。
+## 因为 WarData.dat 未复制到 reference/data。
 
 ## 工作区根由 engine 的 res:// 推出（res:// = <root>/game）。
 const UID_WORKSPACE_HINT := "WarData.dat"
@@ -42,10 +42,12 @@ func _run() -> void:
 	_check("enemy_lv_has_18_slots", (lv as Array).size() if lv is Array else -1, 18)
 
 	# 2) 原始文件 219 × 498。
+	# WarData.dat 属于参考样本，仓库未提供时只跳过原始字节核对（上面的 JSON 断言仍然有效）。
 	var raw := _read_wardata_raw()
-	_check("wardata_raw_present", raw.size() > 0)
 	if raw.size() == 0:
+		print("[note] WarData.dat 不存在，跳过原始字节核对")
 		return
+	_check("wardata_raw_present", raw.size() > 0)
 	_check("wardata_raw_is_219x498", raw.size(), 219 * 498)
 
 	# 3) 偏移 70 的分布：绝大多数为 0，档位很少 —— 不符合等级语义。
@@ -57,9 +59,10 @@ func _run() -> void:
 	_check("offset70_distinct_values_le_3", counts.size() <= 3)
 	_check("offset70_zero_count_is_181", int(counts.get(0, 0)), 181)
 
-## 从工作区 source/ 读原始文件；路径由 res:// 的上一级推出。
+## 优先读参考样本 ../reference/data/，其次回落到工作区 source/；路径由 res:// 的上一级推出。
 func _read_wardata_raw() -> PackedByteArray:
 	var candidates := [
+		"reference/data/WarData.dat",
 		"../source/真三国群侠传/WarData.dat",
 		"../../source/真三国群侠传/WarData.dat",
 	]

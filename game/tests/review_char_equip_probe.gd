@@ -149,7 +149,12 @@ func _run() -> void:
 		_check("save_zero_plus_minus1_covers_most", save_zero + save_minus1 >= 130)
 
 	# ---- 6. schema 与实测一致 ----
-	var schema := FileAccess.get_file_as_string("res://../tools/TKSSuite/warpc_editor/warpc_schema.py")
+	# schema 属于逆向工具产物（tools/），仓库清理后可能不存在；缺失时跳过而不是判失败。
+	var schema_path := "res://../tools/TKSSuite/warpc_editor/warpc_schema.py"
+	if not FileAccess.file_exists(schema_path):
+		print("[note] warpc_schema.py 不存在，跳过 schema 交叉验证")
+		return
+	var schema := FileAccess.get_file_as_string(schema_path)
 	_check("schema_role_offset_6", schema.contains("(\"role\",       6,"))
 	_check("schema_role_enum", schema.contains("ROLE_VALUES = [\"-1-未激活\", \"0-已激活\"]"))
 	# schema 里是 `("portrait",   2,` —— 中间空格数不固定，用宽松匹配
@@ -157,7 +162,7 @@ func _run() -> void:
 		schema.contains("\"portrait\"") and schema.contains(",   2,"))
 
 func _decode_warpc_template() -> PackedByteArray:
-	for path in ["res://assets/data/raw/WarPC.dat",
+	for path in ["res://reference/data/WarPC.dat",
 			"res://../source/真三国群侠传/WarPC.dat"]:
 		if not FileAccess.file_exists(path):
 			continue

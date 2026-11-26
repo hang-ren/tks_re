@@ -150,7 +150,7 @@ func _run() -> void:
 
 func _decode_warpc_template() -> PackedByteArray:
 	# 项目内已解好的 raw 副本优先
-	for path in ["res://assets/data/raw/WarPC.dat",
+	for path in ["res://reference/data/WarPC.dat",
 			"res://../source/真三国群侠传/WarPC.dat"]:
 		if not FileAccess.file_exists(path):
 			continue

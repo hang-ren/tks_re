@@ -26,3 +26,6 @@ game/assets/video/TKObj.avi
 
 # 本地录屏/宣传片辅助脚本与参数（非游戏工程文件）
 /game/tests/promo_*
+
+# 实机运行日志/截图（game/docs/runs 约 1GB，属本地调试产物，不入库）
+/game/docs/runs/

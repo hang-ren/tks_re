@@ -265,6 +265,29 @@ SANGUO_SHOT=/tmp/yj_room.png \
 godot --path game
 ```
 
+## 版本库与镜像
+
+- **完整历史**：本地 `main` 与 gitee（`origin`，`https://gitee.com/giteeguguji/tks_re.git`）。
+- **GitHub 镜像**：`github`，`git@github.com:xiaojigugu/tks_re.git`，只保留**最新一棵树的单提交历史**。
+
+不用普通 `git push` 的原因：完整历史里有多个超过 GitHub 100MB 单文件上限的对象
+（`game/docs/runs/full_story_20261117/actions.jsonl` 1.05GB、`tools/ghidra_12.1.4.zip` 543MB、
+`source/真三国群侠传.rar` 475MB、`source/*.JVG` 等），推上去会被 GH001 拒收。
+
+同步 GitHub 用脚本（详见 `tools/sync_github.sh` 头部注释）：
+
+```bash
+tools/sync_github.sh                 # 提交信息自动取 HEAD 的短哈希 + 标题
+tools/sync_github.sh "自定义说明"
+DRY_RUN=1 tools/sync_github.sh       # 只预检，不推送
+```
+
+脚本行为：工作区不干净则拒绝；与上次推送的树相同则跳过；预检单文件 < 100MB、总量 < 2GB；
+造无父提交后强推 `main`，并把快照记到 `refs/github-snapshot`。
+
+> GitHub 仓库目前是**公开**的，约 1.3GB 游戏素材已在公网。若不宜公开，需在仓库
+> Settings 里改成 Private（不影响本地与 gitee）。
+
 ## 目录结构
 
 ```text
@@ -272,6 +295,7 @@ sanguo/
 ├── README.md                 项目说明
 ├── sources/                  说明文档使用的截图与演示素材
 ├── extracted/                本地提取源（不入库）
+├── tools/                    开发工具脚本（含 sync_github.sh 镜像同步）
 └── game/                     Godot 工程
 ```
 

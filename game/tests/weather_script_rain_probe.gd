@@ -45,15 +45,17 @@ func _run() -> void:
 	await get_tree().create_timer(0.4).timeout
 
 	var veil: ColorRect = stage.get_node("Fx/Veil")
-	var streak: ColorRect = stage.get_node("Fx/Streak")
+	var rain: Node2D = stage.get_node("RainParticles")
+	var particles: GPUParticles2D = stage.get_node("RainParticles/Particles")
 
 	map.set_weather(1, true)
 	await get_tree().create_timer(1.2).timeout
 	await RenderingServer.frame_post_draw
 	sub.get_texture().get_image().save_png(abs_dir.path_join("story_rain_on.png"))
 	_expect("剧情开雨后出现远景雨幕", veil.visible)
-	_expect("剧情开雨后出现近景雨丝", streak.visible)
+	_expect("剧情开雨后出现近景 GPU 雨粒子", rain.visible and particles.emitting)
 	_expect("剧情雨表现为暴雨天候", int(stage.kind) == 2)
+	_expect("剧情雨近景粒子 150 颗", particles.amount == 150)
 
 	map.set_weather(1, false)
 	await get_tree().create_timer(0.4).timeout

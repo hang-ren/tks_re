@@ -1,0 +1,81 @@
+{
+	"checks": 17,
+	"failures": [],
+	"metrics": [
+		{
+			"id": 0,
+			"metrics": {
+				"blockstd": 32.47,
+				"hf": 32.31,
+				"luma": 118.25,
+				"warm": 59.65
+			},
+			"name": "none"
+		},
+		{
+			"id": 1,
+			"metrics": {
+				"blockstd": 28.54,
+				"hf": 27.54,
+				"luma": 131.66,
+				"warm": 64.4
+			},
+			"name": "sun"
+		},
+		{
+			"id": 2,
+			"metrics": {
+				"blockstd": 31.67,
+				"hf": 37.42,
+				"luma": 120.62,
+				"warm": 56.9
+			},
+			"name": "storm"
+		},
+		{
+			"id": 3,
+			"metrics": {
+				"blockstd": 29.61,
+				"hf": 30.0,
+				"luma": 124.21,
+				"warm": 49.48
+			},
+			"name": "wind"
+		},
+		{
+			"id": 4,
+			"metrics": {
+				"blockstd": 28.56,
+				"hf": 29.34,
+				"luma": 114.68,
+				"warm": 50.53
+			},
+			"name": "overcast"
+		},
+		{
+			"id": 5,
+			"metrics": {
+				"blockstd": 24.97,
+				"hf": 26.15,
+				"luma": 114.11,
+				"warm": 28.68
+			},
+			"name": "moon"
+		},
+		{
+			"id": 6,
+			"metrics": {
+				"blockstd": 32.08,
+				"hf": 35.04,
+				"luma": 119.19,
+				"warm": 58.43
+			},
+			"name": "thunder"
+		}
+	],
+	"scene": 2,
+	"viewport": [
+		640,
+		480
+	]
+}

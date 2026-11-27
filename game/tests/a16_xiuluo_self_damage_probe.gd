@@ -5,13 +5,14 @@ extends Node
 ##   - `4458B0:52-53`：扣完内力后，若 `DAT_009d6c7c == 0x88`（技能 136），
 ##     施术者当前 HP `+= -0x32`（-50），不设下限，随后统一把负值钳到 0；
 ##   - `4400DC`：136 在基础伤害上加其一半（`SKILL_DAMAGE_SCALE[136] = 1.5`），
-##     **不进入烈阳变倍伤**；相邻 137 枭雄刀才进烈阳变（`WEATHER_BOOST[1]`）；
+##     **不进入烈阳变倍伤**；相邻 137 枭雄刀才进烈阳变（旧 WEATHER_BOOST[1]，已移入 LegacyWeatherEvidence 证据表）；
 ##   - TKT 9237 说明「损伤自身50点生命值…造成额外150％的伤害值」。
 ##
 ## 旧实现缺自损；本探针同时锁住自损与「不进烈阳变」两条。
 
 const SCENE := "res://features/battle/BattleScene.gd"
 const RULES := "res://features/battle/BattleRules.gd"
+const LEGACY := "res://features/world/weather/LegacyWeatherEvidence.gd"
 
 var checks := 0
 var errors: Array[String] = []
@@ -27,6 +28,7 @@ func _ready() -> void:
 func _run() -> void:
 	var scene_src := FileAccess.get_file_as_string(SCENE)
 	var rules_src := FileAccess.get_file_as_string(RULES)
+	var legacy_src := FileAccess.get_file_as_string(LEGACY)
 
 	# 1) 自损 50：技能 136 分支存在，扣 50 并钳到 0。
 	_check("skill_136_self_damage_exists", scene_src.contains("if skill_id == 136"))
@@ -37,10 +39,13 @@ func _run() -> void:
 
 	# 2) 伤害倍率 1.5，且 136 不在烈阳变表内。
 	_check("skill_136_scale_is_1_5", rules_src.contains("136: 1.5"))
-	_check("skill_136_not_in_weather_boost",
-		rules_src.contains("1: [70, 33, 41, 137]"))
-	_check("skill_137_in_weather_boost",
-		rules_src.contains("137]") and not rules_src.contains("1: [70, 33, 41, 136"))
+	# 旧 WEATHER_BOOST 已移出运行时，只作历史证据保留。
+	_check("skill_136_not_in_legacy_boost",
+		legacy_src.contains("1: [70, 33, 41, 137]"))
+	_check("skill_137_in_legacy_boost",
+		legacy_src.contains("137]") and not legacy_src.contains("1: [70, 33, 41, 136"))
+	_check("runtime_rules_do_not_apply_legacy_boost",
+		rules_src.contains("LegacyEvidence."), false)
 
 	# 3) 文本与实现一致：用技能记录里的 skill_desc_id 取描述，不硬编码 ID。
 	var tkt = _load_json("res://assets/text/tkt_sc_by_id.json")

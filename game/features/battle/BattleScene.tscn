@@ -53,6 +53,10 @@ script = ExtResource("2")
 [node name="Units" type="Node2D" parent="BackgroundLayer/Stage"]
 unique_name_in_owner = true
 
+[node name="WeatherStageHost" type="Node2D" parent="."]
+unique_name_in_owner = true
+z_index = 800
+
 [node name="Hud" type="Control" parent="."]
 unique_name_in_owner = true
 anchors_preset = 15

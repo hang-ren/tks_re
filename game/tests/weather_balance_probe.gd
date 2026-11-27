@@ -90,6 +90,13 @@ func _run() -> void:
 		_expect("天气 %d 平均倍率偏离 1.0（%.4f）" % [id, recorded], absf(recorded - 1.0) > 0.0005)
 
 	report(mc)
+	_report_impact(skill_elements)
+	# 对称性/叠加边界：乘区只按天气+元素，不接收阵营；旧倍率不参与运行时。
+	var balance_src := FileAccess.get_file_as_string("res://features/world/weather/WeatherBalance.gd")
+	_expect("伤害乘区不接收阵营参数", balance_src.contains("func damage_scale(element: String, id: int)"))
+	var scene_src := FileAccess.get_file_as_string("res://features/battle/BattleScene.gd")
+	_expect("运行时无旧倍率引用", not scene_src.contains("LegacyEvidence."))
+	_expect("运行时只读 WeatherClock", scene_src.contains("Weather.current_weather()"))
 	for error in _errors:
 		push_error(error)
 	print("WEATHER_BALANCE ", "PASS" if _errors.is_empty() else "FAIL",
@@ -135,6 +142,30 @@ func report(mc: Dictionary) -> void:
 	for id in [1, 2, 3, 4, 5, 6]:
 		parts.append("%s=%.3f" % [BALANCE.display_name(id), mc[id]])
 	print("WEATHER_BALANCE 平均倍率 ", ", ".join(parts))
+
+## 13.5 诊断：按天气/元素/入口统计影响面与倍率范围（条目等权，不代表平衡）。
+func _report_impact(elements: Array) -> void:
+	var raw: Dictionary = Assets.load_json("data/tkskill_elements.json")
+	var counts := {}
+	for row in raw.get("rows", []):
+		var element := String(row.get("element", "无"))
+		if element != "无":
+			counts[element] = int(counts.get(element, 0)) + 1
+	for id in [1, 2, 3, 4, 5, 6]:
+		var affected := 0
+		var low := 99.0
+		var high := -99.0
+		var parts: Array[String] = []
+		for element in elements:
+			var scale := BALANCE.damage_scale(String(element), id)
+			if not is_equal_approx(scale, 1.0):
+				affected += int(counts.get(element, 0))
+				low = minf(low, scale)
+				high = maxf(high, scale)
+				parts.append("%s:%d×%.2f" % [element, int(counts.get(element, 0)), scale])
+		print("WEATHER_BALANCE_IMPACT %s affected_skills=%d range=[%.2f..%.2f] %s" % [
+			BALANCE.display_name(id), affected, low, high, ", ".join(parts)])
+	print("WEATHER_BALANCE_IMPACT note=条目等权诊断，未按胜率/章节进度加权，不声称完成平衡")
 
 func _expect(label: String, ok: bool) -> void:
 	_checks += 1

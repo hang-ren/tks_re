@@ -75,7 +75,7 @@ func _run() -> void:
 	# 层级：预报 UI 在天气舞台之上（否则下雨会把它糊住），低于 HoverHint。
 	var stage: Node = map.weather_stage
 	var hint: CanvasLayer = map.get_node("HoverHint")
-	_expect("预报 UI 层级高于天气舞台", hud.layer > stage.get_node("Fx").layer)
+	_expect("预报 UI 层级高于天气舞台宿主", hud.layer > map.weather_stage_host.layer)
 	_expect("预报 UI 层级低于 HoverHint", hud.layer < hint.layer)
 
 	# 当前时辰应比预告更亮（dim 参数更小）。

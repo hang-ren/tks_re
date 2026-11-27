@@ -1,9 +1,10 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://features/world/map/weather/WeatherStage.gd" id="1_stage"]
 [ext_resource type="Shader" path="res://features/world/map/weather/weather_sky.gdshader" id="2_sky"]
 [ext_resource type="Shader" path="res://features/world/map/weather/weather_rain.gdshader" id="3_rain"]
 [ext_resource type="Shader" path="res://features/world/map/weather/weather_heat.gdshader" id="4_heat"]
+[ext_resource type="PackedScene" path="res://features/world/map/WeatherOverlay.tscn" id="5_particles"]
 
 [sub_resource type="FastNoiseLite" id="FastNoiseLite_sky"]
 seed = 7
@@ -17,41 +18,37 @@ seamless = true
 noise = SubResource("FastNoiseLite_sky")
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_sky"]
+resource_local_to_scene = true
 shader = ExtResource("2_sky")
 shader_parameter/noise_texture = SubResource("NoiseTexture2D_sky")
 shader_parameter/cloud_density = 0.0
 shader_parameter/opacity = 0.0
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_veil"]
-shader = ExtResource("3_rain")
-shader_parameter/opacity = 0.0
-
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_streak"]
+resource_local_to_scene = true
 shader = ExtResource("3_rain")
 shader_parameter/opacity = 0.0
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_haze"]
+resource_local_to_scene = true
 shader = ExtResource("4_heat")
 shader_parameter/strength = 0.0
 
-[node name="WeatherStage" type="Node"]
+[node name="WeatherStage" type="Node2D"]
 script = ExtResource("1_stage")
 
-[node name="SkyBack" type="ParallaxBackground" parent="."]
-layer = 4
-
-[node name="Sky" type="ParallaxLayer" parent="SkyBack"]
-motion_scale = Vector2(0.1, 0.1)
-motion_mirroring = Vector2(640, 480)
-
-[node name="Rect" type="ColorRect" parent="SkyBack/Sky"]
+[node name="Sky" type="ColorRect" parent="."]
 material = SubResource("ShaderMaterial_sky")
 offset_right = 640.0
 offset_bottom = 480.0
 mouse_filter = 2
 
-[node name="Fx" type="CanvasLayer" parent="."]
-layer = 5
+[node name="Fx" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 0
+offset_right = 640.0
+offset_bottom = 480.0
+mouse_filter = 2
 
 [node name="Veil" type="ColorRect" parent="Fx"]
 material = SubResource("ShaderMaterial_veil")
@@ -60,7 +57,8 @@ offset_bottom = 480.0
 mouse_filter = 2
 
 [node name="Streak" type="ColorRect" parent="Fx"]
-material = SubResource("ShaderMaterial_streak")
+visible = false
+material = SubResource("ShaderMaterial_veil")
 offset_right = 640.0
 offset_bottom = 480.0
 mouse_filter = 2
@@ -70,3 +68,5 @@ material = SubResource("ShaderMaterial_haze")
 offset_right = 640.0
 offset_bottom = 480.0
 mouse_filter = 2
+
+[node name="RainParticles" parent="." instance=ExtResource("5_particles")]

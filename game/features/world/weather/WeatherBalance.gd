@@ -4,8 +4,8 @@ extends RefCounted
 ## 与 UI 共用同一份表（预报 hover 的文案也来自这里），避免"界面写 +20%、
 ## 战斗算 +10%"。乘区语义：返回的是**乘数**，1.0 表示无影响。
 ##
-## 注意：这套系数是**独立乘区**，叠加在原版伤害公式之外；
-## 原版 weather_state / BattleRules.WEATHER_BOOST 一个字都不改。
+## 天气持续修正统一来自此表，伤害乘区在既有伤害公式之后应用一次。
+## 历史天变倍率记录在 LegacyWeatherEvidence.gd。
 
 const PATH := "data/weather_balance.json"
 

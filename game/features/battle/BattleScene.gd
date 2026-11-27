@@ -78,6 +78,7 @@ var _battle_slots: Dictionary = {}
 @onready var overlay: BattleBoardOverlay = %BoardOverlay
 @onready var unit_layer: Node2D = %Units
 @onready var hud_root: Control = %Hud
+@onready var weather_stage_host: Node2D = %WeatherStageHost
 @onready var black_fade: ColorRect = %BlackFade
 
 @onready var battle_hud: BattleHud = %BattleHud
@@ -129,10 +130,10 @@ var _enemy_anchor := Vector2.ZERO
 
 var _battle_log: Array = []
 var _battle_bgm := -1
-var _weather_state := 0
-## 环境天气（非原版扩展）：开战时从天气时钟抓一次，整场不变。
-## 0 表示无环境天气，此时所有天气乘区/移动修正都不生效。
-var _env_weather := 0
+## 全局有效天气：唯一事实源是 WeatherClock 槽 0（见 _current_weather()）。
+## 战斗不再保存入场天气副本，也不再维护第二套「原版战斗天候」。
+## 战场天气舞台由 _refresh_weather_visual() 统一刷新。
+var weather_stage: Node = null
 ## 陷阱格（skill 4-9）、障碍格（skill 197）、已揭示的宝物格（skill 240）
 var _trap_cells: Array = []
 var _obstacle_cells: Array = []
@@ -160,6 +161,8 @@ func _ready() -> void:
 	if env_speed.is_valid_float():
 		_debug_speed = clampf(float(env_speed), 1.0, 500.0)
 	_configure_views()
+	if Weather != null and not Weather.weather_changed.is_connected(_on_global_weather_changed):
+		Weather.weather_changed.connect(_on_global_weather_changed)
 	hide()
 
 func _wm_texture(block: int, frame: int) -> Texture2D:
@@ -302,8 +305,8 @@ func _setup_battle(id: int) -> bool:
 	_intelligence_turns = [0, 0, 0]
 	battle_hud.intelligence_flags = 0
 	_treasure_revealed = false
-	_weather_state = 0
-	_env_weather = Weather.current_weather() if Weather != null else 0
+	# 天气不随战斗重置：全局时钟是唯一事实源，战场只读它。
+	_refresh_weather_visual()
 	_kills = 0
 	_camera_offset = Vector2.ZERO
 	_camera_tick_accum = 0.0
@@ -333,6 +336,10 @@ func _setup_battle(id: int) -> bool:
 	if OS.get_environment("SANGUO_BATTLE_MELEE") == "1":
 		_move_enemies_to_melee()
 	_layout_board()
+	# 天气舞台放到站位/节点命名完成之后创建：GPUParticles2D 的实例化会消费全局
+	# 随机数，不能让它改变原版战斗初始站位与基线。
+	_setup_weather_stage()
+	_refresh_weather_visual()
 	_state = "busy"
 	battle_hud.refresh_party(active, units)
 	battle_hud.refresh_active(active)
@@ -2147,13 +2154,14 @@ func _use_battle_item_on(item_id: int, unit: Dictionary) -> void:
 	var mp_heal := int(record.get("mp_heal", 0))
 	# 4400DC reads positive TKItem recovery values as fixed amounts, not TKKon percentages.
 	if hp_heal > 0:
+		var heal_amount := _weather_heal_amount(hp_heal)
 		var before := int(unit["hp"])
 		if before < int(unit["max_hp"]):
-			unit["hp"] = mini(int(unit["max_hp"]), before + hp_heal)
+			unit["hp"] = mini(int(unit["max_hp"]), before + heal_amount)
 		healed_hp = int(unit["hp"]) - before
 		if healed_hp > 0:
 			_popup(unit, "+%d" % healed_hp, GREEN)
-		_share_resource_restore(unit, "hp", hp_heal)
+		_share_resource_restore(unit, "hp", heal_amount)
 	if mp_heal > 0:
 		var before_mp := int(unit["mp"])
 		if before_mp < int(unit["max_mp"]):
@@ -2691,9 +2699,8 @@ func _resolve_skill_effects(caster: Dictionary, target: Dictionary, skill: Dicti
 			)
 			var is_damaging := int(shape.get("hp_damage", 0)) != 0
 			var multiplier := (1.55 + float(caster["atk"]) / 600.0) * (1.0 + 0.08 * float(skill_level - 1))
-			multiplier *= BattleRules.weather_skill_multiplier(skill_id, _weather_state)
 			multiplier *= BattleRules.skill_scale(skill_id)
-			var flat_bonus := BattleRules.skill_flat_damage(caster, unit, skill_id, _weather_state)
+			var flat_bonus := BattleRules.skill_flat_damage(caster, unit, skill_id)
 			var kon_multiplier := BattleRules.kon_hp_damage_multiplier(int(shape.get("hp_damage", 0)), caster, unit, skill_id)
 			# 多段技能：`local_3e` 是**独立命中判定次数**，不是伤害倍数。
 			#
@@ -2723,7 +2730,7 @@ func _resolve_skill_effects(caster: Dictionary, target: Dictionary, skill: Dicti
 				elif rainbow_effect:
 					damage = BattleRules.rainbow_damage(caster, unit, skill_id, _weapon_attack(caster), int(shape.get("accuracy", 0)), int(shape.get("range", 0)), _rng)
 				elif skill_id == 70 and int(shape.get("hp_damage", 0)) in [20, 1005] and int(shape.get("exec_flags", 0)) == 0:
-					damage = BattleRules.rocket_damage(caster, unit, int(shape["hp_damage"]), _weather_state, _rng)
+					damage = BattleRules.rocket_damage(caster, unit, int(shape["hp_damage"]), _rng)
 				elif physical_percentage_effect:
 					damage = BattleRules.physical_percentage_damage(caster, unit, hp_damage, int(shape.get("accuracy", 0)), int(shape.get("range", 0)), _rng)
 				elif skill_id == 50 and int(shape.get("hp_damage", 0)) == 2050 and int(shape.get("exec_flags", 0)) == 4:
@@ -3095,7 +3102,7 @@ func _attack(attacker: Dictionary, target: Dictionary) -> void:
 	_show_action_name("攻 擊")
 	# 被动 314 先发制人：被近身攻击前抢攻一次（反应组 4）。
 	if BattleRules.has_passive(target, "first_strike") and _grid_dist(attacker["cell"], target["cell"]) <= BattleRules.passive_value(target, "first_strike", "range", 6):
-		var preempt := BattleRules.roll_damage(target, attacker, 0.8, _rng)
+		var preempt := BattleRules.roll_damage(target, attacker, 0.8, _rng, _weather_hit_bonus())
 		if preempt > 0:
 			_popup(target, "先发制人", Color(1.0, 0.9, 0.55))
 			_log_battle("  %s 先发制人" % String(target["name"]))
@@ -3123,7 +3130,7 @@ func _attack(attacker: Dictionary, target: Dictionary) -> void:
 		# 被动 307/308 远程反击（反应组 2）
 		var ranged_chance := BattleRules.passive_chance(target, "ranged_counter")
 		if ranged_chance > 0 and _rng.randi_range(1, 100) <= ranged_chance:
-			var shot := BattleRules.roll_damage(target, attacker, 0.8, _rng)
+			var shot := BattleRules.roll_damage(target, attacker, 0.8, _rng, _weather_hit_bonus())
 			if shot > 0:
 				_popup(target, "远程反击", Color(1.0, 0.85, 0.4))
 				_log_battle("  %s 远程反击" % String(target["name"]))
@@ -3141,7 +3148,7 @@ func _attack(attacker: Dictionary, target: Dictionary) -> void:
 	for hit in hits:
 		if not bool(target["alive"]):
 			break
-		var damage := BattleRules.roll_damage(attacker, target, 1.0, _rng)
+		var damage := BattleRules.roll_damage(attacker, target, 1.0, _rng, _weather_hit_bonus())
 		var trigger := _hit_trigger_frame(event_frames, hit)
 		if damage < 0:
 			_queue_popup_event(events, action, target, "MISS", DIM_TEXT, false, trigger)
@@ -3173,7 +3180,7 @@ func _attack(attacker: Dictionary, target: Dictionary) -> void:
 				and _grid_dist(attacker["cell"], target["cell"]) <= 1:
 			var chance := BattleRules.passive_chance(target, "melee_counter")
 			if chance > 0 and _rng.randi_range(1, 100) <= chance:
-				var counter := BattleRules.roll_damage(target, attacker, 0.8, _rng)
+				var counter := BattleRules.roll_damage(target, attacker, 0.8, _rng, _weather_hit_bonus())
 				if counter > 0:
 					_popup(target, "反击", Color(1.0, 0.85, 0.4))
 					_log_battle("  %s 近战反击" % String(target["name"]))
@@ -3202,17 +3209,31 @@ func _make_hit_callback(target: Dictionary, damage: int, attacker: Dictionary,
 		# 而不是各帧独立入队后全部叠在同一点。`_popup_damage` 已是同批入队。
 		_apply_damage(target, damage, attacker, action, true, [])
 
-## 天候切换仍由战场编排，元素倍率由 BattleRules 计算。
+## 天变入口：152-157。全局天气是唯一事实源，施法动作内立即切换。
+## 152/153/156 的状态效果**不在这里手写**：它们来自 TKKon 的 remove_status/inflict
+## 字段（GameSkillCatalog.skill_kon_shape），由 _resolve_skill_effects 的统一
+## status_queue 走 apply_skill_status/remove_status，目标过滤、免疫、概率、RNG
+## 都沿用原规则。这里只处理「场地一次性动作」154 清陷阱；
+## 154 的 40 点龙卷风与 157 的 200 点天雷仍由 TKKon 形状在通用伤害路径结算。
+## 151 天變 不带天候编号（weather_state_for_skill 返回 0），保持不改天气。
 func _apply_weather_skill(skill_id: int) -> void:
 	var state := GameData.weather_state_for_skill(skill_id)
-	if state > 0:
-		_weather_state = state
-		hint_label.text = "天候改变"
-		# 天变类技能（152-157）除改战场天候，还要改写世界天气时钟的
-		# 当前时辰与下个时辰，避免战斗结束回到地图时天象突兀跳变。
-		# 151 天變 本身不带天候编号（weather_state_for_skill 返回 0），故不在此列。
-		if Weather != null:
-			Weather.force_weather(state)
+	if state <= 0:
+		return
+	hint_label.text = "天候改变"
+	# 先切换全局天气：后续同一次动作里的伤害/状态结算读到的就是新天气。
+	if Weather != null:
+		Weather.force_weather(state)
+	if skill_id == 154:
+		_clear_all_traps()
+		_log_battle("  風雲變清除全场陷阱")
+	_refresh_weather_visual()
+
+func _clear_all_traps() -> void:
+	if _trap_cells.is_empty():
+		return
+	_trap_cells.clear()
+	_redraw_board()
 
 func _apply_damage(
 		target: Dictionary,
@@ -3627,8 +3648,8 @@ func _jingsuan_apply(caster: Dictionary, skill_id: int) -> bool:
 				BattleRules.add_original_status(unit, status_bits)
 				_popup(unit, BattleRules.status_label(status_bits), Color(0.78, 0.55, 0.95))
 			elif skill_id == 191:
-				# 治愈：恢复 30% 生命
-				var healed := maxi(1, int(int(unit.get("max_hp", 1)) * 30 / 100))
+				# 治愈：恢复 30% 生命（天气只缩放理论量一次）
+				var healed := _weather_heal_amount(maxi(1, int(int(unit.get("max_hp", 1)) * 30 / 100)))
 				unit["hp"] = mini(int(unit.get("max_hp", 0)), int(unit.get("hp", 0)) + healed)
 				_popup(unit, "+%d" % healed, GREEN)
 			elif skill_id == 192:
@@ -3711,8 +3732,15 @@ func _special_skill(caster: Dictionary, target: Dictionary, skill_id: int, swap_
 			await _treasure_dig(caster)
 			return true
 		4, 5, 6, 7, 8, 9:
-			# 陷阱：陷阱类型 = skill - 3，落在目标格
-			_trap_cells.append({"cell": target["cell"], "kind": skill_id - 3, "ally": bool(caster["ally"])})
+			# 陷阱：陷阱类型 = skill - 3，落在目标格。
+			# 同时保存稳定 skill_id：触发时要按元素表/当前天气取倍率，
+			# 不能只靠 kind 反推（kind 1..6，skill 9 对应 kind 6）。
+			_trap_cells.append({
+				"cell": target["cell"],
+				"kind": skill_id - 3,
+				"skill_id": skill_id,
+				"ally": bool(caster["ally"]),
+			})
 			_popup(target, "设伏", Color(0.8, 0.78, 0.5))
 			_log_battle("  在 (%d,%d) 布下陷阱" % [target["cell"].x, target["cell"].y])
 			return true
@@ -3829,7 +3857,7 @@ func _joint_attack(caster: Dictionary, target: Dictionary, adjacent_only: bool) 
 	for partner in partners:
 		if not bool(target["alive"]):
 			break
-		var damage := BattleRules.roll_damage(partner, target, 1.0, _rng)
+		var damage := BattleRules.roll_damage(partner, target, 1.0, _rng, _weather_hit_bonus())
 		if damage > 0:
 			_apply_damage(target, damage)
 			_log_battle("  %s 合击 %d" % [String(partner["name"]), damage])
@@ -3845,7 +3873,7 @@ func _death_match(caster: Dictionary, target: Dictionary) -> void:
 	var generation := _battle_generation
 	_popup(caster, "殊死战", Color(1.0, 0.5, 0.4))
 	while generation == _battle_generation and bool(caster["alive"]) and bool(target["alive"]):
-		var damage := BattleRules.roll_damage(target, caster, 1.0, _rng)
+		var damage := BattleRules.roll_damage(target, caster, 1.0, _rng, _weather_hit_bonus())
 		if damage > 0:
 			_apply_damage(caster, damage, target)
 		await _delay(0.15)
@@ -3853,7 +3881,7 @@ func _death_match(caster: Dictionary, target: Dictionary) -> void:
 			return
 		if not bool(caster["alive"]):
 			break
-		var back := BattleRules.roll_damage(caster, target, 1.0, _rng)
+		var back := BattleRules.roll_damage(caster, target, 1.0, _rng, _weather_hit_bonus())
 		if back > 0:
 			_apply_damage(target, back, caster)
 		await _delay(0.15)
@@ -3897,7 +3925,10 @@ func _reveal_treasures() -> void:
 	_treasure_revealed = true
 	_redraw_board()
 
-## 单位走到陷阱格时触发：伤害 = 陷阱类型 × 固定基数。
+## 单位走到陷阱格时触发：基础伤害 = 陷阱类型 × 固定基数，
+## 再按**触发时**的全局天气对该陷阱技能的元素乘一次（布置时天气不参与）。
+## skill_id 是布置时保存的稳定 ID；kind=skill_id-3（1..6），skill 9=kind 6。
+## 现行实现只有 HP 伤害，没有 MP 损失/状态；本次不新增，也不对 MP 施加天气倍率。
 ## 移动技能 334 飘浮免疫陷阱，337 解除陷阱会直接拆除。
 func _check_trap(unit: Dictionary, cell: Vector2i = Vector2i(-1, -1)) -> void:
 	if cell.x < 0:
@@ -3921,7 +3952,11 @@ func _check_trap(unit: Dictionary, cell: Vector2i = Vector2i(-1, -1)) -> void:
 			_log_battle("  %s 御风避开陷阱" % String(unit["name"]))
 			_trap_cells.remove_at(i)
 			continue
+		var trap_skill_id := int(trap.get("skill_id", int(trap["kind"]) + 3))
 		var damage := maxi(1, 30 * int(trap["kind"]))
+		var scale := _weather_damage_scale(trap_skill_id)
+		if not is_equal_approx(scale, 1.0):
+			damage = maxi(1, int(round(float(damage) * scale)))
 		_apply_damage(unit, damage)
 		_popup(unit, "陷阱 %d" % damage, Color(0.9, 0.5, 0.4))
 		_trap_cells.remove_at(i)
@@ -3933,7 +3968,7 @@ func _apply_move_regen(unit: Dictionary, distance: int = 1) -> void:
 	if bool(unit["ally"]):
 		var heal_pct := BattleRules.passive_value(unit, "move_heal", "pct", 0)
 		if heal_pct > 0 and int(unit["hp"]) < int(unit["max_hp"]):
-			var amount := int(int(unit["max_hp"]) * heal_pct * distance / 100.0)
+			var amount := _weather_heal_amount(int(int(unit["max_hp"]) * heal_pct * distance / 100.0))
 			unit["hp"] = mini(int(unit["max_hp"]), int(unit["hp"]) + amount)
 		var mp_pct := BattleRules.passive_value(unit, "move_mp", "pct", 0)
 		if mp_pct > 0 and int(unit["mp"]) < int(unit["max_mp"]):
@@ -4141,28 +4176,63 @@ func _compute_reachable(unit: Dictionary) -> Dictionary:
 const WeatherBalance := preload("res://features/world/weather/WeatherBalance.gd")
 const SkillElements := preload("res://features/world/weather/SkillElements.gd")
 
+## 全局有效天气：唯一事实源。0 表示无天气（时钟不可用时也不崩）。
+func _current_weather() -> int:
+	if Weather == null:
+		return 0
+	return Weather.current_weather()
+
+## 战场天气画面统一刷新入口：只换表现，不触发任何一次性战斗动作。
+func _refresh_weather_visual() -> void:
+	if weather_stage != null and is_instance_valid(weather_stage):
+		var outdoor := _weather_visual_allowed()
+		weather_stage_host.visible = outdoor
+		weather_stage.apply(_current_weather() if outdoor else 0)
+
+func _on_global_weather_changed(_weather: int) -> void:
+	_refresh_weather_visual()
+
+## 战场与地图共用同一份 WeatherStage.tscn；这里只负责挂载与刷新。
+func _setup_weather_stage() -> void:
+	if weather_stage != null or not _weather_visual_allowed():
+		return
+	weather_stage = preload("res://features/world/map/weather/WeatherStage.tscn").instantiate()
+	weather_stage_host.add_child(weather_stage)
+	weather_stage.apply(0)
+
+func _weather_visual_allowed() -> bool:
+	var scope := Assets.load_json("data/scene_weather_scope.json")
+	var scene := GameState.current_scene
+	return not (scope.get("indoor", []) as Array).has(scene) \
+		and not (scope.get("weatherless", []) as Array).has(scene)
+
 func _weather_damage_scale(skill_id: int) -> float:
-	if _env_weather <= 0:
+	var weather := _current_weather()
+	if weather <= 0:
 		return 1.0
-	return WeatherBalance.damage_scale(SkillElements.element(skill_id), _env_weather)
+	return WeatherBalance.damage_scale(SkillElements.element(skill_id), weather)
 
 ## 环境天气的命中修正（百分点）；0 表示无影响。
 func _weather_hit_bonus() -> int:
-	if _env_weather <= 0:
+	var weather := _current_weather()
+	if weather <= 0:
 		return 0
-	return WeatherBalance.hit_delta(_env_weather)
+	return WeatherBalance.hit_delta(weather)
 
-## 环境天气的治疗量修正；不改变正负号，只按系数缩放。
+## 环境天气的治疗量修正：只对**理论 HP 恢复量**乘一次，0 仍返回 0
+## （不得用 max(1) 把 0 变成 1）。接收单位随后自行 clamp 到最大 HP。
 func _weather_heal_amount(amount: int) -> int:
-	if _env_weather <= 0 or amount <= 0:
+	var weather := _current_weather()
+	if weather <= 0 or amount <= 0:
 		return amount
-	return maxi(1, int(round(float(amount) * WeatherBalance.heal_scale(_env_weather))))
+	return int(round(float(amount) * WeatherBalance.heal_scale(weather)))
 
 ## 环境天气下的移动力预算（下限 1），原版 mov 只作基数。
 func _weather_move_budget(unit: Dictionary) -> int:
 	var budget := BattleRules.stat(unit, "mov")
-	if _env_weather > 0:
-		budget = maxi(1, budget + WeatherBalance.move_delta(_env_weather))
+	var weather := _current_weather()
+	if weather > 0:
+		budget = maxi(1, budget + WeatherBalance.move_delta(weather))
 	return budget
 
 func _move_active_to(path: Array) -> void:
@@ -4427,8 +4497,10 @@ func _begin_turn_effects(unit: Dictionary) -> void:
 		var lost_hp := int(unit["max_hp"]) - int(unit["hp"])
 		var lost_mp := int(unit["max_mp"]) - int(unit["mp"])
 		if lost_hp > 0:
-			unit["hp"] = mini(int(unit["max_hp"]), int(unit["hp"]) + int(lost_hp * 0.5))
-			_popup(unit, "+%d" % int(lost_hp * 0.5), GREEN)
+			var recovered := _weather_heal_amount(int(lost_hp * 0.5))
+			unit["hp"] = mini(int(unit["max_hp"]), int(unit["hp"]) + recovered)
+			if recovered > 0:
+				_popup(unit, "+%d" % recovered, GREEN)
 		if lost_mp > 0:
 			unit["mp"] = mini(int(unit["max_mp"]), int(unit["mp"]) + int(lost_mp * 0.5))
 

@@ -8,6 +8,8 @@ var _checks := 0
 func _ready() -> void:
 	var a: Node = CLOCK.new()
 	var b: Node = CLOCK.new()
+	a.save_dir = "user://weather_clock_probe_%d_a" % Time.get_ticks_msec()
+	b.save_dir = a.save_dir
 	a.roll_seed = 12345
 	b.roll_seed = 12345
 
@@ -65,7 +67,7 @@ func _ready() -> void:
 
 	# 9) 存档槽隔离：不同槽各自一份天气轴，来回切换能还原
 	var e: Node = CLOCK.new()
-	e.save_dir = "user://weather_clock_probe"
+	e.save_dir = "user://weather_clock_probe_%d" % Time.get_ticks_msec()
 	e.use_slot(1)
 	e.slots[0] = 5
 	e.slots[1] = 6
@@ -79,10 +81,93 @@ func _ready() -> void:
 	e.use_slot(2)
 	_check("再回槽 2 还原天气", e.slots[0] == 1)
 
+	# 10) 无变化不写盘；跨边界/force 才写。
+	var f: Node = CLOCK.new()
+	f.save_dir = "user://weather_clock_probe_%d_b" % Time.get_ticks_msec()
+	f.slot_started_at = 2_000_000
+	f._ensure_slots()
+	f.save_state()
+	var writes: int = int(f.save_count)
+	f.advance_to(2_000_000 + 60)
+	_check("无变化 advance_to 不写盘", f.save_count == writes)
+	_check("无变化返回 false", f.advance_to(2_000_000 + 60) == false)
+	f.advance_to(2_000_000 + 900)
+	_check("跨时辰写一次", f.save_count == writes + 1)
+	f.force_weather(3)
+	_check("force_weather 写一次", f.save_count == writes + 2)
+
+	# 11) 损坏/旧版本可观察地回退，不崩溃。
+	var bad_path: String = f.save_path()
+	var bad_file := FileAccess.open(bad_path, FileAccess.WRITE)
+	bad_file.store_string("{not json")
+	bad_file.close()
+	var g: Node = CLOCK.new()
+	g.save_dir = f.save_dir
+	g.roll_seed = 777
+	g.load_state()
+	_check("损坏 JSON 不清空可用的默认槽", g.slots.size() == 0 or g.slots.size() == 4)
+	_check("旧版本 from_dict 返回 false", g.from_dict({"version": 99, "slots": [1, 1, 1, 1]}) == false)
+	_check("非法槽位 from_dict 返回 false", g.from_dict({"version": 1, "slots": [1, 9, 1, 1]}) == false)
+	for malformed: Dictionary in [
+		{"version": 1, "slots": "1234"},
+		{"version": 1, "slots": [1, {}, 3, 4]},
+		{"version": 1, "slots": [1, 2.5, 3, 4]},
+		{"version": 1, "slots": [true, 2, 3, 4]},
+		{"version": 1, "slots": [1, 2, 3, 4], "roll_seed": {}},
+		{"version": 1, "slots": [1, 2, 3, 4], "slot_started_at": "bad"},
+	]:
+		_check("拒绝非法类型且保留状态 %s" % str(malformed), not g.from_dict(malformed))
+	var signal_count := [0]
+	f.weather_changed.connect(func(_weather: int): signal_count[0] += 1)
+	f.slots.assign([2, 2, 3, 4])
+	f.slot_started_at = 4_000_000
+	f.advance_to(4_000_900)
+	_check("相同天气跨时辰也刷新预报一次", signal_count[0] == 1)
+	_check("跨时辰预报更新", f.forecast()[1] == 3)
+	var reported := [-1]
+	f.weather_changed.connect(func(weather: int): reported[0] = weather)
+	f.set_fixed_weather(5)
+	f.force_weather(2)
+	_check("固定天气下信号使用有效天气", reported[0] == f.current_weather())
+
+	# 12) 写失败：目录位置被文件占住 → save_state=false、save_failed 发出、内存槽不变。
+	var block_dir := "user://weather_clock_blocked_%d" % Time.get_ticks_msec()
+	var block_file := FileAccess.open(block_dir, FileAccess.WRITE)
+	block_file.store_string("x")
+	block_file.close()
+	var h: Node = CLOCK.new()
+	h.save_dir = block_dir
+	h.slot_started_at = 3_000_000
+	h._ensure_slots()
+	var failed_count := [0]
+	h.save_failed.connect(func(_path: String, _error: int): failed_count[0] += 1)
+	var before_slots: Array = h.forecast()
+	var ok: bool = h.save_state()
+	_check("写失败返回 false", ok == false)
+	_check("写失败发出 save_failed", failed_count[0] == 1)
+	_check("写失败不丢内存槽", h.forecast() == before_slots)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(block_dir))
+
+	# 清理隔离目录，避免污染玩家 user://saves。
+	_cleanup_dir(f.save_dir)
+	_cleanup_dir(e.save_dir)
+	_cleanup_dir(a.save_dir)
+	for clock in [a, b, c, d, e, f, g, h]:
+		clock.free()
+
 	for error in _errors:
 		push_error(error)
 	print("WEATHER_CLOCK ", "PASS" if _errors.is_empty() else "FAIL", " checks=", _checks, " failures=", _errors.size())
 	get_tree().quit(0 if _errors.is_empty() else 1)
+
+func _cleanup_dir(path: String) -> void:
+	var abs_path := ProjectSettings.globalize_path(path)
+	var dir := DirAccess.open(abs_path)
+	if dir == null:
+		return
+	for file in dir.get_files():
+		DirAccess.remove_absolute(abs_path.path_join(file))
+	DirAccess.remove_absolute(abs_path)
 
 func _check(label: String, ok: bool) -> void:
 	_checks += 1

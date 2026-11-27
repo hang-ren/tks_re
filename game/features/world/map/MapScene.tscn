@@ -57,6 +57,10 @@ unique_name_in_owner = true
 layer = 5
 visible = false
 
+[node name="WeatherStageHost" type="CanvasLayer" parent="."]
+unique_name_in_owner = true
+layer = 5
+
 [node name="HoverHint" type="CanvasLayer" parent="."]
 layer = 8
 

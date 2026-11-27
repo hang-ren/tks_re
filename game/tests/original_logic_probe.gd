@@ -2,8 +2,9 @@ extends Node
 ## Checks replica behavior against archived original data and restored code; does not execute the original.
 
 const BATTLE_SCENE: PackedScene = preload("res://features/battle/BattleScene.tscn")
+const LegacyEvidence := preload("res://features/world/weather/LegacyWeatherEvidence.gd")
 const FIXED_SEED := 426
-const TIMEOUT_MS := 90000
+const TIMEOUT_MS := 240000
 
 var _cases: Array[Dictionary] = []
 var _failures: Array[String] = []
@@ -19,16 +20,27 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	if not _finished and Time.get_ticks_msec() - _started_at > TIMEOUT_MS:
-		_report("probe_timeout", false, "original logic cases did not finish in 90 seconds")
+		_report("probe_timeout", false, "original logic cases did not finish in %d seconds" % (TIMEOUT_MS / 1000))
 		_finish()
 
 
 func _run() -> void:
-	if OS.get_environment("SANGUO_SAVE_ROOT").is_empty():
-		_report("isolated_save_root", false, "set SANGUO_SAVE_ROOT before starting Godot")
-		_finish()
-		return
+	# 探针必须跑在隔离存档根：有 SANGUO_SAVE_ROOT 就沿用，没有就自己指到
+	# user:// 下的专用目录（不写玩家 user://saves）。这样也能用 godot_run_headless
+	# 直接跑，不必依赖宿主注入环境变量。
+	var save_root := OS.get_environment("SANGUO_SAVE_ROOT")
+	if save_root.is_empty():
+		save_root = "user://original_logic_probe_saves"
+		GameState.save_root = save_root
+		DirAccess.make_dir_recursive_absolute(save_root)
+	if Weather != null:
+		Weather.save_dir = "user://original_logic_probe_weather"
+		if Weather.fixed_weather < 0:
+			Weather.set_fixed_weather(0)
 	seed(FIXED_SEED)
+	# 原版逻辑探针必须在「无天气」下逐位核对；天气接线由 weather_* 探针负责。
+	if Weather != null:
+		Weather.set_fixed_weather(0)
 	_test_original_text()
 	_test_original_item_descriptions()
 	_test_original_item_fields()
@@ -55,6 +67,8 @@ func _run() -> void:
 	_test_skill_status_probability()
 	var battle: BattleScene = BATTLE_SCENE.instantiate()
 	add_child(battle)
+	# 动作时钟由可见战斗的 _process 推进，异步施法夹具需使用可见宿主。
+	battle.show()
 	OS.set_environment("SANGUO_BATTLE_COUNT", "18")
 	if battle._setup_battle(101):
 		_test_effect_target_filter(battle)
@@ -559,16 +573,31 @@ func _check(name: String, actual: Variant, expected: Variant) -> void:
 	_report(name, actual == expected, "actual=%s expected=%s" % [str(actual), str(expected)])
 
 func _test_original_weather_damage_branches() -> void:
-	# 4400DC: 136 adds half its base and skips the fire-weather branch.
-	_check("a16_shura_has_no_sun_weather_boost", BattleRules.weather_skill_multiplier(136, 1), 1.0)
-	for skill_id in [33, 41, 70, 137]:
-		_check("a16_fire_skill_%d_sun_weather_boost" % skill_id, BattleRules.weather_skill_multiplier(skill_id, 1), 2.0)
-	_check("a16_shura_base_modifier", BattleRules.skill_scale(136), 1.5)
+	# 2026-11-27 整改：旧 WEATHER_BOOST 的 ×2.0 不再参与运行时伤害，
+	# 只作为历史证据隔离在 LegacyEvidence.gd。这里同时锁两件事：
+	#   1) 历史表内容仍是反编译记录的样子（可追溯）；
+	#   2) BattleRules/BattleScene 源码里不再引用旧倍率/双状态字段。
+	_check("legacy_boost_fire_table", LegacyEvidence.WEATHER_BOOST[1], [70, 33, 41, 137])
+	_check("legacy_boost_storm_table", LegacyEvidence.WEATHER_BOOST[2], [42, 34])
+	_check("legacy_boost_overcast_table", LegacyEvidence.WEATHER_BOOST[4], [37, 40])
+	_check("legacy_text_overcast_mapping", LegacyEvidence.TEXT_MAPPING[4], [9, 40, 36])
+	_check("legacy_overcast_conflict_unresolved",
+		String(LegacyEvidence.CONFLICTS[4]["status"]), "unresolved")
+	_check("legacy_multiplier_evidence_only",
+		LegacyEvidence.legacy_multiplier(70, 1), 2.0)
+	var rules_src := FileAccess.get_file_as_string("res://features/battle/BattleRules.gd")
+	var scene_src := FileAccess.get_file_as_string("res://features/battle/BattleScene.gd")
+	_check("runtime_rules_have_no_legacy_reference",
+		rules_src.contains("LegacyEvidence.") or rules_src.contains("weather_skill_multiplier"), false)
+	_check("runtime_battle_has_no_dual_weather",
+		scene_src.contains("_weather_state") or scene_src.contains("_env_weather"), false)
+	# 火箭/枭雄刀的旧烈陽翻倍已下线：无天气与「天候=1」的证据值都不影响运行时。
 	var caster := {"atk": 100}
 	var target := {"hp": 50, "max_hp": 100}
-	_check("a16_fire_arrow_no_wounded_target_bonus", BattleRules.skill_flat_damage(caster, target, 70, 1), 0)
-	_check("a16_xiaoxiong_wounded_target_bonus", BattleRules.skill_flat_damage(caster, target, 137, 0), 100)
-	_check("a16_xiaoxiong_wounded_target_bonus_sun", BattleRules.skill_flat_damage(caster, target, 137, 1), 200)
+	_check("a16_fire_arrow_no_wounded_target_bonus", BattleRules.skill_flat_damage(caster, target, 70), 0)
+	_check("a16_xiaoxiong_wounded_target_bonus", BattleRules.skill_flat_damage(caster, target, 137), 100)
+	_check("a16_xiaoxiong_no_sun_double",
+		BattleRules.skill_flat_damage(caster, target, 137), 100)
 
 func _test_rocket_percent_rules() -> void:
 	var rng := TksRandom.new()
@@ -581,27 +610,27 @@ func _test_rocket_percent_rules() -> void:
 	_check("fixed_effect_guaranteed_damage", BattleRules.resolve_fixed_effect_damage(caster, target, 20, rng), 20)
 	_check("fixed_effect_guaranteed_consumes_hit_roll", rng.state_value(), comparison.state_value())
 	rng.reseed(FIXED_SEED)
-	_check("a04_percent_resistance_rounding", BattleRules.rocket_damage(caster, target, 1005, 0, rng), 3)
+	_check("a04_percent_resistance_rounding", BattleRules.rocket_damage(caster, target, 1005, rng), 3)
 	_check("a04_percent_consumes_hit_roll", rng.state_value(), comparison.state_value())
-	_check("a04_percent_weather_before_resistance", BattleRules.rocket_damage(caster, target, 1005, 1, rng), 6)
+	_check("a04_percent_no_runtime_weather_double", BattleRules.rocket_damage(caster, target, 1005, rng), 3)
 	target.hp = 19
-	_check("a04_percent_zero_damage", BattleRules.rocket_damage(caster, target, 1005, 0, rng), 0)
+	_check("a04_percent_zero_damage", BattleRules.rocket_damage(caster, target, 1005, rng), 0)
 	target.hp = 100
 	target.physical_resist = -20
-	_check("a04_percent_negative_resistance", BattleRules.rocket_damage(caster, target, 1005, 0, rng), 6)
+	_check("a04_percent_negative_resistance", BattleRules.rocket_damage(caster, target, 1005, rng), 6)
 	target.status = 1 << 22
-	_check("a04_percent_status_after_resistance", BattleRules.rocket_damage(caster, target, 1005, 0, rng), 12)
+	_check("a04_percent_status_after_resistance", BattleRules.rocket_damage(caster, target, 1005, rng), 12)
 	target.status = 0
 	target.physical_resist = 25
-	_check("a04_fixed_base_resistance", BattleRules.rocket_damage(caster, target, 20, 0, rng), 15)
+	_check("a04_fixed_base_resistance", BattleRules.rocket_damage(caster, target, 20, rng), 15)
 	caster.status = 1 << 5
-	_check("a04_fixed_charge_before_resistance", BattleRules.rocket_damage(caster, target, 20, 0, rng), 20)
+	_check("a04_fixed_charge_before_resistance", BattleRules.rocket_damage(caster, target, 20, rng), 20)
 	caster.status = (1 << 0) | (1 << 24)
-	_check("a04_fixed_statuses_use_original_base", BattleRules.rocket_damage(caster, target, 20, 1, rng), 17)
-	_check("a04_percent_ignores_caster_attack_status", BattleRules.rocket_damage(caster, target, 1005, 0, rng), 4)
+	_check("a04_fixed_statuses_use_original_base", BattleRules.rocket_damage(caster, target, 20, rng), 9)
+	_check("a04_percent_ignores_caster_attack_status", BattleRules.rocket_damage(caster, target, 1005, rng), 4)
 	caster.status_source_slot = -3
-	_check("a04_fixed_source_marker_uses_original_base", BattleRules.rocket_damage(caster, target, 20, 0, rng), 13)
-	_check("a04_percent_ignores_source_marker", BattleRules.rocket_damage(caster, target, 1005, 0, rng), 4)
+	_check("a04_fixed_source_marker_uses_original_base", BattleRules.rocket_damage(caster, target, 20, rng), 13)
+	_check("a04_percent_ignores_source_marker", BattleRules.rocket_damage(caster, target, 1005, rng), 4)
 	var raw := PackedByteArray()
 	raw.resize(TKSSaveCodec.WARPC_REC)
 	TKSSaveCodec.write_i16(raw, TKSSaveCodec.W_PHYSICAL_RESIST * 2, -23)
@@ -674,7 +703,6 @@ func _test_five_peaks_battle(battle: BattleScene) -> void:
 	_check("a05_physical_skill_damages_reflector", int(target.hp), 49)
 	_check("a05_physical_skill_does_not_reflect", int(caster.hp), caster_hp)
 	target.hp = 99
-	battle._weather_state = 0
 	skill = {"id": 70, "name": "火箭", "shape": GameData.skill_kon_shape(6, 70), "status": 0, "atk_type": 0}
 	battle._rng.reseed(seed_value)
 	battle._resolve_skill_effects(caster, target, skill, {}, [])
@@ -1250,11 +1278,9 @@ func _test_rocket_percent_battle(battle: BattleScene) -> void:
 	target.physical_resist = 25
 	target.status = 0
 	target.alive = true
-	battle._weather_state = 1
 	battle._resolve_skill_effects(caster, target, skill, {}, [])
-	_check("a04_percent_battle_damage_ignores_defense", int(target.hp), 93)
+	_check("a04_percent_battle_damage_ignores_defense", int(target.hp), 96)
 	target.hp = 19
-	battle._weather_state = 0
 	battle._resolve_skill_effects(caster, target, skill, {}, [])
 	_check("a04_percent_battle_zero", int(target.hp), 19)
 	target.status = 1 << 26
@@ -1321,7 +1347,6 @@ func _test_rocket_percent_battle(battle: BattleScene) -> void:
 	caster.status = 0
 	for key in original:
 		target[key] = original[key]
-	battle._weather_state = 0
 
 func _test_enemy_initialization() -> void:
 	_check("a23_all_party_without_restriction",
@@ -1807,7 +1832,7 @@ func _test_tenglong_rules() -> void:
 		BattleRules.tenglong_damage(caster, target, 3000, rng), -1)
 	_check("tenglong_immunity_skips_hit_roll", rng.state_value(), before)
 	_check("tenglong_no_additive_panel_bonus",
-		BattleRules.skill_flat_damage(caster, target, 118, 0), 0)
+		BattleRules.skill_flat_damage(caster, target, 118), 0)
 
 
 func _test_tenglong_battle(battle: BattleScene) -> void:

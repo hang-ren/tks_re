@@ -13,6 +13,8 @@ extends Node
 ## 越过边界时就是平滑衔接，之后的边界才恢复正常轮换。
 
 signal weather_changed(weather: int)
+## 写盘失败时发出，供探针/日志观察；内存槽位不因 IO 失败丢失。
+signal save_failed(path: String, error: int)
 
 const SLOT_SECONDS := 900          # 15 分钟
 const SLOT_COUNT := 4
@@ -32,6 +34,8 @@ var slot_started_at := 0
 var roll_seed := 1
 ## 调试/测试用的天气钉死：>=0 时 current_weather() 恒返回它，时钟不再推进显示。
 var fixed_weather := -1
+## 成功落盘次数（测试观察用）：无变化不写盘时不应增长。
+var save_count := 0
 
 
 ## 每秒检查一次时辰边界；真实时间 15 分钟一格，不需要每帧推进。
@@ -51,10 +55,7 @@ func _process(delta: float) -> void:
 	if _tick_accum < 1.0:
 		return
 	_tick_accum = 0.0
-	var before := slots[0]
 	advance_to(now_unix())
-	if slots[0] != before:
-		weather_changed.emit(slots[0])
 
 func now_unix() -> int:
 	return int(Time.get_unix_time_from_system())
@@ -75,17 +76,22 @@ func set_fixed_weather(weather: int) -> void:
 	fixed_weather = clampi(weather, -1, WEATHER_MAX)
 	weather_changed.emit(current_weather())
 
-## 推进到指定时刻；跨过几个时辰就前移几格并补随机天气。
-func advance_to(now: int) -> void:
+## 推进到指定时刻；只有跨过时辰边界才落盘（返回是否变化）。
+func advance_to(now: int) -> bool:
 	_ensure_slots()
 	if slot_started_at <= 0:
 		slot_started_at = now
-		return
+		return false
+	var changed := false
 	while now - slot_started_at >= SLOT_SECONDS:
 		slot_started_at += SLOT_SECONDS
 		slots.pop_front()
 		slots.append(_roll())
-	save_state()
+		changed = true
+	if changed:
+		save_state()
+		weather_changed.emit(current_weather())
+	return changed
 
 ## 天变：立即改写当前时辰，并默认把下一个时辰也改成同一天气，
 ## 避免当前时辰结束时天象突兀跳变。
@@ -96,13 +102,11 @@ func force_weather(weather: int, also_replace_next: bool = true) -> void:
 	if also_replace_next and slots.size() > 1:
 		slots[1] = clamped
 	save_state()
-	weather_changed.emit(clamped)
+	weather_changed.emit(current_weather())
 
 ## 每帧由宿主（MapScene 或全局）调用，返回是否跨越了时辰边界。
 func tick() -> bool:
-	var before := slots[0] if slots.size() > 0 else 0
-	advance_to(now_unix())
-	return slots.size() > 0 and slots[0] != before
+	return advance_to(now_unix())
 
 func _ensure_slots() -> void:
 	if slots.size() == SLOT_COUNT:
@@ -125,18 +129,35 @@ func to_dict() -> Dictionary:
 		"roll_seed": roll_seed,
 	}
 
-func from_dict(data: Dictionary) -> void:
-	if int(data.get("version", 0)) != 1:
-		return
-	var raw: Array = data.get("slots", [])
-	if raw.size() != SLOT_COUNT:
-		return
+func from_dict(data: Dictionary) -> bool:
+	var version: Variant = data.get("version", 0)
+	if not _is_integer(version) or version != 1:
+		push_warning("WeatherClock: unsupported save version %s; regenerate" % str(data.get("version", 0)))
+		return false
+	var raw: Variant = data.get("slots", [])
+	if not raw is Array or raw.size() != SLOT_COUNT:
+		push_warning("WeatherClock: invalid slots; regenerate")
+		return false
 	var parsed: Array[int] = []
 	for value in raw:
-		parsed.append(clampi(int(value), WEATHER_MIN, WEATHER_MAX))
+		if not _is_integer(value) or value < WEATHER_MIN or value > WEATHER_MAX:
+			push_warning("WeatherClock: invalid weather %s; regenerate" % str(value))
+			return false
+		parsed.append(int(value))
+	var started: Variant = data.get("slot_started_at", 0)
+	var seed_value: Variant = data.get("roll_seed", 1)
+	if not _is_integer(started) or started < 0 or started > 9007199254740991 \
+			or not _is_integer(seed_value) or seed_value < 0 or seed_value > 0x7FFFFFFF:
+		push_warning("WeatherClock: invalid clock or random state; regenerate")
+		return false
 	slots = parsed
-	slot_started_at = int(data.get("slot_started_at", 0))
-	roll_seed = int(data.get("roll_seed", 1))
+	slot_started_at = int(started)
+	roll_seed = int(seed_value)
+	return true
+
+func _is_integer(value: Variant) -> bool:
+	return (value is int or value is float) and is_finite(float(value)) \
+		and float(value) == floor(float(value))
 
 func save_path() -> String:
 	return "%s/%s%d.json" % [save_dir, SAVE_PREFIX, save_slot]
@@ -154,16 +175,43 @@ func use_slot(slot: int) -> void:
 	save_state()
 	weather_changed.emit(current_weather())
 
-func save_state() -> void:
+## 原子写：同目录临时文件 → flush/close → rename 替换。
+## 失败时旧文件保留、内存状态不变，并通过 save_failed 可观察。
+func save_state() -> bool:
+	var path := save_path()
 	DirAccess.make_dir_recursive_absolute(save_dir)
-	var file := FileAccess.open(save_path(), FileAccess.WRITE)
+	var temp := path + ".tmp"
+	var file := FileAccess.open(temp, FileAccess.WRITE)
 	if file == null:
-		return
+		_report_save_failure(path, FileAccess.get_open_error())
+		return false
 	file.store_string(JSON.stringify(to_dict()))
+	file.flush()
+	var error := file.get_error()
+	file.close()
+	if error != OK:
+		DirAccess.remove_absolute(temp)
+		_report_save_failure(path, error)
+		return false
+	error = DirAccess.rename_absolute(temp, path)
+	if error != OK:
+		DirAccess.remove_absolute(temp)
+		_report_save_failure(path, error)
+		return false
+	save_count += 1
+	return true
+
+func _report_save_failure(path: String, error: int) -> void:
+	push_warning("WeatherClock: save failed %s error=%d" % [path, error])
+	save_failed.emit(path, error)
 
 func load_state() -> void:
-	if not FileAccess.file_exists(save_path()):
+	var path := save_path()
+	if not FileAccess.file_exists(path):
 		return
-	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(save_path()))
-	if parsed is Dictionary:
-		from_dict(parsed)
+	var text := FileAccess.get_file_as_string(path)
+	var parser := JSON.new()
+	if parser.parse(text) != OK or not parser.data is Dictionary:
+		push_warning("WeatherClock: corrupt save %s; regenerate" % path)
+		return
+	from_dict(parser.data)

@@ -1,6 +1,6 @@
 {
  "version": 1,
- "note": "天气属性平衡表（非原版扩展）。damage 是乘区系数（0.2 = +20%），按技能元素叠加到原版伤害之上；move 是移动力加减（格）；hit 是命中率百分点；heal 是治疗量乘区。原版 weather_state / WEATHER_BOOST 完全不动。",
+ "note": "天气属性平衡表（非原版扩展）。damage 是元素伤害乘区（0.2 = +20%），move 是移动力加减（格），hit 是标准命中百分点，heal 是理论 HP 恢复量乘区。持续天气修正统一来自此表，历史天变倍率记录在 LegacyWeatherEvidence 中。",
  "elements": [
   "火",
   "水",

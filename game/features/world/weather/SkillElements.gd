@@ -1,8 +1,9 @@
 extends RefCounted
 ## 技能 -> 元素 的只读查询层，数据源 assets/data/tkskill_elements.json。
 ##
-## 该表由技能名/说明文本判定得出，只有 62/350 条有元素；其余为「无」，
-## 天气对「无」不做任何加减（WeatherBalance 未声明元素时返回 1.0）。
+## 该表由技能名/说明文本判定得出：350 条中 43 条有元素（18 条 damaging=true、
+## 25 条 damaging=false），307 条为「无」。天气对「无」不做任何加减
+## （WeatherBalance 未声明元素时返回 1.0）。
 
 const PATH := "data/tkskill_elements.json"
 

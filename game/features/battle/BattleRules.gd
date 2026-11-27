@@ -4,11 +4,9 @@ extends RefCounted
 ## 原版依据沿用 BattleScene：4302D8 成长、43292C 时序、43E980/4400DC 伤害与状态。
 ## 只移动既有算法；整数除法、分支顺序、随机调用顺序均保持原样。
 
-const WEATHER_BOOST := {
-	1: [70, 33, 41, 137],   # 4400DC: 枭雄刀分支继续进入烈阳变
-	2: [42, 34],            # 暴雨变：海啸术/洪水术
-	4: [37, 40],            # 冰雪/毒气
-}
+## 旧天变倍率表已移到 features/world/weather/LegacyWeatherEvidence.gd：
+## 全局有效天气统一由 WeatherClock 提供，运行时不再有第二套「战斗天候」，
+## 也不允许把旧 ×2.0 与新元素倍率叠加。历史表只供证据探针与文档核对。
 
 const SKILL_EXTRA_HITS := {50: 2, 81: 3, 126: 4}   # 连击 / 连续射击 / 龙战于野
 
@@ -533,17 +531,20 @@ static func dice_transaction(skill_id: int, rng: TksRandom) -> Dictionary:
 
 ## exec_flags bit2=0 跳过物理命中判定，抗性另按 atk_type 选择。
 ## bit2=1 才进入物理命中判定。
+## hit_bonus 是天气命中修正（百分点），默认 0 时与原版逐位一致。
+## exec_flags&4!=0 才进入标准命中公式；&4==0 保持保证命中与一次随机调用。
 static func resolve_fixed_effect_damage(
 		attacker: Dictionary,
 		target: Dictionary,
 		base_damage: int,
 		rng: TksRandom,
-		exec_flags: int = 0
+		exec_flags: int = 0,
+		hit_bonus: int = 0
 	) -> int:
 	if base_damage <= 0:
 		return 0
 	if (exec_flags & 4) != 0:
-		var hit_chance := clampi(50 + stat(attacker, "hit") - stat(target, "eva"), 10, 95)
+		var hit_chance := clampi(50 + stat(attacker, "hit") - stat(target, "eva") + hit_bonus, 10, 95)
 		if rng.randi_range(1, 100) > hit_chance:
 			return -1
 	else:
@@ -648,12 +649,10 @@ static func reduce_magic_damage(target: Dictionary, damage: int) -> int:
 		return damage
 	return maxi(1, damage * (100 - reduce) / 100)
 
-static func weather_skill_multiplier(skill_id: int, weather_state: int) -> float:
-	var boosted: Array = WEATHER_BOOST.get(weather_state, [])
-	return 2.0 if boosted.has(skill_id) else 1.0
-
 ## 4400DC: rocket's fixed and percentage records skip the physical defense formula.
-static func rocket_damage(caster: Dictionary, target: Dictionary, value: int, weather_state: int, rng: TksRandom) -> int:
+## 天气倍率不在这里：旧 WEATHER_BOOST 的 ×2 已下线，元素倍率统一在战斗结算层
+## 由全局天气乘一次（见 BattleScene._weather_damage_scale）。
+static func rocket_damage(caster: Dictionary, target: Dictionary, value: int, rng: TksRandom) -> int:
 	rng.randi_range(0, 99)
 	var damage: int
 	if value == 1005:
@@ -668,8 +667,6 @@ static func rocket_damage(caster: Dictionary, target: Dictionary, value: int, we
 			damage -= value * 3 / 10
 		if has_status(caster, 24):
 			damage -= value * 15 / 100
-	if weather_state == 1:
-		damage *= 2
 	damage -= int(target.get("physical_resist", 0)) * damage / 100
 	if has_status(target, 22):
 		damage *= 2
@@ -881,7 +878,9 @@ static func kon_resource_amount(value: int, maximum: int) -> int:
 	return value
 
 ## 43E980 §3.1：固定值与等级相关特判。返回叠加在通用伤害上的固定值。
-static func skill_flat_damage(caster: Dictionary, target: Dictionary, skill_id: int, weather_state: int) -> int:
+## 天气倍率不在这里：旧「烈陽變枭雄刀再翻倍」已移到证据表并下线，
+## 元素倍率统一由全局天气在战斗结算层乘一次。
+static func skill_flat_damage(caster: Dictionary, target: Dictionary, skill_id: int) -> int:
 	var flat := 0
 	var level := int(caster.get("level", 1))
 	match skill_id:
@@ -896,12 +895,10 @@ static func skill_flat_damage(caster: Dictionary, target: Dictionary, skill_id: 
 			var lost := int(caster["max_hp"]) - int(caster["hp"])
 			flat += 2 * int(caster.get("atk", 0)) * lost / maxi(1, int(caster["max_hp"]))
 		137:
-			# 枭雄刀：目标 HP 未满时追加伤害，烈阳变再翻倍（4400DC）
+			# 枭雄刀：目标 HP 未满时追加伤害（旧烈阳变再翻倍已下线，见证据表）
 			if int(target["hp"]) < int(target["max_hp"]):
 				var target_lost := int(target["max_hp"]) - int(target["hp"])
 				var extra := 2 * int(caster.get("atk", 0)) * target_lost / maxi(1, int(target["max_hp"]))
-				if weather_state == 1:
-					extra *= 2
 				flat += extra
 		49:
 			# 背击：从背后命中 +100（facing 相差 2 视为背向）

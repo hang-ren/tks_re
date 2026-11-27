@@ -28,9 +28,12 @@ uniform float wash_base : hint_range(0.0, 1.0) = 0.55;
 uniform vec2 cloud_speed = vec2(0.004, 0.001);
 // 噪声缩放：越大云块越碎。
 uniform float noise_scale : hint_range(0.1, 8.0) = 2.0;
+// 相机视差偏移（UV）。由 WeatherStage 按 0.1 滚动比写入；
+// 地图 host 有相机，战场 host 不设相机时保持 0。
+uniform vec2 camera_offset = vec2(0.0, 0.0);
 
 void fragment() {
-	vec2 uv = UV * noise_scale + cloud_speed * TIME;
+	vec2 uv = UV * noise_scale + camera_offset + cloud_speed * TIME;
 	float n = texture(noise_texture, uv).r;
 	// 归一噪声到 0..1 的覆盖度，再乘 cloud_density；
 	// 这样 density=0 时整层退化成纯洗色，density=1 时满屏厚云。

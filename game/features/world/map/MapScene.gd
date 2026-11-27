@@ -135,6 +135,7 @@ var player_act := true
 var state_timer := 0.0
 
 @onready var weather_layer: CanvasLayer = %Weather
+@onready var weather_stage_host: CanvasLayer = %WeatherStageHost
 var weather_overlay: WeatherOverlay
 ## 全屏 shader 天气舞台；只有真正需要天气时才挂载。
 var weather_stage: Node = null
@@ -176,6 +177,12 @@ var _walk_edge_size := Vector2i.ZERO
 var _walk_edge_revision := -1
 var _cursor_alpha_masks: Dictionary = {}
 
+## 显式天气范围数据：世界地图/户外/室内/无天气；未知场景 fallback 户外并告警。
+const WEATHER_SCOPE_PATH := "data/scene_weather_scope.json"
+var _weather_scope: Dictionary = {}
+var _weather_scope_warned := false
+
+## 保留旧关键字表仅作数据迁移/审查对照，运行时不再用它判断天气范围。
 const INDOOR_KEYWORDS := [
 	"住所", "住處", "民房", "王殿", "大廳", "客房", "密道", "密室", "主帳", "帳棚",
 	"書房", "廂房", "牢房", "酒館", "酒樓", "茶樓", "客棧", "賭場", "天香閣",
@@ -510,11 +517,36 @@ func _load_hd_background(id: int) -> Texture2D:
 	return null
 
 func _is_outdoor() -> bool:
-	var scene_name := String(scene_info.get("name", ""))
-	for keyword in INDOOR_KEYWORDS:
-		if scene_name.contains(keyword):
-			return false
-	return true
+	_ensure_weather_scope()
+	var id := int(scene_id)
+	if (_weather_scope.get("world_maps", []) as Array).has(id):
+		return true
+	if (_weather_scope.get("weatherless", []) as Array).has(id):
+		return false
+	if (_weather_scope.get("indoor", []) as Array).has(id):
+		return false
+	if (_weather_scope.get("outdoor", []) as Array).has(id):
+		return true
+	# 未知/新增场景：按显式 fallback（默认户外），只告警一次，不静默漏掉天气。
+	if not _weather_scope_warned:
+		_weather_scope_warned = true
+		push_warning("MapScene: scene %d not in weather scope; fallback=%s" % [id, String(_weather_scope.get("unknown_fallback", "outdoor"))])
+	return String(_weather_scope.get("unknown_fallback", "outdoor")) == "outdoor"
+
+func _ensure_weather_scope() -> void:
+	if not _weather_scope.is_empty():
+		return
+	var raw: Variant = Assets.load_json(WEATHER_SCOPE_PATH)
+	_weather_scope = raw if raw is Dictionary else {}
+	if not _weather_scope.is_empty():
+		for key in ["world_maps", "outdoor", "indoor", "weatherless"]:
+			var values: Array = []
+			for value in _weather_scope.get(key, []):
+				values.append(int(value))
+			_weather_scope[key] = values
+	if _weather_scope.is_empty():
+		push_warning("MapScene: missing/invalid %s; fallback outdoor" % WEATHER_SCOPE_PATH)
+		_weather_scope = {"unknown_fallback": "outdoor", "world_maps": [0, 201], "indoor": [], "outdoor": []}
 
 func _setup_ambient() -> void:
 	var outdoor := _is_outdoor()
@@ -1062,15 +1094,9 @@ func set_player_entity(entity_id: int) -> void:
 
 ## 原版 sub_40D2A0 SetWeather(type, on)。
 ##
-## 表现分两条路：
-##   · 新的天气舞台（WeatherStage，全屏 shader，见 features/world/map/weather/）
-##     负责玩家实际看到的剧情雨与常驻环境天气；
-##   · 原版粒子层（WeatherOverlay）**仍然按老路径配置但不显示**，
-##     这样 world_battle_scene_probe 对 sub_405744 参数（生成区、线型、速度）
-##     的核对基线保持有效；等迁移定稿后再和 WeatherOverlay 一起删。
-##
-## 段首注释原先提到"提前创建会改变原版战斗初始站位"：那是粒子节点构造消费全局
-## 随机数导致的。舞台是 shader，不消费随机数，但为稳妥仍在首次启用时才挂载。
+## 共享 WeatherStage 使用远景 shader 与 WeatherOverlay 雨粒子呈现剧情雨和环境天气。
+## weather_overlay 单独记录原版 sub_405744 的配置，供旧参数基线核对。
+## 粒子节点构造会消费全局随机数，舞台在首次启用时挂载。
 func set_weather(kind: int, enabled: bool) -> void:
 	var active_kind := kind if enabled else 0
 	if active_kind > 0 and weather_overlay == null:
@@ -1096,9 +1122,22 @@ func _setup_weather_stage() -> void:
 	if weather_stage != null:
 		return
 	weather_stage = WEATHER_STAGE_SCENE.instantiate()
-	add_child(weather_stage)
-	# 让舞台排在天气层同一档（HoverHint 之下），不遮挡提示与对白。
+	# 舞台挂在独立 CanvasLayer(5)：高于地图世界、低于预报(7)/HoverHint(8)。
+	weather_stage_host.add_child(weather_stage)
+	weather_stage.set_parallax_camera(camera)
+	visibility_changed.connect(_refresh_weather_host_activity)
+	if is_instance_valid(battle_ui) and battle_ui.has_signal("visibility_changed"):
+		battle_ui.visibility_changed.connect(_refresh_weather_host_activity)
+	_refresh_weather_host_activity()
+	# 原版粒子层只保留状态供基线核对，不再上屏。
 	weather_layer.visible = false
+
+func _refresh_weather_host_activity() -> void:
+	if not is_instance_valid(weather_stage):
+		return
+	var active: bool = is_visible_in_tree() and not (is_instance_valid(battle_ui) and battle_ui.visible)
+	weather_stage_host.visible = active
+	weather_stage.set_host_active(active)
 
 func _refresh_weather() -> void:
 	if weather_stage == null:

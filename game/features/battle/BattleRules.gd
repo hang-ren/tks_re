@@ -624,8 +624,9 @@ static func tenglong_damage(caster: Dictionary, target: Dictionary, base: int, r
 		damage *= 2
 	return damage
 
-static func roll_damage(attacker: Dictionary, target: Dictionary, multiplier: float, rng: TksRandom) -> int:
-	var hit_chance := clampi(50 + stat(attacker, "hit") - stat(target, "eva"), 10, 95)
+## hit_bonus 是天气系统的命中修正（百分点），默认 0 时与原版逐位一致。
+static func roll_damage(attacker: Dictionary, target: Dictionary, multiplier: float, rng: TksRandom, hit_bonus: int = 0) -> int:
+	var hit_chance := clampi(50 + stat(attacker, "hit") - stat(target, "eva") + hit_bonus, 10, 95)
 	if rng.randi_range(1, 100) > hit_chance:
 		return -1
 	var atk := float(maxi(1, stat(attacker, "atk")))

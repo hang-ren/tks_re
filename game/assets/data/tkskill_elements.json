@@ -1,0 +1,7004 @@
+{
+ "note": "技能元素表（草案）。element 只由文字证据判定：技能名关键词 > 说明文本。effect_color_hint 仅为参考，已抽查证伪（JVG type1 层混入角色帧），不要直接采信。evidence=none 表示没有文字证据，暂记为无属性，需要人工补齐。",
+ "count": 350,
+ "rows": [
+  {
+   "index": 0,
+   "name": "兵法",
+   "desc": "《兵法》兵法技能的總綱，包含6種陷阱、3種陣勢，能以寡敵眾、全面提升己方戰力。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 1
+  },
+  {
+   "index": 1,
+   "name": "七星陣",
+   "desc": "《七星陣》兵法類技能耗費內力：80重新排列行動時序，且重新排序時，己方隊員速度可獲得時序上的優勢。自身時序後移3位",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "火",
+   "color_confidence": 0.4,
+   "evidence": "none",
+   "blocks": [
+    11,
+    34,
+    52,
+    57,
+    87,
+    138
+   ],
+   "tkacts": [
+    68,
+    134,
+    182,
+    213,
+    331,
+    463
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 1
+  },
+  {
+   "index": 2,
+   "name": "八卦陣",
+   "desc": "《八卦陣》兵法類技能耗費內力：100使所有敵人陷入『混亂』、『禁制』、『定身』、『詛咒』其中之一種狀態。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "火",
+   "color_confidence": 0.4,
+   "evidence": "none",
+   "blocks": [
+    11,
+    34,
+    52,
+    57,
+    87,
+    138
+   ],
+   "tkacts": [
+    69,
+    135,
+    183,
+    214,
+    332,
+    464
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 1
+  },
+  {
+   "index": 3,
+   "name": "猛獸陣",
+   "desc": "《猛獸陣》兵法類技能耗費內力：80使所有敵人陷入『破兵』、『碎甲』、『昏眩』、『封鎖』、『羈絆』其中之一種狀態。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "火",
+   "color_confidence": 0.4,
+   "evidence": "none",
+   "blocks": [
+    11,
+    34,
+    52,
+    57,
+    87,
+    138
+   ],
+   "tkacts": [
+    70,
+    136,
+    184,
+    215,
+    333,
+    465
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 1
+  },
+  {
+   "index": 4,
+   "name": "山崩陷阱",
+   "desc": "《山崩陷阱》兵法類技能耗費內力：40觸發陷阱後，陷阱範圍3格之內的人物都會受到12∼120點傷害。",
+   "element": "土",
+   "name_family": "土",
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "name",
+   "blocks": [],
+   "tkacts": [
+    639
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 1
+  },
+  {
+   "index": 5,
+   "name": "泥沼陷阱",
+   "desc": "《泥沼陷阱》兵法類技能耗費內力：40觸發陷阱後，陷阱範圍1格之內的人物都會陷入『定身』狀態。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [
+    639
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 1
+  },
+  {
+   "index": 6,
+   "name": "漩渦陷阱",
+   "desc": "《漩渦陷阱》兵法類技能耗費內力：40觸發陷阱後，陷阱範圍1格之內的人物生命值受到4∼40點傷害與內力值受到2∼20點傷害，並陷入『虛弱』狀態。",
+   "element": "水",
+   "name_family": "水",
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "name",
+   "blocks": [],
+   "tkacts": [
+    639
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 1
+  },
+  {
+   "index": 7,
+   "name": "火焰陷阱",
+   "desc": "《火焰陷阱》兵法類技能耗費內力：40觸發陷阱後，陷阱範圍2格之內的人物都會受到6∼60點傷害，並陷入『燃燒』狀態。",
+   "element": "火",
+   "name_family": "火",
+   "desc_family": "火",
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "name",
+   "blocks": [],
+   "tkacts": [
+    639
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 1
+  },
+  {
+   "index": 8,
+   "name": "滾木陷阱",
+   "desc": "《滾木陷阱》兵法類技能耗費內力：40觸發陷阱後，陷阱範圍2格之內的人物都會受到8∼80點傷害。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [
+    639
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 1
+  },
+  {
+   "index": 9,
+   "name": "瘴氣陷阱",
+   "desc": "《瘴氣陷阱》兵法類技能耗費內力：40觸發陷阱後，陷阱範圍2格之內的人物都會損失6∼60點內力，並陷入『中毒』與『沈睡』狀態。",
+   "element": "毒",
+   "name_family": "毒",
+   "desc_family": "毒",
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "name",
+   "blocks": [],
+   "tkacts": [
+    639
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 1
+  },
+  {
+   "index": 10,
+   "name": "仙術",
+   "desc": "《仙術》仙術技能的總綱，包括9種各式仙術，能恢復生命、解除各種負面狀態。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 1
+  },
+  {
+   "index": 11,
+   "name": "治療術",
+   "desc": "《治療術》仙術類技能耗費內力：20令目標隊友生命值恢復30％。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "火",
+   "color_confidence": 0.56,
+   "evidence": "none",
+   "blocks": [
+    7,
+    24,
+    34,
+    64,
+    79,
+    104,
+    122,
+    127,
+    139
+   ],
+   "tkacts": [
+    7,
+    98,
+    137,
+    222,
+    273,
+    359
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 1
+  },
+  {
+   "index": 12,
+   "name": "強療術",
+   "desc": "《強療術》仙術類技能耗費內力：40令範圍1格之內所有隊友生命值恢復40％。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "火",
+   "color_confidence": 0.56,
+   "evidence": "none",
+   "blocks": [
+    7,
+    24,
+    34,
+    64,
+    79,
+    104,
+    122,
+    127,
+    139
+   ],
+   "tkacts": [
+    8,
+    99,
+    138,
+    223,
+    274,
+    360
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 1
+  },
+  {
+   "index": 13,
+   "name": "復活術",
+   "desc": "《復活術》仙術類技能耗費內力100使一名戰鬥中陣亡的己方隊員復活回到場上作戰，並且立即擁有20％的生命值。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "土",
+   "color_confidence": 1.0,
+   "evidence": "none",
+   "blocks": [
+    79
+   ],
+   "tkacts": [
+    275
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 1
+  },
+  {
+   "index": 14,
+   "name": "靈息術",
+   "desc": "《靈息術》仙術類技能耗費內力：30令目標隊友內力值恢復25%。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "火",
+   "color_confidence": 0.56,
+   "evidence": "none",
+   "blocks": [
+    7,
+    24,
+    34,
+    64,
+    79,
+    104,
+    122,
+    127,
+    139
+   ],
+   "tkacts": [
+    9,
+    100,
+    139,
+    224,
+    276,
+    361
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 1
+  },
+  {
+   "index": 15,
+   "name": "破邪術",
+   "desc": "《破邪術》仙術類技能耗費內力：30令範圍3格之內所有敵人受到20點傷害。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "火",
+   "color_confidence": 0.56,
+   "evidence": "none",
+   "blocks": [
+    7,
+    24,
+    34,
+    64,
+    79,
+    104,
+    122,
+    127,
+    139
+   ],
+   "tkacts": [
+    10,
+    101,
+    140,
+    225,
+    277,
+    362
+   ],
+   "damaging": true,
+   "type": 0,
+   "atk_type": 1
+  },
+  {
+   "index": 16,
+   "name": "定心術",
+   "desc": "《定心術》仙術類技能耗費內力：20解除目標人物所受到的『誤導』、『混亂』、『迷戀』狀態。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "火",
+   "color_confidence": 0.56,
+   "evidence": "none",
+   "blocks": [
+    7,
+    24,
+    34,
+    64,
+    79,
+    104,
+    122,
+    127,
+    139
+   ],
+   "tkacts": [
+    11,
+    102,
+    141,
+    226,
+    278,
+    363
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 1
+  },
+  {
+   "index": 17,
+   "name": "鼓舞術",
+   "desc": "《鼓舞術》仙術類技能耗費內力：20解除目標人物所受到的『禁制』、『詛咒』、『封印』狀態。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "火",
+   "color_confidence": 0.56,
+   "evidence": "none",
+   "blocks": [
+    7,
+    24,
+    34,
+    64,
+    79,
+    104,
+    122,
+    127,
+    139
+   ],
+   "tkacts": [
+    12,
+    103,
+    142,
+    227,
+    279,
+    364
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 1
+  },
+  {
+   "index": 18,
+   "name": "清醒術",
+   "desc": "《清醒術》仙術類技能耗費內力：20解除目標人物所受到的『沈睡』、『定身』、『死戰』狀態。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "火",
+   "color_confidence": 0.56,
+   "evidence": "none",
+   "blocks": [
+    7,
+    24,
+    34,
+    64,
+    79,
+    104,
+    122,
+    127,
+    139
+   ],
+   "tkacts": [
+    13,
+    104,
+    143,
+    228,
+    280,
+    365
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 1
+  },
+  {
+   "index": 19,
+   "name": "解毒術",
+   "desc": "《解毒術》仙術類技能耗費內力：40解除目標人物所受到的『中毒』、『虛弱』、『麻痺』狀態。",
+   "element": "毒",
+   "name_family": "毒",
+   "desc_family": "毒",
+   "color_family": "火",
+   "color_confidence": 0.56,
+   "evidence": "name",
+   "blocks": [
+    7,
+    24,
+    34,
+    64,
+    79,
+    104,
+    122,
+    127,
+    139
+   ],
+   "tkacts": [
+    14,
+    105,
+    144,
+    229,
+    281,
+    366
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 1
+  },
+  {
+   "index": 20,
+   "name": "掙脫術",
+   "desc": "《掙脫術》仙術類技能耗費內力：80解除目標人物身上的所有狀態。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "火",
+   "color_confidence": 0.56,
+   "evidence": "none",
+   "blocks": [
+    7,
+    24,
+    34,
+    64,
+    79,
+    104,
+    122,
+    127,
+    139
+   ],
+   "tkacts": [
+    15,
+    106,
+    145,
+    230,
+    282,
+    367
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 1
+  },
+  {
+   "index": 21,
+   "name": "方術",
+   "desc": "《方術》方術技能的總綱，包含10種各式方術，擅長輔助效果，能掌控敵我之間的實力變化。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 1
+  },
+  {
+   "index": 22,
+   "name": "鎧甲術",
+   "desc": "《鎧甲術》方術類技能耗費內力：25使目標己方隊員得到『鋼體』狀態。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "火",
+   "color_confidence": 0.62,
+   "evidence": "none",
+   "blocks": [
+    7,
+    11,
+    47,
+    64,
+    79,
+    139
+   ],
+   "tkacts": [
+    16,
+    71,
+    165,
+    231,
+    283,
+    476
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 1
+  },
+  {
+   "index": 23,
+   "name": "敏捷術",
+   "desc": "《敏捷術》方術類技能耗費內力：25使目標己方隊員得到『神行』狀態。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "火",
+   "color_confidence": 0.62,
+   "evidence": "none",
+   "blocks": [
+    7,
+    11,
+    47,
+    64,
+    79,
+    139
+   ],
+   "tkacts": [
+    17,
+    72,
+    166,
+    232,
+    284,
+    477
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 1
+  },
+  {
+   "index": 24,
+   "name": "瀚力術",
+   "desc": "《瀚力術》方術類技能耗費內力：25使目標己方隊員得到『蓄勁』狀態。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "火",
+   "color_confidence": 0.55,
+   "evidence": "none",
+   "blocks": [
+    7,
+    11,
+    47,
+    64,
+    79,
+    107,
+    139
+   ],
+   "tkacts": [
+    18,
+    73,
+    167,
+    233,
+    285,
+    379
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 1
+  },
+  {
+   "index": 25,
+   "name": "遲緩術",
+   "desc": "《遲緩術》方術類技能耗費內力：25使目標敵方人物受到『羈絆』狀態。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "火",
+   "color_confidence": 0.62,
+   "evidence": "none",
+   "blocks": [
+    7,
+    11,
+    47,
+    64,
+    79,
+    139
+   ],
+   "tkacts": [
+    19,
+    74,
+    168,
+    234,
+    286,
+    479
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 1
+  },
+  {
+   "index": 26,
+   "name": "虛脫術",
+   "desc": "《虛脫術》方術類技能耗費內力：25使目標敵方人物受到『破兵』狀態。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "火",
+   "color_confidence": 0.62,
+   "evidence": "none",
+   "blocks": [
+    7,
+    11,
+    47,
+    64,
+    79,
+    139
+   ],
+   "tkacts": [
+    20,
+    75,
+    169,
+    235,
+    287,
+    480
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 1
+  },
+  {
+   "index": 27,
+   "name": "定身術",
+   "desc": "《定身術》方術類技能耗費內力：25使目標敵方人物受到『定身』狀態。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "火",
+   "color_confidence": 0.62,
+   "evidence": "none",
+   "blocks": [
+    7,
+    11,
+    47,
+    64,
+    79,
+    139
+   ],
+   "tkacts": [
+    21,
+    76,
+    170,
+    236,
+    288,
+    481
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 1
+  },
+  {
+   "index": 28,
+   "name": "沈默術",
+   "desc": "《沈默術》方術類技能耗費內力：25使目標敵方人物受到『禁制』狀態。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "火",
+   "color_confidence": 0.62,
+   "evidence": "none",
+   "blocks": [
+    7,
+    11,
+    47,
+    64,
+    79,
+    139
+   ],
+   "tkacts": [
+    22,
+    77,
+    171,
+    237,
+    289,
+    482
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 1
+  },
+  {
+   "index": 29,
+   "name": "昏迷術",
+   "desc": "《昏迷術》方術類技能耗費內力：25使目標敵方人物受到『沈睡』狀態。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "火",
+   "color_confidence": 0.62,
+   "evidence": "none",
+   "blocks": [
+    7,
+    11,
+    47,
+    64,
+    79,
+    139
+   ],
+   "tkacts": [
+    23,
+    78,
+    172,
+    238,
+    290,
+    483
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 1
+  },
+  {
+   "index": 30,
+   "name": "疲弱術",
+   "desc": "《疲弱術》方術類技能耗費內力：25使目標敵方人物受到『碎甲』狀態。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "火",
+   "color_confidence": 0.62,
+   "evidence": "none",
+   "blocks": [
+    7,
+    11,
+    47,
+    64,
+    79,
+    139
+   ],
+   "tkacts": [
+    24,
+    79,
+    173,
+    239,
+    291,
+    484
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 1
+  },
+  {
+   "index": 31,
+   "name": "混亂術",
+   "desc": "《混亂術》方術類技能耗費內力：25使目標敵方人物受到『混亂』狀態。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "火",
+   "color_confidence": 0.62,
+   "evidence": "none",
+   "blocks": [
+    7,
+    11,
+    47,
+    64,
+    79,
+    139
+   ],
+   "tkacts": [
+    25,
+    80,
+    174,
+    240,
+    292,
+    485
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 1
+  },
+  {
+   "index": 32,
+   "name": "異術",
+   "desc": "《異術》異術技能的總綱，包含10種各式異術，能招引天火雷風，重創敵人。",
+   "element": "火",
+   "name_family": null,
+   "desc_family": "火",
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "desc",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 1
+  },
+  {
+   "index": 33,
+   "name": "火焰術",
+   "desc": "《火焰術》異術類技能耗費內力：40使目標敵人受到80點傷害。",
+   "element": "火",
+   "name_family": "火",
+   "desc_family": "火",
+   "color_family": "土",
+   "color_confidence": 0.4,
+   "evidence": "name",
+   "blocks": [
+    7,
+    28,
+    52,
+    64,
+    79,
+    85,
+    91,
+    104,
+    111,
+    116,
+    127,
+    139,
+    157
+   ],
+   "tkacts": [
+    26,
+    112,
+    185,
+    241,
+    293,
+    314
+   ],
+   "damaging": true,
+   "type": 0,
+   "atk_type": 1
+  },
+  {
+   "index": 34,
+   "name": "洪水術",
+   "desc": "《洪水術》異術類技能耗費內力：60使範圍3格之內的所有敵人受到60點傷害。",
+   "element": "水",
+   "name_family": "水",
+   "desc_family": "水",
+   "color_family": "土",
+   "color_confidence": 0.4,
+   "evidence": "name",
+   "blocks": [
+    7,
+    28,
+    52,
+    64,
+    79,
+    85,
+    91,
+    104,
+    111,
+    116,
+    127,
+    139,
+    157
+   ],
+   "tkacts": [
+    27,
+    113,
+    186,
+    242,
+    294,
+    315
+   ],
+   "damaging": true,
+   "type": 0,
+   "atk_type": 1
+  },
+  {
+   "index": 35,
+   "name": "土崩術",
+   "desc": "《土崩術》異術類技能耗費內力：100使範圍3格之內所有地面上的人物受到120點傷害。",
+   "element": "土",
+   "name_family": "土",
+   "desc_family": "土",
+   "color_family": "土",
+   "color_confidence": 0.36,
+   "evidence": "name",
+   "blocks": [
+    7,
+    28,
+    52,
+    64,
+    79,
+    85,
+    91,
+    104,
+    111,
+    116,
+    139,
+    157
+   ],
+   "tkacts": [
+    28,
+    114,
+    187,
+    243,
+    295,
+    316
+   ],
+   "damaging": true,
+   "type": 0,
+   "atk_type": 1
+  },
+  {
+   "index": 36,
+   "name": "狂風術",
+   "desc": "《狂風術》異術類技能耗費內力：25使目標敵人受到40點傷害。",
+   "element": "風",
+   "name_family": "風",
+   "desc_family": "風",
+   "color_family": "土",
+   "color_confidence": 0.4,
+   "evidence": "name",
+   "blocks": [
+    7,
+    28,
+    52,
+    64,
+    79,
+    85,
+    91,
+    104,
+    111,
+    116,
+    127,
+    139,
+    157
+   ],
+   "tkacts": [
+    29,
+    115,
+    188,
+    244,
+    296,
+    317
+   ],
+   "damaging": true,
+   "type": 0,
+   "atk_type": 1
+  },
+  {
+   "index": 37,
+   "name": "冰雪術",
+   "desc": "《冰雪術》異術類技能耗費內力：80使範圍2格之內的敵人受到60點傷害，並且陷入『冰凍』狀態。",
+   "element": "冰",
+   "name_family": "冰",
+   "desc_family": "冰",
+   "color_family": "土",
+   "color_confidence": 0.4,
+   "evidence": "name",
+   "blocks": [
+    7,
+    28,
+    52,
+    64,
+    79,
+    85,
+    91,
+    104,
+    111,
+    116,
+    127,
+    139,
+    157
+   ],
+   "tkacts": [
+    30,
+    116,
+    189,
+    245,
+    297,
+    318
+   ],
+   "damaging": true,
+   "type": 0,
+   "atk_type": 1
+  },
+  {
+   "index": 38,
+   "name": "落雷術",
+   "desc": "《落雷術》異術類技能耗費內力：80使目標人物受到150點的傷害。",
+   "element": "雷",
+   "name_family": "雷",
+   "desc_family": "雷",
+   "color_family": "土",
+   "color_confidence": 0.4,
+   "evidence": "name",
+   "blocks": [
+    7,
+    28,
+    52,
+    64,
+    79,
+    85,
+    91,
+    104,
+    111,
+    116,
+    127,
+    139,
+    157
+   ],
+   "tkacts": [
+    31,
+    117,
+    190,
+    246,
+    298,
+    319
+   ],
+   "damaging": true,
+   "type": 0,
+   "atk_type": 1
+  },
+  {
+   "index": 39,
+   "name": "滾木術",
+   "desc": "《滾木術》異術類技能耗費內力：40使範圍2格之內的所有人物受到80點傷害，並且陷入『羈絆』狀態。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "土",
+   "color_confidence": 0.4,
+   "evidence": "none",
+   "blocks": [
+    7,
+    28,
+    52,
+    64,
+    79,
+    85,
+    91,
+    104,
+    111,
+    116,
+    127,
+    139,
+    157
+   ],
+   "tkacts": [
+    32,
+    118,
+    191,
+    247,
+    299,
+    320
+   ],
+   "damaging": true,
+   "type": 0,
+   "atk_type": 1
+  },
+  {
+   "index": 40,
+   "name": "毒氣術",
+   "desc": "《毒氣術》異術類技能耗費內力：40使範圍2格之內的所有人物受到30點傷害，並且陷入『中毒』狀態。",
+   "element": "毒",
+   "name_family": "毒",
+   "desc_family": "毒",
+   "color_family": "土",
+   "color_confidence": 0.45,
+   "evidence": "name",
+   "blocks": [
+    7,
+    28,
+    52,
+    64,
+    79,
+    85,
+    91,
+    111,
+    116,
+    127,
+    139,
+    157
+   ],
+   "tkacts": [
+    33,
+    119,
+    192,
+    248,
+    300,
+    321
+   ],
+   "damaging": true,
+   "type": 0,
+   "atk_type": 1
+  },
+  {
+   "index": 41,
+   "name": "熔岩術",
+   "desc": "《熔岩術》異術類技能耗費內力：80使範圍1格之內的所有人物生命減少40％，並且陷入『燃燒』狀態。",
+   "element": "火",
+   "name_family": "火",
+   "desc_family": null,
+   "color_family": "土",
+   "color_confidence": 0.4,
+   "evidence": "name",
+   "blocks": [
+    7,
+    28,
+    52,
+    64,
+    79,
+    85,
+    91,
+    104,
+    111,
+    116,
+    127,
+    139,
+    157
+   ],
+   "tkacts": [
+    34,
+    120,
+    193,
+    249,
+    301,
+    322
+   ],
+   "damaging": true,
+   "type": 0,
+   "atk_type": 1
+  },
+  {
+   "index": 42,
+   "name": "海嘯術",
+   "desc": "《海嘯術》異術類技能耗費內力：80使範圍3格之內的所有人物生命值與內力值皆減少30％。",
+   "element": "水",
+   "name_family": "水",
+   "desc_family": null,
+   "color_family": "土",
+   "color_confidence": 0.4,
+   "evidence": "name",
+   "blocks": [
+    7,
+    28,
+    52,
+    64,
+    79,
+    85,
+    91,
+    104,
+    111,
+    116,
+    127,
+    139,
+    157
+   ],
+   "tkacts": [
+    35,
+    121,
+    194,
+    250,
+    302,
+    323
+   ],
+   "damaging": true,
+   "type": 0,
+   "atk_type": 1
+  },
+  {
+   "index": 43,
+   "name": "武術技能",
+   "desc": "《武術技能》武術技能的總綱，幾乎所有的武功、戰技、體術都被歸納於此類。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 44,
+   "name": "合擊",
+   "desc": "《合擊》武術類技能耗費內力：20聯合目標敵人身邊的己方隊員，向敵人同時進行攻擊。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": true,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 45,
+   "name": "逆襲",
+   "desc": "《逆襲》武術類技能耗費內力：20對目標敵人發動一般攻擊，所造成的傷害值會按照攻擊者生命值的損失比例而增加。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": true,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 46,
+   "name": "牽制",
+   "desc": "《牽制》武術類技能耗費內力：20對目標敵人發動一般攻擊，若命中敵人，則該敵人將損失下次的行動時序。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": true,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 47,
+   "name": "迴斬",
+   "desc": "《迴斬》武術類技能耗費內力：15對鄰近的所有敵人發動一次攻擊。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": true,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 48,
+   "name": "突擊",
+   "desc": "《突擊》武術類技能耗費內力：10對目標敵人發動特殊攻擊，其攻擊力增加30點，命中增加80點。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": true,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 49,
+   "name": "背擊",
+   "desc": "《背擊》武術類技能耗費內力：15由目標敵人背後發動此技能時，會對該敵人發動攻擊力增加100點的背後攻擊。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": true,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 50,
+   "name": "連擊",
+   "desc": "《連擊》武術類技能耗費內力：25對目標敵人連續攻擊，且攻擊力增加50點，命中增加50點。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": true,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 51,
+   "name": "刺擊",
+   "desc": "《刺擊》武術類技能耗費內力：10對範圍3之內的目標敵人發動一般攻擊。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": true,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 52,
+   "name": "飆擊",
+   "desc": "《飆擊》武術類技能耗費內力：10對目標敵人發動一般攻擊，且攻擊之後將獲得1次額外的移動。",
+   "element": "風",
+   "name_family": "風",
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "name",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": true,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 53,
+   "name": "衝鋒",
+   "desc": "《衝鋒》武術類技能耗費內力：25對目標敵人發動衝鋒攻擊，並按照發動此攻擊之前該人物的移動距離增加攻擊力。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": true,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 54,
+   "name": "逆勾",
+   "desc": "《逆勾》武術類技能耗費內力：25對目標敵人發動特殊攻擊，且於一般攻擊結束之後追加1次必定命中的攻擊。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": true,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 55,
+   "name": "震擊",
+   "desc": "《震擊》武術類技能耗費內力：15對敵人發動一次震打攻擊，若此攻擊命中，則該敵人下次的行動時序將後移2位。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": true,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 56,
+   "name": "重鎚",
+   "desc": "《重鎚》武術類技能耗費內力：25對敵人發動一次強力攻擊，此攻擊附帶3倍於武器攻擊力的額外傷害。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": true,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 57,
+   "name": "點穴",
+   "desc": "《點穴》武術類技能耗費內力：20使目標敵人陷入『定身』狀態。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "土",
+   "color_confidence": 1.0,
+   "evidence": "none",
+   "blocks": [
+    75
+   ],
+   "tkacts": [
+    270
+   ],
+   "damaging": true,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 58,
+   "name": "五禽功",
+   "desc": "《五禽功》武術類技能耗費內力：40對目標敵人發動特殊攻擊，此攻擊的傷害值由發動者的等級決定，等級越高，威力越強。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "土",
+   "color_confidence": 1.0,
+   "evidence": "none",
+   "blocks": [
+    76
+   ],
+   "tkacts": [
+    271
+   ],
+   "damaging": true,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 59,
+   "name": "劈天式",
+   "desc": "《劈天式》武術類技能耗費內力：20對目標敵人發動特殊攻擊，攻擊時命中減少30點，但攻擊增加80點。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": true,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 60,
+   "name": "獅子吼",
+   "desc": "《獅子吼》武術類技能耗費內力：30距離發動者範圍2格之內的所有人物生命值減少10％，並且陷入『混亂』狀態。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": true,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 61,
+   "name": "破元擊",
+   "desc": "《破元擊》武術類技能耗費內力：35對目標敵人發動一般攻擊，若命中敵人，除了造成傷害之外，還會使敵人將陷入『虛弱』狀態。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": true,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 62,
+   "name": "封魔擊",
+   "desc": "《封魔擊》武術類技能耗費內力：35對目標敵人發動一般攻擊，若命中敵人，除了造成傷害之外，還會使敵人將陷入『封印』狀態。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": true,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 63,
+   "name": "滅魂擊",
+   "desc": "《滅魂擊》武術類技能耗費內力：40對目標敵人發動滅魂一擊，若攻擊命中，目標敵人生命值減少20％。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": true,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 64,
+   "name": "滅靈擊",
+   "desc": "《滅靈擊》武術類技能耗費內力：40對目標敵人發動滅靈一擊，若攻擊命中，目標敵人內力值減少40％。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 65,
+   "name": "武器破壞",
+   "desc": "《武器破壞》武術類技能耗費內力：30使目標敵人陷入『破兵』狀態。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 66,
+   "name": "防具破壞",
+   "desc": "《防具破壞》武術類技能耗費內力：30使目標敵人陷入『碎甲』狀態。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 67,
+   "name": "閃避破壞",
+   "desc": "《閃避破壞》武術類技能耗費內力：30使目標敵人陷入『封鎖』狀態。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 68,
+   "name": "命中破壞",
+   "desc": "《命中破壞》武術類技能耗費內力：30使目標敵人陷入『昏眩』狀態。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 69,
+   "name": "射擊技能",
+   "desc": "《射擊技能》射擊技能的總綱，包含各式弓箭、機關弩的武器技能。需搭配裝備弓類武器。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 70,
+   "name": "火箭",
+   "desc": "《火箭》射擊類技能耗費內力：10對目標敵人發動射擊，造成敵人生命值5％傷害，並使敵人陷入『燃燒』狀態。",
+   "element": "火",
+   "name_family": "火",
+   "desc_family": "火",
+   "color_family": "土",
+   "color_confidence": 0.59,
+   "evidence": "name",
+   "blocks": [
+    3,
+    22,
+    41,
+    60,
+    73,
+    141
+   ],
+   "tkacts": [
+    36,
+    95,
+    157,
+    218,
+    267,
+    506
+   ],
+   "damaging": true,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 71,
+   "name": "毒箭",
+   "desc": "《毒箭》射擊類技能耗費內力：15對目標敵人發動射擊，造成敵人30點的傷害，並使敵人陷入『中毒』狀態。",
+   "element": "毒",
+   "name_family": "毒",
+   "desc_family": "毒",
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "name",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": true,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 72,
+   "name": "咒箭",
+   "desc": "《咒箭》射擊類技能耗費內力：15對目標敵人發動射擊，造成敵人30點的傷害，並使敵人陷入『詛咒』狀態。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": true,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 73,
+   "name": "遠程射擊",
+   "desc": "《遠程射擊》射擊類技能耗費內力：15對目標敵人發動射擊，且射程增加3格。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": true,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 74,
+   "name": "致命射擊",
+   "desc": "《致命射擊》射擊類技能耗費內力：25對目標敵人發動射擊，若攻擊命中，敵人生命值減少35％。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "土",
+   "color_confidence": 0.59,
+   "evidence": "none",
+   "blocks": [
+    3,
+    22,
+    40,
+    59,
+    72,
+    141
+   ],
+   "tkacts": [
+    3,
+    96,
+    156,
+    217,
+    266,
+    506
+   ],
+   "damaging": true,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 75,
+   "name": "引導射擊",
+   "desc": "《引導射擊》射擊類技能耗費內力：25聯合己方所有射程距離符合的弓箭手，射擊同一目標敵人。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "土",
+   "color_confidence": 0.59,
+   "evidence": "none",
+   "blocks": [
+    3,
+    21,
+    41,
+    59,
+    72,
+    141
+   ],
+   "tkacts": [
+    3,
+    94,
+    159,
+    217,
+    266,
+    506
+   ],
+   "damaging": true,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 76,
+   "name": "精準射擊",
+   "desc": "《精準射擊》射擊類技能耗費內力：20對目標敵人發動射擊，且此次射擊命中率百分之百。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": true,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 77,
+   "name": "散箭射擊",
+   "desc": "《散箭射擊》射擊類技能耗費內力：25對範圍6格之內的所有敵人發動射擊。可同時痛擊多位敵人。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "土",
+   "color_confidence": 0.59,
+   "evidence": "none",
+   "blocks": [
+    3,
+    21,
+    41,
+    59,
+    72,
+    141
+   ],
+   "tkacts": [
+    3,
+    94,
+    158,
+    217,
+    266,
+    506
+   ],
+   "damaging": true,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 78,
+   "name": "貫穿射擊",
+   "desc": "《貫穿射擊》射擊類技能耗費內力：20此射擊可對範圍十字格內所有敵人造成傷害，可一次射擊多位敵人。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": true,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 79,
+   "name": "快速射擊",
+   "desc": "《快速射擊》射擊類技能耗費內力：20發動一般射擊，並使射擊者下次行動時序向前移動。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": true,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 80,
+   "name": "定身射擊",
+   "desc": "《定身射擊》射擊類技能耗費內力：25對目標敵人發動射擊，令該敵人將陷入『定身』狀態。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": true,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 81,
+   "name": "連續射擊",
+   "desc": "《連續射擊》射擊類技能耗費內力：25對目標敵人連續發出多次弓箭射擊，可額外增加2次射擊機會。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": true,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 82,
+   "name": "移動射擊",
+   "desc": "《移動射擊》射擊類技能耗費內力：15對目標敵人發動射擊後，仍可移動。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": true,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 83,
+   "name": "輔助技能",
+   "desc": "《輔助技能》輔助技能的總綱，舉凡以人力達到的各種輔助、治療效果，都歸納於此類。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 84,
+   "name": "集中",
+   "desc": "《集中》輔助類技能耗費內力：10使自身得到『集中』狀態。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [
+    569
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 85,
+   "name": "雲身",
+   "desc": "《雲身》輔助類技能耗費內力：10使自身得到『雲身』狀態。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [
+    570
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 86,
+   "name": "蓄勁",
+   "desc": "《蓄勁》輔助類技能耗費內力：10使自身得到『蓄勁』狀態。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [
+    571
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 87,
+   "name": "鋼體",
+   "desc": "《鋼體》輔助類技能耗費內力：10使自身得到『鋼體』狀態。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [
+    572
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 88,
+   "name": "神行",
+   "desc": "《神行》輔助類技能耗費內力：10使自身得到『神行』狀態。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [
+    573
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 89,
+   "name": "自療",
+   "desc": "《自療》輔助類技能耗費內力：5恢復自身生命值15％。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [
+    574
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 90,
+   "name": "急救",
+   "desc": "《急救》輔助類技能耗費內力：5恢復己方目標人物生命值15％。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [
+    575
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 91,
+   "name": "醫療",
+   "desc": "《醫療》輔助類技能耗費內力：25恢復己方目標人物生命值20％。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [
+    576
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 92,
+   "name": "運功",
+   "desc": "《運功》輔助類技能耗費內力：20恢復自身內力60點。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [
+    577
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 93,
+   "name": "解毒",
+   "desc": "《解毒》輔助類技能耗費內力：15解除自身的『中毒』狀態。",
+   "element": "毒",
+   "name_family": "毒",
+   "desc_family": "毒",
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "name",
+   "blocks": [],
+   "tkacts": [
+    578
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 94,
+   "name": "破咒",
+   "desc": "《破咒》輔助類技能耗費內力：15解除自身的『詛咒』狀態。此指令技能不受詛咒狀態影響成功率。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [
+    579
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 95,
+   "name": "剛勁",
+   "desc": "《剛勁》輔助類技能耗費內力：20使自身得到『蓄勁』與『鋼體』狀態。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [
+    580
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 96,
+   "name": "專注",
+   "desc": "《專注》輔助類技能耗費內力：20使自身得到『集中』與『雲身』狀態。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [
+    581
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 97,
+   "name": "戰令",
+   "desc": "《戰令》輔助類技能耗費內力：40使距離發動者2格之內的所有己方人物獲得『明鏡』狀態。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [
+    582
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 98,
+   "name": "脫離戰場",
+   "desc": "《脫離戰場》獨立技能耗費內力：0率領全隊脫離戰鬥，此技能只適用於大地圖的隨機戰鬥。若成功脫離戰場，無法獲得戰鬥經驗值與技能點數。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [
+    583
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 99,
+   "name": "使用物品",
+   "desc": "《使用物品》獨立技能耗費內力：0可於戰鬥中對自身或鄰近目標人物使用物品，但某些物品在戰鬥中無法使用。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 100,
+   "name": "飛虹六式",
+   "desc": "《飛虹六式》記錄於刀王錄中的刀法絕技之總綱，包含六種不同境界的刀意。需搭配裝備刀類武器。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 101,
+   "name": "赤血",
+   "desc": "《赤血》飛虹六式之一耗費內力：5浴血奮戰之刀式。附帶1倍配刀之攻擊力，以及命中值增加10點。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "土",
+   "color_confidence": 1.0,
+   "evidence": "none",
+   "blocks": [
+    1
+   ],
+   "tkacts": [
+    40
+   ],
+   "damaging": true,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 102,
+   "name": "幻橙",
+   "desc": "《幻橙》飛虹六式之二耗費內力：15亂人心神之刀式。附帶4倍配刀之攻擊力，以及命中值增加20點，並可能使敵人陷入『混亂』狀態。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "土",
+   "color_confidence": 1.0,
+   "evidence": "none",
+   "blocks": [
+    1
+   ],
+   "tkacts": [
+    41
+   ],
+   "damaging": true,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 103,
+   "name": "金曦",
+   "desc": "《金曦》飛虹六式之三耗費內力：25破敵五感之刀式。附帶7倍配刀之攻擊力，以及命中值增加30點，並可能使敵人陷入『昏眩』狀態。",
+   "element": "光",
+   "name_family": "光",
+   "desc_family": null,
+   "color_family": "土",
+   "color_confidence": 1.0,
+   "evidence": "name",
+   "blocks": [
+    1
+   ],
+   "tkacts": [
+    42
+   ],
+   "damaging": true,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 104,
+   "name": "綠殺",
+   "desc": "《綠殺》飛虹六式之四耗費內力：35殺意綿延之刀式。附帶10倍配刀之攻擊力，以及命中值增加30點，並可能使敵人陷入『定身』狀態。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "土",
+   "color_confidence": 1.0,
+   "evidence": "none",
+   "blocks": [
+    1
+   ],
+   "tkacts": [
+    43
+   ],
+   "damaging": true,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 105,
+   "name": "藍斷",
+   "desc": "《藍斷》飛虹六式之五耗費內力：45摧兵碎甲之刀式。附帶13倍配刀之攻擊力，以及命中值增加40點，並可能使敵人陷入『破兵』、『碎甲』的狀態。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "土",
+   "color_confidence": 1.0,
+   "evidence": "none",
+   "blocks": [
+    1
+   ],
+   "tkacts": [
+    44
+   ],
+   "damaging": true,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 106,
+   "name": "紫破",
+   "desc": "《紫破》飛虹六式最極招耗費內力：55極道霸絕之刀式。此攻擊必定命中，並對敵人造成相當於16倍配刀之攻擊力的傷害值。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "土",
+   "color_confidence": 1.0,
+   "evidence": "none",
+   "blocks": [
+    1
+   ],
+   "tkacts": [
+    45
+   ],
+   "damaging": true,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 107,
+   "name": "心劍",
+   "desc": "《心劍》紀錄於劍仙錄的劍法絕技總綱，乃至高劍意的總集，包含心劍的四大階段。需搭配裝備劍類武器。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 108,
+   "name": "劍一",
+   "desc": "《劍一》心劍第一階段耗費內力：30意在劍先的劍客境界！以劍氣對目標敵人造成100點傷害。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "土",
+   "color_confidence": 1.0,
+   "evidence": "none",
+   "blocks": [
+    6
+   ],
+   "tkacts": [
+    46
+   ],
+   "damaging": true,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 109,
+   "name": "劍三",
+   "desc": "《劍三》心劍第二階段耗費內力：50心勝於劍的劍王境界！以劍氣對範圍2格之內的所有敵人造成100點傷害。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "土",
+   "color_confidence": 1.0,
+   "evidence": "none",
+   "blocks": [
+    6
+   ],
+   "tkacts": [
+    47
+   ],
+   "damaging": true,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 110,
+   "name": "劍七",
+   "desc": "《劍七》心劍第三階段耗費內力：70我即是劍、劍即是我的劍聖境界！以劍氣對範圍3格之內的所有敵人造成120點傷害。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "土",
+   "color_confidence": 1.0,
+   "evidence": "none",
+   "blocks": [
+    6
+   ],
+   "tkacts": [
+    48
+   ],
+   "damaging": true,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 111,
+   "name": "劍十一",
+   "desc": "《劍十一》心劍最終階段耗費內力：90劍我兩相忘的劍仙境界！一出手即可對目標敵人造成600點傷害。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "土",
+   "color_confidence": 1.0,
+   "evidence": "none",
+   "blocks": [
+    6
+   ],
+   "tkacts": [
+    49
+   ],
+   "damaging": true,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 112,
+   "name": "龍奔百里",
+   "desc": "《龍奔百里》槍類武術絕技！耗費內力：45對範圍1之內的所有敵人造成130點傷害，並使這些敵人下次行動時序後移1位。施術者會損失之後3次行動時序。需搭配裝備槍類武",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "土",
+   "color_confidence": 1.0,
+   "evidence": "none",
+   "blocks": [
+    5
+   ],
+   "tkacts": [
+    50
+   ],
+   "damaging": true,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 113,
+   "name": "連破五嶽",
+   "desc": "《連破五嶽》矛類武術絕技！耗費內力：45對鄰近所有敵人發動攻擊，並造成三倍於一般攻擊的傷害值。其鄰近敵人越多，攻擊傷害值越大！需搭配裝備矛類武器。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "土",
+   "color_confidence": 1.0,
+   "evidence": "none",
+   "blocks": [
+    4
+   ],
+   "tkacts": [
+    51
+   ],
+   "damaging": true,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 114,
+   "name": "鳳舞九天",
+   "desc": "《鳳舞九天》弓類武術絕技！耗費內力：55以流星飛焰為箭，招引天火轟擊範圍3格之內的所有敵人！其威力為所裝備的弓弩攻擊力的10倍。需搭配裝備弓類武器。",
+   "element": "火",
+   "name_family": null,
+   "desc_family": "火",
+   "color_family": "土",
+   "color_confidence": 1.0,
+   "evidence": "desc",
+   "blocks": [
+    3
+   ],
+   "tkacts": [
+    52
+   ],
+   "damaging": true,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 115,
+   "name": "破魔斬",
+   "desc": "《破魔斬》大刀類武術絕技！耗費內力：35身化三千、同時殲滅眾多敵人的霸道武技。需搭配裝備大刀類武器。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "土",
+   "color_confidence": 1.0,
+   "evidence": "none",
+   "blocks": [
+    2
+   ],
+   "tkacts": [
+    53
+   ],
+   "damaging": true,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 116,
+   "name": "殺神斬",
+   "desc": "《殺神斬》大刀類武術絕技！耗費內力：35引發天地能量，重創目標敵人。需搭配裝備大刀類武器。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "土",
+   "color_confidence": 1.0,
+   "evidence": "none",
+   "blocks": [
+    2
+   ],
+   "tkacts": [
+    54
+   ],
+   "damaging": true,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 117,
+   "name": "神並天地",
+   "desc": "《神並天地》天地三大秘式之一耗費內力：100解除戰場上所有人物之特殊狀態，恢復己方所有其他隊員全部生命與內力。施術者會損失之後3次的行動時序。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "土",
+   "color_confidence": 1.0,
+   "evidence": "none",
+   "blocks": [
+    7,
+    149
+   ],
+   "tkacts": [
+    37,
+    517
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 1
+  },
+  {
+   "index": 118,
+   "name": "騰龍八齊",
+   "desc": "《騰龍八齊》天地三大秘式之一耗費內力：200對戰場上的所有敵人造成3000點傷害。施術者會損失之後3次的行動時序。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "土",
+   "color_confidence": 1.0,
+   "evidence": "none",
+   "blocks": [
+    7,
+    151
+   ],
+   "tkacts": [
+    38,
+    39,
+    521
+   ],
+   "damaging": true,
+   "type": 0,
+   "atk_type": 1
+  },
+  {
+   "index": 119,
+   "name": "顛動滄溟",
+   "desc": "《顛動滄溟》天地三大秘式之一耗費內力：100使戰場上所有其他人物陷入各種負面狀態，並且受到200點傷害。施術者會損失之後3次的行動時序。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "水",
+   "color_confidence": 0.58,
+   "evidence": "none",
+   "blocks": [
+    7,
+    150
+   ],
+   "tkacts": [
+    38,
+    39,
+    519
+   ],
+   "damaging": true,
+   "type": 0,
+   "atk_type": 1
+  },
+  {
+   "index": 120,
+   "name": "霸氣",
+   "desc": "《霸氣》曹操獨有技能耗費內力：30使戰場上所有敵人受到『麻痺』狀態。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "土",
+   "color_confidence": 1.0,
+   "evidence": "none",
+   "blocks": [
+    8
+   ],
+   "tkacts": [
+    65
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 121,
+   "name": "乘時而起",
+   "desc": "《乘時而起》曹操獨有技能耗費內力：45使之後所有己方其他隊員的行動時序前移1位。自身時序後移3位",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "土",
+   "color_confidence": 1.0,
+   "evidence": "none",
+   "blocks": [
+    8
+   ],
+   "tkacts": [
+    66
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 122,
+   "name": "仁義",
+   "desc": "《仁義》劉備獨有技能耗費內力：40恢復所有己方人物15％的生命與內力。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "火",
+   "color_confidence": 1.0,
+   "evidence": "none",
+   "blocks": [
+    31
+   ],
+   "tkacts": [
+    131
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 123,
+   "name": "待機而動",
+   "desc": "《待機而動》劉備獨有技能耗費內力：45使之後所有己方隊員的行動時序後移1位。防禦暫時提昇，並獲得一項正面狀態。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "火",
+   "color_confidence": 1.0,
+   "evidence": "none",
+   "blocks": [
+    31
+   ],
+   "tkacts": [
+    132
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 124,
+   "name": "振奮",
+   "desc": "《振奮》孫權獨有技能耗費內力：30使所有己方人物獲得『蓄勁』、『集中』狀態。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "火",
+   "color_confidence": 1.0,
+   "evidence": "none",
+   "blocks": [
+    50
+   ],
+   "tkacts": [
+    179
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 125,
+   "name": "逆勢而行",
+   "desc": "《逆勢而行》孫權獨有技能耗費內力：45使戰鬥的預設時序顛倒執行。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "火",
+   "color_confidence": 1.0,
+   "evidence": "none",
+   "blocks": [
+    50
+   ],
+   "tkacts": [
+    180
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 126,
+   "name": "龍戰於野",
+   "desc": "《龍戰於野》關羽終極武技耗費內力：40偃月刀橫轉，對範圍3格之內的所有敵人造成四次傷害。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "火",
+   "color_confidence": 1.0,
+   "evidence": "none",
+   "blocks": [
+    36
+   ],
+   "tkacts": [
+    153
+   ],
+   "damaging": true,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 127,
+   "name": "曳刀式",
+   "desc": "《曳刀式》黃蓋終極武技耗費內力：30重創範圍2格之內的所有敵人。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "火",
+   "color_confidence": 1.0,
+   "evidence": "none",
+   "blocks": [
+    62
+   ],
+   "tkacts": [
+    220
+   ],
+   "damaging": true,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 128,
+   "name": "斷頭斬",
+   "desc": "《斷頭斬》夏侯惇終極武技耗費內力：35對目標敵人發動特殊攻擊，此攻擊之命中值增加100，傷害力以武器攻擊力為基礎，隨人物等級提升。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "火",
+   "color_confidence": 1.0,
+   "evidence": "none",
+   "blocks": [
+    16
+   ],
+   "tkacts": [
+    89
+   ],
+   "damaging": true,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 129,
+   "name": "馳走槍",
+   "desc": "《馳走槍》趙雲終極武技耗費內力：40可同時攻擊十字格之內所有敵人的終極槍技，並會使敵人損失60點的內力值。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "无",
+   "color_confidence": 1.0,
+   "evidence": "none",
+   "blocks": [
+    42
+   ],
+   "tkacts": [
+    161
+   ],
+   "damaging": true,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 130,
+   "name": "浴血奮戰",
+   "desc": "《浴血奮戰》馬超終極武技耗費內力：45與目標敵人進行殊死戰，雙方將連續施展近戰攻擊，直到其中一方死亡為止。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "无",
+   "color_confidence": 1.0,
+   "evidence": "none",
+   "blocks": [
+    45
+   ],
+   "tkacts": [
+    163
+   ],
+   "damaging": true,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 131,
+   "name": "俠義一擊",
+   "desc": "《俠義一擊》張飛終極武技耗費內力：30發動一次特殊攻擊，根據全隊生命的損傷比例（全隊生命總和的最大值／現在值），對敵人產生一般攻擊1.5∼20倍的傷害。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "无",
+   "color_confidence": 1.0,
+   "evidence": "none",
+   "blocks": [
+    39
+   ],
+   "tkacts": [
+    155
+   ],
+   "damaging": true,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 132,
+   "name": "天下無敵",
+   "desc": "《天下無敵》呂布終極武技耗費內力：60重創距離呂布2格之內的所有敵人，中招的敵人都將損失之後1次行動時序。自身亦會損失1次行動時序。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "火",
+   "color_confidence": 1.0,
+   "evidence": "none",
+   "blocks": [
+    69
+   ],
+   "tkacts": [
+    256
+   ],
+   "damaging": true,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 133,
+   "name": "憤怒一擊",
+   "desc": "《憤怒一擊》典韋終極武技耗費內力：40對目標敵人發動1次特殊攻擊，可造成巨大傷害，並使敵人行動時序後移。自身會損失2次行動時序。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "土",
+   "color_confidence": 1.0,
+   "evidence": "none",
+   "blocks": [
+    18
+   ],
+   "tkacts": [
+    91
+   ],
+   "damaging": true,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 134,
+   "name": "虎紋刀",
+   "desc": "《虎紋刀》甘寧特殊武技耗費內力：10對目標敵人發動一次特殊攻擊，若攻擊命中，可造成額外50％的傷害，需搭配裝備虎紋刀。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "土",
+   "color_confidence": 1.0,
+   "evidence": "none",
+   "blocks": [
+    55
+   ],
+   "tkacts": [
+    204
+   ],
+   "damaging": true,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 135,
+   "name": "蟬翼刀",
+   "desc": "《蟬翼刀》甘寧特殊武技耗費內力：15對目標敵人發動一次特殊攻擊，此攻擊命中值增加100點，需搭配裝備蟬翼刀。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "土",
+   "color_confidence": 1.0,
+   "evidence": "none",
+   "blocks": [
+    55
+   ],
+   "tkacts": [
+    205
+   ],
+   "damaging": true,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 136,
+   "name": "修羅刀",
+   "desc": "《修羅刀》甘寧特殊武技耗費內力：20損傷自身50點生命值，對目標敵人發動一次特殊攻擊，若攻擊命中，可造成額外150％的傷害值，需搭配裝備修羅刀。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "土",
+   "color_confidence": 1.0,
+   "evidence": "none",
+   "blocks": [
+    55
+   ],
+   "tkacts": [
+    206
+   ],
+   "damaging": true,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 137,
+   "name": "梟雄刀",
+   "desc": "《梟雄刀》甘寧特殊武技耗費內力：25對目標敵人發動一次特殊攻擊，若命中敵人，敵人本身的損傷比例越高，此攻擊所附加的傷害值越大，需搭配裝備梟雄刀。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "土",
+   "color_confidence": 1.0,
+   "evidence": "none",
+   "blocks": [
+    55
+   ],
+   "tkacts": [
+    207
+   ],
+   "damaging": true,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 138,
+   "name": "紫玉刀",
+   "desc": "《紫玉刀》甘寧特殊武技耗費內力：30對目標敵人發動一次特殊攻擊，命中後除了造成傷害，還會隨機造成『禁制』、『詛咒』、『沈睡』等狀態之一，需搭配裝備紫玉刀。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "土",
+   "color_confidence": 1.0,
+   "evidence": "none",
+   "blocks": [
+    55
+   ],
+   "tkacts": [
+    208
+   ],
+   "damaging": true,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 139,
+   "name": "大漠金刀",
+   "desc": "《大漠金刀》甘寧特殊武技耗費內力：35對目標敵人發動一次特殊攻擊，命中後除了造成傷害，還會使敵人陷入『昏眩』與『封鎖』狀態，需搭配裝備大漠金刀。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "土",
+   "color_confidence": 1.0,
+   "evidence": "none",
+   "blocks": [
+    55
+   ],
+   "tkacts": [
+    209
+   ],
+   "damaging": true,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 140,
+   "name": "潑風刀",
+   "desc": "《潑風刀》甘寧特殊武技耗費內力：40對目標敵人發動一次特殊攻擊，命中後除了造成傷害之外，還會摧毀敵人的被動技能與移動技能，需搭配裝備潑風刀。",
+   "element": "風",
+   "name_family": "風",
+   "desc_family": "風",
+   "color_family": "土",
+   "color_confidence": 1.0,
+   "evidence": "name",
+   "blocks": [
+    55
+   ],
+   "tkacts": [
+    210
+   ],
+   "damaging": true,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 141,
+   "name": "嘯月刀",
+   "desc": "《嘯月刀》甘寧特殊武技耗費內力：45對目標敵人發動一次特殊攻擊，命中後除了造成傷害之外，還會大幅削減敵人的內力，需搭配裝備嘯月刀。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "土",
+   "color_confidence": 1.0,
+   "evidence": "none",
+   "blocks": [
+    55
+   ],
+   "tkacts": [
+    211
+   ],
+   "damaging": true,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 142,
+   "name": "天搖地動",
+   "desc": "《天搖地動》許褚特殊武技耗費內力：40對大地施以重擊，造成地震波，重創戰場上所有的其他人物。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "土",
+   "color_confidence": 1.0,
+   "evidence": "none",
+   "blocks": [
+    20,
+    90,
+    103
+   ],
+   "tkacts": [
+    93,
+    345,
+    357
+   ],
+   "damaging": true,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 143,
+   "name": "奇謀",
+   "desc": "《奇謀》司馬懿之特殊技能，包括6種鬼神莫測的戰略計謀。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 144,
+   "name": "隱藏",
+   "desc": "《隱藏》奇謀類技能耗費內力：20使己方目標人物得到『無視』狀態，而被敵人忽略。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "暗",
+   "color_confidence": 1.0,
+   "evidence": "none",
+   "blocks": [
+    12
+   ],
+   "tkacts": [
+    81
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 145,
+   "name": "偽裝",
+   "desc": "《偽裝》奇謀類技能耗費內力：25使己方目標人物得到『偽裝』狀態，會被敵人視為自己人。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "暗",
+   "color_confidence": 1.0,
+   "evidence": "none",
+   "blocks": [
+    12
+   ],
+   "tkacts": [
+    82
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 146,
+   "name": "間諜",
+   "desc": "《間諜》奇謀類技能耗費內力：30花費100兩，得知戰場上所有陷阱的位置。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "暗",
+   "color_confidence": 1.0,
+   "evidence": "none",
+   "blocks": [
+    12
+   ],
+   "tkacts": [
+    83
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 147,
+   "name": "誤導",
+   "desc": "《誤導》奇謀類技能耗費內力：30使戰場上所有敵人都受到『誤導』狀態，並於狀態影響期間強制向施術者移動。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "暗",
+   "color_confidence": 1.0,
+   "evidence": "none",
+   "blocks": [
+    12
+   ],
+   "tkacts": [
+    84
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 148,
+   "name": "詭道",
+   "desc": "《詭道》奇謀類技能耗費內力：30使己方目標人物得到『連計』狀態。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "暗",
+   "color_confidence": 1.0,
+   "evidence": "none",
+   "blocks": [
+    12
+   ],
+   "tkacts": [
+    85
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 149,
+   "name": "刺客",
+   "desc": "《刺客》奇謀類技能耗費內力：45使目標敵人成為心神混亂，而成為己方之刺客，刺客將獲得『死戰』、『混亂』等狀態而對敵方造成重大傷害。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "暗",
+   "color_confidence": 1.0,
+   "evidence": "none",
+   "blocks": [
+    12
+   ],
+   "tkacts": [
+    86
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 150,
+   "name": "犧牲",
+   "desc": "《犧牲》奇謀類技能耗費內力：45**取消**",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "暗",
+   "color_confidence": 1.0,
+   "evidence": "none",
+   "blocks": [
+    12
+   ],
+   "tkacts": [
+    87
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 151,
+   "name": "天變",
+   "desc": "《天變》諸葛亮特殊技能，能引發天象異動，產生6種天候變化逆轉戰局。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 152,
+   "name": "烈陽變",
+   "desc": "《烈陽變》天變類技能耗費內力：50解除戰場上所有『冰凍』狀態，『火焰陷阱』、『火焰術』、『熔岩術』破壞力加倍計算。持續時間=施法者等級乘5次的人物行動數。",
+   "element": "火",
+   "name_family": "火",
+   "desc_family": "火",
+   "color_family": "土",
+   "color_confidence": 0.42,
+   "evidence": "name",
+   "blocks": [
+    34,
+    83,
+    122,
+    139
+   ],
+   "tkacts": [
+    146,
+    324,
+    422,
+    496
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 1
+  },
+  {
+   "index": 153,
+   "name": "暴雨變",
+   "desc": "《暴雨變》天變類技能耗費內力：50解除戰場上所有『燃燒』狀態，『漩渦陷阱』、『洪水術』、『海嘯術』破壞力加倍計算。持續時間=施法者等級乘5次的人物行動數。",
+   "element": "水",
+   "name_family": "水",
+   "desc_family": "水",
+   "color_family": "土",
+   "color_confidence": 0.42,
+   "evidence": "name",
+   "blocks": [
+    34,
+    83,
+    122,
+    139
+   ],
+   "tkacts": [
+    147,
+    325,
+    423,
+    497
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 1
+  },
+  {
+   "index": 154,
+   "name": "風雲變",
+   "desc": "《風雲變》天變類技能耗費內力：55解除戰場上所有的陷阱，並引發龍捲風對戰場上所有人物造成40點傷害。",
+   "element": "風",
+   "name_family": "風",
+   "desc_family": "風",
+   "color_family": "土",
+   "color_confidence": 0.42,
+   "evidence": "name",
+   "blocks": [
+    34,
+    83,
+    122,
+    139
+   ],
+   "tkacts": [
+    148,
+    326,
+    424,
+    498
+   ],
+   "damaging": true,
+   "type": 0,
+   "atk_type": 1
+  },
+  {
+   "index": 155,
+   "name": "天陰變",
+   "desc": "《天陰變》天變類技能耗費內力：60戰場上所有人物命中下降30點，『瘴氣陷阱』、『毒氣術』、『狂風術』破壞力加倍計算。持續時間=施法者等級乘5次的人物行動數。",
+   "element": "風",
+   "name_family": null,
+   "desc_family": "風",
+   "color_family": "土",
+   "color_confidence": 0.42,
+   "evidence": "desc",
+   "blocks": [
+    34,
+    83,
+    122,
+    139
+   ],
+   "tkacts": [
+    149,
+    327,
+    425,
+    499
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 1
+  },
+  {
+   "index": 156,
+   "name": "皓月變",
+   "desc": "《皓月變》天變類技能耗費內力：50使戰場上所有人物受到『明鏡』狀態。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "土",
+   "color_confidence": 0.42,
+   "evidence": "none",
+   "blocks": [
+    34,
+    83,
+    122,
+    139
+   ],
+   "tkacts": [
+    150,
+    328,
+    426,
+    500
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 1
+  },
+  {
+   "index": 157,
+   "name": "雷霆變",
+   "desc": "《雷霆變》天變類技能耗費內力：70引發天雷，隨機對戰場上的數名人物造成高達200點的重創。",
+   "element": "雷",
+   "name_family": "雷",
+   "desc_family": "雷",
+   "color_family": "土",
+   "color_confidence": 0.42,
+   "evidence": "name",
+   "blocks": [
+    34,
+    83,
+    122,
+    139
+   ],
+   "tkacts": [
+    151,
+    329,
+    427,
+    501
+   ],
+   "damaging": true,
+   "type": 0,
+   "atk_type": 1
+  },
+  {
+   "index": 158,
+   "name": "仙雲遊步",
+   "desc": "《仙雲遊步》御風乘雲之術的總綱，能自由掌控3種天地浮遊之術。",
+   "element": "風",
+   "name_family": null,
+   "desc_family": "風",
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "desc",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 159,
+   "name": "御風行",
+   "desc": "《御風行》仙遊類技能耗費內力：15使己方目標人物獲得『御風』狀態。",
+   "element": "風",
+   "name_family": "風",
+   "desc_family": "風",
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "name",
+   "blocks": [],
+   "tkacts": [
+    562
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 1
+  },
+  {
+   "index": 160,
+   "name": "乘雲起",
+   "desc": "《乘雲起》仙遊類技能耗費內力：35使範圍3格之內的所有己方人物獲得『御風』狀態。",
+   "element": "風",
+   "name_family": null,
+   "desc_family": "風",
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "desc",
+   "blocks": [],
+   "tkacts": [
+    563
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 1
+  },
+  {
+   "index": 161,
+   "name": "地氣鎖",
+   "desc": "《地氣鎖》仙遊類技能耗費內力：20解除範圍5格之內所有人物的『御風』狀態。",
+   "element": "風",
+   "name_family": null,
+   "desc_family": "風",
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "desc",
+   "blocks": [],
+   "tkacts": [
+    564
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 1
+  },
+  {
+   "index": 162,
+   "name": "逆轉乾坤",
+   "desc": "《逆轉乾坤》**取消**",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [
+    565
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 1
+  },
+  {
+   "index": 163,
+   "name": "梁父吟",
+   "desc": "《梁父吟》周瑜特殊樂技耗費內力：40戰場上所有其他人物恢復20％內力、並損失10％生命。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "水",
+   "color_confidence": 1.0,
+   "evidence": "none",
+   "blocks": [
+    53
+   ],
+   "tkacts": [
+    195
+   ],
+   "damaging": true,
+   "type": 0,
+   "atk_type": 1
+  },
+  {
+   "index": 164,
+   "name": "垓下歌",
+   "desc": "《垓下歌》周瑜特殊樂技耗費內力：40此戰中，所有其他人物獲得『破兵』、『破甲』狀態。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "水",
+   "color_confidence": 1.0,
+   "evidence": "none",
+   "blocks": [
+    53
+   ],
+   "tkacts": [
+    196
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 1
+  },
+  {
+   "index": 165,
+   "name": "大風歌",
+   "desc": "《大風歌》周瑜特殊樂技耗費內力：60此戰中己方所有隊員獲得『蓄勁』、『集中』狀態。",
+   "element": "風",
+   "name_family": "風",
+   "desc_family": "風",
+   "color_family": "水",
+   "color_confidence": 1.0,
+   "evidence": "name",
+   "blocks": [
+    53
+   ],
+   "tkacts": [
+    197
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 1
+  },
+  {
+   "index": 166,
+   "name": "佳人歌",
+   "desc": "《佳人歌》周瑜特殊樂技耗費內力：80戰場上所有敵人對周瑜陷入『迷戀』狀態。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "水",
+   "color_confidence": 1.0,
+   "evidence": "none",
+   "blocks": [
+    53
+   ],
+   "tkacts": [
+    198
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 1
+  },
+  {
+   "index": 167,
+   "name": "陌上桑",
+   "desc": "《陌上桑》周瑜特殊樂技耗費內力：50戰場上生命值最少的人物立即死亡。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "水",
+   "color_confidence": 1.0,
+   "evidence": "none",
+   "blocks": [
+    53
+   ],
+   "tkacts": [
+    199
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 1
+  },
+  {
+   "index": 168,
+   "name": "蒿里曲",
+   "desc": "《蒿里曲》周瑜特殊樂技耗費內力：80戰場上所有人物生命值恢復全滿。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "水",
+   "color_confidence": 1.0,
+   "evidence": "none",
+   "blocks": [
+    53
+   ],
+   "tkacts": [
+    200
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 1
+  },
+  {
+   "index": 169,
+   "name": "戰城南",
+   "desc": "《戰城南》周瑜特殊樂技耗費內力：60己方所有其他隊員獲得『死戰』狀態。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "水",
+   "color_confidence": 1.0,
+   "evidence": "none",
+   "blocks": [
+    53
+   ],
+   "tkacts": [
+    201
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 1
+  },
+  {
+   "index": 170,
+   "name": "西門行",
+   "desc": "《西門行》周瑜特殊樂技耗費內力：100花費30兩，己方所有隊員之生命值與內力值恢復50％。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "水",
+   "color_confidence": 1.0,
+   "evidence": "none",
+   "blocks": [
+    53
+   ],
+   "tkacts": [
+    202
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 1
+  },
+  {
+   "index": 171,
+   "name": "辯才",
+   "desc": "《辯才》賈詡特殊技能，能以詭辯言論巧妙的影響戰場上敵我將士的情緒。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 172,
+   "name": "說服",
+   "desc": "《說服》辯才類技能耗費內力：15使目標敵人放棄與己方為敵並脫離戰場。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "暗",
+   "color_confidence": 1.0,
+   "evidence": "none",
+   "blocks": [
+    30
+   ],
+   "tkacts": [
+    122
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 173,
+   "name": "勸誘",
+   "desc": "《勸誘》辯才類技能耗費內力：35使目標敵人於此戰中幫助己方。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "暗",
+   "color_confidence": 1.0,
+   "evidence": "none",
+   "blocks": [
+    30
+   ],
+   "tkacts": [
+    123
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 174,
+   "name": "和解",
+   "desc": "《和解》辯才類技能耗費內力：25使隨機戰鬥以和平收場，但無法獲得經驗值與技能點數。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "暗",
+   "color_confidence": 1.0,
+   "evidence": "none",
+   "blocks": [
+    30
+   ],
+   "tkacts": [
+    124
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 175,
+   "name": "囔嚷",
+   "desc": "《囔嚷》辯才類技能耗費內力：60吸引更多的敵人加入戰場。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "暗",
+   "color_confidence": 1.0,
+   "evidence": "none",
+   "blocks": [
+    30
+   ],
+   "tkacts": [
+    125
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 176,
+   "name": "激怒",
+   "desc": "《激怒》辯才類技能耗費內力：15使目標敵人獲得『集中』、『蓄勁』、『破甲』、『封鎖』等狀態。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "暗",
+   "color_confidence": 1.0,
+   "evidence": "none",
+   "blocks": [
+    30
+   ],
+   "tkacts": [
+    126
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 177,
+   "name": "安撫",
+   "desc": "《安撫》辯才類技能耗費內力：15使目標敵人獲得『雲身』、『鋼體』、『破兵』、『昏眩』等狀態。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "暗",
+   "color_confidence": 1.0,
+   "evidence": "none",
+   "blocks": [
+    30
+   ],
+   "tkacts": [
+    127
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 178,
+   "name": "演講",
+   "desc": "《演講》辯才類技能耗費內力：25使範圍2格內所有人物陷入『沈睡』狀態。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "暗",
+   "color_confidence": 1.0,
+   "evidence": "none",
+   "blocks": [
+    30
+   ],
+   "tkacts": [
+    128
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 179,
+   "name": "強詞奪理",
+   "desc": "《強詞奪理》辯才類技能耗費內力：30使目標敵人陷入『禁制』狀態。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "暗",
+   "color_confidence": 1.0,
+   "evidence": "none",
+   "blocks": [
+    30
+   ],
+   "tkacts": [
+    129
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 180,
+   "name": "精算",
+   "desc": "《精算》荀彧特殊技能，必須搭配『精算目標』、『精算基數』、『精算結果』等三個項目，才能發揮真正的威力。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 181,
+   "name": "生命精算",
+   "desc": "《生命精算》精算目標耗費內力：2以戰場上所有人物的現有生命值為精算目標。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 182,
+   "name": "內力精算",
+   "desc": "《內力精算》精算目標耗費內力：2以戰場上所有人物的現有內力值為精算目標。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 183,
+   "name": "距離精算",
+   "desc": "《距離精算》精算目標耗費內力：3以戰場上所有人物距離荀彧的格數為精算目標。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 184,
+   "name": "等級精算",
+   "desc": "《等級精算》精算目標耗費內力：2以戰場上所有人物當時的等級為精算目標。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 185,
+   "name": "三",
+   "desc": "《三》精算基數耗費內力：8所有為3之倍數的精算目標都會受到精算結果影響。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 186,
+   "name": "五",
+   "desc": "《五》精算基數耗費內力：6所有為5之倍數的精算目標都會受到精算結果影響。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 187,
+   "name": "七",
+   "desc": "《七》精算基數耗費內力：4所有為7之倍數的精算目標都會受到精算結果影響。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 188,
+   "name": "十一",
+   "desc": "《十一》精算基數耗費內力：2所有為11之倍數的精算目標都會受到精算結果影響。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 189,
+   "name": "冰",
+   "desc": "《冰》精算結果耗費內力：3所有符合條件的精算目標都會陷入『冰凍』狀態。",
+   "element": "冰",
+   "name_family": "冰",
+   "desc_family": "冰",
+   "color_family": "火",
+   "color_confidence": 1.0,
+   "evidence": "name",
+   "blocks": [
+    24
+   ],
+   "tkacts": [
+    107
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 1
+  },
+  {
+   "index": 190,
+   "name": "火",
+   "desc": "《火》精算結果耗費內力：3所有符合條件的精算目標都會陷入『燃燒』狀態。",
+   "element": "火",
+   "name_family": "火",
+   "desc_family": "火",
+   "color_family": "火",
+   "color_confidence": 1.0,
+   "evidence": "name",
+   "blocks": [
+    24
+   ],
+   "tkacts": [
+    108
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 1
+  },
+  {
+   "index": 191,
+   "name": "治癒",
+   "desc": "《治癒》精算結果耗費內力：2所有符合條件的精算目標都可恢復120點的生命值。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "火",
+   "color_confidence": 1.0,
+   "evidence": "none",
+   "blocks": [
+    24
+   ],
+   "tkacts": [
+    109
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 1
+  },
+  {
+   "index": 192,
+   "name": "解除狀態",
+   "desc": "《解除狀態》精算結果耗費內力：3所有符合條件的精算目標，其身上的所有特殊狀態都將被解除。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "火",
+   "color_confidence": 1.0,
+   "evidence": "none",
+   "blocks": [
+    24
+   ],
+   "tkacts": [
+    110
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 1
+  },
+  {
+   "index": 193,
+   "name": "地理技能",
+   "desc": "《地理技能》馬良特殊技能，能自由控制戰場上的地理環境，以求得最大戰術地利。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 194,
+   "name": "鎖足",
+   "desc": "《鎖足》地理類技能耗費內力：40使此戰中所有人物的移動值皆下降為1。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [
+    566
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 1
+  },
+  {
+   "index": 195,
+   "name": "縮地",
+   "desc": "《縮地》地理類技能耗費內力：40使此戰中所有人物的移動值增加5。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [
+    567
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 1
+  },
+  {
+   "index": 196,
+   "name": "異位",
+   "desc": "《異位》地理類技能耗費內力：30指定範圍6格之內的兩名人物，使這兩名人物的位置對調。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [
+    568
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 1
+  },
+  {
+   "index": 197,
+   "name": "設置障礙",
+   "desc": "《設置障礙》地理類技能耗費內力：30於範圍1之內的空地上設置障礙，這些障礙將被視為無法移動的區域，持續時間依施術者等級延長。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "火",
+   "color_confidence": 1.0,
+   "evidence": "none",
+   "blocks": [
+    48,
+    139
+   ],
+   "tkacts": [
+    175,
+    502
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 1
+  },
+  {
+   "index": 198,
+   "name": "挪空幻景",
+   "desc": "《挪空幻景》地理類技能**取消**",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "火",
+   "color_confidence": 1.0,
+   "evidence": "none",
+   "blocks": [
+    48,
+    139
+   ],
+   "tkacts": [
+    176,
+    503
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 1
+  },
+  {
+   "index": 199,
+   "name": "幻景看破",
+   "desc": "《幻景看破》地理類技能**取消**",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "火",
+   "color_confidence": 1.0,
+   "evidence": "none",
+   "blocks": [
+    48,
+    139
+   ],
+   "tkacts": [
+    177,
+    504
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 1
+  },
+  {
+   "index": 200,
+   "name": "必殺一擊",
+   "desc": "《必殺一擊》呂蒙終極武技耗費內力：30使目標敵人直接死亡。其成功機率與敵我等級差距有關。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "毒",
+   "color_confidence": 1.0,
+   "evidence": "none",
+   "blocks": [
+    58
+   ],
+   "tkacts": [
+    216
+   ],
+   "damaging": true,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 201,
+   "name": "劍之舞",
+   "desc": "《劍之舞》貂蟬特殊舞技耗費內力：15劍隨身舞動，對鄰近的所有敵人發動攻擊。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "火",
+   "color_confidence": 1.0,
+   "evidence": "none",
+   "blocks": [
+    71
+   ],
+   "tkacts": [
+    258
+   ],
+   "damaging": true,
+   "type": 0,
+   "atk_type": 1
+  },
+  {
+   "index": 202,
+   "name": "星之舞",
+   "desc": "《星之舞》貂蟬特殊舞技耗費內力：15婀娜之舞、天星垂憐，招引流星轟擊目標敵人。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "火",
+   "color_confidence": 1.0,
+   "evidence": "none",
+   "blocks": [
+    70
+   ],
+   "tkacts": [
+    259
+   ],
+   "damaging": true,
+   "type": 0,
+   "atk_type": 1
+  },
+  {
+   "index": 203,
+   "name": "風之舞",
+   "desc": "《風之舞》貂蟬特殊舞技耗費內力：20身隨風動、姿儀萬千，使所有人物無法集中精神而陷入『封印』狀態。",
+   "element": "風",
+   "name_family": "風",
+   "desc_family": "風",
+   "color_family": "火",
+   "color_confidence": 1.0,
+   "evidence": "name",
+   "blocks": [
+    70
+   ],
+   "tkacts": [
+    260
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 1
+  },
+  {
+   "index": 204,
+   "name": "雪之舞",
+   "desc": "《雪之舞》貂蟬特殊舞技耗費內力：25舞如冰雪柔絮，惹人駐足凝觀，使所有人物陷入『羈絆』狀態。",
+   "element": "冰",
+   "name_family": "冰",
+   "desc_family": "冰",
+   "color_family": "火",
+   "color_confidence": 1.0,
+   "evidence": "name",
+   "blocks": [
+    70
+   ],
+   "tkacts": [
+    261
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 1
+  },
+  {
+   "index": 205,
+   "name": "漣之舞",
+   "desc": "《漣之舞》貂蟬特殊舞技耗費內力：10眼如秋波、身如柔漪，讓人氣血翻湧、不能自抑，使所有人物內力減少50％。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "火",
+   "color_confidence": 1.0,
+   "evidence": "none",
+   "blocks": [
+    70
+   ],
+   "tkacts": [
+    262
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 1
+  },
+  {
+   "index": 206,
+   "name": "戀之舞",
+   "desc": "《戀之舞》貂蟬特殊舞技耗費內力：50讓人沈入戀愛感覺的綺麗之舞，使所有敵人陷入對貂蟬的『迷戀』狀態。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "火",
+   "color_confidence": 1.0,
+   "evidence": "none",
+   "blocks": [
+    70
+   ],
+   "tkacts": [
+    263
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 1
+  },
+  {
+   "index": 207,
+   "name": "夢之舞",
+   "desc": "《夢之舞》貂蟬特殊舞技耗費內力：45安詳溫柔的催眠之舞，使所有敵人陷入『沈睡』狀態。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "火",
+   "color_confidence": 1.0,
+   "evidence": "none",
+   "blocks": [
+    70
+   ],
+   "tkacts": [
+    264
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 1
+  },
+  {
+   "index": 208,
+   "name": "鳳之舞",
+   "desc": "《鳳之舞》貂蟬特殊舞技耗費內力：80貂蟬之舞的終極技，其瑰麗璀璨的舞姿可招來火鳳凰，重創戰場上所有敵人。",
+   "element": "火",
+   "name_family": null,
+   "desc_family": "火",
+   "color_family": "火",
+   "color_confidence": 1.0,
+   "evidence": "desc",
+   "blocks": [
+    70
+   ],
+   "tkacts": [
+    265
+   ],
+   "damaging": true,
+   "type": 0,
+   "atk_type": 1
+  },
+  {
+   "index": 209,
+   "name": "醫學",
+   "desc": "《醫學》華陀專屬技能，三國時代最高級的醫療技術。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 210,
+   "name": "針灸",
+   "desc": "《針灸》醫學類技能耗費內力：50使目標己方人物獲得『針灸』狀態。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "土",
+   "color_confidence": 1.0,
+   "evidence": "none",
+   "blocks": [
+    75
+   ],
+   "tkacts": [
+    269,
+    618
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 211,
+   "name": "麻醉",
+   "desc": "《麻醉》醫學類技能耗費內力：50使目標敵人五感盡失，陷入『麻痺』、『虛弱』狀態。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "土",
+   "color_confidence": 1.0,
+   "evidence": "none",
+   "blocks": [
+    75
+   ],
+   "tkacts": [
+    269,
+    619
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 212,
+   "name": "歸真",
+   "desc": "《歸真》醫學類技能耗費內力：50解除目標人物身上所有正面狀態。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "土",
+   "color_confidence": 1.0,
+   "evidence": "none",
+   "blocks": [
+    75
+   ],
+   "tkacts": [
+    269,
+    620
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 213,
+   "name": "聖手",
+   "desc": "《聖手》醫學類技能耗費內力：100解除目標人物身上所有負面狀態。",
+   "element": "光",
+   "name_family": "光",
+   "desc_family": null,
+   "color_family": "土",
+   "color_confidence": 1.0,
+   "evidence": "name",
+   "blocks": [
+    75
+   ],
+   "tkacts": [
+    269,
+    621
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 214,
+   "name": "霸王項羽",
+   "desc": "《霸王項羽》幻靈技耗費內力：150耗費靈魄：10所有敵人生命值減少30％，且陷入『破兵』、『破甲』的狀態。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "土",
+   "color_confidence": 1.0,
+   "evidence": "none",
+   "blocks": [
+    7,
+    79
+   ],
+   "tkacts": [
+    57,
+    303
+   ],
+   "damaging": true,
+   "type": 0,
+   "atk_type": 1
+  },
+  {
+   "index": 215,
+   "name": "軍神孫武",
+   "desc": "《軍神孫武》幻靈技耗費內力：100耗費靈魄：5所有己方其他人物增加1次行動時序。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "土",
+   "color_confidence": 1.0,
+   "evidence": "none",
+   "blocks": [
+    7,
+    79
+   ],
+   "tkacts": [
+    58,
+    304
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 1
+  },
+  {
+   "index": 216,
+   "name": "醫聖扁鵲",
+   "desc": "《醫聖扁鵲》幻靈技耗費內力：150耗費靈魄：10解除所有己方人物所受到的負面狀態，並恢復20％的生命值。",
+   "element": "光",
+   "name_family": "光",
+   "desc_family": null,
+   "color_family": "土",
+   "color_confidence": 1.0,
+   "evidence": "name",
+   "blocks": [
+    7,
+    79
+   ],
+   "tkacts": [
+    59,
+    305
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 1
+  },
+  {
+   "index": 217,
+   "name": "始皇嬴政",
+   "desc": "《始皇嬴政》幻靈技耗費內力：120耗費靈魄：8戰場上所有人物都受到800點傷害。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "土",
+   "color_confidence": 1.0,
+   "evidence": "none",
+   "blocks": [
+    7,
+    79
+   ],
+   "tkacts": [
+    60,
+    306
+   ],
+   "damaging": true,
+   "type": 0,
+   "atk_type": 1
+  },
+  {
+   "index": 218,
+   "name": "名相張良",
+   "desc": "《名相張良》幻靈技耗費內力：100耗費靈魄：5所有敵人內力值減少75％，並且陷入『羈絆』狀態。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "土",
+   "color_confidence": 1.0,
+   "evidence": "none",
+   "blocks": [
+    7,
+    79
+   ],
+   "tkacts": [
+    61,
+    307
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 1
+  },
+  {
+   "index": 219,
+   "name": "刺客豫讓",
+   "desc": "《刺客豫讓》幻靈技耗費內力：50耗費靈魄：5若法術成功，則使目標敵人立即死亡；若法術失敗，則會令施術者本身死亡。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "土",
+   "color_confidence": 1.0,
+   "evidence": "none",
+   "blocks": [
+    7,
+    79
+   ],
+   "tkacts": [
+    62,
+    308
+   ],
+   "damaging": true,
+   "type": 0,
+   "atk_type": 1
+  },
+  {
+   "index": 220,
+   "name": "搜魂擊",
+   "desc": "《搜魂擊》幻靈基本技耗費內力：15對目標敵人造成一般攻擊傷害，若將其生命降為零，則可以獲得施展幻靈技能所需的『靈魄』。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "土",
+   "color_confidence": 1.0,
+   "evidence": "none",
+   "blocks": [
+    7,
+    79
+   ],
+   "tkacts": [
+    63,
+    309
+   ],
+   "damaging": true,
+   "type": 0,
+   "atk_type": 1
+  },
+  {
+   "index": 221,
+   "name": "猛虎落地式",
+   "desc": "《猛虎落地式》孟獲專屬武技耗費內力：40誠心誠意地向敵人道歉，孟獲立刻獲得『偽裝』狀態，而暫時不會被敵人攻擊。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "火",
+   "color_confidence": 1.0,
+   "evidence": "none",
+   "blocks": [
+    81
+   ],
+   "tkacts": [
+    312
+   ],
+   "damaging": true,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 222,
+   "name": "虎威震南天",
+   "desc": "《虎威震南天》孟獲專屬武技耗費內力：40恭請太座祝融夫人出場擊倒敵人！乃孟獲的終極召喚技。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "火",
+   "color_confidence": 1.0,
+   "evidence": "none",
+   "blocks": [
+    81
+   ],
+   "tkacts": [
+    311,
+    312
+   ],
+   "damaging": true,
+   "type": 0,
+   "atk_type": 10
+  },
+  {
+   "index": 223,
+   "name": "召獸術",
+   "desc": "《野獸召喚》召喚各種野獸作為戰力的技能，施展召獸類技能必須耗費『獸元』。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 224,
+   "name": "召喚野狼",
+   "desc": "《召喚野狼》野獸召喚技耗費內力：50耗費獸元：2召喚野狼加入戰局，幫助己方作戰。（戰場上同時最多只能出現2隻召喚獸）",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "土",
+   "color_confidence": 0.45,
+   "evidence": "none",
+   "blocks": [
+    7,
+    81,
+    111,
+    116
+   ],
+   "tkacts": [
+    55,
+    311,
+    392,
+    407
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 10
+  },
+  {
+   "index": 225,
+   "name": "召喚翼蛇",
+   "desc": "《召喚翼蛇》野獸召喚技耗費內力：50耗費獸元：5召喚翼蛇加入戰局，幫助己方作戰。（戰場上同時最多只能出現2隻召喚獸）",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "土",
+   "color_confidence": 0.45,
+   "evidence": "none",
+   "blocks": [
+    7,
+    81,
+    111,
+    116
+   ],
+   "tkacts": [
+    55,
+    311,
+    392,
+    407
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 10
+  },
+  {
+   "index": 226,
+   "name": "召喚猛虎",
+   "desc": "《召喚猛虎》野獸召喚技耗費內力：50耗費獸元：5召喚猛虎加入戰局，幫助己方作戰。（戰場上同時最多只能出現2隻召喚獸）",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "土",
+   "color_confidence": 0.45,
+   "evidence": "none",
+   "blocks": [
+    7,
+    81,
+    111,
+    116
+   ],
+   "tkacts": [
+    55,
+    311,
+    392,
+    407
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 10
+  },
+  {
+   "index": 227,
+   "name": "召喚巨象",
+   "desc": "《召喚巨象》野獸召喚技耗費內力：60耗費獸元：8召喚巨象加入戰局，幫助己方作戰。（戰場上同時最多只能出現2隻召喚獸）",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "土",
+   "color_confidence": 0.45,
+   "evidence": "none",
+   "blocks": [
+    7,
+    81,
+    111,
+    116
+   ],
+   "tkacts": [
+    55,
+    311,
+    392,
+    407
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 10
+  },
+  {
+   "index": 228,
+   "name": "召喚麒麟",
+   "desc": "《召喚麒麟》野獸召喚技耗費內力：90耗費獸元：12召喚麒麟加入戰局，幫助己方作戰。（戰場上同時最多只能出現2隻召喚獸）",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "土",
+   "color_confidence": 0.45,
+   "evidence": "none",
+   "blocks": [
+    7,
+    81,
+    111,
+    116
+   ],
+   "tkacts": [
+    55,
+    311,
+    392,
+    407
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 10
+  },
+  {
+   "index": 229,
+   "name": "召喚毒蜘蛛",
+   "desc": "《召喚毒蜘蛛》野獸召喚技耗費內力：70耗費獸元：5召喚毒蜘蛛加入戰局，幫助己方作戰。（戰場上同時最多只能出現2隻召喚獸）",
+   "element": "毒",
+   "name_family": "毒",
+   "desc_family": "毒",
+   "color_family": "土",
+   "color_confidence": 0.45,
+   "evidence": "name",
+   "blocks": [
+    7,
+    81,
+    111,
+    116
+   ],
+   "tkacts": [
+    55,
+    311,
+    392,
+    407
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 10
+  },
+  {
+   "index": 230,
+   "name": "召喚金龍",
+   "desc": "《召喚金龍》野獸召喚技耗費內力：120耗費獸元：20召喚五爪金龍加入戰局，幫助己方作戰。（戰場上同時最多只能出現2隻召喚獸）",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "土",
+   "color_confidence": 0.45,
+   "evidence": "none",
+   "blocks": [
+    7,
+    81,
+    111,
+    116
+   ],
+   "tkacts": [
+    55,
+    311,
+    392,
+    407
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 10
+  },
+  {
+   "index": 231,
+   "name": "召喚金翅鳥",
+   "desc": "《召喚金翅鳥》野獸召喚技耗費內力：100耗費獸元：10召喚大鵬金翅鳥加入戰局，幫助己方作戰。（戰場上同時最多只能出現2隻召喚獸）",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "土",
+   "color_confidence": 0.45,
+   "evidence": "none",
+   "blocks": [
+    7,
+    81,
+    111,
+    116
+   ],
+   "tkacts": [
+    55,
+    311,
+    392,
+    407
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 10
+  },
+  {
+   "index": 232,
+   "name": "降獸擊",
+   "desc": "《降獸擊》召喚野獸基本技耗費內力：15對目標野獸類敵人發動一般攻擊，若將其生命降為零，則可以獲得施展野獸召喚技所需的『獸元』。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "土",
+   "color_confidence": 0.45,
+   "evidence": "none",
+   "blocks": [
+    0,
+    81,
+    111,
+    116
+   ],
+   "tkacts": [
+    56,
+    312,
+    392,
+    407
+   ],
+   "damaging": true,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 233,
+   "name": "商賈",
+   "desc": "《商賈》魯肅專屬技能，包含6種商貿手段，不但能為隊伍籌措軍費、探查重要情報，還能達到不戰而勝的功效。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 234,
+   "name": "估價",
+   "desc": "《估價》商賈類技能耗費內力：15得知目標敵人的等級，以及生命值與內力值。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "无",
+   "color_confidence": 1.0,
+   "evidence": "none",
+   "blocks": [
+    66
+   ],
+   "tkacts": [
+    252,
+    622
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 235,
+   "name": "審視",
+   "desc": "《審視》商賈類技能耗費內力：15得知目標敵人的攻擊、防禦、命中、閃避、移動、速度等屬性。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "无",
+   "color_confidence": 1.0,
+   "evidence": "none",
+   "blocks": [
+    66
+   ],
+   "tkacts": [
+    252,
+    623
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 236,
+   "name": "評量",
+   "desc": "《評量》商賈類技能耗費內力：15得知敵人身上目前所有的各種狀態。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "无",
+   "color_confidence": 1.0,
+   "evidence": "none",
+   "blocks": [
+    66
+   ],
+   "tkacts": [
+    252,
+    624
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 237,
+   "name": "交易",
+   "desc": "《交易》--廢除--",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 238,
+   "name": "打點",
+   "desc": "《打點》商賈類技能耗費內力：15花費1000兩，收買戰場上所有的敵人，使所有敵人脫離戰場。此技能對頭目級的敵人無效。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "无",
+   "color_confidence": 1.0,
+   "evidence": "none",
+   "blocks": [
+    66
+   ],
+   "tkacts": [
+    252,
+    625
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 239,
+   "name": "探寶",
+   "desc": "《探寶》商賈類技能耗費內力：15從目標敵人身上『摸出』特殊戰利品，但成功率不高。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "无",
+   "color_confidence": 1.0,
+   "evidence": "none",
+   "blocks": [
+    66
+   ],
+   "tkacts": [
+    252,
+    626
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 240,
+   "name": "直覺",
+   "desc": "《直覺》商賈類技能耗費內力：15得知戰場上所有寶物的所在位置。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "无",
+   "color_confidence": 1.0,
+   "evidence": "none",
+   "blocks": [
+    66
+   ],
+   "tkacts": [
+    252,
+    627
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 241,
+   "name": "博奕",
+   "desc": "《博奕》魯肅專屬技能。集魯肅『業餘興趣』之大成，能以擲骰子扭轉戰場上的局勢。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 242,
+   "name": "單雙",
+   "desc": "《單雙》博奕類技能耗費內力：10擲一顆骰子，若為單數則所有己方人物受到50點傷害；若為雙數則所有己方人物恢復50點生命。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "无",
+   "color_confidence": 1.0,
+   "evidence": "none",
+   "blocks": [
+    67
+   ],
+   "tkacts": [
+    253,
+    628
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 1
+  },
+  {
+   "index": 243,
+   "name": "十八啦",
+   "desc": "《十八啦》博奕類技能耗費內力：20以十八啦的規則擲骰，依照所擲得的點數對目標敵人造成10倍的傷害，若為彆十，則魯肅受到60點傷害。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "无",
+   "color_confidence": 1.0,
+   "evidence": "none",
+   "blocks": [
+    67
+   ],
+   "tkacts": [
+    254,
+    629
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 1
+  },
+  {
+   "index": 244,
+   "name": "玉骰子",
+   "desc": "《玉骰子》博奕類技能耗費內力：20使目標人物隨機獲得蓄勁、鋼體、集中、雲身、連計等狀態之一，但也有1/6的機率什麼狀態都沒發生，需搭配裝備玉骰子。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "无",
+   "color_confidence": 1.0,
+   "evidence": "none",
+   "blocks": [
+    67
+   ],
+   "tkacts": [
+    253,
+    630
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 1
+  },
+  {
+   "index": 245,
+   "name": "骨骰子",
+   "desc": "《骨骰子》博奕類技能耗費內力：20使目標人物隨機獲得燃燒、冰凍、中毒、詛咒、混亂等狀態之一，但也有1/6的機率什麼狀態都沒發生，需搭配裝備骨骰子。",
+   "element": "冰",
+   "name_family": null,
+   "desc_family": "冰",
+   "color_family": "无",
+   "color_confidence": 1.0,
+   "evidence": "desc",
+   "blocks": [
+    67
+   ],
+   "tkacts": [
+    253,
+    631
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 1
+  },
+  {
+   "index": 246,
+   "name": "鐵骰子",
+   "desc": "《鐵骰子》博奕類技能耗費內力：20使目標人物隨機獲得破兵、碎甲、目盲、封鎖、定身等狀態之一，但也有1/6的機率什麼狀態都沒發生，需搭配裝備鐵骰子。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "无",
+   "color_confidence": 1.0,
+   "evidence": "none",
+   "blocks": [
+    67
+   ],
+   "tkacts": [
+    253,
+    632
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 1
+  },
+  {
+   "index": 247,
+   "name": "木骰子",
+   "desc": "《木骰子》博奕類技能耗費內力：20使目標人物隨機恢復部分生命、內力，或解除一項特殊狀態。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "无",
+   "color_confidence": 1.0,
+   "evidence": "none",
+   "blocks": [
+    67
+   ],
+   "tkacts": [
+    253,
+    633
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 1
+  },
+  {
+   "index": 248,
+   "name": "富豪",
+   "desc": "《富豪》魯肅專屬技能，唯有富甲江南的魯肅才能施展的非常手段，不過施展時非常耗錢……",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 249,
+   "name": "純金打造",
+   "desc": "《純金打造》富豪系技能耗費內力：40花費2000兩，使目標人物獲得『蓄勁』、『鋼體』、『集中』、『雲身』、『神行』、『連計』、『針灸』狀態。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "无",
+   "color_confidence": 1.0,
+   "evidence": "none",
+   "blocks": [
+    66
+   ],
+   "tkacts": [
+    252,
+    634
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 1
+  },
+  {
+   "index": 250,
+   "name": "乾坤一擲",
+   "desc": "《乾坤一擲》富豪系技能耗費內力：40花費2000兩，對目標敵人造成200點傷害。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "无",
+   "color_confidence": 1.0,
+   "evidence": "none",
+   "blocks": [
+    66
+   ],
+   "tkacts": [
+    252,
+    635
+   ],
+   "damaging": true,
+   "type": 0,
+   "atk_type": 1
+  },
+  {
+   "index": 251,
+   "name": "閃閃生光",
+   "desc": "《閃閃生光》富豪系技能耗費內力：40花費2000兩，吸引一隻特殊神獸加入戰場，幫助己方作戰。",
+   "element": "光",
+   "name_family": "光",
+   "desc_family": "光",
+   "color_family": "无",
+   "color_confidence": 1.0,
+   "evidence": "name",
+   "blocks": [
+    66
+   ],
+   "tkacts": [
+    252,
+    636
+   ],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 10
+  },
+  {
+   "index": 252,
+   "name": "生命＋20％",
+   "desc": "《生命＋20％》主動技能裝備者生命上限增加20％。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": "火",
+   "color_confidence": 0.44,
+   "evidence": "none",
+   "blocks": [
+    9,
+    10,
+    13,
+    17,
+    19,
+    21,
+    23,
+    27,
+    32,
+    33,
+    37,
+    38,
+    40,
+    43,
+    44,
+    46,
+    49,
+    51,
+    54,
+    56,
+    59,
+    61,
+    63,
+    65,
+    68,
+    71,
+    72,
+    74,
+    77,
+    80,
+    82,
+    86,
+    88,
+    92,
+    93,
+    94,
+    95,
+    96,
+    97,
+    99,
+    100,
+    101,
+    102,
+    103,
+    104,
+    106,
+    108,
+    109,
+    112,
+    113,
+    114,
+    115,
+    117,
+    119,
+    121,
+    122,
+    124,
+    125,
+    126,
+    128,
+    129,
+    130,
+    131,
+    132,
+    133,
+    134,
+    135,
+    136,
+    137,
+    138,
+    139,
+    140,
+    141,
+    142,
+    143,
+    144,
+    145,
+    146,
+    147,
+    148,
+    149,
+    150,
+    151,
+    152,
+    154,
+    155,
+    156,
+    157
+   ],
+   "tkacts": [
+    64,
+    67,
+    88,
+    90,
+    92,
+    94
+   ],
+   "damaging": true,
+   "type": 1,
+   "atk_type": 0
+  },
+  {
+   "index": 253,
+   "name": "生命＋40％",
+   "desc": "《生命＋40％》主動技能裝備者生命上限增加40％。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 1,
+   "atk_type": 0
+  },
+  {
+   "index": 254,
+   "name": "生命＋60％",
+   "desc": "《生命＋60％》主動技能裝備者生命上限增加60％。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 1,
+   "atk_type": 0
+  },
+  {
+   "index": 255,
+   "name": "內力＋20％",
+   "desc": "《內力＋20％》主動技能裝備者內力上限增加20％。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 1,
+   "atk_type": 0
+  },
+  {
+   "index": 256,
+   "name": "內力＋40％",
+   "desc": "《內力＋40％》主動技能裝備者內力上限增加40％。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 1,
+   "atk_type": 0
+  },
+  {
+   "index": 257,
+   "name": "內力＋60％",
+   "desc": "《內力＋60％》主動技能裝備者內力上限增加60％。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 1,
+   "atk_type": 0
+  },
+  {
+   "index": 258,
+   "name": "命中＋10％",
+   "desc": "《命中＋10％》主動技能裝備者命中屬性增加10％。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 1,
+   "atk_type": 0
+  },
+  {
+   "index": 259,
+   "name": "命中＋20％",
+   "desc": "《命中＋20％》主動技能裝備者命中屬性增加20％。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 1,
+   "atk_type": 0
+  },
+  {
+   "index": 260,
+   "name": "命中＋30％",
+   "desc": "《命中＋30％》主動技能裝備者命中屬性增加30％。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 1,
+   "atk_type": 0
+  },
+  {
+   "index": 261,
+   "name": "閃避＋10％",
+   "desc": "《閃避＋10％》主動技能裝備者閃避屬性增加10％。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 1,
+   "atk_type": 0
+  },
+  {
+   "index": 262,
+   "name": "閃避＋20％",
+   "desc": "《閃避＋20％》主動技能裝備者閃避屬性增加20％。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 1,
+   "atk_type": 0
+  },
+  {
+   "index": 263,
+   "name": "閃避＋30％",
+   "desc": "《閃避＋30％》主動技能裝備者閃避屬性增加30％。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 1,
+   "atk_type": 0
+  },
+  {
+   "index": 264,
+   "name": "攻擊＋10％",
+   "desc": "《攻擊＋10％》主動技能裝備者攻擊屬性增加10％。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 1,
+   "atk_type": 0
+  },
+  {
+   "index": 265,
+   "name": "攻擊＋20％",
+   "desc": "《攻擊＋20％》主動技能裝備者攻擊屬性增加20％。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 1,
+   "atk_type": 0
+  },
+  {
+   "index": 266,
+   "name": "攻擊＋30％",
+   "desc": "《攻擊＋30％》主動技能裝備者攻擊屬性增加30％。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 1,
+   "atk_type": 0
+  },
+  {
+   "index": 267,
+   "name": "防禦＋10％",
+   "desc": "《防禦＋10％》主動技能裝備者防禦屬性增加10％。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 1,
+   "atk_type": 0
+  },
+  {
+   "index": 268,
+   "name": "防禦＋20％",
+   "desc": "《防禦＋20％》主動技能裝備者防禦屬性增加20％。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 1,
+   "atk_type": 0
+  },
+  {
+   "index": 269,
+   "name": "防禦＋30％",
+   "desc": "《防禦＋30％》主動技能裝備者防禦屬性增加30％。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 1,
+   "atk_type": 0
+  },
+  {
+   "index": 270,
+   "name": "速度＋10％",
+   "desc": "《速度＋10％》主動技能裝備者速度屬性增加10％。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 1,
+   "atk_type": 0
+  },
+  {
+   "index": 271,
+   "name": "速度＋20％",
+   "desc": "《速度＋20％》主動技能裝備者速度屬性增加20％。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 1,
+   "atk_type": 0
+  },
+  {
+   "index": 272,
+   "name": "速度＋30％",
+   "desc": "《速度＋30％》主動技能裝備者速度屬性增加30％。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 1,
+   "atk_type": 0
+  },
+  {
+   "index": 273,
+   "name": "二連擊",
+   "desc": "《二連擊》主動技能裝備者發動一般攻擊時，攻擊次數增加1，但命中率會下降。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 1,
+   "atk_type": 0
+  },
+  {
+   "index": 274,
+   "name": "三連擊",
+   "desc": "《三連擊》主動技能裝備者發動一般攻擊時，攻擊次數增加2，但命中率會下降。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 1,
+   "atk_type": 0
+  },
+  {
+   "index": 275,
+   "name": "四連擊",
+   "desc": "《四連擊》主動技能裝備者發動一般攻擊時，攻擊次數增加3，但命中率會下降。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 1,
+   "atk_type": 0
+  },
+  {
+   "index": 276,
+   "name": "內息１",
+   "desc": "《內息１》主動技能裝備者施展指令技能時，所需耗費的內力值減少10％。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 1,
+   "atk_type": 0
+  },
+  {
+   "index": 277,
+   "name": "內息２",
+   "desc": "《內息２》主動技能裝備者施展指令技能時，所需耗費的內力值減少25％。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 1,
+   "atk_type": 0
+  },
+  {
+   "index": 278,
+   "name": "內息３",
+   "desc": "《內息３》主動技能裝備者施展指令技能時，所需耗費的內力值減少40％。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 1,
+   "atk_type": 0
+  },
+  {
+   "index": 279,
+   "name": "無隙１",
+   "desc": "《無隙１》主動技能裝備者對於『誤導』、『混亂』狀態免疫。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 1,
+   "atk_type": 0
+  },
+  {
+   "index": 280,
+   "name": "無隙２",
+   "desc": "《無隙２》主動技能裝備者對於『誤導』、『混亂』、『禁制』等狀態免疫。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 1,
+   "atk_type": 0
+  },
+  {
+   "index": 281,
+   "name": "無隙３",
+   "desc": "《無隙３》主動技能裝備者對於『誤導』、『混亂』、『禁制』、『定身』等狀態免疫。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 1,
+   "atk_type": 0
+  },
+  {
+   "index": 282,
+   "name": "破邪１",
+   "desc": "《破邪１》主動技能裝備者對於『詛咒』、『封印』等狀態免疫。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 1,
+   "atk_type": 0
+  },
+  {
+   "index": 283,
+   "name": "破邪２",
+   "desc": "《破邪２》主動技能裝備者對於『詛咒』、『封印』、『燃燒』等狀態免疫。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 1,
+   "atk_type": 0
+  },
+  {
+   "index": 284,
+   "name": "破邪３",
+   "desc": "《破邪３》主動技能裝備者對於『詛咒』、『封印』、『燃燒』、『冰凍』等狀態免疫。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 1,
+   "atk_type": 0
+  },
+  {
+   "index": 285,
+   "name": "避瘴１",
+   "desc": "《避瘴１》主動技能裝備者對於『虛弱』、『麻痺』等狀態免疫。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 1,
+   "atk_type": 0
+  },
+  {
+   "index": 286,
+   "name": "避瘴２",
+   "desc": "《避瘴２》主動技能裝備者對於『虛弱』、『麻痺』、『沈睡』等狀態免疫。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 1,
+   "atk_type": 0
+  },
+  {
+   "index": 287,
+   "name": "避瘴３",
+   "desc": "《避瘴３》主動技能裝備者對於『虛弱』、『麻痺』、『沈睡』、『中毒』等狀態免疫。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 1,
+   "atk_type": 0
+  },
+  {
+   "index": 288,
+   "name": "抗魔１",
+   "desc": "《抗魔１》主動技能裝備者減少10％法術所造成之傷害。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 1,
+   "atk_type": 0
+  },
+  {
+   "index": 289,
+   "name": "抗魔２",
+   "desc": "《抗魔２》主動技能裝備者減少30％法術所造成之傷害。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 1,
+   "atk_type": 0
+  },
+  {
+   "index": 290,
+   "name": "抗魔３",
+   "desc": "《抗魔３》主動技能裝備者減少50％法術所造成之傷害。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 1,
+   "atk_type": 0
+  },
+  {
+   "index": 291,
+   "name": "鬼才１",
+   "desc": "《鬼才１》主動技能使裝備者獲得額外15％的戰鬥經驗值。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 1,
+   "atk_type": 0
+  },
+  {
+   "index": 292,
+   "name": "鬼才２",
+   "desc": "《鬼才２》主動技能使裝備者獲得額外25％的戰鬥經驗值。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 1,
+   "atk_type": 0
+  },
+  {
+   "index": 293,
+   "name": "鬼才３",
+   "desc": "《鬼才３》主動技能使裝備者獲得額外35％的戰鬥經驗值。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 1,
+   "atk_type": 0
+  },
+  {
+   "index": 294,
+   "name": "天才１",
+   "desc": "《天才１》主動技能使裝備者獲得額外15％的戰鬥技能點數。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 1,
+   "atk_type": 0
+  },
+  {
+   "index": 295,
+   "name": "天才２",
+   "desc": "《天才２》主動技能使裝備者獲得額外25％的戰鬥技能點數。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 1,
+   "atk_type": 0
+  },
+  {
+   "index": 296,
+   "name": "天才３",
+   "desc": "《天才３》主動技能使裝備者獲得額外35％的戰鬥技能點數。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 1,
+   "atk_type": 0
+  },
+  {
+   "index": 297,
+   "name": "鐵壁１",
+   "desc": "《鐵壁１》主動技能裝備者有50％的機會，對『破兵』、『碎甲』等狀態免疫。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 1,
+   "atk_type": 0
+  },
+  {
+   "index": 298,
+   "name": "鐵壁２",
+   "desc": "《鐵壁２》主動技能裝備者有75％的機會，對『破兵』、『碎甲』等狀態免疫。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 1,
+   "atk_type": 0
+  },
+  {
+   "index": 299,
+   "name": "鐵壁３",
+   "desc": "《鐵壁３》主動技能裝備者對『破兵』、『碎甲』等狀態完全免疫。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 1,
+   "atk_type": 0
+  },
+  {
+   "index": 300,
+   "name": "感應１",
+   "desc": "《感應１》主動技能裝備者有50％的機會，對『昏眩』、『封鎖』等狀態免疫。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 1,
+   "atk_type": 0
+  },
+  {
+   "index": 301,
+   "name": "感應２",
+   "desc": "《感應２》主動技能裝備者有75％的機會，對『昏眩』、『封鎖』等狀態免疫。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 1,
+   "atk_type": 0
+  },
+  {
+   "index": 302,
+   "name": "感應３",
+   "desc": "《感應３》主動技能裝備者對『昏眩』、『封鎖』等狀態完全免疫。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 1,
+   "atk_type": 0
+  },
+  {
+   "index": 303,
+   "name": "近戰反擊１",
+   "desc": "《近戰反擊１》被動技能裝備者若持有近戰武器，則對於敵人所發動的近身攻擊有30％的機率施予反擊。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 2,
+   "atk_type": 0
+  },
+  {
+   "index": 304,
+   "name": "近戰反擊２",
+   "desc": "《近戰反擊２》被動技能裝備者若持有近戰武器，則對於敵人所發動的近身攻擊有60％的機率施予反擊。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 2,
+   "atk_type": 0
+  },
+  {
+   "index": 305,
+   "name": "近戰反擊３",
+   "desc": "《近戰反擊３》被動技能裝備者若持有近戰武器，則對於敵人所發動的近身攻擊有90％的機率施予反擊。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 2,
+   "atk_type": 0
+  },
+  {
+   "index": 306,
+   "name": "遠程反擊１",
+   "desc": "《遠程反擊１》被動技能裝備者若持有射擊武器，則對於距離2以上敵人所發動的射擊或法術有30％的機率施予遠程反擊。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 2,
+   "atk_type": 0
+  },
+  {
+   "index": 307,
+   "name": "遠程反擊２",
+   "desc": "《遠程反擊２》被動技能裝備者若持有射擊武器，則對於距離2以上敵人所發動的射擊或法術有60％的機率施予遠程反擊。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 2,
+   "atk_type": 0
+  },
+  {
+   "index": 308,
+   "name": "遠程反擊３",
+   "desc": "《遠程反擊３》被動技能裝備者若持有射擊武器，則對於距離2以上敵人所發動的射擊或法術有90％的機率施予遠程反擊。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 2,
+   "atk_type": 0
+  },
+  {
+   "index": 309,
+   "name": "法術反彈１",
+   "desc": "《法術反彈１》被動技能當裝備者受到法術影響時，有30％的機率將法術效果反彈至施術者的身上。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 2,
+   "atk_type": 0
+  },
+  {
+   "index": 310,
+   "name": "法術反彈２",
+   "desc": "《法術反彈２》被動技能當裝備者受到法術影響時，有50％的機率將法術效果反彈至施術者的身上。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 2,
+   "atk_type": 0
+  },
+  {
+   "index": 311,
+   "name": "法術反彈３",
+   "desc": "《法術反彈３》被動技能當裝備者受到法術影響時，有70％的機率將法術效果反彈至施術者的身上。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 2,
+   "atk_type": 0
+  },
+  {
+   "index": 312,
+   "name": "先發制人１",
+   "desc": "《先發制人１》被動技能裝備此技能者，在距離敵人12步之外的範圍，不會遭受攻擊，但如果某敵人已被攻擊過，則此技能對某敵人無效。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 2,
+   "atk_type": 0
+  },
+  {
+   "index": 313,
+   "name": "先發制人２",
+   "desc": "《先發制人２》被動技能裝備此技能者，在距離敵人９步之外的範圍，不會遭受攻擊，但如果某敵人已被攻擊過，則此技能對某敵人無效。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 2,
+   "atk_type": 0
+  },
+  {
+   "index": 314,
+   "name": "先發制人３",
+   "desc": "《先發制人３》被動技能裝備此技能者，在距離敵人６步之外的範圍，不會遭受攻擊，但如果某敵人已被攻擊過，則此技能對某敵人無效。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 2,
+   "atk_type": 0
+  },
+  {
+   "index": 315,
+   "name": "時序回饋１",
+   "desc": "《時序回饋１》被動技能當裝備者遭受傷害時，有20％的機率獲得1個額外的行動時序。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 2,
+   "atk_type": 0
+  },
+  {
+   "index": 316,
+   "name": "時序回饋２",
+   "desc": "《時序回饋２》被動技能當裝備者遭受傷害時，有35％的機率獲得1個額外的行動時序。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 2,
+   "atk_type": 0
+  },
+  {
+   "index": 317,
+   "name": "時序回饋３",
+   "desc": "《時序回饋３》被動技能當裝備者遭受傷害時，有50％的機率獲得1個額外的行動時序。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 2,
+   "atk_type": 0
+  },
+  {
+   "index": 318,
+   "name": "損傷賠償１",
+   "desc": "《損傷賠償１》被動技能當裝備者被敵人攻擊，命中受傷時，可以獲得20兩的賠償。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 2,
+   "atk_type": 0
+  },
+  {
+   "index": 319,
+   "name": "損傷賠償２",
+   "desc": "《損傷賠償２》被動技能當裝備者被敵人攻擊，命中受傷時，可以獲得30兩的賠償。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 2,
+   "atk_type": 0
+  },
+  {
+   "index": 320,
+   "name": "損傷賠償３",
+   "desc": "《損傷賠償３》被動技能當裝備者被敵人攻擊，命中受傷時，可以獲得50兩的賠償。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 2,
+   "atk_type": 0
+  },
+  {
+   "index": 321,
+   "name": "環境探索１",
+   "desc": "《環境探索１》被動技能當裝備者觸發陷阱或取得寶藏時，可獲得50點的經驗值。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 2,
+   "atk_type": 0
+  },
+  {
+   "index": 322,
+   "name": "環境探索２",
+   "desc": "《環境探索２》被動技能當裝備者觸發陷阱或取得寶藏時，可獲得100點經驗值、5點技能點數。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 2,
+   "atk_type": 0
+  },
+  {
+   "index": 323,
+   "name": "環境探索３",
+   "desc": "《環境探索３》被動技能當裝備者觸發陷阱或取得寶藏時，可獲得150點經驗值、10點技能點數。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 2,
+   "atk_type": 0
+  },
+  {
+   "index": 324,
+   "name": "國色天香１",
+   "desc": "《國色天香１》被動技能當敵人攻擊裝備者時，有20％的機會對裝備者陷入『迷戀』狀態。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 2,
+   "atk_type": 0
+  },
+  {
+   "index": 325,
+   "name": "國色天香２",
+   "desc": "《國色天香２》被動技能當敵人攻擊裝備者時，有50％的機會對裝備者陷入『迷戀』狀態。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 2,
+   "atk_type": 0
+  },
+  {
+   "index": 326,
+   "name": "國色天香３",
+   "desc": "《國色天香３》被動技能當敵人攻擊裝備者時，有80％的機會對裝備者陷入『迷戀』狀態。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 2,
+   "atk_type": 0
+  },
+  {
+   "index": 327,
+   "name": "有福同享１",
+   "desc": "《有福同享１》被動技能當裝備者恢復生命或內力時，其鄰近的己方人物也可獲得20％的恢復值。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 2,
+   "atk_type": 0
+  },
+  {
+   "index": 328,
+   "name": "有福同享２",
+   "desc": "《有福同享２》被動技能當裝備者恢復生命或內力時，其鄰近的己方人物也可獲得35％的恢復值。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 2,
+   "atk_type": 0
+  },
+  {
+   "index": 329,
+   "name": "有福同享３",
+   "desc": "《有福同享３》被動技能當裝備者恢復生命或內力時，其鄰近的己方人物也可獲得50％的恢復值。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 2,
+   "atk_type": 0
+  },
+  {
+   "index": 330,
+   "name": "國士無雙",
+   "desc": "《國士無雙》究極被動技能裝備者被敵人指令技能指定為目標時，該指令技能都將自動失效。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 2,
+   "atk_type": 0
+  },
+  {
+   "index": 331,
+   "name": "移動＋1",
+   "desc": "《移動＋1》移動技能裝備者移動值增加1。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 3,
+   "atk_type": 0
+  },
+  {
+   "index": 332,
+   "name": "移動＋2",
+   "desc": "《移動＋2》移動技能裝備者移動值增加2。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 3,
+   "atk_type": 0
+  },
+  {
+   "index": 333,
+   "name": "移動＋3",
+   "desc": "《移動＋3》移動技能裝備者移動值增加3。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 3,
+   "atk_type": 0
+  },
+  {
+   "index": 334,
+   "name": "飄浮",
+   "desc": "《飄浮》移動技能使裝備者以飄浮移動，不會觸發任何陷阱，並且閃避值增加10％。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 3,
+   "atk_type": 0
+  },
+  {
+   "index": 335,
+   "name": "飆行",
+   "desc": "《飆行》移動技能裝備者可於行動過後多增加一次移動機會。",
+   "element": "風",
+   "name_family": "風",
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "name",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 3,
+   "atk_type": 0
+  },
+  {
+   "index": 336,
+   "name": "搜尋寶物",
+   "desc": "《搜尋寶物》移動技能裝備者移動時，可自動獲得移動路徑上的寶藏。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 3,
+   "atk_type": 0
+  },
+  {
+   "index": 337,
+   "name": "解除陷阱",
+   "desc": "《解除陷阱》移動技能裝備者移動時，可自動解除移動路徑上的陷阱。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 3,
+   "atk_type": 0
+  },
+  {
+   "index": 338,
+   "name": "自癒１",
+   "desc": "《自癒１》移動技能裝備者每移動1格，即可恢復2％的生命值。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 3,
+   "atk_type": 0
+  },
+  {
+   "index": 339,
+   "name": "自癒２",
+   "desc": "《自癒２》移動技能裝備者每移動1格，即可恢復3％的生命值。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 3,
+   "atk_type": 0
+  },
+  {
+   "index": 340,
+   "name": "自癒３",
+   "desc": "《自癒３》移動技能裝備者每移動1格，即可恢復4％的生命值。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 3,
+   "atk_type": 0
+  },
+  {
+   "index": 341,
+   "name": "回氣１",
+   "desc": "《回氣１》移動技能裝備者每移動1格，即可恢復2％的內力值。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 3,
+   "atk_type": 0
+  },
+  {
+   "index": 342,
+   "name": "回氣２",
+   "desc": "《回氣２》移動技能裝備者每移動1格，即可恢復3％的內力值。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 3,
+   "atk_type": 0
+  },
+  {
+   "index": 343,
+   "name": "回氣３",
+   "desc": "《回氣３》移動技能裝備者每移動1格，即可恢復4％的內力值。",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 3,
+   "atk_type": 0
+  },
+  {
+   "index": 344,
+   "name": "啊！",
+   "desc": "啊！",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 345,
+   "name": "啊！",
+   "desc": "啊！",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 346,
+   "name": "啊！",
+   "desc": "啊！",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 347,
+   "name": "啊！",
+   "desc": "啊！",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 348,
+   "name": "啊！",
+   "desc": "啊！",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 0
+  },
+  {
+   "index": 349,
+   "name": "啊！",
+   "desc": "啊！",
+   "element": "无",
+   "name_family": null,
+   "desc_family": null,
+   "color_family": null,
+   "color_confidence": 0.0,
+   "evidence": "none",
+   "blocks": [],
+   "tkacts": [],
+   "damaging": false,
+   "type": 0,
+   "atk_type": 0
+  }
+ ]
+}

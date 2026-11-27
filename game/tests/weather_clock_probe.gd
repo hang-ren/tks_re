@@ -1,0 +1,90 @@
+extends Node
+## 天气时钟的语义核对：时辰推进、天变改写当前+下个时辰、存档往返。
+const CLOCK := preload("res://features/world/weather/WeatherClock.gd")
+
+var _errors: Array[String] = []
+var _checks := 0
+
+func _ready() -> void:
+	var a: Node = CLOCK.new()
+	var b: Node = CLOCK.new()
+	a.roll_seed = 12345
+	b.roll_seed = 12345
+
+	# 1) 初始化出 4 格，且都在 1..6
+	a.slot_started_at = 1_000_000
+	var fc: Array = a.forecast()
+	_check("预报 4 格", fc.size() == 4)
+	_check("四格都在 1..6", fc.all(func(v): return v >= 1 and v <= 6))
+
+	# 2) 同种子必须同序列（存档可复现）
+	b.slot_started_at = 1_000_000
+	_check("同种子同序列", a.forecast() == b.forecast())
+
+	# 3) 走满一个时辰 -> 整体前移一格，并补出新的一格
+	var before: Array = a.forecast()
+	a.advance_to(1_000_000 + 900)
+	var after: Array = a.forecast()
+	_check("跨时辰后仍是 4 格", after.size() == 4)
+	_check("跨时辰后当前=原下一格", after[0] == before[1])
+	_check("跨时辰后预告整体前移", after[1] == before[2] and after[2] == before[3])
+	_check("尾部补了新天气", after[3] >= 1 and after[3] <= 6)
+
+	# 4) 天变：同时改写当前与下个时辰
+	var snap: Array = a.forecast()
+	a.force_weather(3)
+	var forced: Array = a.forecast()
+	_check("天变改写当前时辰", forced[0] == 3)
+	_check("天变同时改写下个时辰（防边界跳变）", forced[1] == 3)
+	_check("天变不动更远的预告", forced[2] == snap[2] and forced[3] == snap[3])
+
+	# 5) 越界钳制
+	a.force_weather(99)
+	_check("天变越界钳制到 6", a.forecast()[0] == 6)
+
+	# 6) 只改当前（可选行为）
+	var snap2: Array = a.forecast()
+	a.force_weather(1, false)
+	var only: Array = a.forecast()
+	_check("only-current 模式不动下一格", only[0] == 1 and only[1] == snap2[1])
+
+	# 7) 存档往返
+	var state: Dictionary = a.to_dict()
+	var c: Node = CLOCK.new()
+	c.from_dict(state)
+	_check("存档往返保持槽位", c.forecast() == a.forecast())
+	_check("存档往返保持随机状态", c.roll_seed == a.roll_seed)
+
+	# 8) 离线不补算：读档后计时从「现在」重来，序列不变
+	var d: Node = CLOCK.new()
+	d.from_dict(state)
+	var kept: Array = d.forecast()
+	d.slot_started_at = d.now_unix()      # _ready() 里的行为
+	d.advance_to(d.now_unix() + 60)        # 60 秒内不该翻时辰
+	_check("离线不补算：1 分钟内不换天气", d.forecast() == kept)
+
+	# 9) 存档槽隔离：不同槽各自一份天气轴，来回切换能还原
+	var e: Node = CLOCK.new()
+	e.save_dir = "user://weather_clock_probe"
+	e.use_slot(1)
+	e.slots[0] = 5
+	e.slots[1] = 6
+	e.save_state()
+	e.use_slot(2)
+	_check("切换槽后路径指向槽 2", e.save_path().ends_with("weather_clock_2.json"))
+	e.slots[0] = 1
+	e.save_state()
+	e.use_slot(1)
+	_check("回到槽 1 还原天气", e.slots[0] == 5 and e.slots[1] == 6)
+	e.use_slot(2)
+	_check("再回槽 2 还原天气", e.slots[0] == 1)
+
+	for error in _errors:
+		push_error(error)
+	print("WEATHER_CLOCK ", "PASS" if _errors.is_empty() else "FAIL", " checks=", _checks, " failures=", _errors.size())
+	get_tree().quit(0 if _errors.is_empty() else 1)
+
+func _check(label: String, ok: bool) -> void:
+	_checks += 1
+	if not ok:
+		_errors.append(label)

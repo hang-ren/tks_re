@@ -469,6 +469,9 @@ func save_game(slot: int) -> bool:
 	if not GameSaveRepository.write_json(_save_dir(), slot, data):
 		return false
 	save_native(slot)
+	# 天气时间轴跟着存档槽走（非原版扩展，原版存档格式不变）。
+	if Weather != null:
+		Weather.use_slot(slot)
 	return true
 
 ## 原版 sav.N（LZSS + BlockA/B/WarPC）：与 JSON 同时写，便于与原版存档互通。
@@ -805,6 +808,9 @@ func load_native(slot: int) -> bool:
 		set_entity_state(i, "cha_pic", cha)
 	if party.is_empty():
 		add_character(0)
+	# 读档后把天气轴切到这个槽，并重新计时（离线不补算）。
+	if Weather != null:
+		Weather.use_slot(slot)
 	return true
 
 ## Version 1 snapshots normalized d69 even for portals, where it is a gate-line x.
@@ -938,6 +944,9 @@ func load_game(slot: int) -> bool:
 	intro_stage = int(parsed.get("intro_stage", 2))
 	if party.is_empty():
 		add_character(0)
+	# 读档后把天气轴切到这个槽，并重新计时（离线不补算）。
+	if Weather != null:
+		Weather.use_slot(slot)
 	return true
 
 func _normalize_character(character) -> void:

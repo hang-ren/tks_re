@@ -1,0 +1,29 @@
+extends RefCounted
+## 技能 -> 元素 的只读查询层，数据源 assets/data/tkskill_elements.json。
+##
+## 该表由技能名/说明文本判定得出，只有 62/350 条有元素；其余为「无」，
+## 天气对「无」不做任何加减（WeatherBalance 未声明元素时返回 1.0）。
+
+const PATH := "data/tkskill_elements.json"
+
+static var _map: Dictionary = {}
+static var _loaded := false
+
+static func _ensure() -> void:
+	if _loaded:
+		return
+	_loaded = true
+	var raw: Dictionary = Assets.load_json(PATH)
+	for row in raw.get("rows", []):
+		_map[int(row.get("index", -1))] = String(row.get("element", "无"))
+
+static func element(skill_id: int) -> String:
+	_ensure()
+	return _map.get(skill_id, "无")
+
+## 测试/工具用：注入替身数据。
+static func reload(rows: Array) -> void:
+	_map.clear()
+	for row in rows:
+		_map[int(row.get("index", -1))] = String(row.get("element", "无"))
+	_loaded = true

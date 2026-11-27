@@ -31,6 +31,16 @@ signal script_dispatch_ready(entity_id: int, revision: int)
 const EntityScene := preload("res://features/world/map/entity/MapEntity.tscn")
 const SCRIPT_VM_SCENE: PackedScene = preload("res://features/story/script_runtime/ScriptVM.tscn")
 const WEATHER_SCENE: PackedScene = preload("res://features/world/map/WeatherOverlay.tscn")
+## 不显示天气的场景：片头/过场的纯脚本场景。原版 "Black" 是南华开场，
+## 名字不匹配 INDOOR_KEYWORDS 会被判成"户外"，但那里没有真正的户外空间，
+## 天气与预报 UI 叠上去只是噪声。以后遇到同类场景往这里加。
+const NO_WEATHER_SCENES := ["Black"]
+## 全屏 shader 天气舞台（常驻环境天气 + 剧情雨的实际表现层）。
+const WEATHER_STAGE_SCENE: PackedScene = preload("res://features/world/map/weather/WeatherStage.tscn")
+## 左下角天候预报（当前 + 后三个时辰）。
+const WEATHER_HUD_SCENE: PackedScene = preload("res://features/world/map/weather/WeatherForecastHud.tscn")
+## 脚本 SetWeather(1, on) 在舞台上的表现：原版只有雨，对应天候 2（暴雨）。
+const WEATHER_SCRIPT_RAIN := 2
 
 ## 原版主循环一拍 60ms（sub_412BE8 的 0x3C）。
 const ENTITY_TICK_SECONDS := 0.06
@@ -126,6 +136,14 @@ var state_timer := 0.0
 
 @onready var weather_layer: CanvasLayer = %Weather
 var weather_overlay: WeatherOverlay
+## 全屏 shader 天气舞台；只有真正需要天气时才挂载。
+var weather_stage: Node = null
+## 左下角天候预报 UI（当前 + 后三个时辰）。
+var weather_hud: Node = null
+## 环境天气（0=无，1..6 对应原版天候编号），由天气时钟写入。
+var ambient_weather := 0
+## 剧情强制天气；非 0 时压过 ambient_weather。
+var script_weather := 0
 ## 脚本 SetCursor 的默认块与显隐（原版 0x8242C8 / dword_4E7CF0）。
 var _cursor_group := 1
 var _cursor_frame := 3
@@ -499,7 +517,46 @@ func _is_outdoor() -> bool:
 	return true
 
 func _setup_ambient() -> void:
-	ambient_layer.configure(_is_outdoor())
+	var outdoor := _is_outdoor()
+	ambient_layer.configure(outdoor)
+	# 天气舞台只挂在真正的户外地图：室内、以及片头/过场脚本场景都不建这层。
+	if not outdoor or _is_weatherless_scene():
+		ambient_weather = 0
+		_refresh_weather()
+		return
+	_setup_weather_stage()
+	_setup_weather_hud()
+	ambient_weather = _clock_weather()
+	_refresh_weather()
+	if not Weather.weather_changed.is_connected(_on_weather_changed):
+		Weather.weather_changed.connect(_on_weather_changed)
+
+## 天气时钟的当前天气；时钟不可用时退回「无天气」。
+func _setup_weather_hud() -> void:
+	if weather_hud != null:
+		return
+	weather_hud = WEATHER_HUD_SCENE.instantiate()
+	add_child(weather_hud)
+	weather_hud.refresh_forecast(Weather.forecast() if Weather != null else [])
+
+## 片头/过场场景：有场景图但没有可走的户外空间，不挂天气。
+func _is_weatherless_scene() -> bool:
+	return NO_WEATHER_SCENES.has(String(scene_info.get("name", "")))
+
+func _clock_weather() -> int:
+	if Weather == null:
+		return 0
+	return Weather.current_weather()
+
+func _on_weather_changed(weather: int) -> void:
+	# 预报 UI 始终跟随时钟，剧情强制天气只拦"环境天气上屏"这一层。
+	if weather_hud != null and Weather != null:
+		weather_hud.refresh_forecast(Weather.forecast())
+	# 剧情强制天气期间，环境天气的推移不改屏幕上的表现。
+	if script_weather > 0:
+		ambient_weather = weather
+		return
+	set_ambient_weather(weather)
 
 ## 原版 sub_411BA4 的脚本入口：SetCursor(组, 帧, 显隐)。
 ## 逐条对照 0x40F422：`sub_411BA4(脚本参数2, 脚本参数3)` 写块号与换帧间隔，
@@ -1003,18 +1060,50 @@ func set_player_entity(entity_id: int) -> void:
 		camera.global_position = player.global_position
 		camera.reset_smoothing()
 
-## 原版 sub_40D2A0 SetWeather(type, on)。粒子本身由 WeatherOverlay 的
-## GPUParticles2D 负责。层固定，天气场景在首次启用时挂载：
-## Godot 粒子节点构造会消费全局随机数，提前创建会改变原版战斗初始站位。
+## 原版 sub_40D2A0 SetWeather(type, on)。
+##
+## 表现分两条路：
+##   · 新的天气舞台（WeatherStage，全屏 shader，见 features/world/map/weather/）
+##     负责玩家实际看到的剧情雨与常驻环境天气；
+##   · 原版粒子层（WeatherOverlay）**仍然按老路径配置但不显示**，
+##     这样 world_battle_scene_probe 对 sub_405744 参数（生成区、线型、速度）
+##     的核对基线保持有效；等迁移定稿后再和 WeatherOverlay 一起删。
+##
+## 段首注释原先提到"提前创建会改变原版战斗初始站位"：那是粒子节点构造消费全局
+## 随机数导致的。舞台是 shader，不消费随机数，但为稳妥仍在首次启用时才挂载。
 func set_weather(kind: int, enabled: bool) -> void:
 	var active_kind := kind if enabled else 0
 	if active_kind > 0 and weather_overlay == null:
 		weather_overlay = WEATHER_SCENE.instantiate()
 		weather_layer.add_child(weather_overlay)
-	if weather_overlay == null:
+	if weather_overlay != null:
+		weather_overlay.configure(active_kind)
+		# 原版粒子层不再上屏，只保留其状态供基线核对。
+		weather_layer.visible = false
+	# 脚本里的 SetWeather 只有 kind=1（雨），映射到天候 2（暴雨）的表现。
+	script_weather = WEATHER_SCRIPT_RAIN if (active_kind == 1) else 0
+	_setup_weather_stage()
+	_refresh_weather()
+
+## 环境天气（后续由天气时钟写入）。0 表示不显示环境天气。
+## 与剧情强制天气同时存在时，剧情优先。
+func set_ambient_weather(weather: int) -> void:
+	ambient_weather = weather
+	_setup_weather_stage()
+	_refresh_weather()
+
+func _setup_weather_stage() -> void:
+	if weather_stage != null:
 		return
-	weather_layer.visible = active_kind > 0
-	weather_overlay.configure(active_kind)
+	weather_stage = WEATHER_STAGE_SCENE.instantiate()
+	add_child(weather_stage)
+	# 让舞台排在天气层同一档（HoverHint 之下），不遮挡提示与对白。
+	weather_layer.visible = false
+
+func _refresh_weather() -> void:
+	if weather_stage == null:
+		return
+	weather_stage.apply(script_weather if script_weather > 0 else ambient_weather)
 
 func set_entity_block(entity_id: int, blocked: bool) -> void:
 	GameState.set_entity_state(entity_id, "block", blocked)

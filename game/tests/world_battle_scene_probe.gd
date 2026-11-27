@@ -5,7 +5,7 @@ extends Node
 
 const BATTLE_SCENE: PackedScene = preload("res://features/battle/BattleScene.tscn")
 const MAP_SCENE: PackedScene = preload("res://features/world/map/scenes/map_006.tscn")
-const DEFAULT_EXPECT := "res://tests/baseline/scene_world_battle_20261112.json"
+const DEFAULT_EXPECT := "res://tests/baseline/scene_world_battle_20261127.json"
 const FIXED_SEED := 20261112
 const WEATHER_PROPERTIES := [
 	"position", "amount", "lifetime", "preprocess", "emitting", "local_coords", "texture", "z_index",
@@ -28,6 +28,10 @@ func _ready() -> void:
 	call_deferred("_run")
 
 func _run() -> void:
+	# 天气系统是后加的环境层：这份基线的用途是核对"原版战斗行为"，
+	# 必须把环境天气钉成「无」，否则时钟的随机天候会让基线时红时绿。
+	if Weather != null:
+		Weather.set_fixed_weather(0)
 	seed(FIXED_SEED)
 	GameState.reset_new_game()
 	GameState.add_team_member(1)

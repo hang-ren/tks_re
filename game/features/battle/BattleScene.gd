@@ -130,6 +130,9 @@ var _enemy_anchor := Vector2.ZERO
 var _battle_log: Array = []
 var _battle_bgm := -1
 var _weather_state := 0
+## 环境天气（非原版扩展）：开战时从天气时钟抓一次，整场不变。
+## 0 表示无环境天气，此时所有天气乘区/移动修正都不生效。
+var _env_weather := 0
 ## 陷阱格（skill 4-9）、障碍格（skill 197）、已揭示的宝物格（skill 240）
 var _trap_cells: Array = []
 var _obstacle_cells: Array = []
@@ -300,6 +303,7 @@ func _setup_battle(id: int) -> bool:
 	battle_hud.intelligence_flags = 0
 	_treasure_revealed = false
 	_weather_state = 0
+	_env_weather = Weather.current_weather() if Weather != null else 0
 	_kills = 0
 	_camera_offset = Vector2.ZERO
 	_camera_tick_accum = 0.0
@@ -2531,7 +2535,7 @@ func _apply_public_dice_effect(caster: Dictionary, center: Dictionary, skill_id:
 	for unit: Dictionary in targets:
 		var hp_restore := int(effect.get("hp_restore", 0))
 		if hp_restore > 0:
-			var amount := BattleRules.kon_resource_amount(hp_restore, int(unit["max_hp"]))
+			var amount := _weather_heal_amount(BattleRules.kon_resource_amount(hp_restore, int(unit["max_hp"])))
 			var before := int(unit["hp"])
 			if before < int(unit["max_hp"]):
 				unit["hp"] = mini(int(unit["max_hp"]), before + amount)
@@ -2643,6 +2647,7 @@ func _resolve_skill_effects(caster: Dictionary, target: Dictionary, skill: Dicti
 			var amount := BattleRules.kon_resource_amount(int(shape.get("hp_restore", 0)), int(unit["max_hp"]))
 			if shape.is_empty():
 				amount = 30 + int(caster["level"]) * 4 + int(caster["atk"]) / 2
+			amount = _weather_heal_amount(amount)
 			var before := int(unit["hp"])
 			if before < int(unit["max_hp"]):
 				unit["hp"] = mini(int(unit["max_hp"]), before + amount)
@@ -2728,12 +2733,17 @@ func _resolve_skill_effects(caster: Dictionary, target: Dictionary, skill: Dicti
 				elif precise_shot_effect:
 					damage = BattleRules.precise_shot_damage(caster, unit, _rng)
 				else:
-					damage = BattleRules.roll_damage(caster, unit, multiplier * kon_multiplier, _rng)
+					damage = BattleRules.roll_damage(caster, unit, multiplier * kon_multiplier, _rng,
+						_weather_hit_bonus())
 				if damage >= 0:
 					if not (skill_id == 50 and original_physical_effect):
 						damage += flat_bonus
 					if int(skill.get("atk_type", 0)) >= 10:
 						damage = BattleRules.reduce_magic_damage(unit, damage)
+				# 环境天气乘区（非原版扩展）：只乘最终伤害，不参与原版公式。
+				var env_scale := _weather_damage_scale(skill_id)
+				if damage > 0 and not is_equal_approx(env_scale, 1.0):
+					damage = maxi(1, int(round(float(damage) * env_scale)))
 				if damage < 0:
 					if damage == -2 and int(BattleRules.reaction_profile(unit).group) == 10:
 						_queue_popup_event(action_events, action, unit, "抵抗", DIM_TEXT)
@@ -3198,6 +3208,11 @@ func _apply_weather_skill(skill_id: int) -> void:
 	if state > 0:
 		_weather_state = state
 		hint_label.text = "天候改变"
+		# 天变类技能（152-157）除改战场天候，还要改写世界天气时钟的
+		# 当前时辰与下个时辰，避免战斗结束回到地图时天象突兀跳变。
+		# 151 天變 本身不带天候编号（weather_state_for_skill 返回 0），故不在此列。
+		if Weather != null:
+			Weather.force_weather(state)
 
 func _apply_damage(
 		target: Dictionary,
@@ -4120,7 +4135,35 @@ func _make_summon_unit(warpc_id: int, level: int) -> Dictionary:
 
 func _compute_reachable(unit: Dictionary) -> Dictionary:
 	navigation.configure(grid, _obstacle_cells)
-	return navigation.reachable(unit["cell"], BattleRules.stat(unit, "mov"), _occupied)
+	return navigation.reachable(unit["cell"], _weather_move_budget(unit), _occupied)
+
+## 环境天气的元素伤害乘数。1.0 表示不生效；未归类元素同样是 1.0。
+const WeatherBalance := preload("res://features/world/weather/WeatherBalance.gd")
+const SkillElements := preload("res://features/world/weather/SkillElements.gd")
+
+func _weather_damage_scale(skill_id: int) -> float:
+	if _env_weather <= 0:
+		return 1.0
+	return WeatherBalance.damage_scale(SkillElements.element(skill_id), _env_weather)
+
+## 环境天气的命中修正（百分点）；0 表示无影响。
+func _weather_hit_bonus() -> int:
+	if _env_weather <= 0:
+		return 0
+	return WeatherBalance.hit_delta(_env_weather)
+
+## 环境天气的治疗量修正；不改变正负号，只按系数缩放。
+func _weather_heal_amount(amount: int) -> int:
+	if _env_weather <= 0 or amount <= 0:
+		return amount
+	return maxi(1, int(round(float(amount) * WeatherBalance.heal_scale(_env_weather))))
+
+## 环境天气下的移动力预算（下限 1），原版 mov 只作基数。
+func _weather_move_budget(unit: Dictionary) -> int:
+	var budget := BattleRules.stat(unit, "mov")
+	if _env_weather > 0:
+		budget = maxi(1, budget + WeatherBalance.move_delta(_env_weather))
+	return budget
 
 func _move_active_to(path: Array) -> void:
 	var generation := _battle_generation

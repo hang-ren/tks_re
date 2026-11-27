@@ -1,0 +1,64 @@
+[gd_scene load_steps=7 format=3 uid="uid://c0mapscene0002"]
+
+[ext_resource type="Script" path="res://features/world/map/MapScene.gd" id="1_scene"]
+[ext_resource type="Script" path="res://features/world/map/FrameSequence.gd" id="2_frames"]
+[ext_resource type="PackedScene" path="res://features/world/map/MapAmbient.tscn" id="3_ambient"]
+[ext_resource type="Script" path="res://features/world/map/MapClickWalk.gd" id="4_click_walk"]
+[ext_resource type="PackedScene" path="res://features/world/map/MapSpeechBubbles.tscn" id="5_speech"]
+[ext_resource type="PackedScene" path="res://features/world/map/HoverHintLabel.tscn" id="6_hint"]
+
+[node name="MapScene" type="Node2D"]
+script = ExtResource("1_scene")
+
+[node name="FrameSequence" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("2_frames")
+
+[node name="ClickWalk" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("4_click_walk")
+
+[node name="BackgroundLayer" type="Node2D" parent="."]
+unique_name_in_owner = true
+z_index = -100
+
+[node name="Background" type="Sprite2D" parent="BackgroundLayer"]
+unique_name_in_owner = true
+centered = false
+texture_filter = 1
+
+[node name="BackgroundFallback" type="ColorRect" parent="BackgroundLayer"]
+unique_name_in_owner = true
+visible = false
+offset_right = 640.0
+offset_bottom = 480.0
+color = Color(0, 0, 0, 1)
+
+[node name="World" type="Node2D" parent="."]
+unique_name_in_owner = true
+y_sort_enabled = true
+
+[node name="Entities" type="Node2D" parent="World"]
+unique_name_in_owner = true
+y_sort_enabled = true
+
+[node name="Camera" type="Camera2D" parent="."]
+unique_name_in_owner = true
+position_smoothing_enabled = false
+
+[node name="SpeechBubbles" parent="." instance=ExtResource("5_speech")]
+unique_name_in_owner = true
+
+[node name="Ambient" parent="." instance=ExtResource("3_ambient")]
+unique_name_in_owner = true
+
+[node name="Weather" type="CanvasLayer" parent="."]
+unique_name_in_owner = true
+layer = 5
+visible = false
+
+[node name="HoverHint" type="CanvasLayer" parent="."]
+layer = 8
+
+[node name="HoverHint" parent="HoverHint" instance=ExtResource("6_hint")]
+unique_name_in_owner = true

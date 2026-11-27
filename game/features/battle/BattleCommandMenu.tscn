@@ -1,0 +1,46 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://features/battle/BattleCommandMenu.gd" id="1"]
+[ext_resource type="PackedScene" path="res://features/battle/components/BattleMenuBackdrop.tscn" id="2"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBox_panel"]
+
+[node name="CommandMenu" type="Control"]
+z_index = 950
+mouse_filter = 2
+script = ExtResource("1")
+
+[node name="Panel" type="Panel" parent="."]
+visible = false
+offset_left = 434.0
+offset_top = 129.0
+offset_right = 570.0
+offset_bottom = 307.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBox_panel")
+
+[node name="Backdrop" parent="Panel" instance=ExtResource("2")]
+
+[node name="Inner" type="Panel" parent="."]
+visible = false
+offset_left = 438.0
+offset_top = 133.0
+offset_right = 566.0
+offset_bottom = 303.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBox_panel")
+
+[node name="Commands" type="Control" parent="."]
+mouse_filter = 2
+
+[node name="Description" type="Label" parent="."]
+offset_left = 16.0
+offset_top = 136.0
+offset_right = 396.0
+offset_bottom = 216.0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(0.95, 0.94, 0.83, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 2
+autowrap_mode = 3

@@ -1,0 +1,50 @@
+; Engine configuration file.
+; It's best edited using the editor UI and not directly,
+; since the parameters that go here are not all obvious.
+;
+; Format:
+;   [section] ; section goes between []
+;   param=value ; assign values to parameters
+
+config_version=5
+
+[application]
+
+config/name="三国群侠传 · 重制版"
+config/description="A faithful Godot remake of the 2002 RPG San Guo Qun Xia Zhuan."
+run/main_scene="res://app/main/Main.tscn"
+config/features=PackedStringArray("4.7", "GL Compatibility")
+boot_splash/show_image=false
+
+[autoload]
+
+Assets="*res://core/assets/Assets.gd"
+GameData="*res://core/data/GameData.gd"
+GameState="*res://core/state/GameState.gd"
+TKSSaveCodec="*res://core/save/TKSSaveCodec.gd"
+Audio="*res://core/audio/Audio.tscn"
+McpInteractionServer="*res://autoload/mcp_interaction_server.gd"
+
+[debug]
+
+gdscript/warnings/unused_variable=0
+gdscript/warnings/unused_parameter=0
+gdscript/warnings/shadowed_variable=0
+gdscript/warnings/redundant_await=0
+gdscript/warnings/inference_on_variant=0
+
+[display]
+
+window/size/viewport_width=640
+window/size/viewport_height=480
+window/size/window_width_override=1600
+window/size/window_height_override=1200
+window/stretch/mode="canvas_items"
+window/handheld/orientation=1
+
+[rendering]
+
+textures/canvas_textures/default_texture_filter=0
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+environment/defaults/default_clear_color=Color(0, 0, 0, 1)

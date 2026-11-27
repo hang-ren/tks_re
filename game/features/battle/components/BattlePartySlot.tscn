@@ -1,0 +1,33 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/battle/components/BattlePartySlot.gd" id="1_slot"]
+
+[node name="PartySlot" type="TextureRect"]
+offset_right = 42.0
+offset_bottom = 37.0
+mouse_filter = 2
+texture_filter = 1
+script = ExtResource("1_slot")
+
+[node name="Face" type="TextureRect" parent="."]
+offset_left = 1.0
+offset_top = 1.0
+offset_right = 36.0
+offset_bottom = 36.0
+mouse_filter = 2
+show_behind_parent = true
+texture_filter = 1
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Marker" type="Label" parent="."]
+visible = false
+offset_left = 38.0
+offset_top = 5.0
+offset_right = 50.0
+offset_bottom = 35.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 24
+text = "1"
+horizontal_alignment = 0

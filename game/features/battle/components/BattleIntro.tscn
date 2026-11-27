@@ -1,0 +1,41 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://features/battle/components/BattleIntro.gd" id="1_intro"]
+[ext_resource type="PackedScene" path="res://features/battle/components/BattleTitleGlyph.tscn" id="2_glyph"]
+
+[node name="BattleIntro" type="Control"]
+visible = false
+offset_left = 0.0
+offset_top = 140.0
+offset_right = 640.0
+offset_bottom = 260.0
+mouse_filter = 2
+z_index = 960
+script = ExtResource("1_intro")
+
+[node name="Glyphs" type="Control" parent="."]
+mouse_filter = 2
+
+[node name="G0Shadow" parent="Glyphs" instance=ExtResource("2_glyph")]
+visible = false
+
+[node name="G0Color" parent="Glyphs" instance=ExtResource("2_glyph")]
+visible = false
+
+[node name="G1Shadow" parent="Glyphs" instance=ExtResource("2_glyph")]
+visible = false
+
+[node name="G1Color" parent="Glyphs" instance=ExtResource("2_glyph")]
+visible = false
+
+[node name="G2Shadow" parent="Glyphs" instance=ExtResource("2_glyph")]
+visible = false
+
+[node name="G2Color" parent="Glyphs" instance=ExtResource("2_glyph")]
+visible = false
+
+[node name="G3Shadow" parent="Glyphs" instance=ExtResource("2_glyph")]
+visible = false
+
+[node name="G3Color" parent="Glyphs" instance=ExtResource("2_glyph")]
+visible = false

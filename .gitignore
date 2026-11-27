@@ -1,0 +1,28 @@
+# extracted/ 是本地提取源，整个目录不入库
+#
+# 原版提取出的 png / wav / mp3 / avi 体积超过 1GB；运行时实际读取的是
+# game/assets/ 下的副本，因此克隆后缺少 extracted/ 不影响游戏运行。
+# 需要原始文件时，可用提取脚本从原版安装目录重新生成。
+
+/extracted/
+
+# macOS / 编辑器产物
+.DS_Store
+.idea/
+
+# 片尾视频只保留转码后的 .ogv，原始 AVI 不入库
+game/assets/video/TKObj.avi
+
+# 本地 2x WebP 母版（约 695MB）。2x 精灵接入已撤回，游戏只用 1x PNG；
+# 母版留作以后重跑高清化时参考，不入库。
+/hd/
+
+# 原版游戏安装目录与压缩包（约 1.3GB 本地对照资料），不入库；
+# 运行游戏与核对逆向结论用的是 game/assets/ 下的提取副本，克隆后无需原版。
+/原版/
+
+# Godot 编辑器缓存/导入产物（自动生成，不入库）
+/game/.godot/
+
+# 本地录屏/宣传片辅助脚本与参数（非游戏工程文件）
+/game/tests/promo_*

@@ -1,0 +1,29 @@
+{
+	"case": "battle_101_map_006",
+	"seed": 20261112,
+	"leaf_properties": 2709,
+	"groups": {
+		"ambient": "fc0161db22acdca3bf19677d6bf70dd22fbc2a7dbefdf62c79c48b34bdecc6e2",
+		"ambient_reconfigured": "b6a1cdedba3de06797fe34f81fd2043b8f6e78f3d809b0e8ba8da074f62a3b08",
+		"background": "4dbff1531bf10b84a2f3e92751ff83825095a5c9da139cd3744b8308b3e6cf5d",
+		"command": "06b231ba56f1f654236d297b2be56f6bf91a12e6f8dc2934a4129f7c94557753",
+		"float_text": "0676de2795359e839471c5255632fbd7ab004a1ddfbbcceff3b21aeae19a38ad",
+		"hud": "509f4afe9d403699df1ff7bd631fd03115fb98ff88dd81c5f1314c43ec15c197",
+		"intro": "b4b2ffdea58a2053fa20b136c5cd5a20997d1010c66521557f7e2b4d6be440c7",
+		"item_popup": "120ed29050912dd2a2010c701a2154bf1004e9f596985cf8cded77f9f8ccf9bf",
+		"result_title": "190a0037de600c3294f93edf32c66474fee4a2eab8e168ad17f173872e76f6dd",
+		"skill_popup": "8e76ec92cfdcde3e78142f980bcc3628d1d4731d8d7ba5aba34e081a6645c45e",
+		"stage": "2a77f7e76ef64ff5ab2f3897a5f6752de63b9e427ec522565970ba25e93e8a7d",
+		"unit_huds": "2e58dc25d45536a77383fd4ebc46815f86f90b95c5bb867967e973a4cd451adb",
+		"weather": "34cf1e08814033bd5599b9d52ab63d675ddf756c8d04f09350b401cf0fc968d4",
+		"weather_0": "2846a363feaba7852b35ec4698ae49d46a7328d1418ec26163188e3a626ba64a",
+		"weather_1": "34cf1e08814033bd5599b9d52ab63d675ddf756c8d04f09350b401cf0fc968d4",
+		"weather_2": "fd95c66ec1b13c3a98450ae2d19cd8d8e6ecafc9c6d6623ac7583da7d6351210",
+		"weather_3": "8e13b7ebee538647f68952bcbde6fb132b4d989a45266d1ef7d9ed9f5e5b2865",
+		"weather_material": "f2d8d13e448d719bcdf0f73321980ce65939d7ba151cb23676e70181a0d81505",
+		"weather_material_0": "8872246f4c2ae168c23039e86e87d8fb022ff818f74931d77a5bebfe3949ddaa",
+		"weather_material_1": "f2d8d13e448d719bcdf0f73321980ce65939d7ba151cb23676e70181a0d81505",
+		"weather_material_2": "6dc21ee477c01239efd76e6d83c7fd41b9f16bf810333311e122ec71ded0d63c",
+		"weather_material_3": "8872246f4c2ae168c23039e86e87d8fb022ff818f74931d77a5bebfe3949ddaa"
+	}
+}

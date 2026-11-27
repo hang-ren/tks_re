@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://tests/bug080_attack_range_probe.gd" id="1_probe"]
+
+[node name="Bug080AttackRangeProbe" type="Node"]
+script = ExtResource("1_probe")

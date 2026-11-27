@@ -1,0 +1,117 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="PackedScene" path="res://features/battle/components/BattleIntelligenceValue.tscn" id="1"]
+
+[node name="Intelligence" type="Control"]
+layout_mode = 0
+offset_right = 565.0
+offset_bottom = 110.0
+mouse_filter = 2
+
+[node name="Status0" type="TextureRect" parent="."]
+texture_filter = 1
+layout_mode = 0
+offset_left = 270.0
+offset_top = 75.0
+offset_right = 300.0
+offset_bottom = 105.0
+mouse_filter = 2
+
+[node name="Status1" type="TextureRect" parent="."]
+texture_filter = 1
+layout_mode = 0
+offset_left = 307.0
+offset_top = 75.0
+offset_right = 337.0
+offset_bottom = 105.0
+mouse_filter = 2
+
+[node name="Status2" type="TextureRect" parent="."]
+texture_filter = 1
+layout_mode = 0
+offset_left = 344.0
+offset_top = 75.0
+offset_right = 374.0
+offset_bottom = 105.0
+mouse_filter = 2
+
+[node name="Status3" type="TextureRect" parent="."]
+texture_filter = 1
+layout_mode = 0
+offset_left = 381.0
+offset_top = 75.0
+offset_right = 411.0
+offset_bottom = 105.0
+mouse_filter = 2
+
+[node name="Status4" type="TextureRect" parent="."]
+texture_filter = 1
+layout_mode = 0
+offset_left = 418.0
+offset_top = 75.0
+offset_right = 448.0
+offset_bottom = 105.0
+mouse_filter = 2
+
+[node name="Status5" type="TextureRect" parent="."]
+texture_filter = 1
+layout_mode = 0
+offset_left = 455.0
+offset_top = 75.0
+offset_right = 485.0
+offset_bottom = 105.0
+mouse_filter = 2
+
+[node name="Status6" type="TextureRect" parent="."]
+texture_filter = 1
+layout_mode = 0
+offset_left = 492.0
+offset_top = 75.0
+offset_right = 522.0
+offset_bottom = 105.0
+mouse_filter = 2
+
+[node name="Status7" type="TextureRect" parent="."]
+texture_filter = 1
+layout_mode = 0
+offset_left = 529.0
+offset_top = 75.0
+offset_right = 559.0
+offset_bottom = 105.0
+mouse_filter = 2
+
+[node name="Attribute0" parent="." instance=ExtResource("1")]
+offset_left = 254.0
+offset_top = 12.0
+offset_right = 350.0
+offset_bottom = 32.0
+
+[node name="Attribute1" parent="." instance=ExtResource("1")]
+offset_left = 354.0
+offset_top = 12.0
+offset_right = 450.0
+offset_bottom = 32.0
+
+[node name="Attribute2" parent="." instance=ExtResource("1")]
+offset_left = 454.0
+offset_top = 12.0
+offset_right = 550.0
+offset_bottom = 32.0
+
+[node name="Attribute3" parent="." instance=ExtResource("1")]
+offset_left = 254.0
+offset_top = 44.0
+offset_right = 350.0
+offset_bottom = 64.0
+
+[node name="Attribute4" parent="." instance=ExtResource("1")]
+offset_left = 354.0
+offset_top = 44.0
+offset_right = 450.0
+offset_bottom = 64.0
+
+[node name="Attribute5" parent="." instance=ExtResource("1")]
+offset_left = 454.0
+offset_top = 44.0
+offset_right = 550.0
+offset_bottom = 64.0

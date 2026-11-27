@@ -1,0 +1,91 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://features/battle/BattleScene.gd" id="1"]
+[ext_resource type="Script" path="res://features/battle/BattleBoardOverlay.gd" id="2"]
+[ext_resource type="PackedScene" path="res://features/battle/BattleCommandMenu.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://features/battle/BattleResultPanel.tscn" id="4"]
+
+[ext_resource type="PackedScene" path="res://features/battle/BattleHud.tscn" id="5"]
+[ext_resource type="PackedScene" path="res://features/battle/components/BattleChoicePopup.tscn" id="6_popup"]
+[ext_resource type="PackedScene" path="res://features/battle/components/BattleIntro.tscn" id="7_intro"]
+
+[ext_resource type="Script" path="res://features/battle/BattleNavigation.gd" id="8_navigation"]
+
+[node name="BattleScene" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+process_mode = 3
+script = ExtResource("1")
+
+[node name="Backdrop" type="ColorRect" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0.02, 0.02, 0.025, 1)
+
+[node name="BackgroundLayer" type="Control" parent="."]
+unique_name_in_owner = true
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+clip_contents = true
+
+[node name="Stage" type="Node2D" parent="BackgroundLayer"]
+unique_name_in_owner = true
+
+[node name="Background" type="Sprite2D" parent="BackgroundLayer/Stage"]
+unique_name_in_owner = true
+visible = false
+centered = false
+texture_filter = 2
+modulate = Color(0.9, 0.9, 0.9, 1)
+
+[node name="BoardOverlay" type="Node2D" parent="BackgroundLayer/Stage"]
+unique_name_in_owner = true
+script = ExtResource("2")
+
+[node name="Units" type="Node2D" parent="BackgroundLayer/Stage"]
+unique_name_in_owner = true
+
+[node name="Hud" type="Control" parent="."]
+unique_name_in_owner = true
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+z_index = 900
+
+[node name="BattleHud" parent="." instance=ExtResource("5")]
+unique_name_in_owner = true
+
+[node name="CommandMenu" parent="." instance=ExtResource("3")]
+unique_name_in_owner = true
+
+[node name="ResultPanel" parent="." instance=ExtResource("4")]
+unique_name_in_owner = true
+
+[node name="ChoicePopup" parent="." instance=ExtResource("6_popup")]
+unique_name_in_owner = true
+
+[node name="BattleIntro" parent="." instance=ExtResource("7_intro")]
+unique_name_in_owner = true
+
+[node name="BlackFade" type="ColorRect" parent="."]
+unique_name_in_owner = true
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
+z_index = 2200
+
+[node name="Navigation" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("8_navigation")

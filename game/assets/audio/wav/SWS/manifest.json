@@ -1,0 +1,4050 @@
+[
+ {
+  "index": 0,
+  "file": "000.wav",
+  "bytes": 29356,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 1,
+  "file": "001.wav",
+  "bytes": 57528,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 2,
+  "file": "002.wav",
+  "bytes": 397280,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 3,
+  "file": "003.wav",
+  "bytes": 401588,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 4,
+  "file": "004.wav",
+  "bytes": 96808,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 5,
+  "file": "005.wav",
+  "bytes": 111148,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 6,
+  "file": "006.wav",
+  "bytes": 349680,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 7,
+  "file": "007.wav",
+  "bytes": 337964,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 8,
+  "file": "008.wav",
+  "bytes": 251948,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 9,
+  "file": "009.wav",
+  "bytes": 316340,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 10,
+  "file": "010.wav",
+  "bytes": 129904,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 11,
+  "file": "011.wav",
+  "bytes": 412716,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 12,
+  "file": "012.wav",
+  "bytes": 451628,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 13,
+  "file": "013.wav",
+  "bytes": 583800,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 14,
+  "file": "014.wav",
+  "bytes": 508036,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 15,
+  "file": "015.wav",
+  "bytes": 75820,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 16,
+  "file": "016.wav",
+  "bytes": 414764,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 17,
+  "file": "017.wav",
+  "bytes": 91766,
+  "channels": 2,
+  "rate": 11025,
+  "bits": 16
+ },
+ {
+  "index": 18,
+  "file": "018.wav",
+  "bytes": 223716,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 19,
+  "file": "019.wav",
+  "bytes": 227372,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 20,
+  "file": "020.wav",
+  "bytes": 204076,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 21,
+  "file": "021.wav",
+  "bytes": 293624,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 22,
+  "file": "022.wav",
+  "bytes": 637260,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 23,
+  "file": "023.wav",
+  "bytes": 344376,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 24,
+  "file": "024.wav",
+  "bytes": 582244,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 25,
+  "file": "025.wav",
+  "bytes": 280066,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 26,
+  "file": "026.wav",
+  "bytes": 302640,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 27,
+  "file": "027.wav",
+  "bytes": 362352,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 28,
+  "file": "028.wav",
+  "bytes": 828580,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 29,
+  "file": "029.wav",
+  "bytes": 219692,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 30,
+  "file": "030.wav",
+  "bytes": 232056,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 31,
+  "file": "031.wav",
+  "bytes": 1000488,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 32,
+  "file": "032.wav",
+  "bytes": 986952,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 33,
+  "file": "033.wav",
+  "bytes": 331140,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 34,
+  "file": "034.wav",
+  "bytes": 662912,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 35,
+  "file": "035.wav",
+  "bytes": 428820,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 36,
+  "file": "036.wav",
+  "bytes": 364084,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 37,
+  "file": "037.wav",
+  "bytes": 395372,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 38,
+  "file": "038.wav",
+  "bytes": 352844,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 39,
+  "file": "039.wav",
+  "bytes": 162860,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 40,
+  "file": "040.wav",
+  "bytes": 37678,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 41,
+  "file": "041.wav",
+  "bytes": 88570,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 42,
+  "file": "042.wav",
+  "bytes": 273528,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 43,
+  "file": "043.wav",
+  "bytes": 437800,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 44,
+  "file": "044.wav",
+  "bytes": 642092,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 45,
+  "file": "045.wav",
+  "bytes": 171184,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 46,
+  "file": "046.wav",
+  "bytes": 327204,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 47,
+  "file": "047.wav",
+  "bytes": 382040,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 48,
+  "file": "048.wav",
+  "bytes": 256288,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 49,
+  "file": "049.wav",
+  "bytes": 256408,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 50,
+  "file": "050.wav",
+  "bytes": 563564,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 51,
+  "file": "051.wav",
+  "bytes": 103028,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 52,
+  "file": "052.wav",
+  "bytes": 589944,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 53,
+  "file": "053.wav",
+  "bytes": 469112,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 54,
+  "file": "054.wav",
+  "bytes": 529528,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 55,
+  "file": "055.wav",
+  "bytes": 373362,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 56,
+  "file": "056.wav",
+  "bytes": 282016,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 57,
+  "file": "057.wav",
+  "bytes": 542152,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 58,
+  "file": "058.wav",
+  "bytes": 429896,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 59,
+  "file": "059.wav",
+  "bytes": 63724,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 60,
+  "file": "060.wav",
+  "bytes": 748570,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 61,
+  "file": "061.wav",
+  "bytes": 358026,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 62,
+  "file": "062.wav",
+  "bytes": 227372,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 63,
+  "file": "063.wav",
+  "bytes": 589404,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 64,
+  "file": "064.wav",
+  "bytes": 451704,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 65,
+  "file": "065.wav",
+  "bytes": 172656,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 66,
+  "file": "066.wav",
+  "bytes": 85884,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 67,
+  "file": "067.wav",
+  "bytes": 922044,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 68,
+  "file": "068.wav",
+  "bytes": 585552,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 69,
+  "file": "069.wav",
+  "bytes": 397280,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 70,
+  "file": "070.wav",
+  "bytes": 471084,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 71,
+  "file": "071.wav",
+  "bytes": 626040,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 72,
+  "file": "072.wav",
+  "bytes": 281720,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 73,
+  "file": "073.wav",
+  "bytes": 477264,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 74,
+  "file": "074.wav",
+  "bytes": 467812,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 75,
+  "file": "075.wav",
+  "bytes": 739160,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 76,
+  "file": "076.wav",
+  "bytes": 963884,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 77,
+  "file": "077.wav",
+  "bytes": 477228,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 78,
+  "file": "078.wav",
+  "bytes": 708728,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 79,
+  "file": "079.wav",
+  "bytes": 725112,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 80,
+  "file": "080.wav",
+  "bytes": 504952,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 81,
+  "file": "081.wav",
+  "bytes": 714048,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 82,
+  "file": "082.wav",
+  "bytes": 1009752,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 83,
+  "file": "083.wav",
+  "bytes": 739372,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 84,
+  "file": "084.wav",
+  "bytes": 406052,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 85,
+  "file": "085.wav",
+  "bytes": 533618,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 86,
+  "file": "086.wav",
+  "bytes": 263344,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 87,
+  "file": "087.wav",
+  "bytes": 43790,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 88,
+  "file": "088.wav",
+  "bytes": 534780,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 89,
+  "file": "089.wav",
+  "bytes": 1063878,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 90,
+  "file": "090.wav",
+  "bytes": 608730,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 91,
+  "file": "091.wav",
+  "bytes": 175662,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 92,
+  "file": "092.wav",
+  "bytes": 292728,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 93,
+  "file": "093.wav",
+  "bytes": 414924,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 94,
+  "file": "094.wav",
+  "bytes": 395372,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 95,
+  "file": "095.wav",
+  "bytes": 192996,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 96,
+  "file": "096.wav",
+  "bytes": 136972,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 97,
+  "file": "097.wav",
+  "bytes": 283384,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 98,
+  "file": "098.wav",
+  "bytes": 235040,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 99,
+  "file": "099.wav",
+  "bytes": 280608,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 100,
+  "file": "100.wav",
+  "bytes": 206360,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 101,
+  "file": "101.wav",
+  "bytes": 176444,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 102,
+  "file": "102.wav",
+  "bytes": 349716,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 103,
+  "file": "103.wav",
+  "bytes": 365808,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 104,
+  "file": "104.wav",
+  "bytes": 405324,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 105,
+  "file": "105.wav",
+  "bytes": 417888,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 106,
+  "file": "106.wav",
+  "bytes": 142380,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 107,
+  "file": "107.wav",
+  "bytes": 111500,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 108,
+  "file": "108.wav",
+  "bytes": 295676,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 109,
+  "file": "109.wav",
+  "bytes": 132460,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 110,
+  "file": "110.wav",
+  "bytes": 307596,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 111,
+  "file": "111.wav",
+  "bytes": 174380,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 112,
+  "file": "112.wav",
+  "bytes": 127992,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 113,
+  "file": "113.wav",
+  "bytes": 91244,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 114,
+  "file": "114.wav",
+  "bytes": 112892,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 115,
+  "file": "115.wav",
+  "bytes": 156204,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 116,
+  "file": "116.wav",
+  "bytes": 118056,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 117,
+  "file": "117.wav",
+  "bytes": 205476,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 118,
+  "file": "118.wav",
+  "bytes": 219384,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 119,
+  "file": "119.wav",
+  "bytes": 202692,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 120,
+  "file": "120.wav",
+  "bytes": 119844,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 121,
+  "file": "121.wav",
+  "bytes": 253324,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 122,
+  "file": "122.wav",
+  "bytes": 122228,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 123,
+  "file": "123.wav",
+  "bytes": 98388,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 124,
+  "file": "124.wav",
+  "bytes": 130576,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 125,
+  "file": "125.wav",
+  "bytes": 93580,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 126,
+  "file": "126.wav",
+  "bytes": 205676,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 127,
+  "file": "127.wav",
+  "bytes": 352812,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 128,
+  "file": "128.wav",
+  "bytes": 122228,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 129,
+  "file": "129.wav",
+  "bytes": 165144,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 130,
+  "file": "130.wav",
+  "bytes": 183804,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 131,
+  "file": "131.wav",
+  "bytes": 176428,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 132,
+  "file": "132.wav",
+  "bytes": 176428,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 133,
+  "file": "133.wav",
+  "bytes": 257532,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 134,
+  "file": "134.wav",
+  "bytes": 76544,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 135,
+  "file": "135.wav",
+  "bytes": 96516,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 136,
+  "file": "136.wav",
+  "bytes": 561112,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 137,
+  "file": "137.wav",
+  "bytes": 82296,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 138,
+  "file": "138.wav",
+  "bytes": 251172,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 139,
+  "file": "139.wav",
+  "bytes": 91716,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 140,
+  "file": "140.wav",
+  "bytes": 53238,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 141,
+  "file": "141.wav",
+  "bytes": 176428,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 142,
+  "file": "142.wav",
+  "bytes": 21706,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 143,
+  "file": "143.wav",
+  "bytes": 68772,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 144,
+  "file": "144.wav",
+  "bytes": 155340,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 145,
+  "file": "145.wav",
+  "bytes": 61056,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 146,
+  "file": "146.wav",
+  "bytes": 66732,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 147,
+  "file": "147.wav",
+  "bytes": 91502,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 148,
+  "file": "148.wav",
+  "bytes": 70664,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 149,
+  "file": "149.wav",
+  "bytes": 94480,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 150,
+  "file": "150.wav",
+  "bytes": 173084,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 151,
+  "file": "151.wav",
+  "bytes": 557100,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 152,
+  "file": "152.wav",
+  "bytes": 194352,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 153,
+  "file": "153.wav",
+  "bytes": 99968,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 154,
+  "file": "154.wav",
+  "bytes": 143900,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 155,
+  "file": "155.wav",
+  "bytes": 343360,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 156,
+  "file": "156.wav",
+  "bytes": 289716,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 157,
+  "file": "157.wav",
+  "bytes": 107480,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 158,
+  "file": "158.wav",
+  "bytes": 292496,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 159,
+  "file": "159.wav",
+  "bytes": 30220,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 160,
+  "file": "160.wav",
+  "bytes": 50324,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 161,
+  "file": "161.wav",
+  "bytes": 24424,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 162,
+  "file": "162.wav",
+  "bytes": 63912,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 163,
+  "file": "163.wav",
+  "bytes": 75436,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 164,
+  "file": "164.wav",
+  "bytes": 28908,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 165,
+  "file": "165.wav",
+  "bytes": 50508,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 166,
+  "file": "166.wav",
+  "bytes": 62252,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 167,
+  "file": "167.wav",
+  "bytes": 43128,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 168,
+  "file": "168.wav",
+  "bytes": 69420,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 169,
+  "file": "169.wav",
+  "bytes": 85548,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 170,
+  "file": "170.wav",
+  "bytes": 215116,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 171,
+  "file": "171.wav",
+  "bytes": 157396,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 172,
+  "file": "172.wav",
+  "bytes": 107272,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 173,
+  "file": "173.wav",
+  "bytes": 100652,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 174,
+  "file": "174.wav",
+  "bytes": 61832,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 175,
+  "file": "175.wav",
+  "bytes": 267308,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 176,
+  "file": "176.wav",
+  "bytes": 125748,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 177,
+  "file": "177.wav",
+  "bytes": 125996,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 178,
+  "file": "178.wav",
+  "bytes": 29316,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 179,
+  "file": "179.wav",
+  "bytes": 25624,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 180,
+  "file": "180.wav",
+  "bytes": 114220,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 181,
+  "file": "181.wav",
+  "bytes": 49312,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 182,
+  "file": "182.wav",
+  "bytes": 78636,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 183,
+  "file": "183.wav",
+  "bytes": 56356,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 184,
+  "file": "184.wav",
+  "bytes": 82732,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 185,
+  "file": "185.wav",
+  "bytes": 40608,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 186,
+  "file": "186.wav",
+  "bytes": 113684,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 187,
+  "file": "187.wav",
+  "bytes": 88236,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 188,
+  "file": "188.wav",
+  "bytes": 33324,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 189,
+  "file": "189.wav",
+  "bytes": 61484,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 190,
+  "file": "190.wav",
+  "bytes": 53804,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 191,
+  "file": "191.wav",
+  "bytes": 144940,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 192,
+  "file": "192.wav",
+  "bytes": 162860,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 193,
+  "file": "193.wav",
+  "bytes": 110124,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 194,
+  "file": "194.wav",
+  "bytes": 20132,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 195,
+  "file": "195.wav",
+  "bytes": 133520,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 196,
+  "file": "196.wav",
+  "bytes": 176428,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 197,
+  "file": "197.wav",
+  "bytes": 83896,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 198,
+  "file": "198.wav",
+  "bytes": 58156,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 199,
+  "file": "199.wav",
+  "bytes": 202284,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 200,
+  "file": "200.wav",
+  "bytes": 59180,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 201,
+  "file": "201.wav",
+  "bytes": 377928,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 202,
+  "file": "202.wav",
+  "bytes": 313556,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 203,
+  "file": "203.wav",
+  "bytes": 320092,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 204,
+  "file": "204.wav",
+  "bytes": 932244,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 205,
+  "file": "205.wav",
+  "bytes": 312364,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 206,
+  "file": "206.wav",
+  "bytes": 433848,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 207,
+  "file": "207.wav",
+  "bytes": 265138,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 208,
+  "file": "208.wav",
+  "bytes": 136748,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 209,
+  "file": "209.wav",
+  "bytes": 81896,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 210,
+  "file": "210.wav",
+  "bytes": 117656,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 211,
+  "file": "211.wav",
+  "bytes": 118452,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 212,
+  "file": "212.wav",
+  "bytes": 81100,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 213,
+  "file": "213.wav",
+  "bytes": 261648,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 214,
+  "file": "214.wav",
+  "bytes": 250372,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 215,
+  "file": "215.wav",
+  "bytes": 34012,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 216,
+  "file": "216.wav",
+  "bytes": 29390,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 217,
+  "file": "217.wav",
+  "bytes": 240954,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 218,
+  "file": "218.wav",
+  "bytes": 96152,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 219,
+  "file": "219.wav",
+  "bytes": 16172,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 220,
+  "file": "220.wav",
+  "bytes": 173100,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 221,
+  "file": "221.wav",
+  "bytes": 122140,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 222,
+  "file": "222.wav",
+  "bytes": 70444,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 223,
+  "file": "223.wav",
+  "bytes": 84116,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 224,
+  "file": "224.wav",
+  "bytes": 300836,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 225,
+  "file": "225.wav",
+  "bytes": 240076,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 226,
+  "file": "226.wav",
+  "bytes": 244240,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 227,
+  "file": "227.wav",
+  "bytes": 346156,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 228,
+  "file": "228.wav",
+  "bytes": 156860,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 229,
+  "file": "229.wav",
+  "bytes": 147976,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 230,
+  "file": "230.wav",
+  "bytes": 235340,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 231,
+  "file": "231.wav",
+  "bytes": 127532,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 232,
+  "file": "232.wav",
+  "bytes": 282668,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 233,
+  "file": "233.wav",
+  "bytes": 234540,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 234,
+  "file": "234.wav",
+  "bytes": 176176,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 235,
+  "file": "235.wav",
+  "bytes": 120604,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 236,
+  "file": "236.wav",
+  "bytes": 207916,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 237,
+  "file": "237.wav",
+  "bytes": 338368,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 238,
+  "file": "238.wav",
+  "bytes": 91716,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 239,
+  "file": "239.wav",
+  "bytes": 33800,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 240,
+  "file": "240.wav",
+  "bytes": 143048,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 241,
+  "file": "241.wav",
+  "bytes": 163124,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 242,
+  "file": "242.wav",
+  "bytes": 251736,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 243,
+  "file": "243.wav",
+  "bytes": 126628,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 244,
+  "file": "244.wav",
+  "bytes": 189980,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 245,
+  "file": "245.wav",
+  "bytes": 128288,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 246,
+  "file": "246.wav",
+  "bytes": 74540,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 247,
+  "file": "247.wav",
+  "bytes": 159696,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 248,
+  "file": "248.wav",
+  "bytes": 293900,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 249,
+  "file": "249.wav",
+  "bytes": 133644,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 250,
+  "file": "250.wav",
+  "bytes": 48608,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 251,
+  "file": "251.wav",
+  "bytes": 161836,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 252,
+  "file": "252.wav",
+  "bytes": 225888,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 253,
+  "file": "253.wav",
+  "bytes": 636054,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 254,
+  "file": "254.wav",
+  "bytes": 164360,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 255,
+  "file": "255.wav",
+  "bytes": 111676,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 256,
+  "file": "256.wav",
+  "bytes": 145794,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 257,
+  "file": "257.wav",
+  "bytes": 89700,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 258,
+  "file": "258.wav",
+  "bytes": 149548,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 259,
+  "file": "259.wav",
+  "bytes": 78636,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 260,
+  "file": "260.wav",
+  "bytes": 115756,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 261,
+  "file": "261.wav",
+  "bytes": 270466,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 262,
+  "file": "262.wav",
+  "bytes": 109868,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 263,
+  "file": "263.wav",
+  "bytes": 46500,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 264,
+  "file": "264.wav",
+  "bytes": 289312,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 265,
+  "file": "265.wav",
+  "bytes": 335408,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 266,
+  "file": "266.wav",
+  "bytes": 196852,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 267,
+  "file": "267.wav",
+  "bytes": 185136,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 268,
+  "file": "268.wav",
+  "bytes": 335980,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 269,
+  "file": "269.wav",
+  "bytes": 59180,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 270,
+  "file": "270.wav",
+  "bytes": 44036,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 271,
+  "file": "271.wav",
+  "bytes": 90156,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 272,
+  "file": "272.wav",
+  "bytes": 108932,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 273,
+  "file": "273.wav",
+  "bytes": 76076,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 274,
+  "file": "274.wav",
+  "bytes": 129440,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 275,
+  "file": "275.wav",
+  "bytes": 129440,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 276,
+  "file": "276.wav",
+  "bytes": 124284,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 277,
+  "file": "277.wav",
+  "bytes": 162348,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 278,
+  "file": "278.wav",
+  "bytes": 160300,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 279,
+  "file": "279.wav",
+  "bytes": 198188,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 280,
+  "file": "280.wav",
+  "bytes": 166444,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 281,
+  "file": "281.wav",
+  "bytes": 167876,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 282,
+  "file": "282.wav",
+  "bytes": 144940,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 283,
+  "file": "283.wav",
+  "bytes": 268320,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 284,
+  "file": "284.wav",
+  "bytes": 114476,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 285,
+  "file": "285.wav",
+  "bytes": 132640,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 286,
+  "file": "286.wav",
+  "bytes": 440776,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 287,
+  "file": "287.wav",
+  "bytes": 342332,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 288,
+  "file": "288.wav",
+  "bytes": 371872,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 289,
+  "file": "289.wav",
+  "bytes": 230550,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 290,
+  "file": "290.wav",
+  "bytes": 370732,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 291,
+  "file": "291.wav",
+  "bytes": 98604,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 292,
+  "file": "292.wav",
+  "bytes": 266020,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 293,
+  "file": "293.wav",
+  "bytes": 486964,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 294,
+  "file": "294.wav",
+  "bytes": 352844,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 295,
+  "file": "295.wav",
+  "bytes": 269476,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 296,
+  "file": "296.wav",
+  "bytes": 224252,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 297,
+  "file": "297.wav",
+  "bytes": 382292,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 298,
+  "file": "298.wav",
+  "bytes": 344980,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 299,
+  "file": "299.wav",
+  "bytes": 547652,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 300,
+  "file": "300.wav",
+  "bytes": 419608,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 301,
+  "file": "301.wav",
+  "bytes": 437684,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 302,
+  "file": "302.wav",
+  "bytes": 520656,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 303,
+  "file": "303.wav",
+  "bytes": 553216,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 304,
+  "file": "304.wav",
+  "bytes": 442152,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 305,
+  "file": "305.wav",
+  "bytes": 696280,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 306,
+  "file": "306.wav",
+  "bytes": 468976,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 307,
+  "file": "307.wav",
+  "bytes": 397524,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 308,
+  "file": "308.wav",
+  "bytes": 458536,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 309,
+  "file": "309.wav",
+  "bytes": 391192,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 310,
+  "file": "310.wav",
+  "bytes": 570560,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 311,
+  "file": "311.wav",
+  "bytes": 45632,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 312,
+  "file": "312.wav",
+  "bytes": 691372,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 313,
+  "file": "313.wav",
+  "bytes": 73500,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 314,
+  "file": "314.wav",
+  "bytes": 612656,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 315,
+  "file": "315.wav",
+  "bytes": 49068,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 316,
+  "file": "316.wav",
+  "bytes": 572292,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 317,
+  "file": "317.wav",
+  "bytes": 361820,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 318,
+  "file": "318.wav",
+  "bytes": 450108,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 319,
+  "file": "319.wav",
+  "bytes": 450108,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 320,
+  "file": "320.wav",
+  "bytes": 89692,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 321,
+  "file": "321.wav",
+  "bytes": 500760,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 322,
+  "file": "322.wav",
+  "bytes": 565932,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 323,
+  "file": "323.wav",
+  "bytes": 79360,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 324,
+  "file": "324.wav",
+  "bytes": 300160,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 325,
+  "file": "325.wav",
+  "bytes": 718516,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 326,
+  "file": "326.wav",
+  "bytes": 613604,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 327,
+  "file": "327.wav",
+  "bytes": 53804,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 328,
+  "file": "328.wav",
+  "bytes": 615208,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 329,
+  "file": "329.wav",
+  "bytes": 367236,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 330,
+  "file": "330.wav",
+  "bytes": 53804,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 331,
+  "file": "331.wav",
+  "bytes": 395372,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 332,
+  "file": "332.wav",
+  "bytes": 377928,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 333,
+  "file": "333.wav",
+  "bytes": 313556,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 334,
+  "file": "334.wav",
+  "bytes": 320062,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 335,
+  "file": "335.wav",
+  "bytes": 932244,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 336,
+  "file": "336.wav",
+  "bytes": 312364,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 337,
+  "file": "337.wav",
+  "bytes": 312364,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 338,
+  "file": "338.wav",
+  "bytes": 433848,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 339,
+  "file": "339.wav",
+  "bytes": 111448,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 340,
+  "file": "340.wav",
+  "bytes": 451088,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 341,
+  "file": "341.wav",
+  "bytes": 144336,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 342,
+  "file": "342.wav",
+  "bytes": 171104,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 343,
+  "file": "343.wav",
+  "bytes": 229028,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 344,
+  "file": "344.wav",
+  "bytes": 289500,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 345,
+  "file": "345.wav",
+  "bytes": 252788,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 346,
+  "file": "346.wav",
+  "bytes": 197904,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 347,
+  "file": "347.wav",
+  "bytes": 249196,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 348,
+  "file": "348.wav",
+  "bytes": 181464,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 349,
+  "file": "349.wav",
+  "bytes": 424256,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 350,
+  "file": "350.wav",
+  "bytes": 553216,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 351,
+  "file": "351.wav",
+  "bytes": 882424,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 352,
+  "file": "352.wav",
+  "bytes": 422500,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 353,
+  "file": "353.wav",
+  "bytes": 334732,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 354,
+  "file": "354.wav",
+  "bytes": 759652,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 355,
+  "file": "355.wav",
+  "bytes": 52240,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 356,
+  "file": "356.wav",
+  "bytes": 319280,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 357,
+  "file": "357.wav",
+  "bytes": 426164,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 358,
+  "file": "358.wav",
+  "bytes": 284904,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 359,
+  "file": "359.wav",
+  "bytes": 314780,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 360,
+  "file": "360.wav",
+  "bytes": 389896,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 361,
+  "file": "361.wav",
+  "bytes": 256768,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 362,
+  "file": "362.wav",
+  "bytes": 126620,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 363,
+  "file": "363.wav",
+  "bytes": 126276,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 364,
+  "file": "364.wav",
+  "bytes": 386224,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 365,
+  "file": "365.wav",
+  "bytes": 499272,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 366,
+  "file": "366.wav",
+  "bytes": 293804,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 367,
+  "file": "367.wav",
+  "bytes": 397712,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 368,
+  "file": "368.wav",
+  "bytes": 668220,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 369,
+  "file": "369.wav",
+  "bytes": 459828,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 370,
+  "file": "370.wav",
+  "bytes": 926024,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 371,
+  "file": "371.wav",
+  "bytes": 602720,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 372,
+  "file": "372.wav",
+  "bytes": 705644,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 373,
+  "file": "373.wav",
+  "bytes": 450108,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 374,
+  "file": "374.wav",
+  "bytes": 180780,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 375,
+  "file": "375.wav",
+  "bytes": 142632,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 376,
+  "file": "376.wav",
+  "bytes": 312836,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 377,
+  "file": "377.wav",
+  "bytes": 86464,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 378,
+  "file": "378.wav",
+  "bytes": 773484,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 379,
+  "file": "379.wav",
+  "bytes": 385664,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 380,
+  "file": "380.wav",
+  "bytes": 281476,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 381,
+  "file": "381.wav",
+  "bytes": 456208,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 382,
+  "file": "382.wav",
+  "bytes": 602492,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 383,
+  "file": "383.wav",
+  "bytes": 519748,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 384,
+  "file": "384.wav",
+  "bytes": 446428,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 385,
+  "file": "385.wav",
+  "bytes": 515888,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 386,
+  "file": "386.wav",
+  "bytes": 602208,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 387,
+  "file": "387.wav",
+  "bytes": 489836,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 388,
+  "file": "388.wav",
+  "bytes": 710584,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 389,
+  "file": "389.wav",
+  "bytes": 515680,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 390,
+  "file": "390.wav",
+  "bytes": 525296,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 391,
+  "file": "391.wav",
+  "bytes": 453184,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 392,
+  "file": "392.wav",
+  "bytes": 625400,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 393,
+  "file": "393.wav",
+  "bytes": 571772,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 394,
+  "file": "394.wav",
+  "bytes": 301268,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 395,
+  "file": "395.wav",
+  "bytes": 326580,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 396,
+  "file": "396.wav",
+  "bytes": 468092,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 397,
+  "file": "397.wav",
+  "bytes": 619848,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 398,
+  "file": "398.wav",
+  "bytes": 311132,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 399,
+  "file": "399.wav",
+  "bytes": 861552,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 400,
+  "file": "400.wav",
+  "bytes": 300076,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 401,
+  "file": "401.wav",
+  "bytes": 543552,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 402,
+  "file": "402.wav",
+  "bytes": 842520,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 403,
+  "file": "403.wav",
+  "bytes": 397712,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 404,
+  "file": "404.wav",
+  "bytes": 333684,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 405,
+  "file": "405.wav",
+  "bytes": 457828,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 406,
+  "file": "406.wav",
+  "bytes": 686740,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 407,
+  "file": "407.wav",
+  "bytes": 92488,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 408,
+  "file": "408.wav",
+  "bytes": 424256,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 409,
+  "file": "409.wav",
+  "bytes": 553216,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 410,
+  "file": "410.wav",
+  "bytes": 865736,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 411,
+  "file": "411.wav",
+  "bytes": 144084,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 412,
+  "file": "412.wav",
+  "bytes": 817084,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 413,
+  "file": "413.wav",
+  "bytes": 611764,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 414,
+  "file": "414.wav",
+  "bytes": 37040,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 415,
+  "file": "415.wav",
+  "bytes": 67136,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 416,
+  "file": "416.wav",
+  "bytes": 85028,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 417,
+  "file": "417.wav",
+  "bytes": 55632,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 418,
+  "file": "418.wav",
+  "bytes": 58996,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 419,
+  "file": "419.wav",
+  "bytes": 83892,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 420,
+  "file": "420.wav",
+  "bytes": 186556,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 421,
+  "file": "421.wav",
+  "bytes": 69700,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 422,
+  "file": "422.wav",
+  "bytes": 618388,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 423,
+  "file": "423.wav",
+  "bytes": 626336,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 424,
+  "file": "424.wav",
+  "bytes": 99572,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 425,
+  "file": "425.wav",
+  "bytes": 265356,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 426,
+  "file": "426.wav",
+  "bytes": 705644,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 427,
+  "file": "427.wav",
+  "bytes": 78064,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 428,
+  "file": "428.wav",
+  "bytes": 596136,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 429,
+  "file": "429.wav",
+  "bytes": 703432,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 430,
+  "file": "430.wav",
+  "bytes": 555600,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 431,
+  "file": "431.wav",
+  "bytes": 563820,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 432,
+  "file": "432.wav",
+  "bytes": 825032,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 433,
+  "file": "433.wav",
+  "bytes": 910004,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 434,
+  "file": "434.wav",
+  "bytes": 705348,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 435,
+  "file": "435.wav",
+  "bytes": 352844,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 436,
+  "file": "436.wav",
+  "bytes": 631104,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 437,
+  "file": "437.wav",
+  "bytes": 1162416,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 438,
+  "file": "438.wav",
+  "bytes": 927560,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 439,
+  "file": "439.wav",
+  "bytes": 217268,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 440,
+  "file": "440.wav",
+  "bytes": 152476,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 441,
+  "file": "441.wav",
+  "bytes": 97784,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 442,
+  "file": "442.wav",
+  "bytes": 121916,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 443,
+  "file": "443.wav",
+  "bytes": 602720,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 444,
+  "file": "444.wav",
+  "bytes": 175232,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 445,
+  "file": "445.wav",
+  "bytes": 113004,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 446,
+  "file": "446.wav",
+  "bytes": 74388,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 447,
+  "file": "447.wav",
+  "bytes": 194268,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 448,
+  "file": "448.wav",
+  "bytes": 619980,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 449,
+  "file": "449.wav",
+  "bytes": 480096,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 450,
+  "file": "450.wav",
+  "bytes": 910004,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 451,
+  "file": "451.wav",
+  "bytes": 785296,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 452,
+  "file": "452.wav",
+  "bytes": 42528,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 453,
+  "file": "453.wav",
+  "bytes": 78064,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 454,
+  "file": "454.wav",
+  "bytes": 520096,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 455,
+  "file": "455.wav",
+  "bytes": 93620,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 456,
+  "file": "456.wav",
+  "bytes": 139184,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 457,
+  "file": "457.wav",
+  "bytes": 139652,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 458,
+  "file": "458.wav",
+  "bytes": 79380,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 459,
+  "file": "459.wav",
+  "bytes": 59436,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 460,
+  "file": "460.wav",
+  "bytes": 115756,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 461,
+  "file": "461.wav",
+  "bytes": 39244,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 462,
+  "file": "462.wav",
+  "bytes": 130860,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 463,
+  "file": "463.wav",
+  "bytes": 92844,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 464,
+  "file": "464.wav",
+  "bytes": 115756,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 465,
+  "file": "465.wav",
+  "bytes": 130958,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 466,
+  "file": "466.wav",
+  "bytes": 35808,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 467,
+  "file": "467.wav",
+  "bytes": 122510,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 468,
+  "file": "468.wav",
+  "bytes": 62586,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 469,
+  "file": "469.wav",
+  "bytes": 94224,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 470,
+  "file": "470.wav",
+  "bytes": 23052,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 471,
+  "file": "471.wav",
+  "bytes": 35152,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 472,
+  "file": "472.wav",
+  "bytes": 87696,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 473,
+  "file": "473.wav",
+  "bytes": 35372,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 474,
+  "file": "474.wav",
+  "bytes": 60320,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 475,
+  "file": "475.wav",
+  "bytes": 45520,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 476,
+  "file": "476.wav",
+  "bytes": 147600,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 477,
+  "file": "477.wav",
+  "bytes": 62586,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 478,
+  "file": "478.wav",
+  "bytes": 52752,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 479,
+  "file": "479.wav",
+  "bytes": 162958,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 480,
+  "file": "480.wav",
+  "bytes": 96398,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 481,
+  "file": "481.wav",
+  "bytes": 31090,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 482,
+  "file": "482.wav",
+  "bytes": 94224,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 483,
+  "file": "483.wav",
+  "bytes": 98958,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 484,
+  "file": "484.wav",
+  "bytes": 92786,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 485,
+  "file": "485.wav",
+  "bytes": 31090,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 486,
+  "file": "486.wav",
+  "bytes": 62586,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 487,
+  "file": "487.wav",
+  "bytes": 295456,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 488,
+  "file": "488.wav",
+  "bytes": 89206,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 489,
+  "file": "489.wav",
+  "bytes": 59948,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 490,
+  "file": "490.wav",
+  "bytes": 62586,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 491,
+  "file": "491.wav",
+  "bytes": 59886,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 492,
+  "file": "492.wav",
+  "bytes": 74640,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 493,
+  "file": "493.wav",
+  "bytes": 60048,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 494,
+  "file": "494.wav",
+  "bytes": 128086,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 495,
+  "file": "495.wav",
+  "bytes": 122034,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 496,
+  "file": "496.wav",
+  "bytes": 104658,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 497,
+  "file": "497.wav",
+  "bytes": 63888,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 498,
+  "file": "498.wav",
+  "bytes": 333356,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 499,
+  "file": "499.wav",
+  "bytes": 1234122,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 500,
+  "file": "500.wav",
+  "bytes": 2557518,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ },
+ {
+  "index": 501,
+  "file": "501.wav",
+  "bytes": 189980,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 502,
+  "file": "502.wav",
+  "bytes": 191924,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 503,
+  "file": "503.wav",
+  "bytes": 168492,
+  "channels": 2,
+  "rate": 22050,
+  "bits": 16
+ },
+ {
+  "index": 504,
+  "file": "504.wav",
+  "bytes": 30436,
+  "channels": 1,
+  "rate": 22050,
+  "bits": 8
+ },
+ {
+  "index": 505,
+  "file": "505.wav",
+  "bytes": 1859628,
+  "channels": 2,
+  "rate": 44100,
+  "bits": 16
+ }
+]

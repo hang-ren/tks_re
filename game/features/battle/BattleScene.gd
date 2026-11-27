@@ -1140,7 +1140,7 @@ func _set_unit_frame(unit: Dictionary, force: bool) -> void:
 	var png := String(frame.get("png", ""))
 	if png.is_empty():
 		return
-	sprite.texture = Assets.load_texture("jvg/" + jvg_kind + "/" + png, true)
+	sprite.texture = Assets.load_texture("jvg/" + jvg_kind + "/" + png)
 	sprite.position = Vector2(float(frame.get("x_off", 0)), float(frame.get("y_off", 0)))
 
 func _action_layer_lookup(action: Dictionary) -> Dictionary:
@@ -1285,7 +1285,7 @@ func _action_visuals(action: Dictionary, group: int, action_frame: int) -> Array
 			# alpha 语义，避免误用乘法导致特效整体变暗。
 			modulate.a = float(blend_value) / 255.0
 		visuals.append({
-			"texture": Assets.load_texture("jvg/%s/%s" % [jvg_kind, png], true),
+			"texture": Assets.load_texture("jvg/%s/%s" % [jvg_kind, png]),
 			"position": Vector2(float(frame.get("x_off", 0)) + x_offset, float(frame.get("y_off", 0)) + y_offset),
 			"blend_mode": blend_mode,
 			"modulate": modulate,

@@ -97,7 +97,7 @@ func build(lib: String, block: int, anim_name: String = "default",
 	var offsets: Array = []
 	for i in range(start, end + 1):
 		var frame: Dictionary = frames[i]
-		var texture := Assets.load_texture("jvg/%s/" % lib + String(frame.get("png", "")), true)
+		var texture := Assets.load_texture("jvg/%s/" % lib + String(frame.get("png", "")))
 		if texture == null:
 			continue
 		sf.add_frame(anim_name, texture)
@@ -188,7 +188,7 @@ func build_all_directions(lib: String, block: int, dir_mode: int,
 			if i >= frames.size():
 				break
 			var frame: Dictionary = frames[i]
-			var texture := Assets.load_texture("jvg/%s/" % lib + String(frame.get("png", "")), true)
+			var texture := Assets.load_texture("jvg/%s/" % lib + String(frame.get("png", "")))
 			if texture == null:
 				continue
 			sf.add_frame(name, texture)

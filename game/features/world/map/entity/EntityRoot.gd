@@ -64,9 +64,6 @@ func setup(rec: EntityRecord, owner_map: MapScene, sequence: FrameSequence) -> v
 	position = Vector2(rec.x, rec.y)
 	entity_depth = rec.terrain_depth
 	sprite.position = rec.draw_offset
-	# HD 帧是 2x 纹理；0.5 缩放把尺寸还原为 1x 逻辑尺寸。
-	sprite.scale = Vector2(0.5, 0.5)
-	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	direction = rec.direction
 	enabled_state = rec.enabled
 	visible_state = rec.visible

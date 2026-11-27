@@ -69,34 +69,14 @@ func load_image(rel: String) -> Image:
 	_image_cache[rel] = image
 	return image
 
-func load_texture(rel: String, hd: bool = false) -> Texture2D:
-	var cache_key := rel + ("#2x" if hd else "#1x")
-	if _texture_cache.has(cache_key):
-		return _texture_cache[cache_key]
-	# 非精灵调用（UI/阴影/菜单）优先用原版 1x PNG：布局与像素都和原来一致。
-	# 精灵调用（地图/战斗/光标）显式传 hd=true，拿 2x WebP。
-	if not hd and rel.ends_with(".webp") and rel.begins_with("jvg/"):
-		var png_rel := rel.substr(0, rel.length() - 5) + ".png"
-		if FileAccess.file_exists(file_path(png_rel)):
-			var png_texture := load_texture(png_rel)
-			_texture_cache[cache_key] = png_texture
-			return png_texture
-	if hd and rel.ends_with(".png") and rel.begins_with("jvg/"):
-		var webp_rel := rel.substr(0, rel.length() - 4) + ".webp"
-		if FileAccess.file_exists(file_path(webp_rel)):
-			var webp_texture := load_texture(webp_rel, true)
-			_texture_cache[cache_key] = webp_texture
-			return webp_texture
+func load_texture(rel: String) -> Texture2D:
+	if _texture_cache.has(rel):
+		return _texture_cache[rel]
 	var image := load_image(rel)
 	if image == null:
 		return null
-	if not hd and rel.ends_with(".webp") and rel.begins_with("jvg/"):
-		var half := image.duplicate()
-		half.resize(maxi(1, image.get_width() / 2), maxi(1, image.get_height() / 2),
-			Image.INTERPOLATE_LANCZOS)
-		image = half
 	var texture := ImageTexture.create_from_image(image)
-	_texture_cache[cache_key] = texture
+	_texture_cache[rel] = texture
 	return texture
 
 func load_wav(rel: String) -> AudioStream:

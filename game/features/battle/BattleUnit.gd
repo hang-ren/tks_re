@@ -28,22 +28,6 @@ extends Node2D
 
 var _blend_materials: Dictionary = {}
 
-func _ready() -> void:
-	# HD 资源是 2x；所有单位图层都用 0.5 缩放保持原版 1x 逻辑尺寸与位置。
-	var hd_scale := Vector2(0.5, 0.5)
-	if sprite != null:
-		sprite.scale = hd_scale
-		sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	for node in [hit_overlay, hit_overlay_mid, hit_overlay_far]:
-		var overlay := node as Sprite2D
-		if overlay != null:
-			overlay.scale = hd_scale
-			overlay.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	for layer_sprite in action_sprites:
-		if layer_sprite != null:
-			layer_sprite.scale = hd_scale
-			layer_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-
 ## 把精灵换成图集中的某一帧。原版战斗帧按 (block, frame) 取 Awt/Awk/Aa。
 func set_frame_texture(texture: Texture2D, offset: Vector2 = Vector2.ZERO) -> void:
 	if sprite == null:

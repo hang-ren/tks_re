@@ -80,6 +80,15 @@ func _run() -> void:
 	_check(_has_visual_type(at_four, 2), "TKAct6 type2 starts at delay 4")
 	_check(not _has_visual_type(at_four, 3), "TKAct6 type3 is hidden at frame 4 (delay 5)")
 	_check(_has_visual_type(at_five, 3), "TKAct6 type3 appears one tick later at frame 5")
+	# 视频 t≈3.53 黄色剑弧、t≈3.73 红色受击爆点：对应 type2 先播、type3 后到的
+	# 长兵器类动作（如 TKAct7/8/9：type2 delay=1，type3 delay=4/6/8）。
+	var a7: Dictionary = GameData.tkact_action(7)
+	_check(_has_visual_type(battle._action_visuals(a7, 0, 1), 2),
+		"TKAct7 type2 arc starts at frame 1")
+	_check(not _has_visual_type(battle._action_visuals(a7, 0, 3), 3),
+		"TKAct7 type3 hit effect is still absent at frame 3")
+	_check(_has_visual_type(battle._action_visuals(a7, 0, 4), 3),
+		"TKAct7 type3 hit effect arrives at frame 4, after the arc")
 
 	# ---- 2. 分段伤害同批、同命中帧 ----
 	var skill_action: Dictionary = GameData.tkact_action(24)

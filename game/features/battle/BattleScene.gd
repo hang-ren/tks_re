@@ -3098,6 +3098,15 @@ func _attack(attacker: Dictionary, target: Dictionary) -> void:
 	# _fire_action_events 在那一拍执行。动画播放期间不消耗 a2c6a8 随机流，
 	# 所以提前掷骰与原版随机顺序一致。
 	var action: Dictionary = _prepare_attack_action(attacker)
+	if OS.get_environment("SANGUO_BATTLE_DEBUG") == "1" and not action.is_empty():
+		var layer_brief: Array = []
+		for layer: Dictionary in action.get("layers", []):
+			layer_brief.append("t%d/d%d/f%d-%d" % [int(layer.get("type", 0)),
+				int(layer.get("start_delay", 0)), int(layer.get("first_frame", 0)),
+				int(layer.get("last_frame", 0))])
+		print("[battle] normal attack kon=", _attack_kon_index(attacker),
+			" tkact=", int(action.get("tkact", -1)), " layers=", layer_brief,
+			" events=", GameData.action_event_frames(action))
 	var event_frames: Array = GameData.action_event_frames(action)
 	var distance := _grid_dist(attacker["cell"], target["cell"])
 	if distance > 1:

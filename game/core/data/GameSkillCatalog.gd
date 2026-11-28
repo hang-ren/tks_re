@@ -153,7 +153,7 @@ func attack_anim(character_id: int) -> Dictionary:
 	if raw.size() <= 525:
 		return {}
 	var kon_idx := int(raw[525])
-	if kon_idx <= 0 or kon_idx >= tkkon_records.size():
+	if kon_idx < 0 or kon_idx >= tkkon_records.size():
 		return {}
 	var tkact_id := int(tkkon_records[kon_idx].get("tkact_id", -1))
 	if tkact_id < 0 or tkact_id >= tkact_records.size():

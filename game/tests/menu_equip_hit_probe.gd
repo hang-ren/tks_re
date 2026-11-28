@@ -164,7 +164,9 @@ func _run() -> void:
 	_push_button(Vector2(556, 250), MOUSE_BUTTON_RIGHT, true)
 	await get_tree().process_frame
 	_check("detail_property_click_has_no_item", menu._detail_item, -1)
+	_check("detail_property_click_closes_menu", not menu.visible)
 	_push_button(Vector2(556, 250), MOUSE_BUTTON_RIGHT, false)
+	menu.open("equip")
 
 	# ---- 10. 装备页三个分类页签可点击（BUG：命中表里原先没有它们）----
 	# 页签几何 = (230 + 61*i, 51, 56, 24)，与 _draw_equip 的 _draw_category_tabs 同源。

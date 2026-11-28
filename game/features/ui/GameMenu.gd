@@ -270,8 +270,10 @@ func _on_canvas_input(event: InputEvent) -> void:
 		elif event is InputEventMouseButton and event.pressed:
 			if event.button_index == MOUSE_BUTTON_RIGHT:
 				_confirm_pending_action(false)
+				accept_event()
 			elif event.button_index == MOUSE_BUTTON_LEFT:
 				_confirm_pending_action(CONFIRMATION_PAGE.choice_at(event.position) == 0)
+				accept_event()
 		return
 	if event is InputEventMouseMotion:
 		_hover = (event as InputEventMouseMotion).position
@@ -288,28 +290,14 @@ func _on_canvas_input(event: InputEvent) -> void:
 	elif event is InputEventMouseButton:
 		var mouse := event as InputEventMouseButton
 		if mouse.button_index == MOUSE_BUTTON_RIGHT and mouse.pressed:
-			if _travel_view.visible:
-				close()
-			elif _page == 2 or _page == 3:
-				var slot := _equipment_slot_at(mouse.position) if _page == 3 else -1
-				if slot >= 0:
-					_clear_detail()
-					if GameState.unequip_item(_member_id(), slot):
-						# 卸下装备同样走原版确认音（见 EQUIP_CONFIRM_SFX 说明）。
-						Audio.play_sfx(EQUIP_CONFIRM_SFX)
-					_refresh_pages()
-					return
-				var row := _row_at(mouse.position)
-				var row_item := _row_item(row) if row >= 0 else -1
-				_detail_held = true
-				_detail_item = row_item
-				_refresh_pages()
-			else:
-				close()
+			_handle_right_click(mouse.position)
+			accept_event()
 		elif mouse.button_index == MOUSE_BUTTON_WHEEL_UP and mouse.pressed:
 			_scroll(-1)
+			accept_event()
 		elif mouse.button_index == MOUSE_BUTTON_WHEEL_DOWN and mouse.pressed:
 			_scroll(1)
+			accept_event()
 		elif mouse.button_index == MOUSE_BUTTON_LEFT and mouse.pressed:
 			# 左键是"离开说明"的清除点：点行/点页签/点关闭都先收起说明框。
 			var had_detail := _detail_item >= 0 or _detail_held
@@ -324,6 +312,39 @@ func _on_canvas_input(event: InputEvent) -> void:
 			if _detail_item >= 0:
 				_detail_item = -1
 				_refresh_pages()
+
+func _handle_right_click(pos: Vector2) -> void:
+	if _confirmation_view.visible or _save_mode > 0 or _travel_view.visible:
+		close()
+		return
+	if _page == 1:
+		var slot := _skill_slot_at(pos)
+		var slots: Array = _character().get("skill_slots", [])
+		if slot >= 0 and slot < slots.size() and int(slots[slot]) >= 0 \
+				and GameState.user_skill_slot(slot):
+			GameState.clear_skill_slot(_member_id(), slot)
+			Audio.play_sfx(EQUIP_CONFIRM_SFX)
+			_refresh_pages()
+			return
+		close()
+		return
+	if _page == 3:
+		var slot := _equipment_slot_at(pos)
+		if slot >= 0:
+			_clear_detail()
+			if GameState.unequip_item(_member_id(), slot):
+				Audio.play_sfx(EQUIP_CONFIRM_SFX)
+				_refresh_pages()
+				return
+	if _page == 2 or _page == 3:
+		var row := _row_at(pos)
+		var row_item := _row_item(row) if row >= 0 else -1
+		if row_item >= 0:
+			_detail_held = true
+			_detail_item = row_item
+			_refresh_pages()
+			return
+	close()
 
 ## 右键按住时指针离开菜单画布：原版 hover 离开元素即收起；同时防止
 ## 松手事件落在画布外时 `_detail_held` 残留。
@@ -343,6 +364,18 @@ func _clear_detail() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not visible:
 		return
+	if event is InputEventMouseButton:
+		var mouse := event as InputEventMouseButton
+		var local := _canvas.get_global_transform_with_canvas().affine_inverse() * mouse.position
+		if mouse.button_index == MOUSE_BUTTON_RIGHT and mouse.pressed:
+			_handle_right_click(local)
+			get_viewport().set_input_as_handled()
+			return
+		if mouse.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] \
+				and mouse.pressed:
+			_scroll(-1 if mouse.button_index == MOUSE_BUTTON_WHEEL_UP else 1)
+			get_viewport().set_input_as_handled()
+			return
 	if event is InputEventKey:
 		var key := event as InputEventKey
 		if not key.pressed or key.echo:
@@ -394,7 +427,7 @@ func _roster_at(pos: Vector2) -> int:
 	return row
 
 func _skill_slot_at(pos: Vector2) -> int:
-	if pos.x < 440 or pos.x > 620:
+	if pos.x < 440 or pos.x > 620 or pos.y < 65:
 		return -1
 	var slot := int((pos.y - 65) / 35)
 	if slot < 0 or slot >= 6:
@@ -535,7 +568,7 @@ func _update_hover() -> void:
 	_refresh_pages()
 
 func _scroll(delta: int) -> void:
-	if _travel_view.visible:
+	if _travel_view.visible or _confirmation_view.visible:
 		return
 	if _save_mode > 0:
 		_save_page = clampi(_save_page + delta, 0, 2)
@@ -543,16 +576,37 @@ func _scroll(delta: int) -> void:
 		return
 	match _page:
 		1:
-			_skill_row = clampi(_skill_row + delta, 0, maxi(0,
-				_learnable_skills(_skill_category, _skill_focus).size() - 1))
+			var skill_count := _learnable_skills(_skill_category, _skill_focus).size()
+			_skill_scroll = clampi(_skill_scroll + delta, 0, maxi(0, skill_count - 10))
+			_skill_row = clampi(_skill_row + delta, 0, maxi(0, skill_count - 1))
+			if _skill_row < _skill_scroll:
+				_skill_row = _skill_scroll
+			if _skill_row >= _skill_scroll + 10:
+				_skill_row = _skill_scroll + 9
 		2:
-			_item_row = clampi(_item_row + delta, 0, maxi(0, _inventory_rows(_item_category).size() - 1))
+			var item_count := _inventory_rows(_item_category).size()
+			_item_scroll = clampi(_item_scroll + delta, 0, maxi(0, item_count - 10))
+			_item_row = clampi(_item_row + delta, _item_scroll,
+				mini(_item_scroll + 9, maxi(0, item_count - 1)))
 		3:
-			_equip_row = clampi(_equip_row + delta, 0, maxi(0, _equip_candidates([2, 3, 4, 4][clampi(_equip_slot, 0, 3)]).size() - 1))
+			var equip_count := _equip_candidates([2, 3, 4, 4][clampi(_equip_slot, 0, 3)]).size()
+			_equip_scroll = clampi(_equip_scroll + delta, 0, maxi(0, equip_count - 12))
+			_equip_row = clampi(_equip_row + delta, _equip_scroll,
+				mini(_equip_scroll + 11, maxi(0, equip_count - 1)))
 		4:
-			# 原版记事/功绩/历史的翻页只走 sub_417F0C 的两个箭头（见 _on_party_click），
-			# 滚轮不改变页码。旧实现把滚轮也接到 _journal_page，和原版输入不一致。
-			pass
+			if _team_tab == 3:
+				var record := GameData.warpc(_member_id())
+				var raw: Array = record.get("_raw16", [])
+				var history_id := int(raw[262]) if raw.size() > 262 else 0
+				if history_id == 0:
+					history_id = 9050 + _member_id()
+				var segments := GameData.display_segments(history_id, 16)
+				var line_count := MenuFont.wrapped_line_count(segments, 340, 16)
+				_state.journal_scroll = clampi(_state.journal_scroll + delta,
+					0, maxi(0, line_count - 21))
+			else:
+				var pages := maxi(1, (_journal_entries(_team_tab).size() + 2) / 3)
+				_journal_page = clampi(_journal_page + delta, 0, pages - 1)
 	_refresh_pages()
 
 func _move_horizontal(delta: int) -> void:
@@ -596,9 +650,11 @@ func _move_vertical(delta: int) -> void:
 				_skill_row = clampi(_skill_row + delta, 0, maxi(0,
 					_learnable_skills(_skill_category, _skill_focus).size() - 1))
 		2:
-			_item_row = clampi(_item_row + delta, 0, maxi(0, _inventory_rows(_item_category).size() - 1))
+			_item_row = clampi(_item_row + delta, 0, maxi(0,
+				_inventory_rows(_item_category).size() - 1))
 		3:
-			_equip_row = clampi(_equip_row + delta, 0, maxi(0, _equip_candidates([2, 3, 4, 4][clampi(_equip_slot, 0, 3)]).size() - 1))
+			_equip_row = clampi(_equip_row + delta, 0, maxi(0,
+				_equip_candidates([2, 3, 4, 4][clampi(_equip_slot, 0, 3)]).size() - 1))
 		4:
 			_party_index = clampi(_party_index + delta, 0, maxi(0, GameState.party.size() - 1))
 	_refresh_pages()
@@ -623,6 +679,7 @@ func _on_click(pos: Vector2) -> void:
 	var row := _roster_at(pos)
 	if row >= 0:
 		_party_index = row
+		_state.journal_scroll = 0
 		_skill_row = 0
 		_skill_scroll = 0
 		_item_row = 0
@@ -843,6 +900,7 @@ func _on_party_click(pos: Vector2) -> void:
 	if tab >= 0:
 		_team_tab = tab
 		_journal_page = 0
+		_state.journal_scroll = 0
 		Audio.play_menu_sfx()
 		return
 	if _team_tab != 0:

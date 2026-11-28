@@ -46,6 +46,21 @@ func _run() -> void:
 	_battle._rng.reseed(seed_value)
 	await _battle._joint_attack(caster, target, true)
 	_expect("雷霆（命中 55）合击命中", int(target["hp"]) < 1000)
+	caster["ally"] = false
+	caster["battle_faction"] = 0
+	target["ally"] = true
+	target["battle_faction"] = 100
+	_battle.allies = [target]
+	_battle.enemies = [caster]
+	target["hp"] = 1000
+	Weather.set_fixed_weather(0)
+	_battle._rng.reseed(seed_value)
+	await _battle._joint_attack(caster, target, true)
+	_expect("敌方无天气时同样 MISS", int(target["hp"]) == 1000)
+	Weather.set_fixed_weather(6)
+	_battle._rng.reseed(seed_value)
+	await _battle._joint_attack(caster, target, true)
+	_expect("敌方同样获得雷霆命中修正", int(target["hp"]) < 1000)
 
 	# 3) 有条件固定伤害：exec_flags&4 走标准命中，天气修正生效。
 	var attacker := {"hit": 0, "status": 0}
@@ -76,27 +91,21 @@ func _run() -> void:
 	Weather.set_fixed_weather(6)
 	var precise := BattleRules.precise_shot_damage({"atk": 100, "status": 0}, {"status": 0}, TksRandom.new())
 	_expect("精准射击仍是无命中参数的专用公式", precise >= 0)
-	_expect("百分比命中函数不接收天气参数",
-		BattleRules.five_peaks_hit_chance({"hit": 50, "status": 0}, {"eva": 50, "status": 0}, 0, 1) == 50)
+	_expect("百分比命中函数接收统一天气参数",
+		BattleRules.five_peaks_hit_chance({"hit": 50, "status": 0}, {"eva": 50, "status": 0}, 0, 1, 5) == 55)
 
 	# 5) 源码：所有标准 roll_damage 调用必须带 _weather_hit_bonus()。
 	var scene_src := FileAccess.get_file_as_string("res://features/battle/BattleScene.gd")
-	var missing := 0
-	var calls := scene_src.split("BattleRules.roll_damage(")
-	for i in range(1, calls.size()):
-		var args := String(calls[i])
-		var close := args.find(")")
-		if close < 0 or not args.substr(0, close).contains("_weather_hit_bonus("):
-			missing += 1
-	_expect("所有 roll_damage 调用带天气修正（共 %d 处）" % (calls.size() - 1), missing == 0)
+	_expect("普通攻击共用天气入口", scene_src.contains(
+		"BattleRules.roll_damage(attacker, target, multiplier, _rng, _weather_hit_bonus(),"))
 	# 具名入口源码断言：避免以后新增调用漏接线。
-	for needle in ["var preempt := BattleRules.roll_damage(target, attacker, 0.8, _rng, _weather_hit_bonus())",
-			"var shot := BattleRules.roll_damage(target, attacker, 0.8, _rng, _weather_hit_bonus())",
-			"var damage := BattleRules.roll_damage(attacker, target, 1.0, _rng, _weather_hit_bonus())",
-			"var counter := BattleRules.roll_damage(target, attacker, 0.8, _rng, _weather_hit_bonus())",
-			"var damage := BattleRules.roll_damage(partner, target, 1.0, _rng, _weather_hit_bonus())",
-			"var damage := BattleRules.roll_damage(target, caster, 1.0, _rng, _weather_hit_bonus())",
-			"var back := BattleRules.roll_damage(caster, target, 1.0, _rng, _weather_hit_bonus())"]:
+	for needle in ["var preempt := _roll_attack_damage(target, attacker, 0.8)",
+			"var shot := _roll_attack_damage(target, attacker, 0.8)",
+			"var damage := _roll_attack_damage(attacker, target)",
+			"var counter := _roll_attack_damage(target, attacker, 0.8)",
+			"var damage := _roll_attack_damage(partner, target)",
+			"var damage := _roll_attack_damage(target, caster)",
+			"var back := _roll_attack_damage(caster, target)"]:
 		_expect("入口接线：%s" % needle.substr(0, 34), scene_src.contains(needle))
 
 	Weather.set_fixed_weather(0)
@@ -114,7 +123,7 @@ func _seed_for_roll(want: int) -> int:
 	var rng := TksRandom.new()
 	for candidate in range(1, 2000):
 		rng.reseed(candidate)
-		if rng.randi_range(1, 100) == want:
+		if rng.randi_range(0, 99) == want and rng.randi_range(0, 99) >= 35:
 			return candidate
 	return -1
 

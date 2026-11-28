@@ -41,6 +41,8 @@ func _ready() -> void:
 	map._abort_scripts_and_walks()
 	map.set_process(false)
 	_profile(map, Vector2(5, 5), 10)
+	_check_keyboard_click_speed(map)
+	_check_city_boxes(map)
 	var origin := Vector2(1400, 2450)
 	map.player.set_map_position(origin)
 	var original_l2 := map.l2_bytes.duplicate()
@@ -120,3 +122,50 @@ func _ready() -> void:
 	print("MAP_SCENE_MOVEMENT_PROFILE ", "PASS" if _errors == 0 else "FAIL",
 		" checks=", _checks, " errors=", _errors)
 	get_tree().quit(0 if _errors == 0 else 1)
+
+func _check_keyboard_click_speed(map: MapScene) -> void:
+	var terrain := map.l2_bytes
+	var start := map.player.position
+	var direction := map.player.direction
+	map.l2_bytes = PackedByteArray()
+	map.input_locks.clear()
+	map.input_locked = false
+	map.player_act = true
+	for vector in [Vector2.RIGHT, Vector2.DOWN, Vector2(1, 1)]:
+		map.player.set_map_position(start)
+		map._move_tick_accum = 0.0
+		if vector.x > 0:
+			Input.action_press("move_right")
+		if vector.y > 0:
+			Input.action_press("move_down")
+		for tick in 5:
+			map._handle_player_movement(0.06)
+		var keyboard_delta := map.player.position - start
+		Input.action_release("move_right")
+		Input.action_release("move_down")
+		map.player.set_map_position(start)
+		map._move_tick_accum = 0.0
+		map._begin_click_walk(start + vector * 100.0)
+		for tick in 5:
+			map._handle_player_movement(0.06)
+		_check(map.player.position - start == keyboard_delta,
+			"keyboard and mouse movement share the same five-tick rate for %s" % vector)
+	map.l2_bytes = terrain
+	map.move_target_active = false
+	map.player.set_map_position(start)
+	map.player.set_direction_value(direction)
+	map.player.set_manual_motion(Vector2.ZERO)
+
+func _check_city_boxes(map: MapScene) -> void:
+	var count := 0
+	for entity: EntityRoot in map.entities.values():
+		if not map._is_clickable_portal(entity) or not entity.enabled_state or not entity.visible_state:
+			continue
+		var area := map._trigger_rect(entity)
+		_check(area == entity.record.box.grow(MapScene.WORLD_PORTAL_MARGIN),
+			"world gate %d extends its complete original area by twenty pixels" % entity.entity_id)
+		var corner := area.position + Vector2(1, 1)
+		_check(map._cursor_hit_portal(corner) != null,
+			"world gate %d accepts a hover at its outer edge" % entity.entity_id)
+		count += 1
+	_check(count > 20, "world-map coverage includes the original town-sized trigger areas")

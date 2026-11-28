@@ -44,33 +44,30 @@ func _run() -> void:
 
 	# 固定一份预报，避免依赖真实时钟的随机结果。
 	hud.refresh_forecast([1, 2, 3, 4])
-	# 等滑入动画落位后再量边界，避免把过渡帧当成最终布局。
-	await get_tree().create_timer(0.4).timeout
-
-	var slots: Array = []
-	for i in 4:
-		slots.append(hud.get_node("Bar/Slot%d" % i))
-	_expect("四个槽位齐全", slots.size() == 4)
-
-	for i in 4:
-		var slot: Control = slots[i]
-		var weather := int(slot.get_meta("weather", 0))
-		_expect("槽 %d 记录了天气 %d" % [i, 1 + i], weather == 1 + i)
+	var bar: Control = hud.get_node("Bar")
+	var icon: ColorRect = hud.get_node("Bar/Icon")
+	var hour: Label = hud.get_node("Bar/Hour")
+	_expect("只保留一个天气图标", bar.get_child_count() == 3)
+	_expect("图标下显示游戏时辰", hour.text == Weather.current_shichen()
+		and hour.position.y >= icon.position.y + icon.size.y)
+	var rect := Rect2(bar.global_position, bar.size)
+	_expect("当前天气在左下安全区", rect.position.x >= 0.0 and rect.position.y > 240.0
+		and rect.end.x <= 640.0 and rect.end.y <= 480.0)
+	_expect("后三项预报没有悬停内容", hud.tooltip_text_for(1).is_empty()
+		and hud.tooltip_text_for(2).is_empty() and hud.tooltip_text_for(3).is_empty())
+	for weather in range(1, 7):
+		hud.refresh_forecast([weather])
 		var spec: Dictionary = weathers.get(str(weather), {})
-		var icon: ColorRect = slot.get_node("Icon")
-		_expect("槽 %d 图标可见" % i, icon.visible)
+		_expect("天气 %d 图标可见" % weather, icon.visible)
 		var material: ShaderMaterial = icon.material
-		_expect("槽 %d 图标 kind=%d 与平衡表一致" % [i, int(spec.get("icon", -1))],
+		_expect("天气 %d 图标与平衡表一致" % weather,
 			int(material.get_shader_parameter("kind")) == int(spec.get("icon", -1)))
-		# 文案：名称 + 摘要，必须与平衡表逐字一致。
 		var expected := "%s\n%s" % [String(spec.get("name", "")), String(spec.get("summary", ""))]
-		_expect("槽 %d hover 文案与平衡表一致" % i, hud.tooltip_text_for(i) == expected)
-		# 位置：必须落在 640×480 内且留边。
-		var rect := Rect2(slot.global_position, slot.size)
-		_expect("槽 %d 在左下角安全区内" % i,
-			rect.position.x >= 0.0 and rect.position.y >= 0.0
-			and rect.end.x <= 640.0 and rect.end.y <= 480.0)
-		_expect("槽 %d 位于画面下半部" % i, rect.position.y > 240.0)
+		_expect("天气 %d 悬停文案与数值表一致" % weather, hud.tooltip_text_for(0) == expected)
+		if DisplayServer.get_name() != "headless":
+			await get_tree().process_frame
+			await RenderingServer.frame_post_draw
+			sub.get_texture().get_image().save_png(abs_dir.path_join("current_weather_%d.png" % weather))
 
 	# 层级：预报 UI 在天气舞台之上（否则下雨会把它糊住），低于 HoverHint。
 	var stage: Node = map.weather_stage
@@ -78,16 +75,15 @@ func _run() -> void:
 	_expect("预报 UI 层级高于天气舞台宿主", hud.layer > map.weather_stage_host.layer)
 	_expect("预报 UI 层级低于 HoverHint", hud.layer < hint.layer)
 
-	# 当前时辰应比预告更亮（dim 参数更小）。
-	var dim0 := float(slots[0].get_node("Icon").material.get_shader_parameter("dim"))
-	var dim3 := float(slots[3].get_node("Icon").material.get_shader_parameter("dim"))
-	_expect("当前时辰比第 4 格更亮", dim0 < dim3)
-
-	await get_tree().create_timer(0.6).timeout
-	await RenderingServer.frame_post_draw
-	sub.get_texture().get_image().save_png(abs_dir.path_join("forecast_hud.png"))
-	print("saved forecast_hud.png")
-
+	hud.refresh_forecast([1])
+	hud._show_tooltip()
+	_expect("悬停说明在图标上方", hud.get_node("Tooltip").visible
+		and hud.get_node("Tooltip").position.y < bar.position.y)
+	hud._hide_tooltip()
+	hud.refresh_forecast([0])
+	_expect("无天气时隐藏图标", not bar.visible)
+	sub.queue_free()
+	await get_tree().process_frame
 	_finish(abs_dir)
 
 func _finish(abs_dir: String) -> void:

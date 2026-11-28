@@ -76,6 +76,58 @@ static func draw_wrapped(canvas: CanvasItem, text: String, x: float, y: float, m
 static func draw_wrapped_segments(canvas: CanvasItem, segments: Array, x: float, y: float, max_width: float, size: int = 16, color := Color(1, 1, 1), max_y: float = INF) -> void:
 	_draw_wrapped_segmented(canvas, segments, x, y, max_width, size, color, max_y)
 
+static func wrapped_line_count(segments: Array, max_width: float, size: int = 16) -> int:
+	_ensure(size)
+	var glyphs: Dictionary = _metrics[size]["glyphs"]
+	var line := 0
+	var line_width := 0.0
+	for segment in segments:
+		for character in String(segment.get("text", "")):
+			if character == "\n":
+				line += 1
+				line_width = 0.0
+				continue
+			var entry = glyphs.get(character)
+			var advance := float(size if entry == null else int(entry[4]))
+			if line_width + advance > max_width and line_width > 0.0:
+				line += 1
+				line_width = 0.0
+			line_width += advance
+	return line + 1
+
+static func draw_wrapped_segments_window(
+		canvas: CanvasItem, segments: Array, x: float, y: float,
+		max_width: float, size: int, color: Color,
+		first_line: int, visible_lines: int) -> void:
+	_ensure(size)
+	var glyphs: Dictionary = _metrics[size]["glyphs"]
+	var atlas: Texture2D = _atlas[size]
+	var render_scale: float = float(_metrics[size].get("render_scale", 1))
+	var line := 0
+	var line_x := x
+	var last_line := first_line + visible_lines
+	for segment in segments:
+		var segment_color: Color = color
+		if int(segment.get("color", -1)) >= 0:
+			segment_color = palette(int(segment["color"]))
+		for character in String(segment["text"]):
+			if character == "\n":
+				line += 1
+				line_x = x
+				continue
+			var entry = glyphs.get(character)
+			var advance := size if entry == null else int(entry[4])
+			if line_x + advance - x > max_width and line_x > x:
+				line += 1
+				line_x = x
+			if line >= first_line and line < last_line and entry != null:
+				var destination := Rect2(
+					line_x, y + float(line - first_line) * size,
+					float(entry[2]) / render_scale, float(entry[3]) / render_scale)
+				canvas.draw_texture_rect_region(atlas, destination,
+					Rect2(entry[0], entry[1], entry[2], entry[3]), segment_color)
+			line_x += advance
+
 static func _draw_wrapped_segmented(canvas: CanvasItem, segments: Array, x: float, y: float, max_width: float, size: int, color: Color, max_y: float) -> void:
 	_ensure(size)
 	var glyphs: Dictionary = _metrics[size]["glyphs"]

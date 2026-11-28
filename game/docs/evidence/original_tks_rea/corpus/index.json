@@ -1,0 +1,92 @@
+{
+  "schema": 1,
+  "database": "addresses.sqlite3",
+  "targets": [
+    {
+      "target": "game_restored",
+      "target_sha256": "56e2bd4f12230feff3f93a5abc8fb88111e1809b4436c9e0cb0333fc19250d23",
+      "state": "completed",
+      "internal_count": 4379,
+      "external_count": 385,
+      "status_counts": {
+        "complete": 4379
+      },
+      "legacy_records": 124,
+      "reference_count": 131005,
+      "computed_flow_count": 2797,
+      "warning_count": 573,
+      "quality_counts": {
+        "warning": 572,
+        "unreviewed": 3806,
+        "bad_instruction": 1,
+        "external": 385
+      },
+      "workspace_artifact_path": "/Users/tianzuoxin/Desktop/sanguo/tools/research/workspaces/original_tks/artifacts/game_restored.exe",
+      "function_body_union_bytes": 774839,
+      "executable_bytes": 937984,
+      "executable_bytes_outside_functions": 163145,
+      "manifest": "game_restored/manifest.json",
+      "manifest_sha256": "d5aff0cfe7ea6f3ba1231b587dd9d6ed5149d6c65d70c76d39ffc60f8f1a8295",
+      "inventory_sha256": "38c47d771a3fce63f55f7b3a6fad1a0ede7773d5370bd372bff59dc49645292c",
+      "references_sha256": "1ca0006521682e6b98331f2f31390fcb5c06acb49321ec452b3b084c4e09381f",
+      "record_set_sha256": "33a485ab3efae5b43b2dd069224e52803c941c9665fbb397a48a572d97e7b009"
+    },
+    {
+      "target": "loader",
+      "target_sha256": "aa20fbe42bb9a46564c0855e339f60a4cb66ebcb0f670f70a7fa4f1a31f7fd6a",
+      "state": "completed",
+      "internal_count": 187,
+      "external_count": 106,
+      "status_counts": {
+        "complete": 187
+      },
+      "legacy_records": 9,
+      "reference_count": 7274,
+      "computed_flow_count": 296,
+      "warning_count": 21,
+      "quality_counts": {
+        "unreviewed": 166,
+        "warning": 21,
+        "external": 106
+      },
+      "workspace_artifact_path": "/Users/tianzuoxin/Desktop/sanguo/source/真三国群侠传/TKS.exe",
+      "function_body_union_bytes": 39162,
+      "executable_bytes": 45056,
+      "executable_bytes_outside_functions": 5894,
+      "manifest": "loader/manifest.json",
+      "manifest_sha256": "f9227737e3db0ed53d5eb91004dcc18be048420d312ebdcf54a181532d90b676",
+      "inventory_sha256": "19d74ce8ac96d93fa272a9f43250e028013262749bec50d16e4b0eba8d78d244",
+      "references_sha256": "a756072ae2c6da3dff815d1de6e99b5cbc74ba0c4ac924c1d121051f8e3b2e32",
+      "record_set_sha256": "9cb6e0be5d5b4ab9c6c9b1a400ff92601e8bfe9e05556fdd982cbfe218a86212"
+    },
+    {
+      "target": "security",
+      "target_sha256": "c000978738a9c544fd3d2689bc8017dd42fdbf9428ae9183c8742baf34dd96c4",
+      "state": "completed",
+      "internal_count": 207,
+      "external_count": 88,
+      "status_counts": {
+        "complete": 207
+      },
+      "legacy_records": 13,
+      "reference_count": 6488,
+      "computed_flow_count": 372,
+      "warning_count": 26,
+      "quality_counts": {
+        "unreviewed": 181,
+        "warning": 26,
+        "external": 88
+      },
+      "workspace_artifact_path": "/Users/tianzuoxin/Desktop/sanguo/tools/research/workspaces/original_tks/artifacts/loader_payload.bin",
+      "function_body_union_bytes": 40759,
+      "executable_bytes": 45056,
+      "executable_bytes_outside_functions": 4297,
+      "manifest": "security/manifest.json",
+      "manifest_sha256": "98a03d25c01dcc15d871c367cc3c26213b2f1dd3bf3eef7f4c2ca35f637ac757",
+      "inventory_sha256": "ff9c3a60c5da354322818bf46d36d63a4d1ec0798b583ebb2b0611413945e87f",
+      "references_sha256": "c3d2988ada7fa43c9c5fa14b632fccda3b8f3ff8b7b89a8cc0e3c16dc31033b8",
+      "record_set_sha256": "581d9a7f823cd1920ef0c8724304d05021b5fca7f6ef81e9a12e58353896f810"
+    }
+  ],
+  "limitations": "Recognized functions and recorded static references only. Computed flow sites are retained separately; unknown targets and unidentified code remain unknown. Complete means the decompiler returned C, not that its semantics were verified."
+}

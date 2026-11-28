@@ -15,16 +15,18 @@ const CASES: Array[Dictionary] = [
 		"target_scene": 0,
 		"spawn": Vector2i(1445, 2311),
 		"direction": 6,
-		"expected_edges": 0x11,
-		"expected_escape": [2, 3, 5, 6],
+		"expected_edges": 0,
+		"expected_walkable": true,
+		"expected_escape": [1, 2, 3, 4, 5, 6, 7, 8],
 	},
 	{
 		"portal": 1074,
 		"target_scene": 0,
 		"spawn": Vector2i(1826, 2146),
 		"direction": 8,
-		"expected_edges": 0x1001,
-		"expected_escape": [8],
+		"expected_edges": 0,
+		"expected_walkable": true,
+		"expected_escape": [1, 2, 3, 4, 5, 6, 7, 8],
 	},
 	{
 		"portal": 4339,
@@ -32,6 +34,7 @@ const CASES: Array[Dictionary] = [
 		"spawn": Vector2i(57, 525),
 		"direction": 0,
 		"expected_edges": 0x11,
+		"expected_walkable": false,
 		"expected_escape": [1, 2, 3, 4, 5, 6, 7],
 	},
 ]
@@ -78,8 +81,8 @@ func _check_case(row: Dictionary) -> void:
 	var edges := map._walk_edge_flags_at(Vector2(spawn), map.player.get_box_size())
 	_expect(first_pos, spawn, "portal%d first-frame position" % int(row.portal))
 	_expect(edges, int(row.expected_edges), "portal%d first-frame edge flags" % int(row.portal))
-	_expect(map.can_walk(Vector2(spawn), map.player), false,
-		"portal%d initial center is blocked by edge collision" % int(row.portal))
+	_expect(map.can_walk(Vector2(spawn), map.player), bool(row.expected_walkable),
+		"portal%d initial center walkability" % int(row.portal))
 	# target_dir=0 means the original record direction is preserved; the current
 	# scene 51 protagonist record is direction 8. Only the valid direction domain
 	# is asserted here because no original runtime first-frame capture is available.

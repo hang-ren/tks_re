@@ -1,0 +1,13 @@
+{
+  "provider": "Ghidra headless 12.1.4",
+  "operation": "exact_function_decompile",
+  "target_sha256": "56e2bd4f12230feff3f93a5abc8fb88111e1809b4436c9e0cb0333fc19250d23",
+  "target_name": "game_restored.exe",
+  "requested_address": "0x00442ab0",
+  "function_entry": "0x00442ab0",
+  "function_name": "FUN_00442ab0",
+  "status": "complete",
+  "diagnostic": "",
+  "pseudocode": "\nvoid __stdcall FUN_00442ab0(void)\n\n{\n  short local_14;\n  short local_12;\n  char *local_10;\n  char *local_c;\n  char *local_8;\n  char *local_4;\n  \n  DAT_009d6fc4 \u003d \u0027\\0\u0027;\n  local_12 \u003d 0;\n  local_4 \u003d \u0026DAT_00953154;\n  local_8 \u003d \u0026DAT_00951d42;\n  do {\n    local_14 \u003d 0;\n    local_c \u003d local_8;\n    local_10 \u003d local_4;\n    do {\n      if ((*local_10 \u003d\u003d \u0027\\x01\u0027) \u0026\u0026 (-1 \u003c *local_c)) {\n        (\u0026DAT_009d6fa4)[DAT_009d6fc4] \u003d *local_c;\n        DAT_009d6fc4 \u003d DAT_009d6fc4 + \u0027\\x01\u0027;\n      }\n      local_14 \u003d local_14 + 1;\n      local_c \u003d local_c + 1;\n      local_10 \u003d local_10 + 1;\n    } while (local_14 \u003c 0x20);\n    local_12 \u003d local_12 + 1;\n    local_4 \u003d local_4 + 0x20;\n    local_8 \u003d local_8 + 0x20;\n  } while (local_12 \u003c 0x20);\n  return;\n}\n\n",
+  "assembly": "00442ab0  ADD ESP,-0x14\n00442ab3  MOV byte ptr [0x009d6fc4],0x0\n00442aba  MOV word ptr [ESP + 0x2],0x0\n00442ac1  MOV dword ptr [ESP + 0x10],0x953154\n00442ac9  MOV dword ptr [ESP + 0xc],0x951d42\n00442ad1  MOV word ptr [ESP],0x0\n00442ad7  MOV EAX,dword ptr [ESP + 0xc]\n00442adb  MOV EDX,EAX\n00442add  MOV dword ptr [ESP + 0x8],EDX\n00442ae1  MOV ECX,dword ptr [ESP + 0x10]\n00442ae5  MOV EAX,ECX\n00442ae7  MOV dword ptr [ESP + 0x4],EAX\n00442aeb  MOV EDX,dword ptr [ESP + 0x4]\n00442aef  MOVSX ECX,byte ptr [EDX]\n00442af2  DEC ECX\n00442af3  JNZ 0x00442b18\n00442af5  MOV EAX,dword ptr [ESP + 0x8]\n00442af9  MOV DL,byte ptr [EAX]\n00442afb  TEST DL,DL\n00442afd  JL 0x00442b18\n00442aff  MOVSX ECX,byte ptr [0x009d6fc4]\n00442b06  MOV EAX,dword ptr [ESP + 0x8]\n00442b0a  MOV DL,byte ptr [EAX]\n00442b0c  MOV byte ptr [ECX + 0x9d6fa4],DL\n00442b12  INC byte ptr [0x009d6fc4]\n00442b18  INC word ptr [ESP]\n00442b1c  INC dword ptr [ESP + 0x8]\n00442b20  INC dword ptr [ESP + 0x4]\n00442b24  CMP word ptr [ESP],0x20\n00442b29  JL 0x00442aeb\n00442b2b  INC word ptr [ESP + 0x2]\n00442b30  ADD dword ptr [ESP + 0x10],0x20\n00442b35  ADD dword ptr [ESP + 0xc],0x20\n00442b3a  CMP word ptr [ESP + 0x2],0x20\n00442b40  JL 0x00442ad1\n00442b42  ADD ESP,0x14\n00442b45  RET\n"
+}

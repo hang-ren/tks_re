@@ -161,6 +161,7 @@ static func scaled_enemy_stats(record: Dictionary, level: int, power: int = 0) -
 		if word_index < raw.size():
 			resistances[bit] = (int(raw[word_index]) >> (8 * (bit % 2))) & 0xff
 	# 422794 对 WarPC+0xA8/+0xAA 两槽分别按基础值取整，再写 signed word。
+	var mp_reduce := 0
 	for key in ["equip_skill2", "equip_skill3"]:
 		var skill_id := int(record.get(key, -1))
 		if skill_id < 0:
@@ -174,9 +175,12 @@ static func scaled_enemy_stats(record: Dictionary, level: int, power: int = 0) -
 			var bonus := int(base[stat]) * int(skill.get(stat + "_pct", 0)) / 100
 			derived[stat] = _signed_word(int(derived[stat]) + bonus)
 		derived.mov = _signed_word(int(derived.mov) + int(skill.get("move_up", 0)))
+		if int(skill.get("type", 0)) == 1:
+			mp_reduce = _signed_word(mp_reduce + int(skill.get("mp_reduce", 0)))
 	var move_skill := int(record.get("passive2", -1))
 	if move_skill >= 0:
 		derived.mov = _signed_word(int(derived.mov) + int(GameData.skill(move_skill).get("move_up", 0)))
+	derived["mp_reduce"] = mp_reduce
 	# 430578 在派生计算后将当前 HP/MP 写成成长后的基础值。
 	derived["max_hp"] = derived["hp"]
 	derived["max_mp"] = derived["mp"]
@@ -626,21 +630,28 @@ static func tenglong_damage(caster: Dictionary, target: Dictionary, base: int, r
 	return damage
 
 ## hit_bonus 是天气系统的命中修正（百分点），默认 0 时与原版逐位一致。
-static func roll_damage(attacker: Dictionary, target: Dictionary, multiplier: float, rng: TksRandom, hit_bonus: int = 0) -> int:
-	var hit_chance := clampi(50 + stat(attacker, "hit") - stat(target, "eva") + hit_bonus, 10, 95)
-	if rng.randi_range(1, 100) > hit_chance:
+static func roll_damage(attacker: Dictionary, target: Dictionary, multiplier: float,
+		rng: TksRandom, hit_bonus: int = 0, exec_flags: int = 4,
+		accuracy: int = 0, attack_range: int = 1) -> int:
+	var checks_hit := (exec_flags & 4) != 0
+	var chance := normal_hit_chance(attacker, target, accuracy, attack_range, hit_bonus) \
+		if checks_hit else 100
+	var normal_hit := rng.randi_range(0, 99) <= chance
+	if not normal_hit and rng.randi_range(0, 99) >= 35:
 		return -1
-	var atk := float(maxi(1, stat(attacker, "atk")))
-	var defense := float(maxi(1, stat(target, "def")))
-	if bool(target.get("defending", false)):
-		defense *= 1.6
-	var low := atk * atk / (atk + 3.0 * defense)
-	var high := atk * atk / (atk + 2.0 * defense)
-	var damage := int(low) + rng.randi_range(0, maxi(1, int(high - low) + 1))
-	damage = maxi(1, int(float(damage) * multiplier))
-	if has_status(target, 22):
-		damage *= 2
-	return damage
+	var power := int(attacker.get("atk", 1))
+	var base := power
+	if has_status(attacker, 5):
+		power += base * 3 / 10
+	if int(attacker.get("status_source_slot", -1)) == -3:
+		power += base * 3 / 10
+	if has_status(attacker, 0):
+		power -= base * 3 / 10
+	if has_status(attacker, 24):
+		power -= base * 15 / 100
+	power = maxi(1, int(float(power) * multiplier))
+	power -= int(target.get("physical_resist", 0)) * power / 100
+	return _physical_defense_damage(target, power, normal_hit, rng)
 
 ## 原版 4400DC asm 1372-1567：术法类伤害按目标 magic_def 减免（type>=2 或 TKKon 非法执行标志）。
 static func reduce_magic_damage(target: Dictionary, damage: int) -> int:
@@ -713,7 +724,8 @@ static func precise_shot_damage(caster: Dictionary, target: Dictionary, rng: Tks
 
 ## 4400DC: TKKon 51 uses 200% of current HP, with a physical hit check
 ## but without the ordinary physical defense formula.
-static func five_peaks_hit_chance(caster: Dictionary, target: Dictionary, accuracy: int, attack_range: int) -> int:
+static func five_peaks_hit_chance(caster: Dictionary, target: Dictionary, accuracy: int,
+		attack_range: int, hit_bonus: int = 0) -> int:
 	var hit_base := int(caster.get("hit", 0)) + accuracy
 	var hit := hit_base
 	if has_status(caster, 2):
@@ -731,9 +743,7 @@ static func five_peaks_hit_chance(caster: Dictionary, target: Dictionary, accura
 	if has_status(target, 25):
 		evade -= evade * 15 / 100
 	var chance := hit + 50 - evade
-	var character: Dictionary = caster.get("character", {})
-	var record: Dictionary = caster.get("battle_record", {})
-	var attacks := int(caster.get("atk_count", int(record.get("atk_count", 1)) if character.is_empty() else 1 + int(character.get("passive_atk_count", 0))))
+	var attacks := attack_count(caster)
 	if attack_range < 5:
 		match attacks:
 			2: chance -= chance * 5 / 100
@@ -746,14 +756,28 @@ static func five_peaks_hit_chance(caster: Dictionary, target: Dictionary, accura
 		chance += chance / 4
 	elif attacks > 4:
 		chance -= chance / 5
-	return clampi(chance, 10, 95)
+	return clampi(chance + hit_bonus, 10, 95)
+
+static func attack_count(unit: Dictionary) -> int:
+	if unit.has("atk_count"):
+		return int(unit["atk_count"])
+	var character: Dictionary = unit.get("character", {})
+	if character.is_empty():
+		var record: Dictionary = unit.get("battle_record", {})
+		return int(record.get("atk_count", 1))
+	return 1 + int(character.get("passive_atk_count", 0))
+
+static func normal_hit_chance(attacker: Dictionary, target: Dictionary, accuracy: int,
+		attack_range: int, hit_bonus: int = 0) -> int:
+	return five_peaks_hit_chance(attacker, target, accuracy, attack_range, hit_bonus)
 
 static func five_peaks_damage(caster: Dictionary, target: Dictionary, accuracy: int, attack_range: int, rng: TksRandom) -> int:
 	return physical_percentage_damage(caster, target, 1200, accuracy, attack_range, rng)
 
 ## 4400DC: values 1001..2000 use current HP and bypass the defense roll.
-static func physical_percentage_damage(caster: Dictionary, target: Dictionary, value: int, accuracy: int, attack_range: int, rng: TksRandom) -> int:
-	var chance := five_peaks_hit_chance(caster, target, accuracy, attack_range)
+static func physical_percentage_damage(caster: Dictionary, target: Dictionary, value: int,
+		accuracy: int, attack_range: int, rng: TksRandom, hit_bonus: int = 0) -> int:
+	var chance := five_peaks_hit_chance(caster, target, accuracy, attack_range, hit_bonus)
 	if rng.randi_range(0, 99) > chance and rng.randi_range(0, 99) >= 35:
 		return -1
 	var damage := int(target["hp"]) * (value - 1000) / 100
@@ -764,8 +788,9 @@ static func physical_percentage_damage(caster: Dictionary, target: Dictionary, v
 
 ## 4400DC skill 50 / TKKon 590: attack+50, status adjustments, then +10.
 ## Each of the two hits runs its own hit and physical-defense transaction.
-static func combo_damage(caster: Dictionary, target: Dictionary, accuracy: int, attack_range: int, rng: TksRandom) -> int:
-	var chance := five_peaks_hit_chance(caster, target, accuracy, attack_range)
+static func combo_damage(caster: Dictionary, target: Dictionary, accuracy: int,
+		attack_range: int, rng: TksRandom, hit_bonus: int = 0) -> int:
+	var chance := five_peaks_hit_chance(caster, target, accuracy, attack_range, hit_bonus)
 	var normal_hit := rng.randi_range(0, 99) <= chance
 	if not normal_hit and rng.randi_range(0, 99) >= 35:
 		return -1
@@ -785,7 +810,9 @@ static func combo_damage(caster: Dictionary, target: Dictionary, accuracy: int, 
 
 ## 4400DC: 101..105 add weapon attack; 106 replaces character attack.
 ## -2 skips the damage transaction (nonpositive power or reaction group 10).
-static func rainbow_damage(caster: Dictionary, target: Dictionary, skill_id: int, weapon_attack: int, accuracy: int, attack_range: int, rng: TksRandom) -> int:
+static func rainbow_damage(caster: Dictionary, target: Dictionary, skill_id: int,
+		weapon_attack: int, accuracy: int, attack_range: int, rng: TksRandom,
+		hit_bonus: int = 0) -> int:
 	var factor := 1 + (skill_id - 101) * 3
 	var base := _signed_word(weapon_attack * factor + (0 if skill_id == 106 else int(caster.get("atk", 0))))
 	var power := base
@@ -799,7 +826,8 @@ static func rainbow_damage(caster: Dictionary, target: Dictionary, skill_id: int
 		power = _signed_word(power - base * 15 / 100)
 	if power <= 0 or int(reaction_profile(target).group) == 10:
 		return -2
-	var chance := 100 if skill_id == 106 else five_peaks_hit_chance(caster, target, accuracy, attack_range)
+	var chance := 100 if skill_id == 106 else five_peaks_hit_chance(
+		caster, target, accuracy, attack_range, hit_bonus)
 	var normal_hit := rng.randi_range(0, 99) <= chance
 	if not normal_hit and rng.randi_range(0, 99) >= 35:
 		return -1
@@ -1083,6 +1111,117 @@ static func ai_score_damage_doubled(damage: int, target_has_mark: bool) -> int:
 static func same_faction(attacker_ally: bool, target_ally: bool) -> bool:
 	return attacker_ally == target_ally
 
+static func hero_weapon_kon(character: Dictionary) -> int:
+	var equipment: Array = character.get("equipment", [])
+	var weapon_type := 0
+	if not equipment.is_empty() and int(equipment[0]) > 0:
+		weapon_type = int(GameData.item(int(equipment[0])).get("equip_type", 0))
+	return int({1: 1, 2: 6, 4: 5, 8: 4, 16: 3, 32: 2}.get(weapon_type, 0))
+
+static func basic_attack_kon_index(unit: Dictionary) -> int:
+	var warpc_id := int(unit.get("warpc_id", unit.get("id", -1)))
+	var raw: Array = GameData.warpc(warpc_id).get("_raw16", [])
+	if warpc_id < 0 or raw.size() <= 525:
+		return 0
+	var index := int(raw[525])
+	if index == 0:
+		if warpc_id != 0:
+			return 0
+		var character: Dictionary = unit.get("character", {})
+		if character.is_empty():
+			character = GameState.character(0)
+		index = hero_weapon_kon(character)
+	return index
+
+static func basic_attack_shape(unit: Dictionary) -> Dictionary:
+	var index := basic_attack_kon_index(unit)
+	if index < 0 or index >= GameData.tkkon_records.size():
+		return {}
+	return GameData.skill_catalog.kon_shape(GameData.tkkon_records[index])
+
+static func grid_distance(first: Vector2i, second: Vector2i) -> int:
+	return absi(first.x - second.x) + absi(first.y - second.y)
+
+static func skill_selectable_units(caster: Dictionary, shape: Dictionary, units: Array) -> Array:
+	var result: Array = []
+	var radius := int(shape.get("range", 0))
+	if radius <= 0 or int(shape.get("cell_type", 0)) == 2:
+		return result
+	var caster_side := int(caster.get("battle_faction", 100 if bool(caster.get("ally", false)) else 0)) >= 10
+	if has_status(caster, 17):
+		caster_side = not caster_side
+	var faction := int(shape.get("faction", -1))
+	for unit: Dictionary in units:
+		if not bool(unit.get("alive", false)) or grid_distance(caster["cell"], unit["cell"]) > radius:
+			continue
+		var unit_side := int(unit.get("battle_faction", 100 if bool(unit.get("ally", false)) else 0)) >= 10
+		if faction == 2 or (faction == 1 and unit_side == caster_side) or (faction == 0 and unit_side != caster_side):
+			result.append(unit)
+	return result
+
+static func skill_selectable_empty_cells(caster: Dictionary, shape: Dictionary, units: Array) -> Array:
+	var cells: Array = []
+	var radius := int(shape.get("range", 0))
+	if radius <= 0 or not bool(shape.get("diamond", false)) or int(shape.get("cell_type", -1)) not in [0, 2]:
+		return cells
+	var occupied: Dictionary = {}
+	for unit: Dictionary in units:
+		if bool(unit.get("alive", false)):
+			occupied[unit["cell"]] = true
+	var origin: Vector2i = caster["cell"]
+	for row in range(maxi(0, origin.y - radius), mini(32, origin.y + radius + 1)):
+		for column in range(maxi(0, origin.x - radius), mini(32, origin.x + radius + 1)):
+			var cell := Vector2i(column, row)
+			if grid_distance(origin, cell) <= radius and not occupied.has(cell):
+				cells.append(cell)
+	return cells
+
+static func skill_effect_targets(caster: Dictionary, center: Dictionary, shape: Dictionary,
+		heal: bool, units: Array, terrain: Array, skill_id: int = -1) -> Array:
+	if shape.is_empty():
+		return [center] if not center.is_empty() else []
+	var radius := int(shape.get("aoe_radius", 0))
+	var whole := bool(shape.get("whole_field", false))
+	var exclude_center := bool(shape.get("exclude_center", false))
+	var faction := int(shape.get("faction", -1))
+	var caster_faction := int(caster.get("battle_faction", 100 if bool(caster.get("ally", false)) else 0))
+	var caster_side := caster_faction >= 10
+	if has_status(caster, 17):
+		caster_side = not caster_side
+	var center_cell: Vector2i = center.get("cell", Vector2i(-1, -1))
+	var result: Array = []
+	for unit: Dictionary in units:
+		if not bool(unit.get("alive", false)):
+			continue
+		var unit_side := int(unit.get("battle_faction", 100 if bool(unit.get("ally", false)) else 0)) >= 10
+		var protected := (int(unit.get("status", 0)) & ((1 << 10) | (1 << 11))) != 0
+		var matches := (bool(unit.get("ally", false)) == bool(caster.get("ally", false))) == heal
+		if faction >= 0:
+			matches = (faction == 0 and (caster_faction == 9 \
+				or (unit_side != caster_side and not protected))) \
+				or (faction == 1 and unit_side == caster_side) \
+				or (faction == 2 and not protected)
+		if not matches:
+			continue
+		var cell: Vector2i = unit["cell"]
+		var index := cell.y * 32 + cell.x
+		var in_area := whole or exclude_center or center_cell == Vector2i.ZERO
+		if not in_area:
+			in_area = cell == center_cell or (radius > 0 \
+				and grid_distance(center_cell, cell) <= radius \
+				and cell.x >= 0 and cell.x < 32 and cell.y >= 0 and cell.y < 32 \
+				and (terrain.is_empty() or (index < terrain.size() and int(terrain[index]) == 0)))
+		if in_area:
+			result.append(unit)
+	if not whole and not exclude_center and center_cell != Vector2i.ZERO and skill_id in [60, 178]:
+		result.erase(center)
+	if exclude_center:
+		result.erase(center)
+	result.sort_custom(func(first: Dictionary, second: Dictionary) -> bool:
+		return first["cell"].y < second["cell"].y \
+			or (first["cell"].y == second["cell"].y and first["cell"].x < second["cell"].x))
+	return result
+
 ## 把复刻端的 `ally` 布尔映射回原版 `9DF761` 的数值口径。
 ##
 ## **实机实测**（2026-11-16）：玩家方 = **100**、敌方 = **0**。
@@ -1157,46 +1296,32 @@ static func ai_score_faction_sign(base_value: int, hit: int, damage: int,
 		value -= 3000 if lethal else 300
 	return value
 
-## 原版 `43E980` 的**状态效果价值段**（§5.4）。
-##
-## 文档写的是「-2/3/5 × 属性」，但反编译显示 **2/3/5 不是档位选择**，
-## 而是四张状态掩码表各自的系数（`43E980:595-640`）：
-##
-##   for i in 0..6:
-##     (TABLE_748[i] & 施加掩码) ? += attr * 2   ← 增益类
-##     (TABLE_756[i] & 移除掩码) ? += attr * 3   ← 解负面
-##     (TABLE_764[i] & 移除掩码) ? += attr * 5   ← 解强控
-##     (TABLE_772[i] & 施加掩码) ? += attr * -3  ← 施加负面
-##   再叠加高位掩码：
-##     施加 & 0x2000 ? += attr * 5
-##     移除 & 0x2000 ? += attr * -6
-##     移除 & 0x4000 ? += attr * -8
-##
-## 四张表从 game_restored.exe 的 0x4EB748 起直接读出（各 7 个 word）：
+## 原版 `43E980` 的状态价值只读取施加状态的两个 word：
+## `9D6C3C` 使用 0x4EB748/0x4EB772，`9D6C3E` 使用 0x4EB756/0x4EB764。
+## TKKon 的 remove_status 字段不参与这段 AI 评分。
 const AI_STATUS_ADD_TABLE := [0x1, 0x2, 0x4, 0x8, 0x10, 0x0, 0x0]
-const AI_STATUS_REMOVE_A := [0x1, 0x10, 0x40, 0x80, 0x100, 0x200, 0x800]
-const AI_STATUS_REMOVE_B := [0x2, 0x4, 0x8, 0x20, 0x400, 0x1000, 0x0]
+const AI_STATUS_ADD_HI_A := [0x1, 0x10, 0x40, 0x80, 0x100, 0x200, 0x800]
+const AI_STATUS_ADD_HI_B := [0x2, 0x4, 0x8, 0x20, 0x400, 0x1000, 0x0]
 const AI_STATUS_ADD_NEG := [0x20, 0x40, 0x80, 0x100, 0x1000, 0x4000, 0x0]
 
 ## `attribute` 取目标单位该技能作用的属性值（原版 `word_9D707E[target]`）。
-## `add_mask` / `remove_mask` 分别是本次动作**施加**和**移除**的状态掩码
-## （原版 `DAT_009d6c3c` / `DAT_009d6c3e`）。
-static func ai_score_status_value(attribute: int, add_mask: int, remove_mask: int) -> int:
+## `add_mask_lo` / `add_mask_hi` 对应原版 `DAT_009d6c3c` / `DAT_009d6c3e`。
+static func ai_score_status_value(attribute: int, add_mask_lo: int, add_mask_hi: int) -> int:
 	var value := 0
 	for i in 7:
-		if (AI_STATUS_ADD_TABLE[i] & add_mask) != 0:
+		if (AI_STATUS_ADD_TABLE[i] & add_mask_lo) != 0:
 			value += attribute * 2
-		if (AI_STATUS_REMOVE_A[i] & remove_mask) != 0:
+		if (AI_STATUS_ADD_HI_A[i] & add_mask_hi) != 0:
 			value += attribute * 3
-		if (AI_STATUS_REMOVE_B[i] & remove_mask) != 0:
+		if (AI_STATUS_ADD_HI_B[i] & add_mask_hi) != 0:
 			value += attribute * 5
-		if (AI_STATUS_ADD_NEG[i] & add_mask) != 0:
+		if (AI_STATUS_ADD_NEG[i] & add_mask_lo) != 0:
 			value -= attribute * 3
-	if add_mask & 0x2000:
+	if add_mask_lo & 0x2000:
 		value += attribute * 5
-	if remove_mask & 0x2000:
+	if add_mask_hi & 0x2000:
 		value -= attribute * 6
-	if remove_mask & 0x4000:
+	if add_mask_hi & 0x4000:
 		value -= attribute * 8
 	return value
 

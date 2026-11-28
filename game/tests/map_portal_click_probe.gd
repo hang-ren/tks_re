@@ -67,12 +67,25 @@ func _ready() -> void:
 	print("MAP_PORTAL_CLICK portal=", portal.position, " box=", map._trigger_rect(portal),
 		" candidates=", map.portal_entry_candidates(PORTAL_ID, portal.position).size())
 
+	map.player.set_map_position(portal.position)
+	map._arm_triggers()
+	_check(not bool(map.trigger_armed.get(PORTAL_ID, true)),
+		"landing inside a portal starts disarmed until the player leaves")
+	map.handle_world_click(portal.position)
+	_check(bool(map.trigger_armed.get(PORTAL_ID, false)),
+		"clicking the portal rearms it when the player already overlaps its area")
+	map.player.set_map_position(Vector2(SOURCE_START))
+	map.move_target_active = false
+	map.pending_click_entity = -1
+	map._arm_triggers()
+
 	var viewport_size := main.get_viewport().get_visible_rect().size
-	var cursor_screen := portal.position - map.camera.get_screen_center_position() \
+	var clicked_position := portal.position + Vector2(-40, -20)
+	var cursor_screen := clicked_position - map.camera.get_screen_center_position() \
 		+ viewport_size * 0.5
 	main.game_cursor.set_override_screen(cursor_screen)
 	map._update_walk_cursor(0.0)
-	_check(map._cursor_hit_entity(portal.position) == portal,
+	_check(map._cursor_hit_entity(clicked_position) == portal,
 		"hovering the portal resolves the same entity used by the cursor")
 	_check(main.game_cursor.block == portal.cursor_id,
 		"hovering the portal selects the original door cursor block")
@@ -88,8 +101,9 @@ func _ready() -> void:
 	click = click.duplicate()
 	click.pressed = false
 	main.get_viewport().push_input(click, true)
-	_check(map.move_target_active and map.pending_click_entity == PORTAL_ID,
-		"clicking the portal starts a pending click walk")
+	_check(map.move_target_active and map.pending_click_entity == PORTAL_ID \
+		and map.click_walk.target == Vector2i(clicked_position),
+		"clicking any part of the portal moves toward that exact click position")
 	_check(map.player.position == start, "clicking does not teleport or snap the player")
 
 	var moved := false
@@ -98,19 +112,14 @@ func _ready() -> void:
 		map._handle_player_movement(0.06)
 		moved = moved or map.player.position != start
 		map._update_triggers()
+		if main.changing:
+			break
 		await get_tree().process_frame
 
 	_check(moved, "the player walks toward the clicked portal")
-	print("MAP_PORTAL_CLICK after_walk pos=", map.player.position, " moved=", moved,
-		" moving=", map.move_target_active, " pending=", map.pending_click_entity,
-		" depth=", map.player_priority(), " dir=", map.player.direction,
-		" cond_ok=", map._portal_condition_ok(portal),
-		" inside=", map._trigger_rect(portal).intersects(map._player_foot_rect()),
-		" armed=", map.trigger_armed.get(PORTAL_ID, null),
-		" blocked=", map.is_entity_blocked(PORTAL_ID),
-		" player_act=", map.player_act, " locked=", map.input_locked,
-		" pending_scene=", map.pending_scene_change)
-	var click_walk_cleared := not map.move_target_active and map.pending_click_entity == -1
+	var live_map: MapScene = main.current_map
+	var click_walk_cleared := not is_instance_valid(map) \
+		or (not map.move_target_active and map.pending_click_entity == -1)
 	_check(main.changing or (main.current_map != null and main.current_map.scene_id == TARGET_SCENE),
 		"entering the portal trigger requests the destination scene")
 	while main.changing and Time.get_ticks_msec() < deadline + 5000:

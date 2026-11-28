@@ -25,12 +25,14 @@ func _ready() -> void:
 
 	# 3) 走满一个时辰 -> 整体前移一格，并补出新的一格
 	var before: Array = a.forecast()
+	var before_hour: int = a.shichen_index
 	a.advance_to(1_000_000 + 900)
 	var after: Array = a.forecast()
 	_check("跨时辰后仍是 4 格", after.size() == 4)
 	_check("跨时辰后当前=原下一格", after[0] == before[1])
 	_check("跨时辰后预告整体前移", after[1] == before[2] and after[2] == before[3])
 	_check("尾部补了新天气", after[3] >= 1 and after[3] <= 6)
+	_check("时辰随天气时钟前进", a.shichen_index == (before_hour + 1) % 12)
 
 	# 4) 天变：同时改写当前与下个时辰
 	var snap: Array = a.forecast()
@@ -56,6 +58,14 @@ func _ready() -> void:
 	c.from_dict(state)
 	_check("存档往返保持槽位", c.forecast() == a.forecast())
 	_check("存档往返保持随机状态", c.roll_seed == a.roll_seed)
+	_check("存档往返保持时辰", c.shichen_index == a.shichen_index)
+	var legacy := state.duplicate(true)
+	legacy.erase("shichen_index")
+	c.from_dict(legacy)
+	_check("旧天气存档以当前时辰补缺", c.current_shichen() ==
+		CLOCK.SHICHEN_NAMES[CLOCK.system_shichen_index()])
+	_check("非法时辰不覆盖已读状态", not c.from_dict({
+		"version": 1, "slots": [1, 2, 3, 4], "shichen_index": 12}))
 
 	# 8) 离线不补算：读档后计时从「现在」重来，序列不变
 	var d: Node = CLOCK.new()
@@ -129,6 +139,10 @@ func _ready() -> void:
 	f.set_fixed_weather(5)
 	f.force_weather(2)
 	_check("固定天气下信号使用有效天气", reported[0] == f.current_weather())
+	_check("预报当前格使用有效天气", f.forecast()[0] == f.current_weather())
+	var pinned_hour: int = f.shichen_index
+	f.advance_to(f.slot_started_at + 900 * 12)
+	_check("十二时辰循环", f.shichen_index == pinned_hour)
 
 	# 12) 写失败：目录位置被文件占住 → save_state=false、save_failed 发出、内存槽不变。
 	var block_dir := "user://weather_clock_blocked_%d" % Time.get_ticks_msec()

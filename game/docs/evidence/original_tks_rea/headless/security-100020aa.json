@@ -1,0 +1,13 @@
+{
+  "provider": "Ghidra headless 12.1.4",
+  "operation": "exact_function_decompile",
+  "target_sha256": "c000978738a9c544fd3d2689bc8017dd42fdbf9428ae9183c8742baf34dd96c4",
+  "target_name": "loader_payload.bin",
+  "requested_address": "0x100020aa",
+  "function_entry": "0x100020aa",
+  "function_name": "SetFunctionAddresses",
+  "status": "complete",
+  "diagnostic": "",
+  "pseudocode": "\n/* WARNING: Globals starting with \u0027_\u0027 overlap smaller symbols at the same address */\n\nvoid __cdecl\nSetFunctionAddresses\n          (undefined4 param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4,\n          undefined4 param_5,undefined4 param_6,undefined4 param_7,undefined4 param_8)\n\n{\n                    /* 0x20aa  7  SetFunctionAddresses */\n  _DAT_1000df20 \u003d param_1;\n  DAT_1000def0 \u003d param_2;\n  DAT_1000dedc \u003d param_3;\n  DAT_1000dee4 \u003d param_4;\n  DAT_1000def4 \u003d param_5;\n  DAT_1000df18 \u003d param_6;\n  DAT_1000deec \u003d param_7;\n  DAT_1000df2c \u003d param_8;\n  return;\n}\n\n",
+  "assembly": "100020aa  PUSH EBP\n100020ab  MOV EBP,ESP\n100020ad  MOV EAX,dword ptr [EBP + 0x8]\n100020b0  MOV [0x1000df20],EAX\n100020b5  MOV EAX,dword ptr [EBP + 0xc]\n100020b8  MOV [0x1000def0],EAX\n100020bd  MOV EAX,dword ptr [EBP + 0x10]\n100020c0  MOV [0x1000dedc],EAX\n100020c5  MOV EAX,dword ptr [EBP + 0x14]\n100020c8  MOV [0x1000dee4],EAX\n100020cd  MOV EAX,dword ptr [EBP + 0x18]\n100020d0  MOV [0x1000def4],EAX\n100020d5  MOV EAX,dword ptr [EBP + 0x1c]\n100020d8  MOV [0x1000df18],EAX\n100020dd  MOV EAX,dword ptr [EBP + 0x20]\n100020e0  MOV [0x1000deec],EAX\n100020e5  MOV EAX,dword ptr [EBP + 0x24]\n100020e8  MOV [0x1000df2c],EAX\n100020ed  POP EBP\n100020ee  RET\n"
+}

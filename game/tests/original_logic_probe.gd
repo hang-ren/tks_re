@@ -2335,7 +2335,7 @@ func _test_broken_weapon_attack(battle: BattleScene) -> void:
 		seed_value += 1
 	battle._rng.reseed(seed_value)
 	await battle._ai_turn(attacker)
-	_check("a12_broken_weapon_ai_attacks", int(target.hp) < 1000, true)
+	_check("a12_broken_weapon_ai_zero_score_does_not_attack", int(target.hp), 1000)
 	battle._cleanup()
 
 func _test_movement_skills(battle: BattleScene) -> void:
@@ -2640,7 +2640,7 @@ func _test_obstacle_selection(battle: BattleScene) -> void:
 	var enemy: Dictionary = battle.enemies[0]
 	battle._move_unit_to_cell(enemy, Vector2i(10, 11))
 	caster.mp = 100
-	caster.warpc_id = 16
+	caster.warpc_id = 0
 	caster.skills = [197, 101]
 	var decision := BattleAI.choose_skill(caster, enemy, battle.units, TksRandom.new())
 	_check("a09_obstacle_ai_keeps_other_candidate", int(decision.get("skill", {}).get("id", -1)), 101)

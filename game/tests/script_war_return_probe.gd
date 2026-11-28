@@ -55,14 +55,15 @@ func _case(result: int, has_else: bool, battle_id: int = 57) -> void:
 	map._start_script(DEFINE_ID, 2357, 1)
 	await get_tree().create_timer(0.65, true, false, true).timeout
 	var label := "battle=%d result=%d else=%s " % [battle_id, result, has_else]
-	var fatal := result == 0 and (int(GameData.battle(battle_id).get("flags", 0)) & 2) == 0
+	var fatal := result == 0
 	_check(fixture.opened_id == battle_id and fixture.locked_during_open,
 		label + "opens the battle with normal input locking")
-	var expected := 1 if result == 1 else (2 if has_else else 0)
+	var expected := 0 if fatal else (1 if result == 1 else (2 if has_else else 0))
 	_check(GameState.get_flag(400) == expected, label + "takes the correct script branch")
-	_check(GameState.get_flag(401) == 1, label + "continues after the battle statement")
+	_check(GameState.get_flag(401) == (0 if fatal else 1),
+		label + "only continuing games execute subsequent commands")
 	_check(_game_over_requests == previous_requests + int(fatal),
-		label + "uses original WarData failure policy")
+		label + "treats every defeat as game over")
 	_check((_main.current_map == null and _main.title_screen.visible) if fatal else \
 		(is_instance_valid(map) and _main.current_map == map \
 		and not _main.title_screen.visible), label + "mounts the expected map or title")

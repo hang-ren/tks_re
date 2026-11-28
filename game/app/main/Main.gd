@@ -48,6 +48,7 @@ var play_spec: String:
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	battle_ui.finished.connect(_on_battle_finished)
 	_setup_input()
 	diagnostics.configure(dialogue, fader, game_menu, shop_ui, battle_ui, minigame_ui, ending_ui, float_text, game_cursor)
 	diagnostics.parse_environment()
@@ -166,12 +167,16 @@ func _mount_scene(scene_id: int, spawn: Vector2i, direction: int) -> void:
 	else:
 		Audio.stop_bgm()
 
+func _on_battle_finished(result: int) -> void:
+	if result == 0:
+		_on_game_over()
+
 func _on_game_over() -> void:
 	if changing:
 		return
 	changing = true
-	if fader != null and fader.has_method("fade_out"):
-		await fader.fade_out(Color(0.3, 0.02, 0.02), 0.4)
+	if is_instance_valid(current_map):
+		current_map._abort_scripts_and_walks()
 	await _return_to_title()
 	changing = false
 

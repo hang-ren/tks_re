@@ -71,7 +71,7 @@ func _run() -> void:
 	# ---- 8. 接线：choose_skill 必须过这个函数 ----
 	var src := FileAccess.get_file_as_string("res://features/battle/BattleAI.gd")
 	_check("choose_skill_calls_adjust",
-		src.contains("BattleRules.ai_score_status_adjust(unit, base_score)"))
+		src.contains("BattleRules.ai_score_status_adjust(unit, int(tiered[0]))"))
 	var rules := FileAccess.get_file_as_string("res://features/battle/BattleRules.gd")
 	_check("rules_defines_adjust",
 		rules.contains("static func ai_score_status_adjust"))
@@ -169,19 +169,20 @@ func _run_skill_branch_checks() -> void:
 ## 原版 `sub_4359A4` 用 `452AC0(1000) < 0x1F4` 决定是否替换。
 func _run_tie_checks() -> void:
 	var src := FileAccess.get_file_as_string("res://features/battle/BattleAI.gd")
-	_check("has_tie_branch", src.contains("var tied: Array = []"))
-	_check("tie_uses_rng", src.contains("rng.randi_range(0, tied.size() - 1)"))
-	_check("tie_collects_equal_scores", src.contains("if int(entry[1]) == best_score:"))
+	_check("has_tie_branch", src.contains("static func prefer_candidate"))
+	_check("tie_uses_rng", src.contains("rng.randi_range(0, 999) < 500"))
+	_check("tie_compares_equal_scores", src.contains("score != int(best.get(\"score\", 0))"))
 	# 单候选时不掷骰（避免无谓消耗随机流，也保证确定性）
-	_check("tie_single_no_roll", src.contains("if tied.size() == 1"))
+	_check("tie_current_cell_priority", src.contains("if at_current != best_at_current:"))
 	# 分布检查：两个同分候选各约一半
 	var R = load("res://core/state/TksRandom.gd")
 	var rng: TksRandom = R.new(20261115)
 	var a := 0
 	var b := 0
 	for i in 200:
-		var pick: int = rng.randi_range(0, 1)
-		if pick == 0:
+		var replace := BattleAI.prefer_candidate(100, Vector2i(3, 3),
+			{"score": 100, "origin": Vector2i(3, 3)}, Vector2i(3, 3), rng)
+		if replace:
 			a += 1
 		else:
 			b += 1
@@ -242,28 +243,31 @@ func _run_score_model_checks() -> void:
 	_check("self_target_lethal",
 		R.ai_score_faction_sign(5000, 0, 0, true, true, true), 2000)
 
-	# ---- 状态效果价值段（真实掩码表）----
+	# ---- 状态施加价值段（真实掩码表）----
 	# 表内容必须与 game_restored.exe 0x4EB748 起读出的 7 个 word 一致
 	_check("mask_table_add", R.AI_STATUS_ADD_TABLE, [0x1, 0x2, 0x4, 0x8, 0x10, 0x0, 0x0])
-	_check("mask_table_remove_a", R.AI_STATUS_REMOVE_A, [0x1, 0x10, 0x40, 0x80, 0x100, 0x200, 0x800])
-	_check("mask_table_remove_b", R.AI_STATUS_REMOVE_B, [0x2, 0x4, 0x8, 0x20, 0x400, 0x1000, 0x0])
+	_check("mask_table_add_hi_a", R.AI_STATUS_ADD_HI_A, [0x1, 0x10, 0x40, 0x80, 0x100, 0x200, 0x800])
+	_check("mask_table_add_hi_b", R.AI_STATUS_ADD_HI_B, [0x2, 0x4, 0x8, 0x20, 0x400, 0x1000, 0x0])
 	_check("mask_table_add_neg", R.AI_STATUS_ADD_NEG, [0x20, 0x40, 0x80, 0x100, 0x1000, 0x4000, 0x0])
 	# 施加状态位 0x1（TABLE_748[0]）→ +attr*2
-	_check("status_add_bit1", R.ai_score_status_value(10, 0x1, 0), 20)
-	# 施加 0x2（TABLE_748[1] 命中 2；同时 REMOVE_B[0]=2 但那是移除掩码，不适用）→ +20
-	_check("status_add_bit2", R.ai_score_status_value(10, 0x2, 0), 20)
-	# 移除 0x1（TABLE_REMOVE_A[0]）→ +attr*3 = 30
-	_check("status_remove_bit1", R.ai_score_status_value(10, 0, 0x1), 30)
-	# 移除 0x2（TABLE_REMOVE_B[0]）→ +attr*5 = 50
-	_check("status_remove_bit2", R.ai_score_status_value(10, 0, 0x2), 50)
+	_check("status_add_lo_bit1", R.ai_score_status_value(10, 0x1, 0), 20)
+	# 低字节 0x2 是 TABLE_748[1]，高字节的两个掩码在各自权重表中分别计分。
+	_check("status_add_lo_bit2", R.ai_score_status_value(10, 0x2, 0), 20)
+	_check("status_add_hi_a_bit1", R.ai_score_status_value(10, 0, 0x1), 30)
+	_check("status_add_hi_b_bit2", R.ai_score_status_value(10, 0, 0x2), 50)
 	# 施加 0x20（TABLE_ADD_NEG[0]）→ -attr*3 = -30
-	_check("status_add_negative_bit20", R.ai_score_status_value(10, 0x20, 0), -30)
+	_check("status_add_lo_negative_bit20", R.ai_score_status_value(10, 0x20, 0), -30)
 	# 施加 0x2000 → +attr*5 = 50
-	_check("status_add_2000", R.ai_score_status_value(10, 0x2000, 0), 50)
-	# 移除 0x2000 → -attr*6 = -60
-	_check("status_remove_2000", R.ai_score_status_value(10, 0, 0x2000), -60)
-	# 移除 0x4000 → -attr*8 = -80
-	_check("status_remove_4000", R.ai_score_status_value(10, 0, 0x4000), -80)
+	_check("status_add_lo_2000", R.ai_score_status_value(10, 0x2000, 0), 50)
+	_check("status_add_hi_2000", R.ai_score_status_value(10, 0, 0x2000), -60)
+	_check("status_add_hi_4000", R.ai_score_status_value(10, 0, 0x4000), -80)
+	_check("status_cure_mask_not_scored",
+		BattleAI.score_action({"level": 10, "atk": 1, "status": 0, "ally": true,
+			"battle_faction": 100},
+			[{"level": 10, "hp": 100, "max_hp": 100, "mp": 0, "max_mp": 0,
+				"atk": 1, "def": 0, "status": 0, "alive": true, "ally": true,
+				"battle_faction": 100, "cell": Vector2i.ZERO}],
+			{"cure": 0xffff}, -1, TksRandom.new()), 0)
 	# 无掩码 → 0
 	_check("status_no_mask", R.ai_score_status_value(10, 0, 0), 0)
 
@@ -279,7 +283,7 @@ func _run_instant_kill_checks() -> void:
 	_check("damage_single_without_mark", R.ai_score_damage_doubled(50, false), 50)
 	var src := FileAccess.get_file_as_string("res://features/battle/BattleAI.gd")
 	_check("choose_skill_uses_instant_kill",
-		src.contains("BattleRules.is_ai_instant_kill_skill(int(skill_id))"))
+		src.contains("BattleRules.is_ai_instant_kill_skill(skill_id)"))
 
 ## 基础值分级（43E980:141-154）。
 func _run_base_tier_checks() -> void:

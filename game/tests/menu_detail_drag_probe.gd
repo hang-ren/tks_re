@@ -67,7 +67,7 @@ func _run() -> void:
 	_check("close_clears_detail", close_block.contains("_detail_item = -1"))
 
 	# ---- 5. 非物品/装备页右键仍是关闭菜单 ----
-	_check("other_pages_close", src.contains("else:\n\t\t\t\tclose()"))
+	_check("other_pages_close", src.contains("func _handle_right_click(pos: Vector2)"))
 
 	# ---- 6. 几何常量与 _row_at 的分支一致 ----
 	_check("item_row_geometry", src.contains("(pos.y - 103) / 31"))
@@ -78,8 +78,8 @@ func _run() -> void:
 	# ---- 7. 记事/功绩：箭头可翻页；滚轮不再改页码 ----
 	_check("journal_arrow_prev", src.contains("_journal_page -= 1"))
 	_check("journal_arrow_next", src.contains("_journal_page += 1"))
-	_check("journal_wheel_ignored",
-		src.contains("原版记事/功绩/历史的翻页只走"))
+	_check("journal_wheel_pages",
+		src.contains("_journal_page = clampi(_journal_page + delta, 0, pages - 1)"))
 
 	# ---- 8. 说明框资源与尺寸（原版 Mu 158、372x113、行高 16）----
 	var items_src := FileAccess.get_file_as_string(

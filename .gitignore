@@ -8,7 +8,12 @@
 
 # macOS / 编辑器产物
 .DS_Store
+._*
 .idea/
+.vscode/
+.craftcfg/
+*.swp
+*~
 
 # 片尾视频只保留转码后的 .ogv，原始 AVI 不入库
 game/assets/video/TKObj.avi
@@ -23,9 +28,47 @@ game/assets/video/TKObj.avi
 
 # Godot 编辑器缓存/导入产物（自动生成，不入库）
 /game/.godot/
+*.translation
+
+# Python 缓存
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# 原版游戏本体与本地临时产物
+/source/
+/tmp/
+*.log
+!game/assets/extract_assets.log
+
+# 生图中间产物与验收拼版图
+redraw/fwx/v2_watercolor/map/_raw/
+redraw/fwx/v2_watercolor/map/_review/
+/.tools/
+
+# 通关验收用的临时存档
+game/.tmp_saves/
 
 # 本地录屏/宣传片辅助脚本与参数（非游戏工程文件）
 /game/tests/promo_*
 
 # 实机运行日志/截图（game/docs/runs 约 1GB，属本地调试产物，不入库）
 /game/docs/runs/
+
+# Python 研究脚本的本地缓存
+__pycache__/
+*.py[cod]
+
+# 原版 Ghidra 工程、派生样本和可重建的反编译查询库
+/tools/research/workspaces/
+/game/docs/evidence/original_tks_rea/corpus/*/functions/
+/game/docs/evidence/original_tks_rea/corpus/*/history/
+/game/docs/evidence/original_tks_rea/corpus/*/references.jsonl
+/game/docs/evidence/original_tks_rea/corpus/*/computed_flows.jsonl
+/game/docs/evidence/original_tks_rea/corpus/*/attempts.jsonl
+/game/docs/evidence/original_tks_rea/corpus/*.sqlite3
+/game/docs/evidence/original_tks_rea/corpus/*.sqlite3.partial
+
+# 迁移包中的私有配置
+tools/migration_win11/config/cordis.patch.yml
+tools/migration_win11/config/package.json

@@ -47,10 +47,22 @@ func _run() -> void:
 	Weather.set_fixed_weather(6)
 	_expect("雷霆 移动 −1", battle._weather_move_budget({"mov": 4}) == 3)
 	_expect("雷霆 移动下限 1", battle._weather_move_budget({"mov": 1}) == 1)
+	_expect("雷霆移动减益对敌我单位一致",
+		battle._weather_move_budget({"mov": 4, "ally": true})
+		== battle._weather_move_budget({"mov": 4, "ally": false}))
 
 	# 命中/治疗：風雲 −5 命中、雷霆 +5、天陰 治疗 −10%、皓月 +10%
 	Weather.set_fixed_weather(3)
 	_expect("風雲 命中 −5", battle._weather_hit_bonus() == -5)
+	var ally_hit := BattleRules.normal_hit_chance(
+		{"hit": 80, "status": 0, "ally": true, "battle_faction": 100},
+		{"eva": 20, "status": 0, "ally": false, "battle_faction": 0},
+		0, 1, battle._weather_hit_bonus())
+	var enemy_hit := BattleRules.normal_hit_chance(
+		{"hit": 80, "status": 0, "ally": false, "battle_faction": 0},
+		{"eva": 20, "status": 0, "ally": true, "battle_faction": 100},
+		0, 1, battle._weather_hit_bonus())
+	_expect("風雲命中减益对敌我攻击者一致", ally_hit == enemy_hit)
 	_expect("風雲 不改治疗", battle._weather_heal_amount(100) == 100)
 	Weather.set_fixed_weather(6)
 	_expect("雷霆 命中 +5", battle._weather_hit_bonus() == 5)

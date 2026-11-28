@@ -20,6 +20,9 @@ const SLOT_SECONDS := 900          # 15 分钟
 const SLOT_COUNT := 4
 const WEATHER_MIN := 1
 const WEATHER_MAX := 6             # 1 烈阳 2 暴雨 3 风云 4 天阴 5 皓月 6 雷霆
+const SHICHEN_NAMES := ["子時", "丑時", "寅時", "卯時", "辰時", "巳時",
+	"午時", "未時", "申時", "酉時", "戌時", "亥時"]
+const START_SHICHEN := 3
 ## 天气随存档走：每个存档槽一份文件，避免多存档共享同一条天气时间轴。
 var save_dir := "user://saves"
 const SAVE_PREFIX := "weather_clock_"
@@ -30,6 +33,7 @@ var save_slot := 0
 var slots: Array[int] = []
 ## 当前时辰的起始时刻（unix 秒）。
 var slot_started_at := 0
+var shichen_index := START_SHICHEN
 ## 随机数状态；存档保存它，读档后继续同一条序列。
 var roll_seed := 1
 ## 调试/测试用的天气钉死：>=0 时 current_weather() 恒返回它，时钟不再推进显示。
@@ -42,6 +46,9 @@ var save_count := 0
 var _tick_accum := 0.0
 
 func _ready() -> void:
+	if save_dir == "user://saves":
+		save_dir = GameState.save_root
+	shichen_index = system_shichen_index()
 	load_state()
 	# 离线不补算：读档后从现在起重新计时，天气序列沿用存档值。
 	slot_started_at = now_unix()
@@ -63,7 +70,17 @@ func now_unix() -> int:
 ## 取出 4 格预报：第 0 项是当前天气。
 func forecast() -> Array[int]:
 	_ensure_slots()
-	return slots.duplicate()
+	var result := slots.duplicate()
+	result[0] = current_weather()
+	return result
+
+func current_shichen() -> String:
+	return SHICHEN_NAMES[shichen_index]
+
+static func system_shichen_index() -> int:
+	var datetime := Time.get_datetime_dict_from_system()
+	return posmod(floori(float(int(datetime.get("hour", 0)) + 1) / 2.0),
+		SHICHEN_NAMES.size())
 
 func current_weather() -> int:
 	if fixed_weather >= 0:
@@ -87,6 +104,7 @@ func advance_to(now: int) -> bool:
 		slot_started_at += SLOT_SECONDS
 		slots.pop_front()
 		slots.append(_roll())
+		shichen_index = (shichen_index + 1) % SHICHEN_NAMES.size()
 		changed = true
 	if changed:
 		save_state()
@@ -127,6 +145,7 @@ func to_dict() -> Dictionary:
 		"slots": slots.duplicate(),
 		"slot_started_at": slot_started_at,
 		"roll_seed": roll_seed,
+		"shichen_index": shichen_index,
 	}
 
 func from_dict(data: Dictionary) -> bool:
@@ -146,13 +165,17 @@ func from_dict(data: Dictionary) -> bool:
 		parsed.append(int(value))
 	var started: Variant = data.get("slot_started_at", 0)
 	var seed_value: Variant = data.get("roll_seed", 1)
+	var saved_shichen: Variant = data.get("shichen_index", system_shichen_index())
 	if not _is_integer(started) or started < 0 or started > 9007199254740991 \
 			or not _is_integer(seed_value) or seed_value < 0 or seed_value > 0x7FFFFFFF:
 		push_warning("WeatherClock: invalid clock or random state; regenerate")
 		return false
+	if not _is_integer(saved_shichen) or saved_shichen < 0 or saved_shichen >= SHICHEN_NAMES.size():
+		return false
 	slots = parsed
 	slot_started_at = int(started)
 	roll_seed = int(seed_value)
+	shichen_index = int(saved_shichen)
 	return true
 
 func _is_integer(value: Variant) -> bool:
@@ -169,6 +192,7 @@ func use_slot(slot: int) -> void:
 	save_state()
 	save_slot = slot
 	slots.clear()
+	shichen_index = system_shichen_index()
 	load_state()          # 该槽已有天气轴就沿用它
 	_ensure_slots()       # 没有文件则现生成一条
 	slot_started_at = now_unix()

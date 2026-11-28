@@ -71,11 +71,21 @@ func _draw_party() -> void:
 		var history_id := int(raw[262]) if raw.size() > 262 else 0
 		if history_id == 0:
 			history_id = 9050 + _member_id()
-		MenuFont.draw_wrapped_segments(self, GameData.display_segments(history_id, 16), 237, 108, 340, 16, MenuFont.palette(16), 452)
+		var segments := GameData.display_segments(history_id, 16)
+		var line_count := MenuFont.wrapped_line_count(segments, 340, 16)
+		var visible_lines := 21
+		_state.journal_scroll = clampi(_state.journal_scroll, 0,
+			maxi(0, line_count - visible_lines))
+		MenuFont.draw_wrapped_segments_window(self, segments, 237, 108, 340, 16,
+			MenuFont.palette(16), _state.journal_scroll, visible_lines)
+		if line_count > visible_lines:
+			_text("%d/%d" % [_state.journal_scroll + 1,
+				line_count - visible_lines + 1], 525, 60, 16)
 		return
 
 	var entries := _journal_entries(_state.team_tab)
 	var pages := maxi(1, (entries.size() + 2) / 3)
+	_state.journal_scroll = 0
 	_state.journal_page = clampi(_state.journal_page, 0, pages - 1)
 	for slot in 3:
 		var index := _state.journal_page * 3 + slot

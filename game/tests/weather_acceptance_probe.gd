@@ -56,7 +56,7 @@ func _shoot_map(sub: SubViewport, scene_id: int, prefix: String) -> void:
 			Weather.set_fixed_weather(0)
 		if map.weather_hud != null:
 			map.weather_hud.visible = weather > 0
-			if weather > 0 and int(map.weather_hud._slots[0].get_meta("weather")) != weather:
+			if weather > 0 and int(map.weather_hud._current_weather) != weather:
 				_errors.append("%s 当前预报与截图天气不一致" % prefix)
 		await _capture(sub, prefix + "_" + str(spec[1]))
 		if scene_id == 2 and weather == 2:

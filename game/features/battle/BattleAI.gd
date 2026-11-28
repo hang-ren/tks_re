@@ -1,43 +1,144 @@
 class_name BattleAI
 extends RefCounted
-## AI 只决定目标、路径和技能，不访问场景节点，不执行动画或改战斗状态。
-## 保留既有 sub_4359A4 简化评估与 43D8B0 阵营筛选。
 
 static func _zero_score_summon(unit: Dictionary, skill_id: int) -> bool:
 	if skill_id not in [222, 224, 225, 226, 227, 228, 229, 230, 231, 251]:
 		return false
-	var kon := GameData.skill_kon(int(unit.get("warpc_id", unit["id"])), skill_id)
-	# These released records have zero values for every field scored by 43E980.
+	var kon := GameData.skill_kon(int(unit.get("warpc_id", unit.get("id", -1))), skill_id)
 	return int(kon.get("index", -1)) in [55, 311, 392, 407, 638, 636, 252]
 
-## AI 能用的最远技能射程，用于移动寻路时优先靠近到可施法位置。
 static func skill_reach(unit: Dictionary) -> int:
 	var reach := 0
-	for skill_id in unit.get("skills", []):
-		if int(skill_id) == 197:
+	var candidates := _ai_skill_candidates(unit)
+	for candidate: Dictionary in candidates:
+		var skill_id := int(candidate.get("id", -1))
+		if skill_id < 0 or _zero_score_summon(unit, skill_id):
 			continue
-		if _zero_score_summon(unit, int(skill_id)):
+		if not _skill_resources_available(unit, skill_id):
 			continue
-		var record := GameData.skill(int(skill_id))
-		if record.is_empty():
+		var shape := GameData.skill_kon_shape(
+			int(unit.get("warpc_id", unit.get("id", -1))), skill_id)
+		if shape.is_empty():
 			continue
-		if int(record.get("mp_cost", 0)) <= 0 or int(unit["mp"]) < int(record.get("mp_cost", 0)):
+		if int(shape.get("hp_restore", 0)) > 0 or int(shape.get("mp_restore", 0)) > 0:
 			continue
-		var desc := GameData.skill_description(int(skill_id))
-		if BattleRules.desc_has_any(desc, ["恢复", "治疗", "回复"]):
-			continue
-		var r := 1 if BattleRules.desc_has_any(desc, ["近身", "邻近"]) else 3
-		reach = maxi(reach, r)
+		reach = maxi(reach, maxi(0, int(shape.get("range", 0))))
 	return reach
 
-## AI 治疗目标：原版 sub_43E980 对同阵营目标给正值，选最需要治疗的同阵营单位
-## （含自己）。写死治疗自己会让会治疗的单位只顾自保，与 43D8B0 faction=1 的范围不符。
+static func _ai_skill_candidates(unit: Dictionary, use_explicit_skill_list: bool = false) -> Array:
+	var usable: Dictionary = {}
+	var character: Dictionary = unit.get("character", {})
+	var battle_record: Dictionary = unit.get("battle_record", {})
+	if use_explicit_skill_list:
+		var explicit_candidates: Array = []
+		for skill_id in BattleRules.usable_skills(unit):
+			explicit_candidates.append({"id": int(skill_id), "grouped": false})
+		return explicit_candidates
+	var use_warpc_mappings := character.is_empty() and not battle_record.is_empty()
+	if not use_warpc_mappings:
+		for skill_id in BattleRules.usable_skills(unit):
+			usable[int(skill_id)] = true
+
+	var command_slots: Array = []
+	if character.has("skill_slots"):
+		var equipped: Array = character.get("skill_slots", [])
+		command_slots = equipped.slice(0, mini(2, equipped.size()))
+	elif battle_record.has("equip_skill0") or battle_record.has("equip_skill1"):
+		command_slots = [
+			int(battle_record.get("equip_skill0", -1)),
+			int(battle_record.get("equip_skill1", -1)),
+		]
+	else:
+		# Synthetic callers without WarPC command-slot data retain their explicit
+		# skill list. Real battle units always carry either representation.
+		var fallback: Array = []
+		for skill_id in usable.keys():
+			fallback.append({"id": int(skill_id), "grouped": false})
+		return fallback
+
+	var candidates: Array = []
+	for slot_value in command_slots:
+		var head_id := int(slot_value)
+		if head_id < 0:
+			continue
+		var head := GameData.skill(head_id)
+		if head.is_empty() or int(head.get("type", -1)) != 0:
+			continue
+		var sub_count := int(head.get("sub_count", 0))
+		if sub_count > 0:
+			for offset in range(1, sub_count + 1):
+				var skill_id := head_id + offset
+				if _ai_skill_is_available(unit, skill_id, usable, use_warpc_mappings, true):
+					candidates.append({"id": skill_id, "grouped": true})
+		elif sub_count == 0 and _ai_skill_is_available(unit, head_id, usable,
+				use_warpc_mappings, false):
+			candidates.append({"id": head_id, "grouped": false})
+	return candidates
+
+static func _ai_skill_is_available(unit: Dictionary, skill_id: int, usable: Dictionary,
+		use_warpc_mappings: bool, grouped: bool) -> bool:
+	var record := GameData.skill(skill_id)
+	if record.is_empty() or (BattleRules.has_status(unit, 18)
+			and int(record.get("type", -1)) == 0):
+		return false
+	if BattleRules.has_status(unit, 21) and GameData.skill_page(skill_id) in [1, 2, 3]:
+		return false
+	if not use_warpc_mappings:
+		return usable.has(skill_id)
+	if grouped and not _ai_skill_learned(unit, skill_id):
+		return false
+	return not GameData.skill_kon(int(unit.get("warpc_id", unit["id"])), skill_id).is_empty()
+
+static func _ai_skill_learned(unit: Dictionary, skill_id: int) -> bool:
+	var record: Dictionary = unit.get("battle_record", {})
+	var raw: Array = record.get("_raw16", [])
+	var state_index := 88 + skill_id / 2
+	if state_index < 0 or state_index >= raw.size():
+		return false
+	var state := (int(raw[state_index]) >> (8 * (skill_id & 1))) & 0xff
+	return state >= 20
+
+static func _skill_mp_cost(unit: Dictionary, skill_id: int) -> int:
+	var cost := GameData.skill_cost(int(unit.get("warpc_id", unit.get("id", -1))), skill_id)
+	var mp_cost := int(cost.get("mp", 0))
+	var character: Dictionary = unit.get("character", {})
+	var battle_record: Dictionary = unit.get("battle_record", {})
+	var mp_reduce := int(character.get("mp_reduce",
+		unit.get("mp_reduce", battle_record.get("mp_reduce", 0))))
+	if mp_cost > 0 and mp_reduce > 0:
+		mp_cost = maxi(1, mp_cost * (100 - clampi(mp_reduce, 0, 100)) / 100)
+	return mp_cost
+
+static func _skill_resources_available(unit: Dictionary, skill_id: int) -> bool:
+	var cost := GameData.skill_cost(int(unit.get("warpc_id", unit.get("id", -1))), skill_id)
+	if int(unit.get("mp", 0)) < _skill_mp_cost(unit, skill_id):
+		return false
+	if GameState.money < int(cost.get("gold", 0)):
+		return false
+	if GameState.get_counter(GameState.COUNTER_BEASTS) < int(cost.get("res2", 0)):
+		return false
+	if GameState.get_counter(GameState.COUNTER_SOULS) < int(cost.get("res3", 0)):
+		return false
+	return true
+
+static func _skill_level_allowed(skill_id: int, level: int) -> bool:
+	if skill_id < 0:
+		return true
+	return level >= 5 and (skill_id < 13 or skill_id > 100 or level >= 10)
+
+static func _can_score_skill(unit: Dictionary, skill_id: int, _grouped: bool = false) -> bool:
+	var record := GameData.skill(skill_id)
+	if record.is_empty():
+		return false
+	if GameData.skill_kon(int(unit.get("warpc_id", unit["id"])), skill_id).is_empty():
+		return false
+	return _skill_resources_available(unit, skill_id)
+
 static func heal_target(unit: Dictionary, units: Array) -> Dictionary:
 	var best: Dictionary = unit
 	var best_ratio := 1.0
 	for other in same_side(unit, units):
-		var max_hp := maxi(1, int(other["max_hp"]))
-		var ratio := float(int(other["hp"])) / float(max_hp)
+		var ratio := float(int(other["hp"])) / float(maxi(1, int(other["max_hp"])))
 		if ratio < best_ratio:
 			best_ratio = ratio
 			best = other
@@ -47,192 +148,225 @@ static func nearest_foe(unit: Dictionary, units: Array) -> Dictionary:
 	var best: Dictionary = {}
 	var best_dist := 99999
 	for other in units:
-		if not bool(other["alive"]):
+		if not bool(other["alive"]) or bool(other["ally"]) == bool(unit["ally"]):
 			continue
-		if bool(other["ally"]) == bool(unit["ally"]):
-			continue
-		var dist := grid_distance(unit["cell"], other["cell"])
-		if dist < best_dist:
-			best_dist = dist
+		var distance := grid_distance(unit["cell"], other["cell"])
+		if distance < best_dist:
+			best_dist = distance
 			best = other
 	return best
 
-## AI 施法：优先使用消耗得起、且在射程内的技能。
-static func choose_skill(unit: Dictionary, target: Dictionary, units: Array, rng: TksRandom) -> Dictionary:
-	if BattleRules.has_status(unit, 19) or BattleRules.has_status(unit, 23) or BattleRules.has_status(unit, 26):
-		return {}
-	if BattleRules.has_status(unit, 20) and rng.randi_range(1, 100) <= 50:
-		return {}
-	var candidates: Array = []
-	for skill_id in BattleRules.usable_skills(unit):
-		# 发行版技能197的 TKKon 175/502 评分字段均为零，43E980 返回零。
-		# 在选候选时排除，避免它遮住其他可用技能。
-		if int(skill_id) == 197:
-			continue
-		if _zero_score_summon(unit, int(skill_id)):
-			continue
-		var record := GameData.skill(int(skill_id))
-		var cost := int(record.get("mp_cost", 0))
-		if cost <= 0 or int(unit["mp"]) < cost:
-			continue
-		var desc := GameData.skill_description(int(skill_id))
-		var shape := GameData.skill_kon_shape(int(unit.get("warpc_id", unit["id"])), int(skill_id))
-		var heal := int(shape.get("hp_restore", 0)) > 0
-		if shape.is_empty():
-			heal = BattleRules.desc_has_any(desc, ["恢复", "治疗", "回复"]) and not BattleRules.desc_has_any(desc, ["恢复体力", "恢复内力"])
-		var range_value := 1
-		if not shape.is_empty():
-			range_value = maxi(1, int(shape.get("range", 0)))
-		else:
-			range_value = 1 if BattleRules.desc_has_any(desc, ["近身", "邻近", "自身"]) else 3
-		if heal:
-			# 原版 43D8B0 faction=1：治疗作用域是施法者的同阵营，目标为其中伤势最重者。
-			# 只看施法者自身 HP 会让会治疗的单位永远不去救残血队友。
-			var wounded := heal_target(unit, units)
-			if wounded.is_empty():
-				continue
-			if int(wounded["hp"]) * 10 >= int(wounded["max_hp"]) * 6:
-				continue
-			# 原版 43E980 §5.3：同阵营目标走减号分支。
-			# 治疗量按缺口比例折算成"伤害"项，命中项用命中率。
-			var heal_amount: int = int(wounded["max_hp"]) - int(wounded["hp"])
-			var heal_hit: int = BattleRules.ai_score_hit_chance(
-				int(unit.get("atk", 0)), int(wounded.get("def", 0)), range_value)
-			candidates.append([int(skill_id),
-				BattleRules.ai_score_faction_sign(100, heal_hit, heal_amount,
-					true, wounded == unit, int(wounded["hp"]) <= heal_amount)])
-		else:
-			# 原版 TKKon：hp_damage==0 且 faction==1 的纯增益（集中/刚体/云身…）不是攻击，
-			# 不能拿敌方距离做射程判定，也不能当敌对目标去选。修前它们与普通攻击同样处理。
-			var is_buff := int(shape.get("hp_damage", -1)) == 0 and int(shape.get("faction", -1)) == 1
-			if is_buff:
-				candidates.append([int(skill_id), 40])
-				continue
-			if grid_distance(unit["cell"], target["cell"]) > range_value:
-				continue
-			# 原版 43E980 在算出基础评分后再过一遍状态修正
-			#（破兵 -300%、蓄力 +30%、虚弱 -15%，与效果侧的 -30% 是两套规则）。
-			# 原版 43E980:57-58：基础值为 -1 时改读施法者面板值。
-			# TKKon 的 hp_damage 有 142/650 条为 -1，这个分支不能省。
-			var raw_base := int(shape.get("hp_damage", 0))
-			var base_score: int
-			if BattleRules.ai_score_uses_panel_base(raw_base):
-				base_score = BattleRules.ai_score_panel_base(unit)
-			else:
-				base_score = int(record.get("atk_pct", 0)) + 50
-			# 彩虹系列（101..106）在 43E980 里走独立分支：
-			# 101..105 按 sVar3*(1/4/7/10/13) 累加，106 直接 = sVar3<<4。
-			if BattleRules.is_rainbow_skill(int(skill_id)):
-				var skill_attack := BattleRules.rainbow_skill_attack(unit, int(skill_id))
-				if int(skill_id) == 106:
-					base_score = int(skill_attack) << 4
-				else:
-					base_score += BattleRules.ai_score_rainbow_bonus(int(skill_id), skill_attack)
-			else:
-				# 其余技能专属公式（45/53/56/58/113/114/118/128），
-				# 见 sub_43E980_formula_analysis.md §2。返回 -1 表示不适用。
-				var branch := BattleRules.ai_score_skill_branch(
-					int(skill_id), base_score,
-					BattleRules.rainbow_skill_attack(unit, int(skill_id)),
-					int(unit.get("hp", 0)), int(unit.get("max_hp", 0)),
-					int(unit.get("wis", 0)), maxi(1, units.size() / 2),
-					# byte_9537D5 是全局「冲锋加成」标记，复刻端尚无对应来源，
-					# 无该数据时按 0 处理（即不追加），不臆造数值。
-					0)
-				if branch >= 0:
-					base_score = branch
-			# 原版 43E980:141-154：基础值按 1000/2001/3001 三段修正。
-			var tiered: Array = BattleRules.ai_score_base_tier(
-				base_score, int(unit.get("atk", 0)))
-			base_score = int(tiered[0])
-			var extra := int(tiered[1])
-			if extra != 0:
-				# 1001..2000 区间：额外项按目标 HP 比例叠加（43E980 后续使用 local_1c）
-				base_score += int(target.get("hp", 0)) * extra / 100
-			# 原版 43E980:355-358：200/219 在评分里直接算"必杀"。
-			if BattleRules.is_ai_instant_kill_skill(int(skill_id)):
-				base_score = BattleRules.ai_score_instant_kill_value(int(target.get("hp", 1)))
-			# 原版 43E980 §5.4：状态施加/移除本身有价值。
-			# 掩码来自 TKKon（GameSkillCatalog 已合成 inflict/cure 两个 32 位值）。
-			var add_mask := int(shape.get("inflict", 0))
-			var remove_mask := int(shape.get("cure", 0))
-			if add_mask != 0 or remove_mask != 0:
-				# 属性取目标单位的对应字段（原版 word_9D707E[target]）。
-				var status_attr := int(target.get("atk", 0))
-				var status_value := BattleRules.ai_score_status_value(
-					status_attr, add_mask, remove_mask)
-				# 对敌：我方施加负面 = 正收益；但掩码表已按"施法者视角"给出符号，
-				# 敌对目标需整体取反（43E980 的正负号段最后统一翻转）。
-				base_score += -status_value
-			# 原版 43E980 §5.3：敌对目标走加号分支，命中与伤害各作独立增减项。
-			# 命中段：目标防御先过三处掩码修正（43E980:190-200）
-			var tgt_def := BattleRules.ai_score_target_defense(
-				int(target.get("def", 0)),
-				BattleRules.has_status(target, 1),    # 破兵：防御 -30%
-				BattleRules.has_status(target, 6),    # 刚体：防御 +30%
-				BattleRules.has_status(target, 24))   # 虚弱：防御 -15%
-			var atk_hit: int = BattleRules.ai_score_hit_chance(
-				int(unit.get("atk", 0)), tgt_def, range_value)
-			var lethal: bool = base_score >= int(target.get("hp", 1))
-			var scored := BattleRules.ai_score_faction_sign(
-				BattleRules.ai_score_status_adjust(unit, base_score),
-				atk_hit, base_score, false, target == unit, lethal)
-			candidates.append([int(skill_id), scored])
-	if candidates.is_empty():
-		return {}
-	candidates.sort_custom(func(a, b): return int(a[1]) > int(b[1]))
-	# 原版 sub_4359A4 的平手规则（AI_decision_analysis.md §4）：
-	#   同分候选之间，`452AC0(1000) < 0x1F4`（即 50%）时替换为后遇到的候选，
-	#   否则保留当前格候选优先级。这里等价实现为「同分随机挑一个」。
-	var best_score := int(candidates[0][1])
-	var tied: Array = []
-	for entry in candidates:
-		if int(entry[1]) == best_score:
-			tied.append(int(entry[0]))
-	var pick := int(tied[0]) if tied.size() == 1 else int(tied[rng.randi_range(0, tied.size() - 1)])
-	var record := GameData.skill(pick)
-	var desc := GameData.skill_description(pick)
-	var shape := GameData.skill_kon_shape(int(unit.get("warpc_id", unit["id"])), pick)
-	var heal_pick := int(shape.get("hp_restore", 0)) > 0 or int(shape.get("mp_restore", 0)) > 0
-	if shape.is_empty():
-		heal_pick = BattleRules.desc_has_any(desc, ["恢复", "治疗", "回复"]) and not BattleRules.desc_has_any(desc, ["恢复体力", "恢复内力"])
-	var aoe_pick := int(shape.get("aoe_radius", 0)) > 0 or bool(shape.get("whole_field", false))
-	if shape.is_empty():
-		aoe_pick = BattleRules.desc_has_any(desc, ["全体", "全部", "我方全员", "敌方全体"])
-	var buff_pick := int(shape.get("hp_damage", -1)) == 0 and int(shape.get("faction", -1)) == 1
-	if shape.is_empty():
-		buff_pick = false
-	var skill := {
-		"id": pick,
-		"name": GameData.skill_name(pick),
-		"cost": int(record.get("mp_cost", 0)),
-		"heal": heal_pick,
-		"damage": not heal_pick,
-		"aoe": aoe_pick,
-		"range": maxi(1, int(shape.get("range", 0))) if not shape.is_empty() else (1 if BattleRules.desc_has_any(desc, ["近身", "邻近", "自身"]) else 3),
-		"status": int(shape.get("inflict", 0)) if int(shape.get("inflict", 0)) != 0 else BattleRules.skill_status_bits(desc),
-		"shape": shape,
-		"atk_type": int(record.get("atk_type", 0)),
-	}
-	var victim := unit
-	if heal_pick or buff_pick:
-		# 治疗/增益的作用域都是施法者同阵营（TKKon faction=1），绝不能指向敌方。
-		victim = heal_target(unit, units) if heal_pick else unit
-	else:
-		# 原版 43E980 §5.3：对自身/同阵营目标评分为负（-命中-伤害），AI 绝不会打自己或队友。
-		# 修复前这里无条件 victim = unit，导致敌方施法时把自己当成施法目标。
-		var hostile := target
-		if hostile.is_empty() or not bool(hostile.get("alive", false)) or bool(hostile["ally"]) == bool(unit["ally"]):
-			hostile = nearest_foe(unit, units)
-		if hostile.is_empty():
-			# 原流程在最后一次敌对目标校验前已经记录待执行技能。
-			return {"skill": skill, "victim": {}}
-		victim = hostile
-	skill["caster"] = unit
-	return {"skill": skill, "victim": victim}
+static func choose_skill(unit: Dictionary, _target: Dictionary, units: Array, rng: TksRandom) -> Dictionary:
+	var decision := choose_action(unit, units, {}, {}, rng, [], 0, [], true)
+	return decision if decision.get("kind", "") == "skill" else {}
 
-static func grid_distance(a: Vector2i, b: Vector2i) -> int:
-	return absi(a.x - b.x) + absi(a.y - b.y)
+static func choose_action(unit: Dictionary, units: Array, reachable: Dictionary,
+		attack_shape: Dictionary, rng: TksRandom, terrain: Array = [], weather: int = 0,
+		empty_target_cells: Array = [], use_explicit_skill_list: bool = false) -> Dictionary:
+	if BattleRules.skip_turn(unit):
+		return {}
+	if BattleRules.has_status(unit, 20) and rng.randi_range(0, 99) < 50:
+		return {}
+	var paths := reachable.duplicate()
+	paths[unit["cell"]] = [unit["cell"]]
+	var origins := paths.keys()
+	origins.sort_custom(_cell_before)
+	var actions: Array = []
+	var special_unit := int(unit.get("battle_faction", 0)) == 10
+	if not special_unit and not attack_shape.is_empty():
+		actions.append({"id": -1, "shape": attack_shape})
+	if not special_unit and (int(unit.get("battle_faction", 0)) != 100
+			or use_explicit_skill_list):
+		for candidate: Dictionary in _ai_skill_candidates(unit, use_explicit_skill_list):
+			var skill_id := int(candidate["id"])
+			if _can_score_skill(unit, skill_id, bool(candidate.get("grouped", false))):
+				var shape := GameData.skill_kon_shape(
+					int(unit.get("warpc_id", unit["id"])), skill_id)
+				actions.append({"id": skill_id, "shape": shape})
+	var best: Dictionary = {}
+	for action: Dictionary in actions:
+		var shape: Dictionary = action["shape"]
+		var skill_id := int(action["id"])
+		for origin: Vector2i in origins:
+			var caster := unit.duplicate()
+			caster["cell"] = origin
+			var projected := units.duplicate()
+			var caster_index := units.find(unit)
+			if caster_index >= 0:
+				projected[caster_index] = caster
+			else:
+				projected.append(caster)
+			var centers := _target_centers(caster, shape, projected)
+			for center: Dictionary in centers:
+				if bool(center.get("empty_cell", false)) and not empty_target_cells.is_empty() \
+						and not empty_target_cells.has(center["cell"]):
+					continue
+				var targets := BattleRules.skill_effect_targets(
+					caster, center, shape, false, projected, terrain, skill_id)
+				if targets.is_empty():
+					continue
+				var score := score_action(caster, targets, shape, skill_id, rng, weather)
+				if OS.get_environment("SANGUO_AI_DEBUG") == "1":
+					print("[ai] unit=", unit.get("name", ""), " skill=", skill_id,
+						" origin=", origin, " center=", center.get("cell", Vector2i.ZERO),
+						" targets=", targets.size(), " score=", score)
+				if score <= 0:
+					continue
+				if not prefer_candidate(score, origin, best, unit["cell"], rng):
+					continue
+				best = {
+					"kind": "attack" if skill_id < 0 else "skill",
+					"score": score, "origin": origin, "path": paths[origin],
+					"victim": unit if center == caster else center,
+					"skill": _skill(unit, skill_id, shape),
+				}
+	return best
+
+static func prefer_candidate(score: int, origin: Vector2i, best: Dictionary,
+		current_cell: Vector2i, rng: TksRandom) -> bool:
+	if best.is_empty():
+		return true
+	if score != int(best.get("score", 0)):
+		return score > int(best.get("score", 0))
+	var at_current := origin == current_cell
+	var best_at_current := Vector2i(best.get("origin", current_cell)) == current_cell
+	if at_current != best_at_current:
+		return at_current
+	return rng.randi_range(0, 999) < 500
+
+static func _target_centers(caster: Dictionary, shape: Dictionary, units: Array) -> Array:
+	if int(shape.get("range", 0)) <= 0:
+		return [caster]
+	if not bool(shape.get("diamond", false)) \
+			and (bool(shape.get("whole_field", false)) or int(shape.get("aoe_radius", 0)) > 0):
+		return [caster]
+	var centers := BattleRules.skill_selectable_units(caster, shape, units)
+	for cell: Vector2i in BattleRules.skill_selectable_empty_cells(caster, shape, units):
+		centers.append({"cell": cell, "empty_cell": true})
+	centers.sort_custom(func(first: Dictionary, second: Dictionary) -> bool:
+		return _cell_before(first["cell"], second["cell"]))
+	return centers
+
+static func _skill(unit: Dictionary, skill_id: int, shape: Dictionary) -> Dictionary:
+	if skill_id < 0:
+		return {}
+	var record := GameData.skill(skill_id)
+	return {
+		"id": skill_id, "name": GameData.skill_name(skill_id),
+		"cost": _skill_mp_cost(unit, skill_id),
+		"heal": int(shape.get("hp_restore", 0)) > 0 or int(shape.get("mp_restore", 0)) > 0,
+		"damage": int(shape.get("hp_damage", 0)) != 0,
+		"aoe": int(shape.get("aoe_radius", 0)) > 0 or bool(shape.get("whole_field", false)),
+		"range": maxi(0, int(shape.get("range", 0))), "shape": shape,
+		"status": int(shape.get("inflict", 0)), "atk_type": int(record.get("atk_type", 0)),
+		"caster": unit,
+	}
+
+static func score_action(unit: Dictionary, targets: Array, shape: Dictionary,
+		skill_id: int, rng: TksRandom, _weather: int = 0) -> int:
+	var score := 0
+	var raw_base := int(shape.get("hp_damage", 0))
+	var base_score := raw_base
+	if BattleRules.ai_score_uses_panel_base(raw_base):
+		base_score = BattleRules.ai_score_panel_base(unit)
+		var weapon_attack := BattleRules.rainbow_skill_attack(unit, skill_id)
+		if BattleRules.is_rainbow_skill(skill_id):
+			base_score = weapon_attack << 4 if skill_id == 106 else \
+				base_score + BattleRules.ai_score_rainbow_bonus(skill_id, weapon_attack)
+		else:
+			var branch := BattleRules.ai_score_skill_branch(skill_id, base_score,
+				weapon_attack, int(unit.get("hp", 0)), int(unit.get("max_hp", 0)),
+				int(unit.get("level", 1)), targets.size(), 0)
+			if branch >= 0:
+				base_score = branch
+	var tiered := BattleRules.ai_score_base_tier(base_score, int(unit.get("atk", 0)))
+	base_score = BattleRules.ai_score_status_adjust(unit, int(tiered[0]))
+	if raw_base != 0 and base_score > 0:
+		for target: Dictionary in targets:
+			var damage := base_score if int(tiered[1]) == 0 else \
+				int(target.get("hp", 0)) * int(tiered[1]) / 100
+			if skill_id == 136:
+				damage += damage / 2
+			if skill_id == 50:
+				damage += 10
+			if skill_id == 137:
+				damage += 2 * base_score * (int(target["max_hp"]) - int(target["hp"])) \
+					/ maxi(1, int(target["max_hp"]))
+			var hit := _score_hit(unit, target, shape)
+			if int(tiered[1]) == 0:
+				var defense := BattleRules.stat(target, "def")
+				if bool(target.get("defending", false)):
+					defense += int(target.get("def", 0)) * 6 / 10
+				var square := damage * damage
+				var low := square / maxi(1, damage + defense * 3)
+				var high := square / maxi(1, damage + defense * 2)
+				damage = low + rng.randi_range(0, maxi(0, high - low))
+			if BattleRules.is_ai_instant_kill_skill(skill_id):
+				damage = BattleRules.ai_score_instant_kill_value(int(target.get("hp", 1)))
+				hit = 0
+				if int(target.get("level", 1)) <= 2:
+					hit = 50
+					if skill_id == 200:
+						hit = 5 * (int(unit.get("level", 1)) - int(target.get("level", 1)))
+						hit = 20 if hit < 5 else mini(95, hit)
+			if BattleRules.has_status(target, 22):
+				damage *= 2
+			score = BattleRules.ai_score_faction_sign(score, hit, damage,
+				_same_scored_faction(unit, target), target == unit,
+				damage >= int(target.get("hp", 1)))
+	var mp_damage := int(shape.get("mp_damage", 0))
+	if mp_damage > 0:
+		for target: Dictionary in targets:
+			var amount := mp_damage if mp_damage <= 1000 else \
+				int(target.get("mp", 0)) * (mp_damage - 1000) / 100
+			score += -amount if _same_scored_faction(unit, target) else amount
+	var restore_fields := {"hp": int(shape.get("hp_restore", 0)), "mp": int(shape.get("mp_restore", 0))}
+	for resource: String in restore_fields:
+		var restore := int(restore_fields[resource])
+		if restore <= 0 or rng.randi_range(0, 99) >= 50:
+			continue
+		for target: Dictionary in targets:
+			var current := int(target.get(resource, 0))
+			var maximum := int(target.get("max_" + resource, 0))
+			if current >= int(ceil(float(maximum) / 4.0)):
+				continue
+			var amount := BattleRules.kon_resource_amount(restore, maximum)
+			amount = mini(amount, maximum - current)
+			score += amount if _same_scored_faction(unit, target) else -amount
+	var inflict := int(shape.get("inflict", 0))
+	if inflict != 0 and (score > 0 or rng.randi_range(0, 999) < 100):
+		for target: Dictionary in targets:
+			var attribute := int(target.get("level", 0))
+			var value := BattleRules.ai_score_status_value(attribute,
+				inflict & 0xffff, (inflict >> 16) & 0xffff)
+			score += value if _same_scored_faction(unit, target) else -value
+	return BattleRules._signed_word(score)
+
+static func _same_scored_faction(caster: Dictionary, target: Dictionary) -> bool:
+	var caster_side := int(caster.get("battle_faction",
+		100 if bool(caster.get("ally", false)) else 0)) > 9
+	if BattleRules.has_status(caster, 17):
+		caster_side = not caster_side
+	var target_side := int(target.get("battle_faction",
+		100 if bool(target.get("ally", false)) else 0)) > 9
+	return caster_side == target_side
+
+static func _score_hit(unit: Dictionary, target: Dictionary, shape: Dictionary,
+		_weather: int = 0) -> int:
+	var checks_hit := (int(shape.get("exec_flags", 0)) & 4) != 0
+	if not checks_hit:
+		return 100
+	var target_defense := BattleRules.ai_score_target_defense(int(target.get("def", 0)),
+		BattleRules.has_status(target, 1), BattleRules.has_status(target, 6),
+		BattleRules.has_status(target, 24))
+	return BattleRules.ai_score_hit_chance(
+		int(unit.get("atk", 0)), target_defense, BattleRules.attack_count(unit), true)
+
+static func _cell_before(first: Vector2i, second: Vector2i) -> bool:
+	return first.y < second.y or (first.y == second.y and first.x < second.x)
+
+static func grid_distance(first: Vector2i, second: Vector2i) -> int:
+	return absi(first.x - second.x) + absi(first.y - second.y)
 
 static func same_side(unit: Dictionary, units: Array) -> Array:
 	var result: Array = []
@@ -241,18 +375,16 @@ static func same_side(unit: Dictionary, units: Array) -> Array:
 			result.append(other)
 	return result
 
-static func movement_path(reachable: Dictionary, field: Dictionary, skill_reach: int) -> Array:
+static func movement_path(reachable: Dictionary, field: Dictionary,
+		_ignored_skill_reach: int = 0) -> Array:
 	var best_cell := Vector2i(-1, -1)
 	var best_path: Array = []
 	var best_dist := 99999
 	for cell in reachable.keys():
 		var path: Array = reachable[cell]
-		var dist := int(field.get(cell, 99999))
-		var in_reach := dist <= skill_reach
-		if in_reach:
-			dist = -1
-		if dist < best_dist or (dist == best_dist and path.size() < best_path.size()):
+		var distance := int(field.get(cell, 99999))
+		if distance < best_dist or (distance == best_dist and path.size() < best_path.size()):
 			best_cell = cell
 			best_path = path
-			best_dist = dist
+			best_dist = distance
 	return best_path if best_cell != Vector2i(-1, -1) else []

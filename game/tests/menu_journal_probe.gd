@@ -47,9 +47,10 @@ func _ready() -> void:
 	# 左箭头 (460,50) → 回上一页。
 	menu._on_party_click(Vector2(466, 58))
 	_check(menu._journal_page == 1, "left arrow flips back")
-	# 滚轮不再改页码（原版只有箭头）。
 	menu._scroll(1)
-	_check(menu._journal_page == 1, "wheel does not page the journal")
+	_check(menu._journal_page == 2, "wheel pages the journal")
+	menu._scroll(-1)
+	_check(menu._journal_page == 1, "wheel pages back")
 	print("MENU_JOURNAL ", "PASS" if errors.is_empty() else "FAIL",
 		" checks=", checks, " errors=", errors.size())
 	for error in errors:

@@ -37,7 +37,7 @@ const WEATHER_SCENE: PackedScene = preload("res://features/world/map/WeatherOver
 const NO_WEATHER_SCENES := ["Black"]
 ## 全屏 shader 天气舞台（常驻环境天气 + 剧情雨的实际表现层）。
 const WEATHER_STAGE_SCENE: PackedScene = preload("res://features/world/map/weather/WeatherStage.tscn")
-## 左下角天候预报（当前 + 后三个时辰）。
+## 左下角当前天候与时辰。
 const WEATHER_HUD_SCENE: PackedScene = preload("res://features/world/map/weather/WeatherForecastHud.tscn")
 ## 脚本 SetWeather(1, on) 在舞台上的表现：原版只有雨，对应天候 2（暴雨）。
 const WEATHER_SCRIPT_RAIN := 2
@@ -46,6 +46,7 @@ const WEATHER_SCRIPT_RAIN := 2
 const ENTITY_TICK_SECONDS := 0.06
 ## 原版 sub_412390 交给 sub_411BA4 的第二个参数：3 拍换一帧。
 const CURSOR_FRAME_TICKS := 3
+const WORLD_PORTAL_MARGIN := 20.0
 
 ## === 悬停提示（sub_4070E0 + sub_40711C）===
 ## 几何与配色常量都在 HoverHintLabel（独立场景节点），MapScene 只负责
@@ -732,7 +733,7 @@ func _update_walk_cursor(delta: float) -> void:
 	var screen: Vector2 = game_cursor.mouse_position()
 	var mouse := _screen_to_world(screen)
 	var mask := l2_at(int(mouse.x), int(mouse.y)) if not l2_bytes.is_empty() else 1
-	var hit = _cursor_hit_entity(mouse)
+	var hit := _cursor_hit_entity(mouse)
 	var block := -1
 	## 只有走到原版 0x412460 提示分支的实体才允许显示提示：
 	## flags&1 为 0 时 0x412417 直接跳到 0x412511，封锁中的门 0x412438 直接跳到
@@ -844,6 +845,9 @@ func _screen_to_world(screen: Vector2) -> Vector2:
 ## 无精灵的实体（type 5/10/15/16/110）才用 bbox 兜底。
 ## 这里用同样两条路径：有精灵→按 sprite 不透明像素判定；无精灵→bbox。
 func _cursor_hit_entity(mouse: Vector2) -> EntityRoot:
+	var portal := _cursor_hit_portal(mouse)
+	if portal != null:
+		return portal
 	var ordered: Array = []
 	for entity in entities.values():
 		if entity == null or not is_instance_valid(entity):
@@ -1260,7 +1264,8 @@ func _handle_player_movement(delta: float) -> void:
 	if input_vec.length_squared() > 0.001:
 		move_target_active = false
 		pending_click_entity = -1
-		var step := input_vec.normalized() * player.speed * tick
+		var main_axis := maxf(absf(input_vec.x), absf(input_vec.y))
+		var step := input_vec * (float(player.record.walk_step_pixels) / main_axis)
 		_move_player(step)
 		player.set_manual_motion(input_vec, tick)
 		return
@@ -1297,12 +1302,7 @@ func _pending_click_in_range() -> bool:
 			or target.pickup_taken:
 		return false
 	if _is_clickable_portal(target):
-		# 传送门没有普通交互距离。原版点击后就是 40701C/407AA8 的直线行走，
-		# 停步要等 4081F8 的两道条件（d50 深度、d51 朝向）都成立——只踩到门框
-		# 外缘时深度还不对（例 #6 左慈住所门：门框边 d22=1，门内才是 99），
-		# 提前停步会让换图永远不触发，所以这里按触发条件判定。
-		return _trigger_rect(target).intersects(_player_foot_rect()) \
-			and _portal_condition_ok(target)
+		return _trigger_rect(target).intersects(_player_foot_rect())
 	return within_interact_range(target)
 
 func _stop_click_walk() -> void:
@@ -1318,10 +1318,6 @@ func _finish_click_walk() -> void:
 	if target.pickup_taken or not target.visible_state or not target.enabled_state:
 		return
 	if _is_clickable_portal(target):
-		if _trigger_rect(target).intersects(_player_foot_rect()):
-			# 不调用 _interact_with。传送门的 B 链、封锁、方向、
-			# 深度和最终落点都由 _update_triggers/_trigger_portal 统一处理。
-			player.set_direction_value(dir_from_vector(target.position - player.position))
 		return
 	if not within_interact_range(target):
 		return
@@ -1342,9 +1338,6 @@ func _move_player(step: Vector2) -> void:
 	var moved := _move_player_axis(Vector2(step.x, 0.0), facing)
 	moved = _move_player_axis(Vector2(0.0, step.y), facing) or moved
 	# 原版 sub_4075C0：按住方向键就先转向，位移被地形挡住也一样。
-	# 传送点的方向掩码 d51 只认特定朝向（例如桃源鄉去南华住所的门只接受
-	# 上/右上/左上），玩家靠「贴着门按方向键转身」触发；只在移动成功时改朝向
-	# 会让这类门永远打不开。
 	if step.length_squared() > 0.0001:
 		player.set_direction_value(dir_from_vector(Vector2(step)))
 
@@ -1417,14 +1410,15 @@ func _unhandled_input(event: InputEvent) -> void:
 func handle_world_click(click_world: Vector2) -> void:
 	if player == null:
 		return
-	var target_entity = entity_at(click_world)
+	var target_entity := _cursor_hit_entity(click_world)
 	if target_entity != null and target_entity != player:
 		if _is_clickable_portal(target_entity):
-			# 门没有交互距离，也不会调用 _interact_with：点击只负责把玩家用
-			# 407AA8 的直线点击行走带到门中心，换图由 _update_triggers 判定
-			# 脚底进门框且 d50/d51 成立后统一处理。
+			# Clicking a visible portal is an explicit attempt to enter it. This
+			# also rearms the portal under the spawn point so the ordinary click
+			# walk and foot-box trigger work when the player already stands inside.
+			trigger_armed[target_entity.entity_id] = true
 			pending_click_entity = target_entity.entity_id
-			_begin_click_walk(target_entity.position)
+			_begin_click_walk(click_world)
 			return
 		if within_interact_range(target_entity):
 			move_target_active = false
@@ -1443,6 +1437,20 @@ func handle_world_click(click_world: Vector2) -> void:
 
 func _is_clickable_portal(entity: EntityRoot) -> bool:
 	return entity != null and entity.entity_type == 10 and _portal_has_destination(entity)
+
+func _cursor_hit_portal(mouse: Vector2) -> EntityRoot:
+	var ordered: Array[EntityRoot] = []
+	for entity: EntityRoot in entities.values():
+		if not _is_clickable_portal(entity) or not entity.enabled_state or not entity.visible_state:
+			continue
+		if _trigger_rect(entity).has_point(mouse):
+			ordered.append(entity)
+	ordered.sort_custom(func(first: EntityRoot, second: EntityRoot) -> bool:
+		var first_distance := first.position.distance_squared_to(mouse)
+		var second_distance := second.position.distance_squared_to(mouse)
+		return _cursor_order_before(first, second) if first_distance == second_distance \
+			else first_distance > second_distance)
+	return ordered.back() if not ordered.is_empty() else null
 
 ## 调试用：按玩家方向键的方式逐帧走向目标（Godot AStarGrid2D 求格路径，再逐格 _move_player）。
 ## 不瞬移、不绕过 can_walk，所以卡住的位置照样会卡住，能真实反映可玩性。
@@ -2427,6 +2435,7 @@ func _update_triggers() -> void:
 	if player == null or not player_act or input_locked or ui_modal_open():
 		return
 	var foot := _player_foot_rect()
+	var portal_candidate: EntityRoot
 	for entity in entities.values():
 		if entity == null or not is_instance_valid(entity):
 			continue
@@ -2452,22 +2461,26 @@ func _update_triggers() -> void:
 		if entity.entity_type == 10:
 			# 传送点：槽位初始为「已消费」。这样从别的场景传送落在门盒正中心时
 			# （场景 3 → 场景 2 的落点 (504,155) 就是门盒中心）不会立刻被弹回去，
-			# 玩家走出门盒后再进来（或原地转身让朝向满足）才生效。
+			# 玩家走出门盒后再进来才生效。
 			if not bool(trigger_armed.get(entity.entity_id, false)):
 				if OS.get_environment("SANGUO_WALK_DEBUG") == "1" and entity.entity_id == 9:
 					print("[portal] id=9 inside but NOT armed")
 				continue
-			if not _portal_condition_ok(entity):
-				continue
-			trigger_armed[entity.entity_id] = false
-			_trigger_portal(entity)
-			return
+			if portal_candidate == null or entity.position.distance_squared_to(player.position) \
+					< portal_candidate.position.distance_squared_to(player.position):
+				portal_candidate = entity
+			continue
 		# 事件区（type=15）：进区触发一次，离开后重新布防。
 		if not bool(trigger_armed.get(entity.entity_id, true)):
+			continue
+		if portal_candidate != null:
 			continue
 		trigger_armed[entity.entity_id] = false
 		_trigger_event_zone(entity)
 		return
+	if portal_candidate != null:
+		trigger_armed[portal_candidate.entity_id] = false
+		_trigger_portal(portal_candidate)
 
 func _trigger_portal(entity: EntityRoot) -> void:
 	# 触发已经由 _update_triggers 判定：点击行走的状态到此结束，剩下的换图/B 链
@@ -2641,10 +2654,14 @@ func _start_encounter(battle_id: int, encounter_background: int = 0) -> void:
 	print("[encounter] battle ", battle_id, " result=", result)
 	# BattleScene's -1 is normal escape. Original 4084E0 resumes the map
 	# after 40EB10; it does not turn that return into a game-over request.
+	if result == 0:
+		request_game_over()
 
 func _trigger_rect(entity: EntityRoot) -> Rect2:
 	var box: Rect2 = entity.record.box
 	if box.size.x > 0 and box.size.y > 0:
+		if entity.entity_type == EntityRecord.TYPE_PORTAL and scene_id in [0, 201]:
+			return box.grow(WORLD_PORTAL_MARGIN)
 		return box
 	return Rect2(entity.position - Vector2(20, 16), Vector2(40, 32))
 

@@ -16,6 +16,7 @@ var equip_row := 0
 var equip_scroll := 0
 var team_tab := 0
 var journal_page := 0
+var journal_scroll := 0
 var save_mode := 0
 var save_page := 0
 var hover := Vector2(-1, -1)

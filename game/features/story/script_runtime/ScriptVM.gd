@@ -649,12 +649,12 @@ func _run_war(args: Array) -> bool:
 		return true
 	_lock_input()
 	var result: int = await battle_ui.open(battle_id)
+	if _aborted:
+		return false
 	_unlock_input()
 	print("[war] battle ", battle_id, " result=", result)
-	# 43CD59 converts defeat to a nonfatal return when WarData.flags & 2;
-	# otherwise 412E5E leaves the outer game-over path active.
-	var can_lose := (int(GameData.battle(battle_id).get("flags", 0)) & 2) != 0
-	if result == 0 and not can_lose and map != null and map.has_method("request_game_over"):
+	if result == 0 and map != null and map.has_method("request_game_over"):
+		_ended = true
 		map.request_game_over()
 	return result == 1
 

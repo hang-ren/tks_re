@@ -5,13 +5,13 @@ extends Node
 ## 结果门的行走速度与普通点击移动不一致（A* 逐格用欧氏预算，斜向每拍只走
 ## 5.7px；普通点击行走按主轴像素采样，斜向每拍 11.3px），玩家能明显感到拖沓。
 ## 原版 408E5C→4099B0→40701C 只是把目标 d10/d11 交给 407AA8 直线推进，
-## 因此这里恢复同一条内核，并把停步条件改成「4081F8 的 d50/d51 成立」。
+## 点击传送区域仍使用普通移动，脚底接触整块区域时触发换图。
 ##
 ## 本探针用真实 Main 核对左慈住所（scene 4）门 #6：
 ##   1. 点击后走的是与普通点击同一个 click_walk 内核，目标 = 实体 d10/d11；
 ##   2. 逐拍位移始终落在起点到门中心的直线上（不绕行）；
 ##   3. 每拍位移与普通点击行走同量级（同一 walk_step_pixels 预算）；
-##   4. 脚底进入门框、d50/d51 成立后真实换图到桃源鄉（scene 2）。
+##   4. 脚底进入门框后真实换图到桃源鄉（scene 2）。
 
 const MAIN := preload("res://app/main/Main.tscn")
 
@@ -86,7 +86,7 @@ func _ready() -> void:
 	var start := map.player.position
 	map.handle_world_click(portal.position)
 	_check(map.pending_click_entity == PORTAL_ID,
-		"clicking the portal records the pending click entity")
+		"portal clicks use ordinary walking with the clicked portal as their trigger")
 	_check(map.move_target_active, "clicking the portal starts the click walk")
 	_check(map.click_walk.target == Vector2i(portal.position),
 		"the click walk targets the portal's own d10/d11 (no pathfinding detour)")
@@ -116,7 +116,7 @@ func _ready() -> void:
 		if map._trigger_rect(portal).intersects(map._player_foot_rect()):
 			entered = true
 		map._update_triggers()
-		if entered and map._portal_condition_ok(portal):
+		if entered:
 			break
 		if not map.move_target_active and map.pending_click_entity < 0:
 			break
@@ -137,10 +137,8 @@ func _ready() -> void:
 		"per-tick displacement keeps the click-walk budget (min %.2fpx)" % min_step)
 	_check(max_step <= float(map.player.record.walk_step_pixels) * 1.45,
 		"per-tick displacement is not doubled (max %.2fpx)" % max_step)
-	_check(map._portal_condition_ok(portal),
-		"the arrival cell satisfies d50 depth and d51 direction (depth=%d cond=%d dir=%d mask=%d)"
-			% [map.player_priority(), int(portal.record.depth_condition),
-				map.player.direction, int(portal.record.direction_mask)])
+	_check(entered and map.player.position.distance_to(line_to) > 20.0,
+		"the portal triggers at its boundary before reaching the center")
 
 	# 4. 换图。
 	var before_scene := map.scene_id

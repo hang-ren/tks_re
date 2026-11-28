@@ -37,6 +37,17 @@ func _run() -> void:
 		}, {}, [])
 		_expect("技能 heal 天气 %d：理论 %d → 实得 %d" % [weather, expected, int(target["hp"]) - 100],
 			int(target["hp"]) - 100 == expected)
+		_battle.active["ally"] = false
+		_battle.active["battle_faction"] = 0
+		target["ally"] = false
+		target["battle_faction"] = 0
+		target["hp"] = 100
+		_battle._resolve_skill_effects(_battle.active, target, {
+			"id": 11, "name": "治疗术", "heal": true, "shape": shape, "atk_type": 1,
+		}, {}, [])
+		_expect("敌方治疗同样受天气 %d 影响" % weather, int(target["hp"]) - 100 == expected)
+		_battle.active["ally"] = true
+		_battle.active["battle_faction"] = 100
 
 	# 2) 普通 HP 药品：不走技能 heal 分支，仍只缩放一次。
 	Weather.set_fixed_weather(4)

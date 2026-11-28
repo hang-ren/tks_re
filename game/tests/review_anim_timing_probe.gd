@@ -98,13 +98,98 @@ func _run() -> void:
 	_check("idle_uses_per_dir", scene.contains("var idle_per := int(idle_info.get(\"per_dir\", 4))"))
 	_check("idle_stops_at_per_dir", scene.contains("if int(unit[\"anim_frame\"]) >= idle_per:"))
 
-	# ---- 8. 文档存在性（依据可追溯）----
-	var doc := FileAccess.get_file_as_string(
-		"res://../tools/TKSSuite/docs/tksexe/awt_awk_switch.md")
-	_check("doc_available", not doc.is_empty())
-	_check("doc_says_2_subticks", doc.contains("每 2 个子 tick 前进一帧"))
-	_check("doc_says_pause_3", doc.contains("暂停 3 tick"))
-	_check("doc_says_random_0_20", doc.contains("随机暂停 0-20 tick"))
+	var battle: BattleScene = load("res://features/battle/BattleScene.tscn").instantiate()
+	var action := GameData.tkact_action(0)
+	var times := battle._action_frame_times(action)
+	_check("unarmed_header_total", battle._action_total_frames(action), 16)
+	_check("unarmed_attack_layer_60ms",
+		int(_layer_by_slot(action, 2).get("tick_interval", 0)), 1)
+	_check("unarmed_hit_layer_60ms",
+		int(_layer_by_slot(action, 4).get("tick_interval", 0)), 1)
+	_check("unarmed_attack_starts_at_frame_2",
+		int(_layer_by_slot(action, 2).get("start_delay", -1)), 2)
+	_check("unarmed_hit_starts_at_frame_8",
+		int(_layer_by_slot(action, 4).get("start_delay", -1)), 8)
+	_check("attack_effect_appears_on_frame_2",
+		_has_layer(battle._action_visuals(action, 0, 2), 2), true)
+	_check("target_effect_waits_until_frame_8",
+		_has_layer(battle._action_visuals(action, 0, 7), 3), false)
+	_check("target_effect_appears_on_frame_8",
+		_has_layer(battle._action_visuals(action, 0, 8), 3), true)
+	_check("before_hit_60ms", times[8] - times[7], 60.0)
+	_check("attack_effect_start_120ms", times[2], 120.0)
+	_check("hit_effect_and_event_start_480ms", times[8], 480.0)
+	_check("hit_pause_180ms", times[9] - times[8], 180.0)
+	_check("hit_pause_150ms", times[10] - times[9], 150.0)
+	_check("hit_pause_120ms", times[11] - times[10], 120.0)
+	_check("hit_pause_90ms", times[12] - times[11], 90.0)
+	_check("after_hit_60ms", times[13] - times[12], 60.0)
+	_check("unarmed_duration_1260ms", times[-1], 1260.0)
+	_check("fallback_respects_reverse_frames_and_interval", battle._action_total_frames({
+		"layers": [{"first_frame": 5, "last_frame": 2, "tick_interval": 3, "start_delay": 2}]}), 14)
+	_check_all_effect_timing(battle)
+	battle.free()
+
+func _check_all_effect_timing(battle: BattleScene) -> void:
+	var attack_layers := 0
+	var hit_layers := 0
+	var slow_hit_layers := 0
+	for action_id in GameData.tkact_records.size():
+		var action := GameData.tkact_action(action_id)
+		for layer: Dictionary in action.get("layers", []):
+			var layer_type := int(layer.get("type", 0))
+			if layer_type == 2:
+				attack_layers += 1
+				var interval := int(layer.get("tick_interval", 0))
+				_check("tkact_%d_slot_%d_attack_interval" % [
+					action_id, int(layer.get("slot", 0))], interval, 1)
+				_check("tkact_%d_slot_%d_attack_ms" % [
+					action_id, int(layer.get("slot", 0))], interval * 60, 60)
+			elif layer_type == 3:
+				hit_layers += 1
+				var interval := int(layer.get("tick_interval", 0))
+				var is_slow_layer := action_id == 2 and int(layer.get("slot", 0)) == 3
+				if is_slow_layer:
+					slow_hit_layers += 1
+					_check("tkact_2_slot_3_hit_interval", interval, 5)
+					_check("tkact_2_slot_3_hit_delay",
+						int(layer.get("start_delay", -1)), 4)
+					_check("tkact_2_slot_3_hit_ms", interval * 60, 300)
+				else:
+					_check("tkact_%d_slot_%d_hit_interval" % [
+						action_id, int(layer.get("slot", 0))], interval, 1)
+					_check("tkact_%d_slot_%d_hit_ms" % [
+						action_id, int(layer.get("slot", 0))], interval * 60, 60)
+
+	_check("all_attack_effect_layers", attack_layers, 783)
+	_check("all_hit_effect_layers", hit_layers, 872)
+	_check("single_slow_hit_effect_layer", slow_hit_layers, 1)
+	var slow_action := GameData.tkact_action(2)
+	var first_frame := _visual_by_slot(battle._action_visuals(slow_action, 0, 4), 3)
+	var second_frame := _visual_by_slot(battle._action_visuals(slow_action, 0, 9), 3)
+	_check("slow_hit_effect_starts_after_four_ticks", not first_frame.is_empty())
+	_check("slow_hit_effect_advances_after_five_more_ticks", not second_frame.is_empty())
+	if not first_frame.is_empty() and not second_frame.is_empty():
+		_check("slow_hit_effect_uses_distinct_successive_frames",
+			first_frame.get("texture") != second_frame.get("texture"))
+
+func _layer_by_slot(action: Dictionary, slot: int) -> Dictionary:
+	for layer: Dictionary in action.get("layers", []):
+		if int(layer.get("slot", 0)) == slot:
+			return layer
+	return {}
+
+func _visual_by_slot(visuals: Array, slot: int) -> Dictionary:
+	for visual: Dictionary in visuals:
+		if int(visual.get("slot", 0)) == slot:
+			return visual
+	return {}
+
+func _has_layer(visuals: Array, layer_type: int) -> bool:
+	for visual: Dictionary in visuals:
+		if int(visual.get("type", 0)) == layer_type:
+			return true
+	return false
 
 func _check(label: String, actual: Variant, expected: Variant = true) -> void:
 	checks += 1

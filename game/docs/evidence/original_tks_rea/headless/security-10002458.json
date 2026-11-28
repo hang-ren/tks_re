@@ -1,0 +1,13 @@
+{
+  "provider": "Ghidra headless 12.1.4",
+  "operation": "exact_function_decompile",
+  "target_sha256": "c000978738a9c544fd3d2689bc8017dd42fdbf9428ae9183c8742baf34dd96c4",
+  "target_name": "loader_payload.bin",
+  "requested_address": "0x10002458",
+  "function_entry": "0x10002458",
+  "function_name": "FUN_10002458",
+  "status": "complete",
+  "diagnostic": "",
+  "pseudocode": "\nundefined2 * __cdecl FUN_10002458(undefined2 *param_1,undefined2 *param_2)\n\n{\n  *param_2 \u003d *param_1;\n  return param_1 + 1;\n}\n\n",
+  "assembly": "10002458  MOV EAX,dword ptr [ESP + 0x4]\n1000245c  MOV EDX,dword ptr [ESP + 0x8]\n10002460  MOV CX,word ptr [EAX]\n10002463  ADD EAX,0x2\n10002466  MOV word ptr [EDX],CX\n10002469  RET\n"
+}

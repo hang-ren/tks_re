@@ -1,0 +1,13 @@
+{
+  "provider": "Ghidra headless 12.1.4",
+  "operation": "exact_function_decompile",
+  "target_sha256": "56e2bd4f12230feff3f93a5abc8fb88111e1809b4436c9e0cb0333fc19250d23",
+  "target_name": "game_restored.exe",
+  "requested_address": "0x004078b4",
+  "function_entry": "0x004078b4",
+  "function_name": "FUN_004078b4",
+  "status": "complete",
+  "diagnostic": "",
+  "pseudocode": "\nvoid __stdcall FUN_004078b4(int param_1)\n\n{\n  undefined4 uVar1;\n  \n  uVar1 \u003d FUN_004075c0();\n  *(undefined4 *)(param_1 + 0x34) \u003d uVar1;\n  FUN_004077e4();\n  return;\n}\n\n",
+  "assembly": "004078b4  PUSH EBP\n004078b5  MOV EBP,ESP\n004078b7  MOV EAX,dword ptr [EBP + 0x8]\n004078ba  MOV EDX,dword ptr [EAX + 0xd4]\n004078c0  PUSH EDX\n004078c1  MOV ECX,dword ptr [EBP + 0x10]\n004078c4  PUSH ECX\n004078c5  MOV EAX,dword ptr [EBP + 0xc]\n004078c8  PUSH EAX\n004078c9  MOV EDX,dword ptr [EBP + 0x8]\n004078cc  MOV ECX,dword ptr [EDX + 0x2c]\n004078cf  PUSH ECX\n004078d0  MOV EAX,dword ptr [EBP + 0x8]\n004078d3  MOV EDX,dword ptr [EAX + 0x28]\n004078d6  PUSH EDX\n004078d7  CALL 0x004075c0\n004078dc  ADD ESP,0x14\n004078df  MOV ECX,dword ptr [EBP + 0x8]\n004078e2  MOV dword ptr [ECX + 0x34],EAX\n004078e5  MOV EAX,dword ptr [EBP + 0x8]\n004078e8  MOV EDX,dword ptr [EAX + 0x34]\n004078eb  PUSH EDX\n004078ec  MOV ECX,dword ptr [EBP + 0x8]\n004078ef  PUSH ECX\n004078f0  CALL 0x004077e4\n004078f5  ADD ESP,0x8\n004078f8  POP EBP\n004078f9  RET\n"
+}

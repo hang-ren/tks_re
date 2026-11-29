@@ -55,6 +55,14 @@ godot --path game
 - 场景切换淡入淡出、地图 BGM 和玩家状态保存。
 - 原版地图背景与高清化地图背景并存。
 
+### 天气与战斗环境
+
+- `WeatherClock` 管理当前时辰和天气时间轴，地图左下角只显示当前天气图标与当前时辰。
+- 地图户外场景与战场共用 `WeatherStage`，支持烈阳、暴雨、风云、天阴、皓月和雷霆六种天气。
+- 天气范围由 `scene_weather_scope.json` 明确控制，室内场景和无天气过场不会挂载天气舞台。
+- 战斗通过全局天气读取元素伤害、命中、治疗和移动范围修正，地图天气与战斗天气保持同步。
+- 暴雨和雷霆使用独立的 GPU 雨粒子层，远景雨幕、天气图标和时辰显示均纳入图形验收。
+
 ### 角色、动画与隐藏物品
 
 - Cha.JVG 多方向角色动画。
@@ -127,12 +135,13 @@ godot --path game
 - 伤害分段按 `sub_4400DC` 同批入队，队列序号参与 X 偏移，多段数字横向递进而不是叠在同一点。
 - 物品/装备页右键说明改回原版长按语义：按住右键 hover 到哪一行显示哪一行，松手或移出列表立即消失。
 - 记事/功绩/历史页补上原版 `sub_417F0C` 左右箭头的点击翻页；滚轮不再改页码。
+- 天气预报列表收敛为当前天气，图标下显示当前时辰，并统一地图与战场的天气舞台、粒子和层级。
+- 战斗天气改为读取全局 `WeatherClock`，天气增益与减益覆盖战斗中的伤害、命中、治疗和移动范围。
 
 ## 未修复与待确认 BUG
 
 以下项目仍属于待实现、待适配或需要继续对照原版验证的范围。
 
-- 天气系统尚未完成。雨、雪、雾、雷电和天气状态对地图光照与遭遇逻辑的完整表现仍待补齐。
 - 技能特效重置尚未完成。部分技能仍需要继续核对原版特效帧、播放区间、颜色、层级和命中表现。
 - iOS 适配尚未完成。触摸输入、窗口比例、资源导入、音频和打包流程仍需单独验证。
 - Android 适配尚未完成。触摸输入、性能、存储路径、音频、权限和导出模板仍需单独验证。
@@ -211,6 +220,29 @@ godot --headless --path game tests/runtime_occlusion_visual_probe.tscn
 ```bash
 SANGUO_ANIMATION_SHOTS=/tmp/sanguo_animation_shots \
 godot --path game tests/runtime_animation_visual_probe.tscn
+```
+
+### 天气截图验收
+
+`weather_acceptance_probe` 会检查世界地图、户外城镇、街道、室内场景和战斗场景的六种天气，并验证天气层级、天气 HUD、对白层级、战斗命令菜单层级和 GPU 雨粒子。该探针需要实际图形驱动，headless dummy 驱动不会提供可读取的 `SubViewport` 纹理。
+
+macOS 示例：
+
+```bash
+SANGUO_WEATHER_ACCEPTANCE_DIR=/tmp/sanguo_weather_acceptance \
+GODOT_BRIDGE_PORT=19100 \
+godot --path game \
+  --scene res://tests/weather_acceptance_probe.tscn \
+  --display-driver macos \
+  --rendering-method gl_compatibility \
+  --resolution 640x480 \
+  --disable-vsync
+```
+
+验收通过时输出如下：
+
+```text
+WEATHER_SHOTS PASS shots=30 failures=0
 ```
 
 ### 战斗与 UI 测试
@@ -383,8 +415,7 @@ game/
 
 ## 开发优先级
 
-1. 完成天气系统和天气对地图、光照、遭遇的联动。
-2. 完成技能特效重置，逐项对照原版 JVG 帧和战斗表现。
-3. 完成 iOS 触摸、窗口、音频、存档和导出适配。
-4. 完成 Android 触摸、性能、存储、音频和导出适配。
-5. 持续运行完整剧情路线，补齐剩余原版行为差异。
+1. 完成技能特效重置，逐项对照原版 JVG 帧和战斗表现。
+2. 完成 iOS 触摸、窗口、音频、存档和导出适配。
+3. 完成 Android 触摸、性能、存储、音频和导出适配。
+4. 持续运行完整剧情路线，补齐剩余原版行为差异。

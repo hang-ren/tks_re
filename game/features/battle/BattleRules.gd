@@ -162,6 +162,10 @@ static func scaled_enemy_stats(record: Dictionary, level: int, power: int = 0) -
 			resistances[bit] = (int(raw[word_index]) >> (8 * (bit % 2))) & 0xff
 	# 422794 对 WarPC+0xA8/+0xAA 两槽分别按基础值取整，再写 signed word。
 	var mp_reduce := 0
+	var extra_atk_count := 0
+	var magic_def := int(record.get("magic_def", 0))
+	var exp_bonus := int(record.get("exp_bonus", 0))
+	var jp_bonus := int(record.get("jp_bonus", 0))
 	for key in ["equip_skill2", "equip_skill3"]:
 		var skill_id := int(record.get(key, -1))
 		if skill_id < 0:
@@ -177,10 +181,23 @@ static func scaled_enemy_stats(record: Dictionary, level: int, power: int = 0) -
 		derived.mov = _signed_word(int(derived.mov) + int(skill.get("move_up", 0)))
 		if int(skill.get("type", 0)) == 1:
 			mp_reduce = _signed_word(mp_reduce + int(skill.get("mp_reduce", 0)))
+			extra_atk_count = _signed_word(extra_atk_count + int(skill.get("atk_count", 0)))
+			magic_def = _signed_word(magic_def + int(skill.get("magic_def", 0)))
+			exp_bonus = _signed_word(exp_bonus + int(skill.get("exp_bonus", 0)))
+			jp_bonus = _signed_word(jp_bonus + int(skill.get("jp_bonus", 0)))
 	var move_skill := int(record.get("passive2", -1))
 	if move_skill >= 0:
-		derived.mov = _signed_word(int(derived.mov) + int(GameData.skill(move_skill).get("move_up", 0)))
+		var move_record := GameData.skill(move_skill)
+		derived.mov = _signed_word(int(derived.mov) + int(move_record.get("move_up", 0)))
+		var move_effect := GameData.skill_passive_effect(move_skill)
+		var float_evasion_pct := int(move_effect.get("eva_pct", 0))
+		derived.eva = _signed_word(
+			int(derived.eva) + int(base.eva) * float_evasion_pct / 100)
 	derived["mp_reduce"] = mp_reduce
+	derived["atk_count"] = 1 + extra_atk_count
+	derived["magic_def"] = magic_def
+	derived["exp_bonus"] = exp_bonus
+	derived["jp_bonus"] = jp_bonus
 	# 430578 在派生计算后将当前 HP/MP 写成成长后的基础值。
 	derived["max_hp"] = derived["hp"]
 	derived["max_mp"] = derived["mp"]
@@ -435,28 +452,48 @@ static func skill_status_bits(desc: String) -> int:
 	return bits
 
 static func passive_chance(unit: Dictionary, kind: String) -> int:
-	var character: Dictionary = unit.get("character", {})
+	var character := _passive_character(unit)
 	if character.is_empty():
 		return 0
 	return GameData.character_passive_value(character, kind, "chance", 0)
 
 static func passive_value(unit: Dictionary, kind: String, field: String, fallback: int = 0) -> int:
-	var character: Dictionary = unit.get("character", {})
+	var character := _passive_character(unit)
 	if character.is_empty():
 		return fallback
 	return GameData.character_passive_value(character, kind, field, fallback)
 
 static func has_passive(unit: Dictionary, kind: String) -> bool:
-	var character: Dictionary = unit.get("character", {})
+	var character := _passive_character(unit)
 	if character.is_empty():
 		return false
 	return GameData.character_has_passive(character, kind)
+
+static func _passive_character(unit: Dictionary) -> Dictionary:
+	var character: Dictionary = unit.get("character", {})
+	if not character.is_empty():
+		return character
+	var record: Dictionary = unit.get("battle_record", {})
+	if record.is_empty():
+		return {}
+	var slots: Array = []
+	for key in ["equip_skill0", "equip_skill1", "equip_skill2", "equip_skill3",
+			"passive1", "passive2"]:
+		slots.append(int(record.get(key, -1)))
+	return {
+		"skill_slots": slots,
+		"passives": slots.slice(4, 6),
+	}
 
 static func reaction_profile(unit: Dictionary) -> Dictionary:
 	var character: Dictionary = unit.get("character", {})
 	if not character.is_empty():
 		return GameData.skill_catalog.character_reaction(character)
 	var record: Dictionary = unit.get("battle_record", {})
+	if not record.is_empty():
+		var reaction := GameData.skill_catalog.character_reaction(_passive_character(unit))
+		if int(reaction.get("group", 0)) > 0:
+			return reaction
 	return {
 		"group": int(unit.get("reaction_group", record.get("reaction_group", 0))),
 		"chance": int(unit.get("reaction_trigger", record.get("reaction_trigger", 0))),
@@ -632,7 +669,7 @@ static func tenglong_damage(caster: Dictionary, target: Dictionary, base: int, r
 ## hit_bonus 是天气系统的命中修正（百分点），默认 0 时与原版逐位一致。
 static func roll_damage(attacker: Dictionary, target: Dictionary, multiplier: float,
 		rng: TksRandom, hit_bonus: int = 0, exec_flags: int = 4,
-		accuracy: int = 0, attack_range: int = 1) -> int:
+		accuracy: int = 0, attack_range: int = 1, attack_power_bonus: int = 0) -> int:
 	var checks_hit := (exec_flags & 4) != 0
 	var chance := normal_hit_chance(attacker, target, accuracy, attack_range, hit_bonus) \
 		if checks_hit else 100
@@ -650,6 +687,7 @@ static func roll_damage(attacker: Dictionary, target: Dictionary, multiplier: fl
 	if has_status(attacker, 24):
 		power -= base * 15 / 100
 	power = maxi(1, int(float(power) * multiplier))
+	power += attack_power_bonus
 	power -= int(target.get("physical_resist", 0)) * power / 100
 	return _physical_defense_damage(target, power, normal_hit, rng)
 
@@ -882,6 +920,11 @@ static func lowest_hp_unit(units: Array) -> Dictionary:
 static func skill_scale(skill_id: int) -> float:
 	return float(SKILL_DAMAGE_SCALE.get(skill_id, 1.0))
 
+static func skill_attack_power_bonus(caster: Dictionary, target: Dictionary, skill_id: int) -> int:
+	if skill_id == 49 and int(caster.get("facing", -1)) == int(target.get("facing", -2)):
+		return 100
+	return 0
+
 ## TKKon hp_damage 参数（kon_editor KON_FIELDS[4]）换算成对“攻击力基础值”的倍率。
 static func kon_hp_damage_multiplier(value: int, caster: Dictionary, target: Dictionary, skill_id: int) -> float:
 	if value == 0:
@@ -928,10 +971,6 @@ static func skill_flat_damage(caster: Dictionary, target: Dictionary, skill_id: 
 				var target_lost := int(target["max_hp"]) - int(target["hp"])
 				var extra := 2 * int(caster.get("atk", 0)) * target_lost / maxi(1, int(target["max_hp"]))
 				flat += extra
-		49:
-			# 背击：从背后命中 +100（facing 相差 2 视为背向）
-			if absi(int(caster.get("facing", 0)) - int(target.get("facing", 0))) == 2:
-				flat += 100
 		53:
 			# 冲锋：按本次移动距离增加（_moved_this_turn 记录）
 			flat += 40 * int(caster.get("moved_steps", 0))

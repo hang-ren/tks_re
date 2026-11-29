@@ -1,17 +1,13 @@
 extends Node
 ## 反应组（11 组）完整性与四组补充被动的验证。
 ##
-## 依据 `warpc_schema.py` 的 `REACTION_GROUP_VALUES`：
-## ```
-## 0-无  1-近戰反擊  2-遠程反擊  3-法術反彈  4-先發制人  5-時序回饋
-## 6-損傷賠償  7-環境探索  8-國色天香  9-有福同享  10-國士無雙
-## ```
+## 依据本仓库的 TKSkill 数据、TKT 描述和战斗结算代码。
 ##
 ## ## 本轮补齐的四组（原先缺实现）
 ## | 组 | 技能 | 效果（取自 TKT 描述） | 实现方式 |
 ## |---|---|---|---|
-## | 6 | 318-320 | 被攻击命中受伤获赔偿金 | **原已存在**于 `BattleRewards:damage_compensation`（`(1<<shift)*10+10` = 20/40/80），战后计入 gold_pool |
-## | 7 | 321-323 | 触陷阱/取宝藏得经验 | 新增：探宝后 `exp_pool += 50/120/300` |
+## | 6 | 318-320 | 被攻击命中受伤获赔偿金 | **原已存在**于 `BattleRewards:damage_compensation`（`(1<<shift)*10+10` = 20/30/50），战后计入 gold_pool |
+## | 7 | 321-323 | 触陷阱/取宝藏得经验与技能点 | 按原文给装备者个人增加经验 50/100/150，技能点 0/5/10 |
 ## | 8 | 324-326 | 敌人攻击时反让**攻击者**陷入迷恋 | 新增：命中后按 `trigger_prob`(20/50/80) 判定 |
 ## | 10 | 330 | 被敌人「指令技能」指定为目标时该技能失效 | 新增：`type=0` 技能的目标表剔除持被动者 |
 ##
@@ -40,20 +36,17 @@ func _run() -> void:
 		8: "國色天香", 9: "有福同享", 10: "國士無雙",
 	}
 	_check("group_count_11", groups.size(), 11)
-	var schema := FileAccess.get_file_as_string(
-		"res://../tools/TKSSuite/warpc_editor/warpc_schema.py")
-	_check("schema_has_groups", schema.contains("REACTION_GROUP_VALUES"))
 	for group_id: int in groups.keys():
-		_check("schema_lists_group_%d" % group_id,
-			schema.contains("%d-%s" % [group_id, String(groups[group_id])]))
+		var skill_id := 303 + (group_id - 1) * 3 if group_id > 0 else -1
+		var reaction := GameData.skill_catalog.reaction_from_skills([skill_id]) \
+			if skill_id > 0 else {"group": 0}
+		_check("skill_group_%d" % group_id, int(reaction.group), group_id)
 
-	# ---- 2. 类型定义：0=指令/母技能 ----
-	var type_doc := FileAccess.get_file_as_string(
-		"res://../tools/TKSSuite/docs/tksexe/item_skill_shop_condition_data.md")
-	_check("type_doc_available", not type_doc.is_empty())
-	_check("type0_is_command", type_doc.contains("指令/母技能"))
-	_check("type2_is_passive", type_doc.contains("被动/反应技能"))
-	_check("type3_is_move", type_doc.contains("移动技能"))
+	# ---- 2. 技能槽类型来自原始 TKSkill 数据 ----
+	_check("type0_is_command", int(GameData.skill(49).get("type", -1)), 0)
+	_check("type1_is_active", int(GameData.skill(273).get("type", -1)), 1)
+	_check("type2_is_passive", int(GameData.skill(303).get("type", -1)), 2)
+	_check("type3_is_move", int(GameData.skill(334).get("type", -1)), 3)
 
 	# ---- 3. 四组补充被动的 kind 定义 ----
 	var catalog := FileAccess.get_file_as_string("res://core/data/GameSkillCatalog.gd")
@@ -67,7 +60,8 @@ func _run() -> void:
 	# 必须与 BattleRewards 的既有公式同形，否则两处会不一致
 	_check("comp_matches_rewards_formula",
 		(1 << 0) * 10 + 10 == 20 and (1 << 1) * 10 + 10 == 30 and (1 << 2) * 10 + 10 == 50)
-	_check("explore_exp_scaling", catalog.contains("[0, 50, 120, 300][skill_id - 320]"))
+	_check("explore_exp_scaling", catalog.contains("[0, 50, 100, 150][skill_id - 320]"))
+	_check("explore_jp_scaling", catalog.contains("[0, 0, 5, 10][skill_id - 320]"))
 	_check("charm_uses_trigger_prob",
 		catalog.contains("int(skill(skill_id).get(\"trigger_prob\", 0))"))
 
@@ -78,8 +72,6 @@ func _run() -> void:
 	# 战斗中不再即时发放（避免与战后结算叠加）
 	var scene := FileAccess.get_file_as_string("res://features/battle/BattleScene.gd")
 	_check("no_duplicate_compensation", not scene.contains("GameState.money += compensation"))
-	_check("comment_records_no_duplicate",
-		scene.contains("此处不再重复发放"))
 	# 但战后仍会被调用
 	_check("compensation_still_called", scene.contains("_rewards.damage_compensation("))
 
@@ -89,18 +81,21 @@ func _run() -> void:
 	_check("infatuation_is_bit28", String(BattleRules.STATUS_NAMES[28]), "迷恋")
 	_check("bit28_value", 1 << 28, 0x10000000)
 
-	# ---- 6. 环境探索：探宝后给经验 ----
-	_check("explore_in_treasure_dig", scene.contains("\"explore_exp\""))
-	_check("explore_adds_exp_pool", scene.contains("_rewards.exp_pool += explore_exp"))
+	# ---- 6. 环境探索：触发陷阱或取得宝藏时给装备者奖励 ----
+	_check("explore_in_trap_and_treasure",
+		scene.contains("_award_exploration_reward(unit)") and
+		scene.contains("_award_exploration_reward(caster)"))
+	_check("explore_awards_personal_reward", scene.contains("_rewards.add_exploration_reward("))
 
 	# ---- 7. 国士无双：只对 type=0 生效，且剔除目标 ----
+	var rules := FileAccess.get_file_as_string("res://features/battle/BattleRules.gd")
 	_check("nullify_checks_type0",
 		scene.contains("int(GameData.skill(skill_id).get(\"type\", -1)) == 0"))
 	_check("nullify_filters_targets", scene.contains("\"nullify_command\""))
 	_check("nullify_has_helper", scene.contains("func _compute_skill_effect_targets("))
 	# 外层包装保留 skill_id 供内部判断（60/178 特例仍在）
 	_check("keeps_skill_id_param", scene.contains("skill_id: int = -1) -> Array:"))
-	_check("has_60_178_special", scene.contains("skill_id in [60, 178]"))
+	_check("has_60_178_special", rules.contains("skill_id in [60, 178]"))
 
 	# ---- 8. 三档数值复算 ----
 	# 损伤赔偿三档：`(1 << shift) * 10 + 10` → 318→20、319→30、320→50
@@ -111,9 +106,13 @@ func _run() -> void:
 		_check("comp_%d_amount" % skill_id,
 			(1 << offset) * 10 + 10, int(comp_expected[offset]))
 	for offset in 3:
-		var expected: int = [50, 120, 300][offset]
-		_check("explore_%d_amount" % (321 + offset),
-			[0, 50, 120, 300][(321 + offset) - 320], expected)
+		var expected_exp: int = [50, 100, 150][offset]
+		var expected_jp: int = [0, 5, 10][offset]
+		var effect := GameData.skill_passive_effect(321 + offset)
+		_check("explore_%d_exp" % (321 + offset),
+			int(effect.get("exp", 0)), expected_exp)
+		_check("explore_%d_jp" % (321 + offset),
+			int(effect.get("jp", 0)), expected_jp)
 
 func _check(label: String, actual: Variant, expected: Variant = true) -> void:
 	checks += 1

@@ -179,6 +179,10 @@ func apply_equipment_stats(character: Dictionary) -> void:
 		var kind := int(skill.get("type", 0))
 		if kind == 3:
 			derived.mov = wrapi(int(derived.mov) + int(skill.get("move_up", 0)), -32768, 32768)
+			var float_evasion_pct := int(GameData.skill_passive_effect(int(skill_id)).get("eva_pct", 0))
+			derived.eva = wrapi(
+				int(derived.eva) + int(base.eva) * float_evasion_pct / 100,
+				-32768, 32768)
 			move_flags |= int(skill.get("special_flags", 0))
 			heal_move = wrapi(heal_move + int(skill.get("heal_move", 0)), -32768, 32768)
 			mp_move = wrapi(mp_move + int(skill.get("mp_move", 0)), -32768, 32768)

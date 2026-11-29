@@ -9,6 +9,7 @@ var exp_pool := 0
 var jp_pool := 0
 var gold_pool := 0
 var personal_exp: Dictionary = {}
+var personal_jp: Dictionary = {}
 var granted_exp: Dictionary = {}
 var granted_jp: Dictionary = {}
 var shared_exp := 0
@@ -28,6 +29,7 @@ func reset() -> void:
 	jp_pool = 0
 	gold_pool = 0
 	personal_exp.clear()
+	personal_jp.clear()
 	granted_exp.clear()
 	granted_jp.clear()
 	shared_exp = 0
@@ -78,6 +80,17 @@ func restore_exp(caster: Dictionary, amount: int) -> void:
 	if caster_id < 0:
 		return
 	personal_exp[caster_id] = _signed_dword(int(personal_exp.get(caster_id, 0)) + (amount >> 3))
+
+func add_exploration_reward(unit: Dictionary, experience: int, skill_points: int) -> void:
+	var character_id := int(unit.get("id", -1))
+	if character_id < 0:
+		return
+	if experience > 0:
+		personal_exp[character_id] = _signed_dword(
+			int(personal_exp.get(character_id, 0)) + experience)
+	if skill_points > 0:
+		personal_jp[character_id] = _signed_dword(
+			int(personal_jp.get(character_id, 0)) + skill_points)
 
 ## 446EB9..446F30: group 6 adds silver outside the two training battle ranges.
 func damage_compensation(unit: Dictionary, battle_id: int) -> void:
@@ -192,7 +205,7 @@ func grant_rewards(living: Array, rng: TksRandom) -> void:
 			gain = 0
 		gain = mini(gain, 30000) * reward_multiplier
 		# 43BA51：每名存活者获得完整 JP 池，不按人数均分。
-		var jp_gain := jp_pool
+		var jp_gain := jp_pool + int(personal_jp.get(character_id, 0))
 		# 天才：战后技点增加% （43B7FC:106）
 		var jp_bonus := int(character.get("jp_bonus", 0))
 		if jp_bonus > 0:

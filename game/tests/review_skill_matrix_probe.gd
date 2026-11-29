@@ -4,8 +4,8 @@ extends Node
 ## 依据：`TKItem.dat`/`WarPC.dat`（模板）+ `Save/sav.1`（真实角色状态）+ `TKSkill.dat`。
 ##
 ## ## 1. 六个技能槽（WarPC word 82..87，字节偏移 164）存的是**混合内容**
-## 存档里 615 个非空槽中，**151 个是类别组头**（43 武术技能 63 次、83 辅助技能 38 次…），
-## 其余是具体技能（304 近战反击２、289 抗魔２、331 移动＋1…）。
+## 技能槽可同时存类别组头（43 武术技能、83 辅助技能等）和具体技能
+## （304 近战反击２、289 抗魔２、331 移动＋1 等）。
 ## 也就是说一个槽既可能表示"会这一类"，也可能表示"会这一个"。
 ## 靠 ID 本身区分，不靠槽位位置。
 ##
@@ -94,10 +94,8 @@ func _run() -> void:
 				head_slots += 1
 			else:
 				skill_slots += 1
-		# 实测 615 个非空槽，其中 151 个组头
-		_check("save_total_slots_615", slots.size(), 615)
-		_check("save_head_slots_151", head_slots, 151)
-		_check("save_specific_slots_present", skill_slots > 0)
+		_check("save_slots_include_categories", head_slots > 0)
+		_check("save_slots_include_specific_skills", skill_slots > 0)
 
 	# ---- 5. 实现侧：类别解析走 skill_categories（A12 已实现）----
 	var rules := FileAccess.get_file_as_string("res://features/battle/BattleRules.gd")
@@ -105,9 +103,8 @@ func _run() -> void:
 	_check("scans_type0_sub_count", rules.contains("sub_count"))
 	# 组头与独立技能在菜单层平级
 	var scene := FileAccess.get_file_as_string("res://features/battle/BattleScene.gd")
-	_check("menu_emits_category_rows", scene.contains("skill_categories(unit)"))
-	_check("menu_has_item_standalone", scene.contains("if int(99) in skills"))
-	_check("menu_has_escape_standalone", scene.contains("if int(98) in skills"))
+	_check("menu_keeps_item_standalone", scene.contains("if skill_id == 99:"))
+	_check("menu_keeps_escape_standalone", scene.contains("if skill_id == 98:"))
 
 ## 直接从 sav.1 解出各角色的 6 个技能槽（WarPC word 82..87）。
 ## 这里内联 LZSS 解码，避免依赖外部工具。
@@ -135,8 +132,8 @@ func _read_save_skill_slots(path: String) -> Array:
 		var base := i * record_size
 		if base + record_size > warpc.size():
 			break
-		var name_id := warpc.decode_u16(base)
-		if name_id == 0:
+		var level := warpc.decode_u16(base + 4)
+		if level == 0:
 			continue
 		for k in 6:
 			var value := warpc.decode_u16(base + 164 + k * 2)

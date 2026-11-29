@@ -614,6 +614,7 @@ func _make_enemy_unit(enemy_id: int, level: int, slot: int, delay: int, power: i
 		"spd": stats["spd"],
 		"luk": stats["luk"],
 		"mov": stats["mov"],
+		"atk_count": stats["atk_count"],
 		"mp_reduce": stats["mp_reduce"],
 		"cell": Vector2i(-1, -1),
 		# 同上：初值会被 `_place_unit` 覆盖，不在这里抽随机流。
@@ -638,7 +639,9 @@ func _make_enemy_unit(enemy_id: int, level: int, slot: int, delay: int, power: i
 		"reaction_trigger": int(stats["reaction_trigger"]),
 		"portrait": int(record.get("portrait", 0)),
 		"skills": GameData.unit_skills(warpc_id),
-		"magic_def": int(record.get("magic_def", 0)),
+		"magic_def": stats["magic_def"],
+		"exp_bonus": stats["exp_bonus"],
+		"jp_bonus": stats["jp_bonus"],
 		"physical_resist": int(record.get("physical_resist", 0)),
 		"immunity": int(stats["immunity"]),
 		"status_resistances": stats["status_resistances"].duplicate(),
@@ -2361,6 +2364,8 @@ func _execute_selected_item(target: Dictionary) -> void:
 
 func _execute_attack(target: Dictionary) -> void:
 	var generation := _battle_generation
+	_pending_skill = {}
+	_pending_item = -1
 	# 新动作开始：原版 4400DC 会清空尚未飘完的伤害数字。
 	_clear_damage_numbers()
 	_state = "busy"
@@ -2420,6 +2425,7 @@ func _execute_skill(target: Dictionary) -> void:
 			GameState.add_counter(GameState.COUNTER_SOULS, -int(extra_cost["res3"]))
 	_log_battle("%s 施展 %s" % [String(caster["name"]), String(skill.get("name", ""))])
 	var skill_id_now := int(skill.get("id", -1))
+	skill["attack_power_bonus"] = BattleRules.skill_attack_power_bonus(caster, target, skill_id_now)
 	_add_action_time(caster, int(GameData.skill(skill_id_now).get("timing", 0)))
 	active["last_skill"] = skill_id_now
 	_apply_weather_skill(skill_id_now)
@@ -2757,7 +2763,7 @@ func _resolve_skill_effects(caster: Dictionary, target: Dictionary, skill: Dicti
 					damage = BattleRules.roll_damage(caster, unit,
 						multiplier * kon_multiplier, _rng, _weather_hit_bonus(),
 						int(shape.get("exec_flags", 0)), int(shape.get("accuracy", 0)),
-						int(shape.get("range", 0)))
+						int(shape.get("range", 0)), int(skill.get("attack_power_bonus", 0)))
 				if damage >= 0:
 					if not (skill_id == 50 and original_physical_effect):
 						damage += flat_bonus
@@ -3103,9 +3109,9 @@ func _attack(attacker: Dictionary, target: Dictionary) -> void:
 				_apply_damage(attacker, shot, target)
 				if not bool(attacker["alive"]):
 					return
-	var hits := 1
+	var hits := BattleRules.attack_count(attacker)
 	if not attacker.get("character", {}).is_empty():
-		hits += GameState.combo_extra(int(attacker["id"]))
+		hits = 1 + GameState.combo_extra(int(attacker["id"]))
 	if hits > 1:
 		_popup(attacker, "%d 连击" % hits, Color(1.0, 0.86, 0.5))
 		_log_battle("  %d 连击" % hits)
@@ -3494,6 +3500,7 @@ func _tick_status_icon_popups() -> void:
 
 func _ai_turn(unit: Dictionary) -> void:
 	var generation := _battle_generation
+	_extra_move_pending = false
 	_state = "busy"
 	if OS.get_environment("SANGUO_BATTLE_DEBUG") == "1":
 		print("[battle] AI turn ", unit["name"], " cell=", unit["cell"])
@@ -3530,10 +3537,19 @@ func _ai_turn(unit: Dictionary) -> void:
 			active = unit
 			_pending_skill = decision["skill"]
 			await _execute_skill(victim)
+			if generation != _battle_generation:
+				return
+			await _ai_extra_movement(unit, generation)
+			if generation != _battle_generation:
+				return
+			_end_ai_turn(generation)
 			return
 		_add_action_time(unit, 80)
 		unit["last_skill"] = -1
 		await _attack(unit, victim)
+		if generation != _battle_generation:
+			return
+		await _ai_extra_movement(unit, generation)
 		if generation != _battle_generation:
 			return
 		_end_ai_turn(generation)
@@ -3565,7 +3581,27 @@ func _ai_turn(unit: Dictionary) -> void:
 			await _wait_for_popup(popup, generation)
 			if generation != _battle_generation:
 				return
+	await _ai_extra_movement(unit, generation)
+	if generation != _battle_generation:
+		return
 	_end_ai_turn(generation)
+
+func _ai_extra_movement(unit: Dictionary, generation: int) -> void:
+	var can_move_again := _extra_move_pending or BattleRules.has_passive(unit, "extra_move")
+	_extra_move_pending = false
+	if not can_move_again or not bool(unit.get("alive", false)) or _battle_finished():
+		return
+	var target := BattleAI.nearest_foe(unit, units)
+	if target.is_empty():
+		return
+	var reachable := _compute_reachable(unit)
+	var field := _distance_field(target["cell"])
+	var path := BattleAI.movement_path(reachable, field)
+	if path.size() <= 1:
+		return
+	await _move_unit_along(unit, path)
+	if generation != _battle_generation:
+		return
 
 ## sub_4458B0 / 43E980 中按技能索引硬编码的独特机制。
 ## 返回 true 表示该技能已完全处理，不再走通用伤害流程。
@@ -3710,8 +3746,8 @@ func _special_skill(caster: Dictionary, target: Dictionary, skill_id: int, swap_
 				return false
 			return true
 		239:
-			# 探宝：摸取战利品，80/15/5 级联
-			await _treasure_dig(caster)
+			# 4458B0: 对首个效果目标按 drop2/drop1/drop0 顺序抽取战利品。
+			await _treasure_dig(caster, target)
 			return true
 		4, 5, 6, 7, 8, 9:
 			# 陷阱：陷阱类型 = skill - 3，落在目标格。
@@ -3871,34 +3907,30 @@ func _death_match(caster: Dictionary, target: Dictionary) -> void:
 		return
 	_log_battle("  殊死战结束")
 
-## 探宝(239)：80/15/5 级联摸取战利品。
-func _treasure_dig(caster: Dictionary) -> void:
-	var roll := _rng.randi_range(1, 100)
-	var count := 1
-	if roll > 95:
-		count = 3
-	elif roll > 80:
-		count = 2
-	var pool: Array = []
-	for enemy in enemies:
-		for item_id in enemy.get("drops", []):
-			if int(item_id) > 0:
-				pool.append(int(item_id))
-	if pool.is_empty():
-		pool = [8037, 8038]
-	for i in count:
-		var item_id := int(pool[_rng.randi_range(0, pool.size() - 1)])
-		_rewards.add_drop(item_id, 1)
-		_popup(caster, "得 " + GameData.item_name(item_id), GOLD)
-		await _delay(0.2)
-	_log_battle("  探宝获得 %d 件" % count)
-	# 被动 321-323 环境探索：触发陷阱或取得宝藏时获得经验
-	# （TKT：「当装备者触发陷阱或取得宝藏时，可获得50点的经验值」）
-	var explore_exp := BattleRules.passive_value(caster, "explore_exp", "exp", 0)
-	if explore_exp > 0:
-		_rewards.exp_pool += explore_exp
-		_popup(caster, "+%d 经验" % explore_exp, GREEN)
-		_log_battle("  环境探索 +%d 经验" % explore_exp)
+## 探宝(239)：原版先抽 0..999，再按目标的稀有、中级、普通战利品槽依次判断。
+func _treasure_dig(caster: Dictionary, target: Dictionary) -> void:
+	var roll := _rng.randi_range(0, 999)
+	var drops: Array = target.get("drops", [])
+	var drop_index := -1
+	if drops.size() > 2 and int(drops[2]) > 0 and roll <= 49:
+		drop_index = 2
+	elif drops.size() > 1 and int(drops[1]) > 0 and roll <= 199:
+		drop_index = 1
+	elif not drops.is_empty() and int(drops[0]) > 0:
+		drop_index = 0
+	if drop_index < 0:
+		_popup(caster, "空手而回", GOLD)
+		_log_battle("  探宝未找到战利品")
+		return
+	var item_id := int(drops[drop_index])
+	drops[drop_index] = 0
+	target["drops"] = drops
+	_rewards.add_drop(item_id, 1)
+	_popup(caster, "得 " + GameData.item_name(item_id), GOLD)
+	await _delay(0.2)
+	_log_battle("  探宝取得 %s" % GameData.item_name(item_id))
+	# 被动 321-323 环境探索：取得宝藏时获得个人经验与技能点。
+	_award_exploration_reward(caster)
 
 func _reveal_traps() -> void:
 	_redraw_board()
@@ -3940,22 +3972,36 @@ func _check_trap(unit: Dictionary, cell: Vector2i = Vector2i(-1, -1)) -> void:
 		if not is_equal_approx(scale, 1.0):
 			damage = maxi(1, int(round(float(damage) * scale)))
 		_apply_damage(unit, damage)
+		_award_exploration_reward(unit)
 		_popup(unit, "陷阱 %d" % damage, Color(0.9, 0.5, 0.4))
 		_trap_cells.remove_at(i)
 		_redraw_board()
 		return
 
-## 移动技能 338-340 自愈 / 341-342 回气：每移动 1 格恢复上限的百分比。
+func _award_exploration_reward(unit: Dictionary) -> void:
+	if not bool(unit.get("ally", false)) or unit.get("character", {}).is_empty():
+		return
+	var experience := BattleRules.passive_value(unit, "explore_exp", "exp", 0)
+	var skill_points := BattleRules.passive_value(unit, "explore_exp", "jp", 0)
+	if experience <= 0 and skill_points <= 0:
+		return
+	_rewards.add_exploration_reward(unit, experience, skill_points)
+	if experience > 0:
+		_popup(unit, "+%d 经验" % experience, GREEN)
+	if skill_points > 0:
+		_popup(unit, "+%d 技能点" % skill_points, BLUE)
+	_log_battle("  环境探索 +%d 经验 +%d 技能点" % [experience, skill_points])
+
+## 移动技能 338-340 自愈 / 341-343 回气：每移动 1 格恢复上限的百分比。
 func _apply_move_regen(unit: Dictionary, distance: int = 1) -> void:
-	if bool(unit["ally"]):
-		var heal_pct := BattleRules.passive_value(unit, "move_heal", "pct", 0)
-		if heal_pct > 0 and int(unit["hp"]) < int(unit["max_hp"]):
-			var amount := _weather_heal_amount(int(int(unit["max_hp"]) * heal_pct * distance / 100.0))
-			unit["hp"] = mini(int(unit["max_hp"]), int(unit["hp"]) + amount)
-		var mp_pct := BattleRules.passive_value(unit, "move_mp", "pct", 0)
-		if mp_pct > 0 and int(unit["mp"]) < int(unit["max_mp"]):
-			var mp_amount := int(int(unit["max_mp"]) * mp_pct * distance / 100.0)
-			unit["mp"] = mini(int(unit["max_mp"]), int(unit["mp"]) + mp_amount)
+	var heal_pct := BattleRules.passive_value(unit, "move_heal", "pct", 0)
+	if heal_pct > 0 and int(unit["hp"]) < int(unit["max_hp"]):
+		var amount := _weather_heal_amount(int(int(unit["max_hp"]) * heal_pct * distance / 100.0))
+		unit["hp"] = mini(int(unit["max_hp"]), int(unit["hp"]) + amount)
+	var mp_pct := BattleRules.passive_value(unit, "move_mp", "pct", 0)
+	if mp_pct > 0 and int(unit["mp"]) < int(unit["max_mp"]):
+		var mp_amount := int(int(unit["max_mp"]) * mp_pct * distance / 100.0)
+		unit["mp"] = mini(int(unit["max_mp"]), int(unit["mp"]) + mp_amount)
 
 func _move_unit_to_cell(unit: Dictionary, cell: Vector2i) -> void:
 	unit["cell"] = cell
@@ -5053,7 +5099,7 @@ func _redraw_board() -> void:
 					if int(record.get("hp_heal", 0)) > 0 or int(record.get("mp_heal", 0)) > 0:
 						affected = [center] if center.has("node") else []
 				overlay.effect_targets = _target_cells(affected)
-	overlay.update_markers(_trap_cells, _obstacle_cells, units, _treasure_revealed)
+	overlay.update_markers(_trap_cells, _obstacle_cells, [], _treasure_revealed)
 	overlay.queue_redraw()
 
 func _end_ai_turn(expected_generation: int = -1) -> void:

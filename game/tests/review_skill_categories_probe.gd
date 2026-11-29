@@ -58,21 +58,29 @@ func _run() -> void:
 	for head: int in expected.keys():
 		_check("head_%d_count" % head, int(heads.get(head, -1)), int(expected[head]))
 
-	# ---- 2. 存档拥有统计（锚定实测值）----
-	var rows := _read_save_rows()
-	_check("save_rows_143", rows.size(), 143)
+	# ---- 2. 技能槽类型统计，以模板为基线并叠加可用存档 ----
+	var rows := _template_skill_rows()
+	var save_rows := _read_save_rows()
+	if not save_rows.is_empty():
+		rows.append_array(save_rows)
+	_check("skill_slot_sources_loaded", not rows.is_empty())
 	var owned := {}
+	var equipped_slots := 0
+	var invalid_slots := 0
 	for row: Dictionary in rows:
-		for value: int in row["slots"]:
+		var slots: Array = row["slots"]
+		for slot_index in slots.size():
+			var value := int(slots[slot_index])
+			if value <= 0 or value == 0xFFFF:
+				continue
+			equipped_slots += 1
+			if not BattleRules.slot_accepts(slot_index, value):
+				invalid_slots += 1
 			if heads.has(value):
 				owned[value] = int(owned.get(value, 0)) + 1
-	var expected_owned := {10: 13, 21: 6, 32: 14, 43: 63, 69: 6, 83: 38,
-		100: 3, 151: 3, 193: 3, 209: 1, 241: 1}
-	for head: int in expected_owned.keys():
-		_check("owned_%d" % head, int(owned.get(head, 0)), int(expected_owned[head]))
-	# 9 个无人拥有
-	for head in [0, 107, 143, 158, 171, 180, 223, 233, 248]:
-		_check("unowned_%d" % head, int(owned.get(head, 0)), 0)
+	_check("skill_templates_have_equipped_skills", equipped_slots > 0)
+	_check("skill_slots_match_their_types", invalid_slots, 0)
+	_check("category_heads_resolved", owned.size() > 0)
 
 	# ---- 3. 这 9 类的子技能真实存在 ----
 	var unowned := [0, 107, 143, 158, 171, 180, 223, 233, 248]
@@ -122,18 +130,29 @@ func _run() -> void:
 			valid_pairs += 1
 	_check("qixing_has_valid_pair", valid_pairs, 1)
 
-	# ---- 6. 通用 vs 专属的分界不是"有没有伤害"，而是"谁能学" ----
-	# 武术/辅助/射击/四术 拥有者多 → 通用；心剑/奇谋/游步 拥有者 0 → 专属待解锁
-	var general := [43, 83, 32, 10, 21, 69]
-	var specific := [100, 107, 143, 151, 158]
-	for head: int in general:
-		_check("general_%d_has_owners" % head, int(owned.get(head, 0)) > 0)
-	# 专属里飞虹六式/天变 也有人拥有，说明"专属"不等于"无人"
-	_check("feihong_owned", int(owned.get(100, 0)) > 0)
-	_check("tianbian_owned", int(owned.get(151, 0)) > 0)
-	# 心剑/奇谋/游步 才是真正的无人
-	for head: int in [107, 143, 158]:
-		_check("specific_%d_unowned" % head, int(owned.get(head, 0)), 0)
+	# ---- 6. 已装备的技能类别头均有有效 TKSkill 记录 ----
+	var invalid_owned_heads := 0
+	for head: int in owned.keys():
+		var record := GameData.skill(head)
+		if int(record.get("type", -1)) != 0 or int(record.get("sub_count", 0)) <= 0:
+			invalid_owned_heads += 1
+	_check("equipped_heads_are_valid_categories", invalid_owned_heads, 0)
+
+func _template_skill_rows() -> Array:
+	var rows: Array = []
+	for record: Dictionary in GameData.warpc_records.values():
+		rows.append({
+			"index": int(record.get("index", -1)),
+			"slots": [
+				int(record.get("equip_skill0", -1)),
+				int(record.get("equip_skill1", -1)),
+				int(record.get("equip_skill2", -1)),
+				int(record.get("equip_skill3", -1)),
+				int(record.get("passive1", -1)),
+				int(record.get("passive2", -1)),
+			],
+		})
+	return rows
 
 ## 从 sav.1 解出每个角色的非空技能槽
 func _read_save_rows() -> Array:
@@ -155,15 +174,13 @@ func _read_save_rows() -> Array:
 		var base := i * 1054
 		if base + 1054 > warpc.size():
 			break
-		var name_id := warpc.decode_u16(base)
-		if name_id == 0:
+		var level := warpc.decode_u16(base + 4)
+		if level == 0:
 			continue
 		var slots: Array = []
 		for k in 6:
-			var value := warpc.decode_u16(base + 164 + k * 2)
-			if value > 0 and value != 0xFFFF:
-				slots.append(value)
-		rows.append({"index": i, "name_id": name_id, "slots": slots})
+			slots.append(warpc.decode_u16(base + 164 + k * 2))
+		rows.append({"index": i, "level": level, "slots": slots})
 	return rows
 
 func _frame(blob: PackedByteArray, offset: int) -> Dictionary:

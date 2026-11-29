@@ -50,6 +50,7 @@ func _run() -> void:
 	_test_five_peaks_rules()
 	_test_physical_percentage_rules()
 	_test_combo_rules()
+	_test_back_attack_rules()
 	_test_dragon_charge_rules()
 	_test_tenglong_rules()
 	_test_original_turn_delta()
@@ -58,6 +59,7 @@ func _run() -> void:
 	_test_original_rewards()
 	_test_reward_accumulation()
 	_test_set_now_def_semantics()
+	_test_treasure_marker_source()
 	GameState.reset_new_game()
 	GameState.add_team_member(1)
 	GameState.add_team_member(11)
@@ -71,6 +73,8 @@ func _run() -> void:
 	battle.show()
 	OS.set_environment("SANGUO_BATTLE_COUNT", "18")
 	if battle._setup_battle(101):
+		_test_normal_attack_does_not_apply_command_skill_bonus()
+		await _test_treasure_skill(battle)
 		_test_effect_target_filter(battle)
 		_test_skill_selectable_units(battle)
 		_check("reward_party_faction_100", battle.allies.map(func(unit: Dictionary) -> int: return int(unit.battle_faction)), [100, 100, 100])
@@ -122,7 +126,7 @@ func _run() -> void:
 	await _test_death_match_item_and_cleanup(battle)
 	await _test_death_match_attack_and_skill(battle)
 	await _test_broken_weapon_attack(battle)
-	_test_movement_skills(battle)
+	await _test_movement_skills(battle)
 	await _test_empty_skill_center(battle)
 	await _test_automatic_skill_center(battle)
 	_test_original_healing(battle)
@@ -193,6 +197,21 @@ func _test_reaction_profiles() -> void:
 	_check("reaction_removed_preserves_inactive_trigger",
 		[int(character.reaction_group), int(character.reaction_trigger)], [0, 20])
 	weapon.attach_skill = attachment_before
+	_check("first_strike_skill_312_range",
+		int(GameData.skill_passive_effect(312).get("range", 0)), 12)
+	_check("first_strike_skill_313_range",
+		int(GameData.skill_passive_effect(313).get("range", 0)), 9)
+	_check("first_strike_skill_314_range",
+		int(GameData.skill_passive_effect(314).get("range", 0)), 6)
+	_check("explore_skill_321_reward",
+		[GameData.skill_passive_effect(321).get("exp", 0),
+		GameData.skill_passive_effect(321).get("jp", 0)], [50, 0])
+	_check("explore_skill_322_reward",
+		[GameData.skill_passive_effect(322).get("exp", 0),
+		GameData.skill_passive_effect(322).get("jp", 0)], [100, 5])
+	_check("explore_skill_323_reward",
+		[GameData.skill_passive_effect(323).get("exp", 0),
+		GameData.skill_passive_effect(323).get("jp", 0)], [150, 10])
 
 func _test_player_stat_derivation() -> void:
 	var character := GameState.character(0).duplicate(true)
@@ -208,7 +227,7 @@ func _test_player_stat_derivation() -> void:
 	character.passives = [-1, 334]
 	GameState.apply_battle_character_stats(character)
 	_check("player_stat_skill_pct_uses_base_per_slot", [character.atk, character.hit], [75, 63])
-	_check("player_float_has_no_invented_evasion", character.eva, 51)
+	_check("player_float_adds_ten_percent_evasion", character.eva, 56)
 	_check("player_move_flags_are_not_reward_flags",
 		[int(character.get("move_flags", 0)), character.special_flags], [1, 0])
 	# 蝎尾矛的附加259与两个槽中的259分别应用，不合并或去重。
@@ -849,6 +868,143 @@ func _test_combo_rules() -> void:
 	rng.reseed(FIXED_SEED)
 	_check("a06_source_marker_before_flat_bonus", BattleRules.combo_damage(caster, target, 50, 1, rng), 154)
 
+func _test_back_attack_rules() -> void:
+	var caster := {"atk": 20, "hit": 999, "status": 0, "atk_count": 1, "facing": 1}
+	var target := {"def": 18, "eva": 0, "physical_resist": 0, "status": 0, "facing": 3}
+	_check("a06_front_facing_has_no_back_attack_bonus",
+		BattleRules.skill_attack_power_bonus(caster, target, 49), 0)
+	target.facing = 1
+	_check("a06_same_facing_back_attack_bonus",
+		BattleRules.skill_attack_power_bonus(caster, target, 49), 100)
+	_check("a06_back_attack_is_not_final_damage",
+		BattleRules.skill_flat_damage(caster, target, 49), 0)
+
+	var seed_value := 0
+	var sample := TksRandom.new()
+	for candidate in range(1, 1000):
+		sample.reseed(candidate)
+		if sample.randi_range(0, 99) <= 95:
+			seed_value = candidate
+			break
+	_check("a06_back_attack_fixture_seed", seed_value > 0, true)
+	sample.reseed(seed_value)
+	sample.randi_range(0, 99)
+	var expected_damage := 92 + sample.randi_range(0, 10)
+	var rng := TksRandom.new()
+	rng.reseed(seed_value)
+	var actual_damage := BattleRules.roll_damage(caster, target,
+		1.55 + float(caster["atk"]) / 600.0, rng, 0, 4, 0, 1,
+		BattleRules.skill_attack_power_bonus(caster, target, 49))
+	_check("a06_back_attack_bonus_precedes_physical_defense", actual_damage, expected_damage)
+
+	var upgraded_caster := caster.duplicate()
+	upgraded_caster["atk"] = 27
+	target["facing"] = 3
+	rng.reseed(seed_value)
+	var front_damage := BattleRules.roll_damage(upgraded_caster, target,
+		1.55 + float(upgraded_caster["atk"]) / 600.0, rng, 0, 4, 0, 1,
+		BattleRules.skill_attack_power_bonus(upgraded_caster, target, 49))
+	_check("a06_front_rogue_skill_does_not_one_shot_first_save", front_damage < 55, true)
+
+func _test_normal_attack_does_not_apply_command_skill_bonus() -> void:
+	var attack_fixture := BattleScene.new()
+	var rogue_record := GameData.warpc(111)
+	var rogue_stats := BattleRules.scaled_enemy_stats(rogue_record, 1, 3)
+	var attacker := {
+		"id": 76, "warpc_id": 111, "atk": rogue_stats.atk, "hit": 999,
+		"atk_count": rogue_stats.atk_count, "status": 0, "facing": 1,
+	}
+	var target := {
+		"hp": 55, "def": 0, "eva": 0, "physical_resist": 0, "status": 0,
+		"defending": false, "facing": 1,
+	}
+	var basic_shape := BattleRules.basic_attack_shape(attacker)
+	_check("a06_first_area_rogue_attack_profile",
+		[int(rogue_record.atk_base), int(rogue_stats.atk), int(rogue_stats.atk_count),
+		BattleRules.basic_attack_kon_index(attacker), int(basic_shape.hp_damage)],
+		[15, 20, 1, 456, -1])
+	var seed_value := 0
+	for candidate in range(1, 1000):
+		attack_fixture._rng.reseed(candidate)
+		if attack_fixture._rng.randi_range(0, 99) <= 95:
+			seed_value = candidate
+			break
+	attack_fixture._rng.reseed(seed_value)
+	var damage := attack_fixture._roll_attack_damage(attacker, target)
+	_check("a06_normal_attack_does_not_apply_back_skill_bonus",
+		seed_value > 0 and damage >= 0 and damage <= int(rogue_stats.atk)
+			and damage < int(target.hp), true)
+	attack_fixture.free()
+
+func _test_treasure_marker_source() -> void:
+	var overlay := BattleBoardOverlay.new()
+	overlay.update_markers([], [], [Vector2i(12, 13)], true)
+	_check("intuition_marks_only_supplied_treasure_cells",
+		overlay._treasures, [BattleBoardOverlay.cell_to_px(12, 13) + Vector2(0, -28)])
+	overlay.free()
+
+func _test_treasure_skill(battle: BattleScene) -> void:
+	var test_rng := TksRandom.new()
+	var roll_seeds := {}
+	for candidate in range(1, 1000):
+		test_rng.reseed(candidate)
+		var roll := test_rng.randi_range(0, 999)
+		if roll <= 49 and not roll_seeds.has("rare"):
+			roll_seeds["rare"] = candidate
+		elif roll >= 50 and roll <= 199 and not roll_seeds.has("medium"):
+			roll_seeds["medium"] = candidate
+		elif roll >= 200 and not roll_seeds.has("common"):
+			roll_seeds["common"] = candidate
+		if roll_seeds.size() == 3:
+			break
+	_check("treasure_skill_has_all_probability_fixtures", roll_seeds.size(), 3)
+
+	var caster: Dictionary = battle.allies[0]
+	var saved_rng: TksRandom = battle._rng
+	var saved_drops := battle._rewards.drop_queue.duplicate(true)
+	var saved_personal_exp := battle._rewards.personal_exp.duplicate(true)
+	var saved_personal_jp := battle._rewards.personal_jp.duplicate(true)
+	var saved_log := battle._battle_log.duplicate()
+	var item_ids := [8037, 8038, 8039]
+	var saved_item_counts: Array[int] = []
+	for item_id in item_ids:
+		saved_item_counts.append(GameState.item_count(item_id))
+
+	for fixture in [
+			{"tier": "rare", "drop_index": 2, "roll_seed": int(roll_seeds.get("rare", 0))},
+			{"tier": "medium", "drop_index": 1, "roll_seed": int(roll_seeds.get("medium", 0))},
+			{"tier": "common", "drop_index": 0, "roll_seed": int(roll_seeds.get("common", 0))},
+	]:
+		var drops := item_ids.duplicate()
+		var target := {"drops": drops}
+		battle._rng = TksRandom.new()
+		battle._rng.reseed(int(fixture["roll_seed"]))
+		await battle._treasure_dig(caster, target)
+		var expected_drops := item_ids.duplicate()
+		expected_drops[int(fixture["drop_index"])] = 0
+		_check("treasure_skill_%s_uses_target_tier" % String(fixture["tier"]),
+			drops, expected_drops)
+		_check("treasure_skill_%s_awards_one_item" % String(fixture["tier"]),
+			GameState.item_count(item_ids[int(fixture["drop_index"])]),
+			saved_item_counts[int(fixture["drop_index"])] + 1)
+		for item_index in item_ids.size():
+			GameState.add_item(item_ids[item_index],
+				saved_item_counts[item_index] - GameState.item_count(item_ids[item_index]))
+
+	battle._rng = TksRandom.new()
+	battle._rng.reseed(int(roll_seeds.get("common", 1)))
+	var empty_target := {"drops": [0, 0, 0]}
+	await battle._treasure_dig(caster, empty_target)
+	_check("treasure_skill_empty_target_has_no_fallback_item",
+		[item_ids.map(func(item_id: int) -> int: return GameState.item_count(item_id)),
+		empty_target["drops"]], [saved_item_counts, [0, 0, 0]])
+
+	battle._rng = saved_rng
+	battle._rewards.drop_queue = saved_drops
+	battle._rewards.personal_exp = saved_personal_exp
+	battle._rewards.personal_jp = saved_personal_jp
+	battle._battle_log = saved_log
+
 func _test_dragon_charge_rules() -> void:
 	var caster := {"atk": 100, "status": 0}
 	var target := {"physical_resist": 25, "status": 0}
@@ -1373,6 +1529,18 @@ func _test_enemy_initialization() -> void:
 	var plain := BattleRules.scaled_enemy_stats(soldier, 1, 0)
 	_check("a23_original_base_stats", [plain.hp, plain.mp, plain.atk, plain.def, plain.hit, plain.eva, plain.spd], [15, 10, 15, 10, 15, 15, 24])
 	_check("enemy_resistance_preserves_warpc_bytes", [plain.status_resistances[21], plain.immunity & (1 << 21)], [100, 1 << 21])
+	var equipped_effects := {
+		"hp_base": 51, "mp_base": 51, "atk_base": 51, "def_base": 51,
+		"hit_base": 51, "eva_base": 51, "spd_base": 51, "mov_base": 2,
+		"growth_early": 27, "growth_mid": 24, "growth_late": 21,
+		"equip_skill2": 273, "equip_skill3": 288, "passive2": 334,
+	}
+	var equipped_enemy := BattleRules.scaled_enemy_stats(equipped_effects, 1, 0)
+	_check("enemy_active_slots_apply_combo_magic_defense_and_float",
+		[int(equipped_enemy.atk_count), int(equipped_enemy.magic_def), int(equipped_enemy.eva)],
+		[2, 10, 56])
+	_check("enemy_attack_count_uses_active_combo_skill",
+		BattleRules.attack_count(equipped_enemy), 2)
 	var powered := BattleRules.scaled_enemy_stats(soldier, 2, 3)
 	_check("a23_growth_and_power", [powered.hp, powered.mp, powered.atk, powered.def, powered.hit, powered.eva, powered.spd], [64, 19, 22, 15, 20, 20, 25])
 	var skill_fixture := soldier.duplicate(true)
@@ -2403,6 +2571,100 @@ func _test_movement_skills(battle: BattleScene) -> void:
 	_check("a09_flags_reset_next_battle", battle.units.all(func(entry: Dictionary) -> bool:
 		return int(entry.battle_flags) == 0), true)
 	battle._cleanup()
+	OS.set_environment("SANGUO_BATTLE_COUNT", "1")
+	var ready := battle._setup_battle(101)
+	OS.unset_environment("SANGUO_BATTLE_COUNT")
+	if not ready:
+		_report("enemy_move_skill_fixture", false, "cannot set up battle 101")
+		return
+	var enemy: Dictionary = battle.enemies[0]
+	var ally: Dictionary = battle.allies[0]
+	var saved_grid := battle.grid.duplicate()
+	var saved_obstacles := battle._obstacle_cells.duplicate()
+	var saved_traps := battle._trap_cells.duplicate(true)
+	var saved_units: Array[Dictionary] = []
+	for current: Dictionary in battle.units:
+		saved_units.append({
+			"unit": current,
+			"alive": bool(current["alive"]),
+			"cell": current["cell"],
+			"mov": int(current.get("mov", 1)),
+			"character": current.get("character", {}).duplicate(true),
+			"battle_record": current.get("battle_record", {}).duplicate(true),
+		})
+		current["alive"] = false
+	enemy["alive"] = true
+	ally["alive"] = true
+	enemy["battle_record"]["passive1"] = 304
+	enemy["battle_record"]["passive2"] = 343
+	enemy["reaction_group"] = 0
+	enemy["reaction_trigger"] = 0
+	var reaction := BattleRules.reaction_profile(enemy)
+	_check("enemy_reaction_skill_reads_equipped_passive",
+		[int(reaction.get("group", -1)), int(reaction.get("chance", -1))], [1, 60])
+	_check("enemy_mp_move_skill_343_is_resolved",
+		BattleRules.passive_value(enemy, "move_mp", "pct", 0), 4)
+	enemy["mp"] = 100
+	enemy["max_mp"] = 1000
+	battle._apply_move_regen(enemy, 2)
+	_check("enemy_mp_move_skill_343_restores_per_step", int(enemy["mp"]), 180)
+
+	enemy["battle_record"]["passive2"] = 335
+	enemy["mov"] = 1
+	battle.grid.resize(1024)
+	battle.grid.fill(0)
+	battle._obstacle_cells.clear()
+	battle._trap_cells.clear()
+	battle._move_unit_to_cell(enemy, Vector2i(10, 10))
+	battle._move_unit_to_cell(ally, Vector2i(20, 20))
+	battle._update_occupied()
+	var start_cell: Vector2i = enemy["cell"]
+	await battle._ai_extra_movement(enemy, battle._battle_generation)
+	_check("enemy_extra_move_skill_moves_after_action", enemy["cell"] != start_cell, true)
+	enemy["battle_record"]["passive1"] = 321
+	battle._rewards.reset()
+	battle._award_exploration_reward(enemy)
+	_check("enemy_exploration_reward_does_not_leak_to_party_id",
+		[battle._rewards.personal_exp.size(), battle._rewards.personal_jp.size()], [0, 0])
+	var ally_skill_slots := [-1, -1, -1, -1, 321, -1]
+	ally["character"] = {"passives": [321, -1], "skill_slots": ally_skill_slots}
+	ally["max_hp"] = 1000
+	ally["hp"] = 1000
+	battle._trap_cells.append({
+		"cell": ally["cell"], "kind": 1, "skill_id": 4, "ally": false,
+	})
+	battle._check_trap(ally, ally["cell"])
+	var ally_id := int(ally["id"])
+	_check("explore_trap_awards_personal_experience",
+		[int(ally["hp"]), int(battle._rewards.personal_exp.get(ally_id, 0))],
+		[int(ally["max_hp"]) - 30, 50])
+	ally["character"]["passives"] = [322, -1]
+	ally_skill_slots[4] = 322
+	ally["character"]["skill_slots"] = ally_skill_slots
+	battle._award_exploration_reward(ally)
+	_check("explore_tier_two_adds_personal_jp",
+		[int(battle._rewards.personal_exp.get(ally_id, 0)),
+		int(battle._rewards.personal_jp.get(ally_id, 0))], [150, 5])
+	ally["character"]["passives"] = [323, -1]
+	ally_skill_slots[4] = 323
+	ally["character"]["skill_slots"] = ally_skill_slots
+	battle._award_exploration_reward(ally)
+	_check("explore_tier_three_adds_personal_jp",
+		[int(battle._rewards.personal_exp.get(ally_id, 0)),
+		int(battle._rewards.personal_jp.get(ally_id, 0))], [300, 15])
+
+	battle.grid = saved_grid
+	battle._obstacle_cells = saved_obstacles
+	battle._trap_cells = saved_traps
+	for saved: Dictionary in saved_units:
+		var current: Dictionary = saved.unit
+		current["alive"] = bool(saved.alive)
+		current["mov"] = int(saved.mov)
+		current["character"] = saved.character
+		current["battle_record"] = saved.battle_record
+		battle._move_unit_to_cell(current, saved.cell)
+	battle._update_occupied()
+	battle._cleanup()
 
 func _test_empty_skill_center(battle: BattleScene) -> void:
 	OS.set_environment("SANGUO_BATTLE_COUNT", "1")
@@ -3338,6 +3600,15 @@ func _test_reward_accumulation() -> void:
 	rewards.reset()
 	rewards.accumulate_enemy_reward(target, attacker, rng)
 	_check("reward_negative_kill_uses_arithmetic_shift", [rewards.personal_exp[1], rewards.exp_pool], [-62, -124])
+	var exploration_units := _reward_fixture()
+	var exploration_rewards := BattleRewards.new()
+	exploration_rewards.jp_pool = 7
+	exploration_rewards.add_exploration_reward(exploration_units[0], 100, 5)
+	exploration_rewards.grant_rewards(exploration_units, rng)
+	var wearer_id := int(exploration_units[0].id)
+	_check("exploration_reward_is_personal",
+		[exploration_rewards.granted_exp[wearer_id], exploration_rewards.granted_jp[wearer_id],
+		exploration_rewards.granted_jp[int(exploration_units[1].id)]], [100, 12, 7])
 	# 阵营门控同时控制经验、JP、银两和随机掉落；缺少施术者也不能领奖。
 	for pair: Array in [[20, 0], [0, 0], [99, 0], [100, 10], [100, 20], [100, 100]]:
 		rewards.reset()
@@ -3814,10 +4085,12 @@ func _test_dice_reactions(battle: BattleScene) -> void:
 	var saved: Array = []
 	for ally: Dictionary in side:
 		saved.append({"character": ally.character, "reaction_group": ally.get("reaction_group", 0),
-			"reaction_trigger": ally.get("reaction_trigger", 0), "cell": ally.cell, "spd": ally.spd})
+			"reaction_trigger": ally.get("reaction_trigger", 0), "cell": ally.cell, "spd": ally.spd,
+			"battle_record": ally.get("battle_record", {}).duplicate(true)})
 		ally.character = {}
 		ally.reaction_group = 0
 		ally.reaction_trigger = 0
+		ally.battle_record = {}
 	_reset_mulberry_units(battle)
 	unit.reaction_group = 5
 	unit.reaction_trigger = 50

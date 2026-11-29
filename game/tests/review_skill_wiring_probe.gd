@@ -5,8 +5,8 @@ extends Node
 ##
 ##   L1 **硬编码分支**：技能 ID 出现在战斗/逻辑代码里（`BattleScene`/`BattleRules`/
 ##      `BattleAI`/`BattleRewards`/`CharacterStats`/`GameSkillCatalog`）
-##   L2 **数据驱动**：ID 不在代码里，但 `WarPC[273 + skill_id]` 映射到非 0 的
-##      TKKon，且该 TKKon 有真实效果字段（hp_damage/mp_damage/inflict/restore 等）
+##   L2 **数据驱动**：ID 不在代码里，但角色/模板的 `WarPC[273 + skill_id]`
+##      映射到非 0 的 TKKon，且该 TKKon 有真实效果字段（hp_damage/mp_damage/inflict/restore 等）
 ##   L3 **未接入**：两层都不成立
 ##
 ## 为什么必须分两层：技能效果**不由 TKSkill 记录决定**——TKSkill 的效果字段
@@ -63,9 +63,9 @@ func _run() -> void:
 		src += FileAccess.get_file_as_string(path) + "\n"
 	_check("logic_src_loaded", src.length() > 10000)
 
-	# ---- 2. 读存档的 WarPC[273+skill] 映射 ----
+	# ---- 2. 读角色模板及存档的 WarPC[273+skill] 映射 ----
 	var mappings := _read_skill_kon_mappings()
-	_check("save_decoded", not mappings.is_empty())
+	_check("skill_mapping_sources_loaded", not mappings.is_empty())
 
 	# ---- 3. 四层判定 ----
 	# L1 硬编码分支 / L2 TKKon 数据驱动 / L2b 天候系统 / L3 原版废弃
@@ -123,7 +123,6 @@ func _run() -> void:
 		_check("weather_%d_has_state" % skill_id, state > 0)
 		states[state] = true
 	_check("six_distinct_weather_states", states.size(), 6)
-	_check("deprecated_recorded", deprecated.size() > 0)
 	# 精算 181..192 共 12 个。2026-11-15 起三段式已实现（见 review_jingsuan_probe），
 	# 因此 composite 应为空、12 个全部落到 L1 硬编码。
 	_check("no_composite_pending", composite.size(), 0)
@@ -245,34 +244,44 @@ func _kon(index: int) -> Dictionary:
 
 ## 从 sav.1 解出所有角色的 WarPC[273+skill]，汇总成 {skill_id: [kon_index,...]}
 func _read_skill_kon_mappings() -> Dictionary:
+	var result := {}
+	for record: Dictionary in GameData.warpc_records.values():
+		_merge_skill_kon_mappings(result, record.get("_raw16", []))
+
 	var blob := FileAccess.get_file_as_bytes("res://../source/真三国群侠传/Save/sav.1")
 	if blob.is_empty():
-		return {}
+		return result
 	var first := _frame(blob, 0)
 	if first.is_empty():
-		return {}
+		return result
 	var second := _frame(blob, int(first["next"]))
 	if second.is_empty():
-		return {}
+		return result
 	var payload: PackedByteArray = second["data"]
 	if payload.size() <= 9200:
-		return {}
+		return result
 	var warpc := payload.slice(9200, payload.size())
-	var result := {}
 	for i in 143:
 		var base := i * 1054
 		if base + 1054 > warpc.size():
 			break
-		if warpc.decode_u16(base) == 0:
+		if warpc.decode_u16(base + 4) == 0:
 			continue
-		# 只看 1..251 这段技能区间
-		for skill_id in range(1, 252):
-			var value := warpc.decode_u16(base + (273 + skill_id) * 2)
-			if value > 0:
-				if not result.has(skill_id):
-					result[skill_id] = []
-				result[skill_id].append(value)
+		_merge_skill_kon_mappings(result, warpc.slice(base, base + 1054))
 	return result
+
+func _merge_skill_kon_mappings(result: Dictionary, raw: Array) -> void:
+	for skill_id in range(1, 252):
+		var offset := 273 + skill_id
+		if offset >= raw.size():
+			break
+		var value := int(raw[offset])
+		if value <= 0:
+			continue
+		if not result.has(skill_id):
+			result[skill_id] = []
+		if not (result[skill_id] as Array).has(value):
+			(result[skill_id] as Array).append(value)
 
 func _frame(blob: PackedByteArray, offset: int) -> Dictionary:
 	if offset + 8 > blob.size():

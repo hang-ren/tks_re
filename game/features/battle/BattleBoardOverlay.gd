@@ -24,7 +24,7 @@ func _ready() -> void:
 static func cell_to_px(gx: int, gy: int) -> Vector2:
 	return Vector2(359.0 + 56.0 * (gx - 10) - 56.0 * (gy - 15), 365.0 + 28.0 * (gx - 10) + 28.0 * (gy - 15))
 
-func update_markers(traps: Array, obstacles: Array, units: Array, treasure_revealed: bool) -> void:
+func update_markers(traps: Array, obstacles: Array, treasure_cells: Array, treasure_revealed: bool) -> void:
 	_traps.clear()
 	for trap in traps:
 		var cell: Vector2i = trap["cell"]
@@ -32,10 +32,8 @@ func update_markers(traps: Array, obstacles: Array, units: Array, treasure_revea
 	_obstacles = obstacles
 	_treasures.clear()
 	if treasure_revealed:
-		for unit in units:
-			if not bool(unit["ally"]):
-				var cell: Vector2i = unit["cell"]
-				_treasures.append(cell_to_px(cell.x, cell.y) + Vector2(0, -28))
+		for cell: Vector2i in treasure_cells:
+			_treasures.append(cell_to_px(cell.x, cell.y) + Vector2(0, -28))
 
 func _draw() -> void:
 	# 43A050 的候选网格 952D54 用 +1/+7，效果网格 953154 用 +23/+10。

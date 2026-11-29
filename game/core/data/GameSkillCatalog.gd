@@ -261,7 +261,7 @@ func weather_state_for_skill(skill_id: int) -> int:
 ## 被动/移动技能按技能编号的硬编码行为（TKSkill 303-343，语义见 TKT 说明文本）。
 ## 303-305 近战反击、307-308 远程反击、310 法术反弹、314 先发制人、
 ## 316 时序回馈、329 有福同享；334 飘浮、335 飙行、337 解除陷阱、
-## 338-340 自愈、341-342 回气。
+## 338-340 自愈、341-343 回气。
 func skill_passive_effect(skill_id: int) -> Dictionary:
 	match skill_id:
 		303, 304, 305:
@@ -272,7 +272,11 @@ func skill_passive_effect(skill_id: int) -> Dictionary:
 			return {"kind": "ranged_counter", "chance": int(skill(skill_id).get("trigger_prob", 0))}
 		309, 310, 311:
 			return {"kind": "spell_reflect", "chance": int(skill(skill_id).get("trigger_prob", 0))}
-		312, 313, 314:
+		312:
+			return {"kind": "first_strike", "range": 12}
+		313:
+			return {"kind": "first_strike", "range": 9}
+		314:
 			return {"kind": "first_strike", "range": 6}
 		315, 316, 317:
 			return {"kind": "timing_gain", "chance": int(skill(skill_id).get("trigger_prob", 0)), "extra": 1}
@@ -289,28 +293,26 @@ func skill_passive_effect(skill_id: int) -> Dictionary:
 			return {"kind": "damage_compensation",
 				"gold": (1 << (skill_id - 318)) * 10 + 10}
 		321, 322, 323:
-			return {"kind": "explore_exp", "exp": [0, 50, 120, 300][skill_id - 320]}
+			return {
+				"kind": "explore_exp",
+				"exp": [0, 50, 100, 150][skill_id - 320],
+				"jp": [0, 0, 5, 10][skill_id - 320],
+			}
 		324, 325, 326:
 			return {"kind": "charm_attacker",
 				"chance": int(skill(skill_id).get("trigger_prob", 0))}
 		330:
 			return {"kind": "nullify_command"}
 		334:
-			return {"kind": "float_move"}
+			return {"kind": "float_move", "eva_pct": 10}
 		335:
 			return {"kind": "extra_move"}
 		337:
 			return {"kind": "disarm_trap"}
-		338:
-			return {"kind": "move_heal", "pct": 2}
-		339:
-			return {"kind": "move_heal", "pct": 3}
-		340:
-			return {"kind": "move_heal", "pct": 4}
-		341:
-			return {"kind": "move_mp", "pct": 2}
-		342:
-			return {"kind": "move_mp", "pct": 3}
+		338, 339, 340:
+			return {"kind": "move_heal", "pct": int(skill(skill_id).get("heal_move", 0))}
+		341, 342, 343:
+			return {"kind": "move_mp", "pct": int(skill(skill_id).get("mp_move", 0))}
 	return {}
 
 ## 422BBC type 2 overwrites one reaction group and its trigger WORD.

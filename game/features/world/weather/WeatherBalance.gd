@@ -41,6 +41,36 @@ static func display_name(id: int) -> String:
 static func summary(id: int) -> String:
 	return String(weather(id).get("summary", ""))
 
+## 按结算字段生成天气属性明细，供战斗技能提示和天气卡片共用。
+static func effect_lines(id: int) -> Array[String]:
+	var spec := weather(id)
+	if spec.is_empty():
+		return []
+	var lines: Array[String] = []
+	var damage: Dictionary = spec.get("damage", {})
+	for element in elements():
+		var key := String(element)
+		if not damage.has(key):
+			continue
+		var percent := int(round(float(damage[key]) * 100.0))
+		if percent != 0:
+			lines.append("%s系傷害 %s%%" % [key, _signed_value(percent)])
+	var move := move_delta(id)
+	if move != 0:
+		lines.append("全體移動力 %s格" % _signed_value(move))
+	var hit := hit_delta(id)
+	if hit != 0:
+		lines.append("命中 %s" % _signed_value(hit))
+	var heal_percent := int(round(float(spec.get("heal", 0.0)) * 100.0))
+	if heal_percent != 0:
+		lines.append("治療效果 %s%%" % _signed_value(heal_percent))
+	if lines.is_empty():
+		lines.append("無額外屬性修正")
+	return lines
+
+static func _signed_value(value: int) -> String:
+	return ("+" if value > 0 else "−") + str(absi(value))
+
 ## 技能元素 -> 伤害乘数。未知元素/未知天候一律 1.0（不静默改数值）。
 static func damage_scale(element: String, id: int) -> float:
 	var mods: Dictionary = weather(id).get("damage", {})

@@ -1,6 +1,19 @@
 class_name GameMenuSkillsPage
 extends GameMenuPage
 
+const SKILL_ELEMENTS := preload("res://features/world/weather/SkillElements.gd")
+const WEATHER_ELEMENT_COLORS: Dictionary = {
+	"火": Color("#f28c55"),
+	"水": Color("#71b9eb"),
+	"冰": Color("#8ce4ed"),
+	"雷": Color("#f3d66d"),
+	"風": Color("#92d7a8"),
+	"毒": Color("#bc91dc"),
+	"土": Color("#c7a16c"),
+	"光": Color("#f5e6a1"),
+	"暗": Color("#aa9bd7"),
+}
+
 func _draw() -> void:
 	if _state == null:
 		return
@@ -64,6 +77,9 @@ func _draw_skills() -> void:
 			color = 2
 		if disabled:
 			color = 1
+		if SKILL_ELEMENTS.has_weather_damage(skill_id):
+			_draw_weather_marker(SKILL_ELEMENTS.element(skill_id),
+				Vector2(233, 31 * row + 153))
 		var name := GameData.skill_display_name(skill_id)
 		if _state.skill_focus < 4:
 			var cost := GameState.learn_skill_cost(_member_id(), skill_id)
@@ -83,7 +99,18 @@ func _draw_skills() -> void:
 	if desc_id >= 0:
 		var record := GameData.skill(desc_id)
 		if not record.is_empty():
-			MenuFont.draw_wrapped(self, GameData.skill_description(desc_id), 453, 305, 150, 16, MenuFont.palette(16), 452)
+			var description := GameData.skill_description(desc_id)
+			if SKILL_ELEMENTS.has_weather_damage(desc_id):
+				description = "天气适性 · %s系\n%s" % [
+					SKILL_ELEMENTS.element(desc_id), description]
+			MenuFont.draw_wrapped(self, description, 453, 305, 150, 16,
+				MenuFont.palette(16), 452)
+
+func _draw_weather_marker(element: String, center: Vector2) -> void:
+	var element_color: Color = WEATHER_ELEMENT_COLORS.get(element, Color("#b8d9cb"))
+	draw_circle(center, 4.0, Color("#e8d9b8"))
+	draw_circle(center, 2.5, element_color)
+
 ## 原版 sub_418C90：`wvsprintfA("%-10.10s%4d")` —— 名字按字节补空格到 10 字节，
 ## 消耗占 4 位紧跟其后（名字全/半角不同→消耗列随字节数浮动）。这里按字符近似补齐。
 func _skill_name_field(name: String) -> String:

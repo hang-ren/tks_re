@@ -111,7 +111,7 @@ func _on_entry_hovered(button: Button, hovered: bool) -> void:
 	var count := int(button.get_meta("count", -1))
 	var item := count >= 0
 	_description.position = Vector2(-398, 231) if item else Vector2(-418, -33)
-	_description.size = Vector2(380, 72)
+	_description.size = Vector2(380, 72 if item else 132)
 	_icon.texture = button.get_meta("icon") if button.has_meta("icon") else null
 	_place_count(count if item else -1)
 

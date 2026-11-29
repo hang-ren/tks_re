@@ -2,20 +2,13 @@ extends Control
 class_name TitleScreen
 
 signal new_game_requested
-signal load_requested(slot: int)
+signal continue_requested
 signal quit_requested
 
-const SAVE_ROW_SCENE: PackedScene = preload("res://features/ui/components/TitleSaveRow.tscn")
 @onready var _new_button: Button = %NewButton
 @onready var _continue_button: Button = %ContinueButton
 var _menu_buttons: Array[Button] = []
-var _first_load: Button = null
-@onready var _slot_dim: ColorRect = %SlotDim
-@onready var _slot_panel: Panel = %SlotPanel
-@onready var _slot_list: VBoxContainer = %SlotList
-@onready var _slot_back: Button = %SlotBack
 @onready var _fade: ColorRect = %Fade
-@onready var _content: Control = %Content
 @onready var _ember_layer: Node2D = %EmberLayer
 func _ready() -> void:
 	$Background.texture = _load_art("res://art/title_bg.png")
@@ -35,7 +28,6 @@ func _ready() -> void:
 		button.pressed.connect(entries[i][1])
 		for signal_name in ["focus_entered", "focus_exited", "mouse_entered", "mouse_exited"]:
 			button.connect(signal_name, _update_brush.bind(button))
-	_slot_back.pressed.connect(_close_slots)
 	_refresh_menu_focus()
 	hide()
 
@@ -98,9 +90,7 @@ func _refresh_menu_focus() -> void:
 
 func open() -> void:
 	show()
-	_refresh_slots()
 	_refresh_menu_focus()
-	_slot_panel.hide()
 	Audio.play_bgm(0)
 	_fade.color = Color(0, 0, 0, 1)
 	var tween := create_tween()
@@ -122,75 +112,13 @@ func _latest_slot() -> int:
 			best = slot
 	return best
 
-func _refresh_slots() -> void:
-	for child in _slot_list.get_children():
-		_slot_list.remove_child(child)
-		child.queue_free()
-	_first_load = null
-	for slot in range(1, 5):
-		var summary := GameState.save_summary(slot)
-		var row := SAVE_ROW_SCENE.instantiate() as HBoxContainer
-		var text := "存档 %d　　空" % slot
-		if not summary.is_empty():
-			text = "存档 %d　　%s　Lv.%d　%s" % [
-				slot,
-				String(summary.get("scene", "")),
-				int(summary.get("level", 1)),
-				_format_time(float(summary.get("time", 0.0))),
-			]
-		var label := row.get_node("Summary") as Label
-		label.text = text
-		var button := row.get_node("LoadButton") as Button
-		button.disabled = summary.is_empty()
-		button.focus_mode = Control.FOCUS_NONE if button.disabled else Control.FOCUS_ALL
-		button.pressed.connect(_load_slot.bind(slot))
-		_slot_list.add_child(row)
-		if not summary.is_empty():
-			if _first_load == null:
-				_first_load = button
-			button.focus_neighbor_top = _slot_back.get_path()
-	_slot_back.focus_neighbor_bottom = _first_load.get_path() if _first_load != null else _slot_back.get_path()
-
-func _format_time(seconds: float) -> String:
-	var total := int(seconds)
-	return "%02d:%02d" % [total / 3600, (total / 60) % 60]
-
-func _open_slots() -> void:
-	_refresh_slots()
-	_slot_dim.show()
-	_slot_panel.show()
-	if _first_load != null:
-		_first_load.grab_focus()
-	else:
-		_slot_back.grab_focus()
-
-func _close_slots() -> void:
-	_slot_dim.hide()
-	_slot_panel.hide()
-	_continue_button.grab_focus()
-
-func _load_slot(slot: int) -> void:
-	_slot_dim.hide()
-	_slot_panel.hide()
-	hide()
-	load_requested.emit(slot)
-
 func _on_new_game() -> void:
 	hide()
 	new_game_requested.emit()
 
 func _on_continue() -> void:
-	# 原版「繼續遊戲」不是直接读最近存档，而是进存档页（sub_425F3C 选项 2 → save.gxp 读档模式）。
-	_open_slots()
+	hide()
+	continue_requested.emit()
 
 func _on_quit() -> void:
 	quit_requested.emit()
-
-func _unhandled_input(event: InputEvent) -> void:
-	if not visible:
-		return
-	if event is InputEventKey:
-		var key := event as InputEventKey
-		if key.pressed and not key.echo and key.keycode == KEY_ESCAPE and _slot_panel.visible:
-			_close_slots()
-			get_viewport().set_input_as_handled()

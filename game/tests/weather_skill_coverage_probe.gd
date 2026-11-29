@@ -45,6 +45,8 @@ func _run() -> void:
 		var path := str(row.get("execution_path", ""))
 		_expect("第 %d 条有执行路径" % index, path != "")
 		_expect("第 %d 条元素与运行时一致" % index, ELEMENTS.element(index) == element)
+		_expect("第 %d 条天气适性标识与元素伤害一致" % index,
+			ELEMENTS.has_weather_damage(index) == (element != "无" and damaging))
 		if element != "无":
 			element_rows.append(row)
 			if not damaging:

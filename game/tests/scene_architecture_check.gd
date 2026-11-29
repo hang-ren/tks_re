@@ -130,9 +130,10 @@ func _check_composition() -> void:
 		_fail("Main UI draw order changed: " + str(order))
 	var connections := [
 		["GameMenu", "load_requested", "_on_menu_load_requested"],
+		["GameMenu", "load_cancelled", "_on_title_load_cancelled"],
 		["GameMenu", "member_dismissed", "_on_menu_member_dismissed"],
 		["Title", "new_game_requested", "_start_new_game"],
-		["Title", "load_requested", "_on_title_load"],
+		["Title", "continue_requested", "_on_title_continue"],
 		["Title", "quit_requested", "_on_title_quit"],
 		["Ending", "closed", "_on_ending_closed"],
 	]

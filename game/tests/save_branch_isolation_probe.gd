@@ -17,12 +17,17 @@ func _frames(count: int = 5) -> void:
 
 func _click(pilot: Node, entry: Dictionary) -> void:
 	var point: Array = entry.get("input_position", [])
-	_check(point.size() == 2, "the real title control exposes its input position")
+	_check(point.size() == 2, "the visible control exposes its input position")
 	if point.size() == 2:
 		var receipt: Dictionary = await pilot._execute(
 			{"op": "click", "x": point[0], "y": point[1]})
-		_check(bool(receipt.get("ok", false)), "normal title input has a receipt")
+		_check(bool(receipt.get("ok", false)), "normal control input has a receipt")
 		await _frames()
+
+func _click_at(pilot: Node, x: int, y: int) -> void:
+	var receipt: Dictionary = await pilot._execute({"op": "click", "x": x, "y": y})
+	_check(bool(receipt.get("ok", false)), "normal read-page input has a receipt")
+	await _frames()
 
 func _native_stage(slot: int, entity: int, chain: int) -> int:
 	var segments := TKSSaveCodec.load_sav(GameState.native_save_path(slot))
@@ -77,10 +82,9 @@ func _ready() -> void:
 		if entry.action == "continue":
 			await _click(pilot, entry)
 			break
-	for entry: Dictionary in pilot.snapshot(true).title_ui.slots:
-		if int(entry.slot) == 1:
-			await _click(pilot, entry)
-			break
+	_check(main.game_menu.visible and main.game_menu._save_mode == 1,
+		"continue opens the shared read-save scene")
+	await _click_at(pilot, 470, 140)
 	await _frames(8)
 	main.current_map.set_process(false)
 	_check(not title.visible and GameState.money == 5678,

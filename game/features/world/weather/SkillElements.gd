@@ -8,6 +8,7 @@ extends RefCounted
 const PATH := "data/tkskill_elements.json"
 
 static var _map: Dictionary = {}
+static var _weather_damage: Dictionary = {}
 static var _loaded := false
 
 static func _ensure() -> void:
@@ -16,15 +17,26 @@ static func _ensure() -> void:
 	_loaded = true
 	var raw: Dictionary = Assets.load_json(PATH)
 	for row in raw.get("rows", []):
-		_map[int(row.get("index", -1))] = String(row.get("element", "无"))
+		var skill_id := int(row.get("index", -1))
+		var element := String(row.get("element", "无"))
+		_map[skill_id] = element
+		_weather_damage[skill_id] = element != "无" and bool(row.get("damaging", false))
 
 static func element(skill_id: int) -> String:
 	_ensure()
 	return _map.get(skill_id, "无")
 
+static func has_weather_damage(skill_id: int) -> bool:
+	_ensure()
+	return bool(_weather_damage.get(skill_id, false))
+
 ## 测试/工具用：注入替身数据。
 static func reload(rows: Array) -> void:
 	_map.clear()
+	_weather_damage.clear()
 	for row in rows:
-		_map[int(row.get("index", -1))] = String(row.get("element", "无"))
+		var skill_id := int(row.get("index", -1))
+		var element := String(row.get("element", "无"))
+		_map[skill_id] = element
+		_weather_damage[skill_id] = element != "无" and bool(row.get("damaging", false))
 	_loaded = true

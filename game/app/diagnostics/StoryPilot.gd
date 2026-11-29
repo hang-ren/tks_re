@@ -533,7 +533,7 @@ func _menu_state(detail: bool) -> Dictionary:
 
 func _title_state(detail: bool) -> Dictionary:
 	var title = host.get_parent().title_screen
-	var result := {"visible": title.visible, "slots_visible": title._slot_panel.visible}
+	var result := {"visible": title.visible}
 	if not detail or not title.visible:
 		return result
 	var menu: Array = []
@@ -541,21 +541,8 @@ func _title_state(detail: bool) -> Dictionary:
 	for index in title._menu_buttons.size():
 		var entry := _shop_button(title._menu_buttons[index])
 		entry["action"] = actions[index]
-		if title._slot_panel.visible:
-			entry["input_position"] = []
 		menu.append(entry)
 	result["menu"] = menu
-	var slots: Array = []
-	if title._slot_panel.visible:
-		for index in title._slot_list.get_child_count():
-			var row: Node = title._slot_list.get_child(index)
-			var entry := _shop_button(row.get_node("LoadButton") as Button)
-			var label := row.get_node("Summary") as Label
-			entry["slot"] = index + 1
-			entry["summary"] = label.text
-			slots.append(entry)
-		result["back"] = _shop_button(title._slot_back)
-	result["slots"] = slots
 	return result
 
 func _safe_to_save() -> bool:

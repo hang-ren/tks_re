@@ -27,7 +27,7 @@ func _ready() -> void:
 	_main = MAIN.instantiate()
 	add_child(_main)
 	await _frames(3)
-	_main.title_screen._load_slot(1)
+	_main._on_title_load(1)
 	if _main.current_map == null:
 		push_error("story_memory_probe requires an isolated slot_1.json")
 		get_tree().quit(2)

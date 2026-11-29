@@ -69,11 +69,12 @@ grow_vertical = 2
 [node name="Diagnostics" parent="." unique_id=800732942 instance=ExtResource("scene_Diagnostics")]
 unique_name_in_owner = true
 
+[connection signal="load_cancelled" from="UILayer/GameMenu" to="." method="_on_title_load_cancelled"]
 [connection signal="load_requested" from="UILayer/GameMenu" to="." method="_on_menu_load_requested"]
 [connection signal="member_dismissed" from="UILayer/GameMenu" to="." method="_on_menu_member_dismissed"]
 [connection signal="scene_change_requested" from="UILayer/GameMenu" to="." method="_on_scene_change_requested"]
 [connection signal="travel_denied" from="UILayer/GameMenu" to="." method="_on_menu_travel_denied"]
-[connection signal="load_requested" from="UILayer/Title" to="." method="_on_title_load"]
+[connection signal="continue_requested" from="UILayer/Title" to="." method="_on_title_continue"]
 [connection signal="new_game_requested" from="UILayer/Title" to="." method="_start_new_game" binds= [false]]
 [connection signal="quit_requested" from="UILayer/Title" to="." method="_on_title_quit"]
 [connection signal="closed" from="UILayer/Ending" to="." method="_on_ending_closed"]

@@ -101,6 +101,7 @@ func _start_new_game(debug_spawn: bool) -> void:
 	_mount_scene(start_scene, spawn, 0)
 
 func _on_title_load(slot: int) -> void:
+	title_screen.hide()
 	if not GameState.load_game(slot):
 		_show_title()
 		return
@@ -109,6 +110,12 @@ func _on_title_load(slot: int) -> void:
 	get_tree().paused = false
 	changing = false
 	_mount_scene(GameState.current_scene, GameState.player_pos, GameState.player_dir)
+
+func _on_title_continue() -> void:
+	game_menu.open("load")
+
+func _on_title_load_cancelled() -> void:
+	_show_title()
 
 func _on_title_quit() -> void:
 	await Audio.shutdown()

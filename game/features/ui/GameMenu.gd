@@ -3,6 +3,7 @@ extends Control
 ## 菜单控制器：输入、角色操作与存取档。固定界面由 GameMenu.tscn 组合。
 
 signal load_requested
+signal load_cancelled
 signal closed
 signal member_dismissed(member_id: int)
 signal scene_change_requested(scene_id: int, x: int, y: int, direction: int)
@@ -16,6 +17,7 @@ var _data := GameMenuData.new(_state)
 var _sprites := GameMenuSprites.new()
 var _pending_action_id := -1
 var _pending_member_id := -1
+var _return_to_title_on_load_cancel := false
 
 var _page: int:
 	get: return _state.page
@@ -139,12 +141,17 @@ func open(page: String = "") -> void:
 	# 上一次读档/存档页可能是直接 hide() 退出的（读档成功路径），
 	# 没有经过 close() 的清零分支；不重置的话下次普通打开菜单会直接落在存档页。
 	_save_mode = 0
+	_return_to_title_on_load_cancel = false
 	_state.travel_choice = 0
 	_travel_view.hide()
 	if not page.is_empty():
 		if page == "save":
 			_page = 5
 			_save_mode = 2
+		elif page == "load":
+			_save_mode = 1
+			_save_page = 0
+			_return_to_title_on_load_cancel = true
 		else:
 			var index := PAGE_KEYS.find(page)
 			if index >= 0:
@@ -195,8 +202,7 @@ func close() -> void:
 		_refresh_pages()
 		return
 	if _save_mode > 0:
-		_save_mode = 0
-		_refresh_pages()
+		_cancel_save_page()
 		return
 	hide()
 	# 按住右键的说明不是常驻状态；关闭菜单时必须清掉，避免下次打开残留。
@@ -205,6 +211,18 @@ func close() -> void:
 	_state.hover_equip_tab = -1
 	get_tree().paused = false
 	closed.emit()
+
+func _cancel_save_page() -> void:
+	_save_mode = 0
+	if not _return_to_title_on_load_cancel:
+		_refresh_pages()
+		return
+	_return_to_title_on_load_cancel = false
+	_clear_detail()
+	_refresh_pages()
+	hide()
+	get_tree().paused = false
+	load_cancelled.emit()
 
 func _member_id() -> int:
 	return _data.member_id()
@@ -1011,8 +1029,7 @@ func _on_save_click(pos: Vector2) -> void:
 			_refresh_pages()
 			return
 		"cancel":
-			_save_mode = 0
-			_refresh_pages()
+			_cancel_save_page()
 			return
 		"action":
 			pass
@@ -1025,6 +1042,7 @@ func _on_save_click(pos: Vector2) -> void:
 	else:
 		if GameState.load_game(slot):
 			Audio.play_menu_sfx()
+			_return_to_title_on_load_cancel = false
 			get_tree().paused = false
 			hide()
 			load_requested.emit()

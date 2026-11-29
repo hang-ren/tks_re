@@ -25,6 +25,8 @@ func _run() -> void:
 	Weather.set_fixed_weather(0)
 	_expect("单一来源：无天气时 _current_weather()==0", battle._current_weather() == 0)
 	_expect("无天气时火系乘区为 1.0", is_equal_approx(battle._weather_damage_scale(70), 1.0))
+	_expect("无天气时技能悬停说明无属性修正",
+		battle._skill_weather_hint(70).contains("当前无天气属性修正"))
 	_expect("无天气时移动预算=mov", battle._weather_move_budget({"mov": 4}) == 4)
 
 	# 烈陽(1)：火箭(70 火)+20%，冰雪術(37 冰)−15%，海嘯術(42 水)−20%
@@ -32,6 +34,11 @@ func _run() -> void:
 	_expect("烈陽 火箭 +20%", is_equal_approx(battle._weather_damage_scale(70), 1.2))
 	_expect("烈陽 冰雪術 −15%", is_equal_approx(battle._weather_damage_scale(37), 0.85))
 	_expect("烈陽 海嘯術 −20%", is_equal_approx(battle._weather_damage_scale(42), 0.8))
+	var fire_hint: String = battle._skill_weather_hint(70)
+	_expect("火系技能悬停说明列出当前天气属性",
+		fire_hint.contains("当前天候：烈陽")
+		and fire_hint.contains("火系傷害 +20%")
+		and fire_hint.contains("本技能火系伤害：+20%"))
 
 	# 暴雨(2)：水系 +20%、火系 −20%
 	Weather.set_fixed_weather(2)

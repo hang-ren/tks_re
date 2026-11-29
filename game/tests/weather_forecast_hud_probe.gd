@@ -46,8 +46,9 @@ func _run() -> void:
 	hud.refresh_forecast([1, 2, 3, 4])
 	var bar: Control = hud.get_node("Bar")
 	var icon: ColorRect = hud.get_node("Bar/Icon")
+	var weather_name: Label = hud.get_node("Bar/WeatherName")
 	var hour: Label = hud.get_node("Bar/Hour")
-	_expect("只保留一个天气图标", bar.get_child_count() == 3)
+	_expect("天气卡片含图标、名称与时辰", bar.get_child_count() == 4)
 	_expect("图标下显示游戏时辰", hour.text == Weather.current_shichen()
 		and hour.position.y >= icon.position.y + icon.size.y)
 	var rect := Rect2(bar.global_position, bar.size)
@@ -59,10 +60,14 @@ func _run() -> void:
 		hud.refresh_forecast([weather])
 		var spec: Dictionary = weathers.get(str(weather), {})
 		_expect("天气 %d 图标可见" % weather, icon.visible)
+		_expect("天气 %d 名称显示在图标卡片上" % weather,
+			weather_name.text == String(spec.get("name", "")))
 		var material: ShaderMaterial = icon.material
 		_expect("天气 %d 图标与平衡表一致" % weather,
 			int(material.get_shader_parameter("kind")) == int(spec.get("icon", -1)))
-		var expected := "%s\n%s" % [String(spec.get("name", "")), String(spec.get("summary", ""))]
+		var expected := "%s\n当前时辰 · %s\n%s" % [
+			String(spec.get("name", "")), Weather.current_shichen(),
+			"\n".join(_expected_effects(weather))]
 		_expect("天气 %d 悬停文案与数值表一致" % weather, hud.tooltip_text_for(0) == expected)
 		if DisplayServer.get_name() != "headless":
 			await get_tree().process_frame
@@ -76,7 +81,7 @@ func _run() -> void:
 	_expect("预报 UI 层级低于 HoverHint", hud.layer < hint.layer)
 
 	hud.refresh_forecast([1])
-	hud._show_tooltip()
+	await hud._show_tooltip()
 	_expect("悬停说明在图标上方", hud.get_node("Tooltip").visible
 		and hud.get_node("Tooltip").position.y < bar.position.y)
 	hud._hide_tooltip()
@@ -85,6 +90,21 @@ func _run() -> void:
 	sub.queue_free()
 	await get_tree().process_frame
 	_finish(abs_dir)
+
+func _expected_effects(weather: int) -> Array[String]:
+	var expected := {
+		1: ["火系傷害 +20%", "水系傷害 −20%", "冰系傷害 −15%"],
+		2: ["火系傷害 −20%", "水系傷害 +20%", "雷系傷害 +10%", "土系傷害 −10%"],
+		3: ["火系傷害 +10%", "水系傷害 −10%", "風系傷害 +20%",
+			"全體移動力 +2格", "命中 −5"],
+		4: ["毒系傷害 +20%", "光系傷害 −15%", "命中 −10", "治療效果 −10%"],
+		5: ["火系傷害 −10%", "光系傷害 +15%", "暗系傷害 +10%", "治療效果 +10%"],
+		6: ["雷系傷害 +20%", "風系傷害 +10%", "全體移動力 −1格", "命中 +5"],
+	}
+	var lines: Array[String] = []
+	for line: String in expected.get(weather, []):
+		lines.append(line)
+	return lines
 
 func _finish(abs_dir: String) -> void:
 	var report := {"checks": _checks, "failures": _errors}

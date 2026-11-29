@@ -1838,16 +1838,36 @@ func _open_skill_menu(category_head: int = -1) -> void:
 			continue
 		var cost := _skill_cost_for(int(skill_id))
 		var disabled := not _resources_available_for(active, int(skill_id), cost)
+		var description := GameData.skill_description(int(skill_id))
+		description += _skill_weather_hint(int(skill_id))
 		entries.append({
 			"id": int(skill_id),
 			"name": GameData.skill_name(int(skill_id)),
 			"disabled": disabled,
-			"description": GameData.skill_description(int(skill_id)),
+			"description": description,
 		})
 	popup_panel.begin(GameData.skill_name(category_head) if category_head >= 0 else "技 能")
 	for entry: Dictionary in entries:
 		popup_panel.add_entry(int(entry.id), String(entry.name),
 			bool(entry.disabled), String(entry.description))
+
+func _skill_weather_hint(skill_id: int) -> String:
+	var weather := _current_weather()
+	if weather <= 0:
+		return "\n\n当前无天气属性修正"
+	var lines := WeatherBalance.effect_lines(weather)
+	var weather_detail := "、".join(lines)
+	var skill_detail := "本技能无元素伤害天气修正"
+	if SkillElements.has_weather_damage(skill_id):
+		var element := SkillElements.element(skill_id)
+		var percent := int(round((WeatherBalance.damage_scale(element, weather) - 1.0) * 100.0))
+		if percent == 0:
+			skill_detail = "本技能%s系伤害：当前天候无修正" % element
+		else:
+			var sign := "+" if percent > 0 else "−"
+			skill_detail = "本技能%s系伤害：%s%d%%" % [element, sign, absi(percent)]
+	return "\n\n当前天候：%s\n天气属性：%s\n%s" % [
+		WeatherBalance.display_name(weather), weather_detail, skill_detail]
 
 func _on_popup_entry_selected(entry_id: int) -> void:
 	if _popup_kind == &"skill":

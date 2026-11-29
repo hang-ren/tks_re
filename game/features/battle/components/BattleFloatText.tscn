@@ -1,0 +1,13 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/battle/components/BattleFloatText.gd" id="1_float"]
+
+[node name="BattleFloatText" type="Label"]
+offset_left = -40.0
+offset_top = -16.0
+offset_right = 200.0
+offset_bottom = 10.0
+mouse_filter = 2
+horizontal_alignment = 0
+vertical_alignment = 0
+script = ExtResource("1_float")

@@ -1,0 +1,13 @@
+{
+  "provider": "Ghidra headless 12.1.4",
+  "operation": "exact_function_decompile",
+  "target_sha256": "56e2bd4f12230feff3f93a5abc8fb88111e1809b4436c9e0cb0333fc19250d23",
+  "target_name": "game_restored.exe",
+  "requested_address": "0x0043c96c",
+  "function_entry": "0x0043c96c",
+  "function_name": "FUN_0043c96c",
+  "status": "complete",
+  "diagnostic": "",
+  "pseudocode": "\nvoid __stdcall FUN_0043c96c(ushort param_1)\n\n{\n  uint uVar1;\n  undefined4 uVar2;\n  undefined2 extraout_var;\n  \n  uVar1 \u003d (uint)param_1;\n  uVar2 \u003d FUN_0043c340();\n  FUN_0043c734(uVar2,CONCAT22(extraout_var,param_1),uVar1,CONCAT22(extraout_var,param_1));\n  return;\n}\n\n",
+  "assembly": "0043c96c  PUSH EBP\n0043c96d  MOV EBP,ESP\n0043c96f  MOV AX,word ptr [EBP + 0x8]\n0043c973  PUSH EAX\n0043c974  CALL 0x0043c340\n0043c979  MOV DX,word ptr [EBP + 0x8]\n0043c97d  POP ECX\n0043c97e  PUSH EDX\n0043c97f  CALL 0x0043c734\n0043c984  POP ECX\n0043c985  POP EBP\n0043c986  RET\n"
+}

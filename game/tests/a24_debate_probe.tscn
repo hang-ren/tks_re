@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://tests/a24_debate_probe.gd" id="1"]
+
+[node name="A24DebateProbe" type="Node"]
+script = ExtResource("1")

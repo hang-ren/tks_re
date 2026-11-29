@@ -1,0 +1,13 @@
+{
+  "provider": "Ghidra headless 12.1.4",
+  "operation": "exact_function_decompile",
+  "target_sha256": "56e2bd4f12230feff3f93a5abc8fb88111e1809b4436c9e0cb0333fc19250d23",
+  "target_name": "game_restored.exe",
+  "requested_address": "0x00452ac0",
+  "function_entry": "0x00452ac0",
+  "function_name": "FUN_00452ac0",
+  "status": "complete",
+  "diagnostic": "",
+  "pseudocode": "\nundefined4 __stdcall FUN_00452ac0(ushort param_1)\n\n{\n  ushort uVar1;\n  \n  if (param_1 !\u003d 0) {\n    do {\n      uVar1 \u003d FUN_00452968();\n    } while ((ushort)((short)(0xffff / (ulonglong)(longlong)(int)(uint)param_1) * param_1) \u003c\u003d uVar1)\n    ;\n    return (int)((ulonglong)uVar1 % (ulonglong)(longlong)(int)(uint)param_1);\n  }\n  return 0;\n}\n\n",
+  "assembly": "00452ac0  PUSH EBP\n00452ac1  MOV EBP,ESP\n00452ac3  PUSH ECX\n00452ac4  CMP word ptr [EBP + 0x8],0x0\n00452ac9  JZ 0x00452ae7\n00452acb  MOVZX EAX,word ptr [EBP + 0x8]\n00452acf  PUSH EAX\n00452ad0  MOV EAX,0xffff\n00452ad5  POP EDX\n00452ad6  MOV ECX,EDX\n00452ad8  CDQ\n00452ad9  IDIV ECX\n00452adb  MOVZX EDX,word ptr [EBP + 0x8]\n00452adf  IMUL EDX\n00452ae1  MOV word ptr [EBP + -0x4],AX\n00452ae5  JMP 0x00452aec\n00452ae7  XOR EAX,EAX\n00452ae9  POP ECX\n00452aea  POP EBP\n00452aeb  RET\n00452aec  CALL 0x00452968\n00452af1  MOV word ptr [EBP + -0x2],AX\n00452af5  MOV CX,word ptr [EBP + -0x2]\n00452af9  CMP CX,word ptr [EBP + -0x4]\n00452afd  JNC 0x00452aec\n00452aff  MOVZX EAX,word ptr [EBP + -0x2]\n00452b03  MOVZX EDX,word ptr [EBP + 0x8]\n00452b07  MOV ECX,EDX\n00452b09  CDQ\n00452b0a  IDIV ECX\n00452b0c  MOV EAX,EDX\n00452b0e  POP ECX\n00452b0f  POP EBP\n00452b10  RET\n"
+}

@@ -1,0 +1,9635 @@
+{
+ "version": 1,
+ "note": "350条技能逐行天气覆盖审查矩阵。只被探针/文档读取，运行时唯一元素来源仍是 SkillElements.gd。damaging 不是路径覆盖证明。 每行含 TKSkill type/atk_type、WarPC 关联 TKKon 变体、HP/MP 伤害与恢复、状态效果、执行路径、验收状态。",
+ "counts": {
+  "total": 350,
+  "element_tagged": 43,
+  "element_damaging": 18,
+  "element_nondamaging": 25,
+  "no_element": 307
+ },
+ "rows": [
+  {
+   "index": 0,
+   "name": "兵法",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 1,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 1,
+   "name": "七星陣",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 10,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 1,
+   "kon_variants": [
+    68,
+    134,
+    182,
+    213,
+    331,
+    463
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 2,
+   "name": "八卦陣",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 10,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 1,
+   "kon_variants": [
+    69,
+    135,
+    183,
+    214,
+    332,
+    464
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 3,
+   "name": "猛獸陣",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 10,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 1,
+   "kon_variants": [
+    70,
+    136,
+    184,
+    215,
+    333,
+    465
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 4,
+   "name": "山崩陷阱",
+   "element": "土",
+   "damaging": false,
+   "execution_path": "delayed_trap",
+   "weather_effect": "damage_scale_at_trigger",
+   "evidence": [
+    "tkskill_elements: element=土 damaging=False",
+    "_special_skill stores skill_id; _check_trap scales at trigger"
+   ],
+   "pending": null,
+   "variants": 4,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 1,
+   "kon_variants": [
+    639
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "verified"
+  },
+  {
+   "index": 5,
+   "name": "泥沼陷阱",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "delayed_trap_no_element",
+   "weather_effect": "none(no elemental damage scale)",
+   "evidence": [
+    "tkskill_elements: element=无",
+    "_special_skill / _check_trap; weather_trap_damage_probe neutral trap cases"
+   ],
+   "pending": null,
+   "variants": 4,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 1,
+   "kon_variants": [
+    639
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "verified"
+  },
+  {
+   "index": 6,
+   "name": "漩渦陷阱",
+   "element": "水",
+   "damaging": false,
+   "execution_path": "delayed_trap",
+   "weather_effect": "damage_scale_at_trigger",
+   "evidence": [
+    "tkskill_elements: element=水 damaging=False",
+    "_special_skill stores skill_id; _check_trap scales at trigger"
+   ],
+   "pending": null,
+   "variants": 4,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 1,
+   "kon_variants": [
+    639
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "verified"
+  },
+  {
+   "index": 7,
+   "name": "火焰陷阱",
+   "element": "火",
+   "damaging": false,
+   "execution_path": "delayed_trap",
+   "weather_effect": "damage_scale_at_trigger",
+   "evidence": [
+    "tkskill_elements: element=火 damaging=False",
+    "_special_skill stores skill_id; _check_trap scales at trigger"
+   ],
+   "pending": null,
+   "variants": 4,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 1,
+   "kon_variants": [
+    639
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "verified"
+  },
+  {
+   "index": 8,
+   "name": "滾木陷阱",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "delayed_trap_no_element",
+   "weather_effect": "none(no elemental damage scale)",
+   "evidence": [
+    "tkskill_elements: element=无",
+    "_special_skill / _check_trap; weather_trap_damage_probe neutral trap cases"
+   ],
+   "pending": null,
+   "variants": 4,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 1,
+   "kon_variants": [
+    639
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "verified"
+  },
+  {
+   "index": 9,
+   "name": "瘴氣陷阱",
+   "element": "毒",
+   "damaging": false,
+   "execution_path": "delayed_trap",
+   "weather_effect": "damage_scale_at_trigger",
+   "evidence": [
+    "tkskill_elements: element=毒 damaging=False",
+    "_special_skill stores skill_id; _check_trap scales at trigger"
+   ],
+   "pending": null,
+   "variants": 4,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 1,
+   "kon_variants": [
+    639
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "verified"
+  },
+  {
+   "index": 10,
+   "name": "仙術",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 1,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 11,
+   "name": "治療術",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "heal",
+   "weather_effect": "heal_scale",
+   "evidence": [
+    "tkskill_elements: element=无",
+    "TKKon hp_restore"
+   ],
+   "pending": null,
+   "variants": 16,
+   "hp_damage_max": 0,
+   "hp_restore": true,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 1,
+   "kon_variants": [
+    7,
+    98,
+    137,
+    222,
+    273,
+    359,
+    413,
+    432,
+    467
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 1030,
+   "mp_restore_max": 0,
+   "acceptance": "verified"
+  },
+  {
+   "index": 12,
+   "name": "強療術",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "heal",
+   "weather_effect": "heal_scale",
+   "evidence": [
+    "tkskill_elements: element=无",
+    "TKKon hp_restore"
+   ],
+   "pending": null,
+   "variants": 16,
+   "hp_damage_max": 0,
+   "hp_restore": true,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 1,
+   "kon_variants": [
+    8,
+    99,
+    138,
+    223,
+    274,
+    360,
+    414,
+    433,
+    468
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 1040,
+   "mp_restore_max": 0,
+   "acceptance": "verified"
+  },
+  {
+   "index": 13,
+   "name": "復活術",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 2,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 1,
+   "kon_variants": [
+    275
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 1025,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 14,
+   "name": "靈息術",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 16,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 1,
+   "kon_variants": [
+    9,
+    100,
+    139,
+    224,
+    276,
+    361,
+    415,
+    434,
+    469
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 1025,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 15,
+   "name": "破邪術",
+   "element": "无",
+   "damaging": true,
+   "execution_path": "physical_damage_no_element",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无",
+    "TKKon hp_damage variants max=20"
+   ],
+   "pending": "无元素标签，不进入元素乘区；是否应归元素需原版证据",
+   "variants": 16,
+   "hp_damage_max": 20,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 1,
+   "kon_variants": [
+    10,
+    101,
+    140,
+    225,
+    277,
+    362,
+    416,
+    435,
+    470
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "pending_evidence"
+  },
+  {
+   "index": 16,
+   "name": "定心術",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 16,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [
+    268632064
+   ],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 1,
+   "kon_variants": [
+    11,
+    102,
+    141,
+    226,
+    278,
+    363,
+    417,
+    436,
+    471
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 17,
+   "name": "鼓舞術",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 16,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [
+    3407872
+   ],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 1,
+   "kon_variants": [
+    12,
+    103,
+    142,
+    227,
+    279,
+    364,
+    418,
+    437,
+    472
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 18,
+   "name": "清醒術",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 16,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [
+    67641344
+   ],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 1,
+   "kon_variants": [
+    13,
+    104,
+    143,
+    228,
+    280,
+    365,
+    419,
+    438,
+    473
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 19,
+   "name": "解毒術",
+   "element": "毒",
+   "damaging": false,
+   "execution_path": "status_only",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=毒 damaging=False",
+    "TKKon inflict/cure=[]/[184549376]"
+   ],
+   "pending": null,
+   "variants": 16,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [
+    184549376
+   ],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 1,
+   "kon_variants": [
+    14,
+    105,
+    144,
+    229,
+    281,
+    366,
+    420,
+    439,
+    474
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 20,
+   "name": "掙脫術",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 16,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [
+    2147450879
+   ],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 1,
+   "kon_variants": [
+    15,
+    106,
+    145,
+    230,
+    282,
+    367,
+    421,
+    440,
+    475
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 21,
+   "name": "方術",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 1,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 22,
+   "name": "鎧甲術",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 13,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [
+    64
+   ],
+   "skill_type": 0,
+   "atk_type": 1,
+   "kon_variants": [
+    16,
+    71,
+    165,
+    231,
+    283,
+    476
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 23,
+   "name": "敏捷術",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 13,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [
+    512
+   ],
+   "skill_type": 0,
+   "atk_type": 1,
+   "kon_variants": [
+    17,
+    72,
+    166,
+    232,
+    284,
+    477
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 24,
+   "name": "瀚力術",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 14,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [
+    32
+   ],
+   "skill_type": 0,
+   "atk_type": 1,
+   "kon_variants": [
+    18,
+    73,
+    167,
+    233,
+    285,
+    379,
+    478
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 25,
+   "name": "遲緩術",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 13,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [
+    16
+   ],
+   "skill_type": 0,
+   "atk_type": 1,
+   "kon_variants": [
+    19,
+    74,
+    168,
+    234,
+    286,
+    479
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 26,
+   "name": "虛脫術",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 13,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [
+    1
+   ],
+   "skill_type": 0,
+   "atk_type": 1,
+   "kon_variants": [
+    20,
+    75,
+    169,
+    235,
+    287,
+    480
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 27,
+   "name": "定身術",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 13,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [
+    524288
+   ],
+   "skill_type": 0,
+   "atk_type": 1,
+   "kon_variants": [
+    21,
+    76,
+    170,
+    236,
+    288,
+    481
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 28,
+   "name": "沈默術",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 13,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [
+    262144
+   ],
+   "skill_type": 0,
+   "atk_type": 1,
+   "kon_variants": [
+    22,
+    77,
+    171,
+    237,
+    289,
+    482
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 29,
+   "name": "昏迷術",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 13,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [
+    67108864
+   ],
+   "skill_type": 0,
+   "atk_type": 1,
+   "kon_variants": [
+    23,
+    78,
+    172,
+    238,
+    290,
+    483
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 30,
+   "name": "疲弱術",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 13,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [
+    2
+   ],
+   "skill_type": 0,
+   "atk_type": 1,
+   "kon_variants": [
+    24,
+    79,
+    173,
+    239,
+    291,
+    484
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 31,
+   "name": "混亂術",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 13,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [
+    131072
+   ],
+   "skill_type": 0,
+   "atk_type": 1,
+   "kon_variants": [
+    25,
+    80,
+    174,
+    240,
+    292,
+    485
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 32,
+   "name": "異術",
+   "element": "火",
+   "damaging": false,
+   "execution_path": "skill_catalog",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=火 damaging=False",
+    "TKKon inflict/cure=[]/[]",
+    "TKSkill.sub_count>0 / no executable TKKon: skill catalogue"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 1,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 33,
+   "name": "火焰術",
+   "element": "火",
+   "damaging": true,
+   "execution_path": "direct_damage",
+   "weather_effect": "damage_scale",
+   "evidence": [
+    "tkskill_elements: element=火 damaging=True",
+    "runtime _weather_damage_scale(SkillElements)",
+    "weather_state_probe: real TKKon damage path, weather 0..6, mirrored factions"
+   ],
+   "pending": null,
+   "variants": 20,
+   "hp_damage_max": 80,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 1,
+   "kon_variants": [
+    26,
+    112,
+    185,
+    241,
+    293,
+    314,
+    335,
+    368,
+    382,
+    397,
+    441,
+    486,
+    528
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "verified"
+  },
+  {
+   "index": 34,
+   "name": "洪水術",
+   "element": "水",
+   "damaging": true,
+   "execution_path": "direct_damage",
+   "weather_effect": "damage_scale",
+   "evidence": [
+    "tkskill_elements: element=水 damaging=True",
+    "runtime _weather_damage_scale(SkillElements)",
+    "weather_state_probe: real TKKon damage path, weather 0..6, mirrored factions"
+   ],
+   "pending": null,
+   "variants": 20,
+   "hp_damage_max": 60,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 1,
+   "kon_variants": [
+    27,
+    113,
+    186,
+    242,
+    294,
+    315,
+    336,
+    369,
+    383,
+    398,
+    442,
+    487,
+    529
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "verified"
+  },
+  {
+   "index": 35,
+   "name": "土崩術",
+   "element": "土",
+   "damaging": true,
+   "execution_path": "direct_damage",
+   "weather_effect": "damage_scale",
+   "evidence": [
+    "tkskill_elements: element=土 damaging=True",
+    "runtime _weather_damage_scale(SkillElements)",
+    "weather_state_probe: real TKKon damage path, weather 0..6, mirrored factions"
+   ],
+   "pending": null,
+   "variants": 19,
+   "hp_damage_max": 120,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 1,
+   "kon_variants": [
+    28,
+    114,
+    187,
+    243,
+    295,
+    316,
+    337,
+    370,
+    384,
+    399,
+    488,
+    530
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "verified"
+  },
+  {
+   "index": 36,
+   "name": "狂風術",
+   "element": "風",
+   "damaging": true,
+   "execution_path": "direct_damage",
+   "weather_effect": "damage_scale",
+   "evidence": [
+    "tkskill_elements: element=風 damaging=True",
+    "runtime _weather_damage_scale(SkillElements)",
+    "weather_state_probe: real TKKon damage path, weather 0..6, mirrored factions"
+   ],
+   "pending": null,
+   "variants": 20,
+   "hp_damage_max": 40,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 1,
+   "kon_variants": [
+    29,
+    115,
+    188,
+    244,
+    296,
+    317,
+    338,
+    371,
+    385,
+    400,
+    444,
+    489,
+    531
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "verified"
+  },
+  {
+   "index": 37,
+   "name": "冰雪術",
+   "element": "冰",
+   "damaging": true,
+   "execution_path": "direct_damage",
+   "weather_effect": "damage_scale",
+   "evidence": [
+    "tkskill_elements: element=冰 damaging=True",
+    "runtime _weather_damage_scale(SkillElements)",
+    "weather_state_probe: real TKKon damage path, weather 0..6, mirrored factions"
+   ],
+   "pending": null,
+   "variants": 20,
+   "hp_damage_max": 60,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [
+    8388608
+   ],
+   "skill_type": 0,
+   "atk_type": 1,
+   "kon_variants": [
+    30,
+    116,
+    189,
+    245,
+    297,
+    318,
+    339,
+    372,
+    386,
+    401,
+    445,
+    490,
+    532
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "verified"
+  },
+  {
+   "index": 38,
+   "name": "落雷術",
+   "element": "雷",
+   "damaging": true,
+   "execution_path": "direct_damage",
+   "weather_effect": "damage_scale",
+   "evidence": [
+    "tkskill_elements: element=雷 damaging=True",
+    "runtime _weather_damage_scale(SkillElements)",
+    "weather_state_probe: real TKKon damage path, weather 0..6, mirrored factions"
+   ],
+   "pending": null,
+   "variants": 20,
+   "hp_damage_max": 150,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 1,
+   "kon_variants": [
+    31,
+    117,
+    190,
+    246,
+    298,
+    319,
+    340,
+    373,
+    387,
+    402,
+    446,
+    491,
+    533
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "verified"
+  },
+  {
+   "index": 39,
+   "name": "滾木術",
+   "element": "无",
+   "damaging": true,
+   "execution_path": "physical_damage_no_element",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无",
+    "TKKon hp_damage variants max=80"
+   ],
+   "pending": "无元素标签，不进入元素乘区；是否应归元素需原版证据",
+   "variants": 20,
+   "hp_damage_max": 80,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [
+    16
+   ],
+   "skill_type": 0,
+   "atk_type": 1,
+   "kon_variants": [
+    32,
+    118,
+    191,
+    247,
+    299,
+    320,
+    341,
+    374,
+    388,
+    403,
+    447,
+    492,
+    534
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "pending_evidence"
+  },
+  {
+   "index": 40,
+   "name": "毒氣術",
+   "element": "毒",
+   "damaging": true,
+   "execution_path": "direct_damage",
+   "weather_effect": "damage_scale",
+   "evidence": [
+    "tkskill_elements: element=毒 damaging=True",
+    "runtime _weather_damage_scale(SkillElements)",
+    "weather_state_probe: real TKKon damage path, weather 0..6, mirrored factions"
+   ],
+   "pending": null,
+   "variants": 20,
+   "hp_damage_max": 30,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [
+    134217728
+   ],
+   "skill_type": 0,
+   "atk_type": 1,
+   "kon_variants": [
+    33,
+    119,
+    192,
+    248,
+    300,
+    321,
+    342,
+    375,
+    389,
+    404,
+    448,
+    493,
+    535
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "verified"
+  },
+  {
+   "index": 41,
+   "name": "熔岩術",
+   "element": "火",
+   "damaging": true,
+   "execution_path": "direct_damage",
+   "weather_effect": "damage_scale",
+   "evidence": [
+    "tkskill_elements: element=火 damaging=True",
+    "runtime _weather_damage_scale(SkillElements)",
+    "weather_state_probe: real TKKon damage path, weather 0..6, mirrored factions"
+   ],
+   "pending": null,
+   "variants": 20,
+   "hp_damage_max": 1040,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [
+    4194304
+   ],
+   "skill_type": 0,
+   "atk_type": 1,
+   "kon_variants": [
+    34,
+    120,
+    193,
+    249,
+    301,
+    322,
+    343,
+    376,
+    390,
+    405,
+    449,
+    494,
+    536
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "verified"
+  },
+  {
+   "index": 42,
+   "name": "海嘯術",
+   "element": "水",
+   "damaging": true,
+   "execution_path": "direct_damage",
+   "weather_effect": "damage_scale",
+   "evidence": [
+    "tkskill_elements: element=水 damaging=True",
+    "runtime _weather_damage_scale(SkillElements)",
+    "weather_state_probe: real TKKon damage path, weather 0..6, mirrored factions"
+   ],
+   "pending": null,
+   "variants": 20,
+   "hp_damage_max": 1030,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 1,
+   "kon_variants": [
+    35,
+    121,
+    194,
+    250,
+    302,
+    323,
+    344,
+    377,
+    391,
+    406,
+    450,
+    495,
+    537
+   ],
+   "mp_damage_max": 1030,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "verified"
+  },
+  {
+   "index": 43,
+   "name": "武術技能",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 44,
+   "name": "合擊",
+   "element": "无",
+   "damaging": true,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 143,
+   "hp_damage_max": -1,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    584
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 45,
+   "name": "逆襲",
+   "element": "无",
+   "damaging": true,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 143,
+   "hp_damage_max": -1,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    585
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 46,
+   "name": "牽制",
+   "element": "无",
+   "damaging": true,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 143,
+   "hp_damage_max": -1,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    586
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 47,
+   "name": "迴斬",
+   "element": "无",
+   "damaging": true,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 143,
+   "hp_damage_max": -1,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    587
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 48,
+   "name": "突擊",
+   "element": "无",
+   "damaging": true,
+   "execution_path": "physical_damage_no_element",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无",
+    "TKKon hp_damage variants max=2030"
+   ],
+   "pending": "无元素标签，不进入元素乘区；是否应归元素需原版证据",
+   "variants": 143,
+   "hp_damage_max": 2030,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    588
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "pending_evidence"
+  },
+  {
+   "index": 49,
+   "name": "背擊",
+   "element": "无",
+   "damaging": true,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 143,
+   "hp_damage_max": -1,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    589
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 50,
+   "name": "連擊",
+   "element": "无",
+   "damaging": true,
+   "execution_path": "physical_damage_no_element",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无",
+    "TKKon hp_damage variants max=2050"
+   ],
+   "pending": "无元素标签，不进入元素乘区；是否应归元素需原版证据",
+   "variants": 143,
+   "hp_damage_max": 2050,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    590
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "pending_evidence"
+  },
+  {
+   "index": 51,
+   "name": "刺擊",
+   "element": "无",
+   "damaging": true,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 143,
+   "hp_damage_max": -1,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    591
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 52,
+   "name": "飆擊",
+   "element": "風",
+   "damaging": true,
+   "execution_path": "direct_damage",
+   "weather_effect": "damage_scale",
+   "evidence": [
+    "tkskill_elements: element=風 damaging=True",
+    "runtime _weather_damage_scale(SkillElements)",
+    "weather_state_probe: real TKKon damage path, weather 0..6, mirrored factions"
+   ],
+   "pending": null,
+   "variants": 143,
+   "hp_damage_max": -1,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    592
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "verified"
+  },
+  {
+   "index": 53,
+   "name": "衝鋒",
+   "element": "无",
+   "damaging": true,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 143,
+   "hp_damage_max": -1,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    593
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 54,
+   "name": "逆勾",
+   "element": "无",
+   "damaging": true,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 143,
+   "hp_damage_max": -1,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    594
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 55,
+   "name": "震擊",
+   "element": "无",
+   "damaging": true,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 143,
+   "hp_damage_max": -1,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    595
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 56,
+   "name": "重鎚",
+   "element": "无",
+   "damaging": true,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 143,
+   "hp_damage_max": -1,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    596
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 57,
+   "name": "點穴",
+   "element": "无",
+   "damaging": true,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 143,
+   "hp_damage_max": -1,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [
+    524288
+   ],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    270,
+    597
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 58,
+   "name": "五禽功",
+   "element": "无",
+   "damaging": true,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 143,
+   "hp_damage_max": -1,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    271,
+    598
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 59,
+   "name": "劈天式",
+   "element": "无",
+   "damaging": true,
+   "execution_path": "physical_damage_no_element",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无",
+    "TKKon hp_damage variants max=2080"
+   ],
+   "pending": "无元素标签，不进入元素乘区；是否应归元素需原版证据",
+   "variants": 143,
+   "hp_damage_max": 2080,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    599
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "pending_evidence"
+  },
+  {
+   "index": 60,
+   "name": "獅子吼",
+   "element": "无",
+   "damaging": true,
+   "execution_path": "physical_damage_no_element",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无",
+    "TKKon hp_damage variants max=1010"
+   ],
+   "pending": "无元素标签，不进入元素乘区；是否应归元素需原版证据",
+   "variants": 143,
+   "hp_damage_max": 1010,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [
+    131072
+   ],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    600
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "pending_evidence"
+  },
+  {
+   "index": 61,
+   "name": "破元擊",
+   "element": "无",
+   "damaging": true,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 143,
+   "hp_damage_max": -1,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [
+    16777216
+   ],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    601
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 62,
+   "name": "封魔擊",
+   "element": "无",
+   "damaging": true,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 143,
+   "hp_damage_max": -1,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [
+    2097152
+   ],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    602
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 63,
+   "name": "滅魂擊",
+   "element": "无",
+   "damaging": true,
+   "execution_path": "physical_damage_no_element",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无",
+    "TKKon hp_damage variants max=1020"
+   ],
+   "pending": "无元素标签，不进入元素乘区；是否应归元素需原版证据",
+   "variants": 143,
+   "hp_damage_max": 1020,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    603
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "pending_evidence"
+  },
+  {
+   "index": 64,
+   "name": "滅靈擊",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 143,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    604
+   ],
+   "mp_damage_max": 1040,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 65,
+   "name": "武器破壞",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 143,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [
+    1
+   ],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    605
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 66,
+   "name": "防具破壞",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 143,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [
+    2
+   ],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    606
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 67,
+   "name": "閃避破壞",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 143,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [
+    8
+   ],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    607
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 68,
+   "name": "命中破壞",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 143,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [
+    4
+   ],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    608
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 69,
+   "name": "射擊技能",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 70,
+   "name": "火箭",
+   "element": "火",
+   "damaging": true,
+   "execution_path": "direct_damage",
+   "weather_effect": "damage_scale",
+   "evidence": [
+    "tkskill_elements: element=火 damaging=True",
+    "runtime _weather_damage_scale(SkillElements)",
+    "weather_state_probe: real TKKon damage path, weather 0..6, mirrored factions"
+   ],
+   "pending": null,
+   "variants": 13,
+   "hp_damage_max": 1005,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [
+    4194304
+   ],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    36,
+    95,
+    157,
+    218,
+    267,
+    506
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "verified"
+  },
+  {
+   "index": 71,
+   "name": "毒箭",
+   "element": "毒",
+   "damaging": true,
+   "execution_path": "direct_damage",
+   "weather_effect": "damage_scale",
+   "evidence": [
+    "tkskill_elements: element=毒 damaging=True",
+    "runtime _weather_damage_scale(SkillElements)",
+    "weather_state_probe: real TKKon damage path, weather 0..6, mirrored factions"
+   ],
+   "pending": null,
+   "variants": 13,
+   "hp_damage_max": 30,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [
+    134217728
+   ],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    609
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "verified"
+  },
+  {
+   "index": 72,
+   "name": "咒箭",
+   "element": "无",
+   "damaging": true,
+   "execution_path": "physical_damage_no_element",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无",
+    "TKKon hp_damage variants max=30"
+   ],
+   "pending": "无元素标签，不进入元素乘区；是否应归元素需原版证据",
+   "variants": 13,
+   "hp_damage_max": 30,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [
+    1048576
+   ],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    610
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "pending_evidence"
+  },
+  {
+   "index": 73,
+   "name": "遠程射擊",
+   "element": "无",
+   "damaging": true,
+   "execution_path": "physical_damage_no_element",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无",
+    "TKKon hp_damage variants max=2050"
+   ],
+   "pending": "无元素标签，不进入元素乘区；是否应归元素需原版证据",
+   "variants": 13,
+   "hp_damage_max": 2050,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    611
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "pending_evidence"
+  },
+  {
+   "index": 74,
+   "name": "致命射擊",
+   "element": "无",
+   "damaging": true,
+   "execution_path": "physical_damage_no_element",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无",
+    "TKKon hp_damage variants max=1035"
+   ],
+   "pending": "无元素标签，不进入元素乘区；是否应归元素需原版证据",
+   "variants": 13,
+   "hp_damage_max": 1035,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    3,
+    96,
+    156,
+    217,
+    266,
+    506
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "pending_evidence"
+  },
+  {
+   "index": 75,
+   "name": "引導射擊",
+   "element": "无",
+   "damaging": true,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 13,
+   "hp_damage_max": -1,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    3,
+    94,
+    159,
+    217,
+    266,
+    506
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 76,
+   "name": "精準射擊",
+   "element": "无",
+   "damaging": true,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 13,
+   "hp_damage_max": -1,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    612
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 77,
+   "name": "散箭射擊",
+   "element": "无",
+   "damaging": true,
+   "execution_path": "physical_damage_no_element",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无",
+    "TKKon hp_damage variants max=2120"
+   ],
+   "pending": "无元素标签，不进入元素乘区；是否应归元素需原版证据",
+   "variants": 13,
+   "hp_damage_max": 2120,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    3,
+    94,
+    158,
+    217,
+    266,
+    506
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "pending_evidence"
+  },
+  {
+   "index": 78,
+   "name": "貫穿射擊",
+   "element": "无",
+   "damaging": true,
+   "execution_path": "physical_damage_no_element",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无",
+    "TKKon hp_damage variants max=2160"
+   ],
+   "pending": "无元素标签，不进入元素乘区；是否应归元素需原版证据",
+   "variants": 13,
+   "hp_damage_max": 2160,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    613
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "pending_evidence"
+  },
+  {
+   "index": 79,
+   "name": "快速射擊",
+   "element": "无",
+   "damaging": true,
+   "execution_path": "physical_damage_no_element",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无",
+    "TKKon hp_damage variants max=2050"
+   ],
+   "pending": "无元素标签，不进入元素乘区；是否应归元素需原版证据",
+   "variants": 13,
+   "hp_damage_max": 2050,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    614
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "pending_evidence"
+  },
+  {
+   "index": 80,
+   "name": "定身射擊",
+   "element": "无",
+   "damaging": true,
+   "execution_path": "physical_damage_no_element",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无",
+    "TKKon hp_damage variants max=2050"
+   ],
+   "pending": "无元素标签，不进入元素乘区；是否应归元素需原版证据",
+   "variants": 13,
+   "hp_damage_max": 2050,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [
+    524288
+   ],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    615
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "pending_evidence"
+  },
+  {
+   "index": 81,
+   "name": "連續射擊",
+   "element": "无",
+   "damaging": true,
+   "execution_path": "physical_damage_no_element",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无",
+    "TKKon hp_damage variants max=2080"
+   ],
+   "pending": "无元素标签，不进入元素乘区；是否应归元素需原版证据",
+   "variants": 13,
+   "hp_damage_max": 2080,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    616
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "pending_evidence"
+  },
+  {
+   "index": 82,
+   "name": "移動射擊",
+   "element": "无",
+   "damaging": true,
+   "execution_path": "physical_damage_no_element",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无",
+    "TKKon hp_damage variants max=2050"
+   ],
+   "pending": "无元素标签，不进入元素乘区；是否应归元素需原版证据",
+   "variants": 13,
+   "hp_damage_max": 2050,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    617
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "pending_evidence"
+  },
+  {
+   "index": 83,
+   "name": "輔助技能",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 84,
+   "name": "集中",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 138,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [
+    128
+   ],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    569
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 85,
+   "name": "雲身",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 138,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [
+    256
+   ],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    570
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 86,
+   "name": "蓄勁",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 138,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [
+    32
+   ],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    571
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 87,
+   "name": "鋼體",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 138,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [
+    64
+   ],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    572
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 88,
+   "name": "神行",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 138,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [
+    512
+   ],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    573
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 89,
+   "name": "自療",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "heal",
+   "weather_effect": "heal_scale",
+   "evidence": [
+    "tkskill_elements: element=无",
+    "TKKon hp_restore"
+   ],
+   "pending": null,
+   "variants": 138,
+   "hp_damage_max": 0,
+   "hp_restore": true,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    574
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 1015,
+   "mp_restore_max": 0,
+   "acceptance": "verified"
+  },
+  {
+   "index": 90,
+   "name": "急救",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "heal",
+   "weather_effect": "heal_scale",
+   "evidence": [
+    "tkskill_elements: element=无",
+    "TKKon hp_restore"
+   ],
+   "pending": null,
+   "variants": 138,
+   "hp_damage_max": 0,
+   "hp_restore": true,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    575
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 1015,
+   "mp_restore_max": 0,
+   "acceptance": "verified"
+  },
+  {
+   "index": 91,
+   "name": "醫療",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "heal",
+   "weather_effect": "heal_scale",
+   "evidence": [
+    "tkskill_elements: element=无",
+    "TKKon hp_restore"
+   ],
+   "pending": null,
+   "variants": 138,
+   "hp_damage_max": 0,
+   "hp_restore": true,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    576
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 1020,
+   "mp_restore_max": 0,
+   "acceptance": "verified"
+  },
+  {
+   "index": 92,
+   "name": "運功",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 138,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    577
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 60,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 93,
+   "name": "解毒",
+   "element": "毒",
+   "damaging": false,
+   "execution_path": "status_only",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=毒 damaging=False",
+    "TKKon inflict/cure=[]/[134217728]"
+   ],
+   "pending": null,
+   "variants": 138,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [
+    134217728
+   ],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    578
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 94,
+   "name": "破咒",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 138,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [
+    1048576
+   ],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    579
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 95,
+   "name": "剛勁",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 138,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [
+    96
+   ],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    580
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 96,
+   "name": "專注",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 138,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [
+    768
+   ],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    581
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 97,
+   "name": "戰令",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 138,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [
+    8192
+   ],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    582
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 98,
+   "name": "脫離戰場",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 138,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    583
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 99,
+   "name": "使用物品",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 100,
+   "name": "飛虹六式",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 101,
+   "name": "赤血",
+   "element": "无",
+   "damaging": true,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 4,
+   "hp_damage_max": -1,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    40
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 102,
+   "name": "幻橙",
+   "element": "无",
+   "damaging": true,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 4,
+   "hp_damage_max": -1,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [
+    131072
+   ],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    41
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 103,
+   "name": "金曦",
+   "element": "光",
+   "damaging": true,
+   "execution_path": "direct_damage",
+   "weather_effect": "damage_scale",
+   "evidence": [
+    "tkskill_elements: element=光 damaging=True",
+    "runtime _weather_damage_scale(SkillElements)",
+    "weather_state_probe: real TKKon damage path, weather 0..6, mirrored factions"
+   ],
+   "pending": null,
+   "variants": 4,
+   "hp_damage_max": -1,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [
+    4
+   ],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    42
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "verified"
+  },
+  {
+   "index": 104,
+   "name": "綠殺",
+   "element": "无",
+   "damaging": true,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 4,
+   "hp_damage_max": -1,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [
+    524288
+   ],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    43
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 105,
+   "name": "藍斷",
+   "element": "无",
+   "damaging": true,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 4,
+   "hp_damage_max": -1,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [
+    3
+   ],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    44
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 106,
+   "name": "紫破",
+   "element": "无",
+   "damaging": true,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 4,
+   "hp_damage_max": -1,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    45
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 107,
+   "name": "心劍",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 108,
+   "name": "劍一",
+   "element": "无",
+   "damaging": true,
+   "execution_path": "physical_damage_no_element",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无",
+    "TKKon hp_damage variants max=100"
+   ],
+   "pending": "人工核对：劍一为无元素剑气类直接伤害；名称/特效颜色不作为元素证据，暂不归类，需原版 TKKon/说明与实机核对。",
+   "variants": 4,
+   "hp_damage_max": 100,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    46
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "pending_evidence"
+  },
+  {
+   "index": 109,
+   "name": "劍三",
+   "element": "无",
+   "damaging": true,
+   "execution_path": "physical_damage_no_element",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无",
+    "TKKon hp_damage variants max=100"
+   ],
+   "pending": "人工核对：劍三为无元素剑气类直接伤害；名称/特效颜色不作为元素证据，暂不归类，需原版 TKKon/说明与实机核对。",
+   "variants": 4,
+   "hp_damage_max": 100,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    47
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "pending_evidence"
+  },
+  {
+   "index": 110,
+   "name": "劍七",
+   "element": "无",
+   "damaging": true,
+   "execution_path": "physical_damage_no_element",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无",
+    "TKKon hp_damage variants max=120"
+   ],
+   "pending": "人工核对：劍七为无元素剑气类直接伤害；名称/特效颜色不作为元素证据，暂不归类，需原版 TKKon/说明与实机核对。",
+   "variants": 4,
+   "hp_damage_max": 120,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    48
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "pending_evidence"
+  },
+  {
+   "index": 111,
+   "name": "劍十一",
+   "element": "无",
+   "damaging": true,
+   "execution_path": "physical_damage_no_element",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无",
+    "TKKon hp_damage variants max=600"
+   ],
+   "pending": "无元素标签，不进入元素乘区；是否应归元素需原版证据",
+   "variants": 4,
+   "hp_damage_max": 600,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    49
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "pending_evidence"
+  },
+  {
+   "index": 112,
+   "name": "龍奔百里",
+   "element": "无",
+   "damaging": true,
+   "execution_path": "physical_damage_no_element",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无",
+    "TKKon hp_damage variants max=2130"
+   ],
+   "pending": "无元素标签，不进入元素乘区；是否应归元素需原版证据",
+   "variants": 4,
+   "hp_damage_max": 2130,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    50
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "pending_evidence"
+  },
+  {
+   "index": 113,
+   "name": "連破五嶽",
+   "element": "无",
+   "damaging": true,
+   "execution_path": "physical_damage_no_element",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无",
+    "TKKon hp_damage variants max=1200"
+   ],
+   "pending": "无元素标签，不进入元素乘区；是否应归元素需原版证据",
+   "variants": 4,
+   "hp_damage_max": 1200,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    51
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "pending_evidence"
+  },
+  {
+   "index": 114,
+   "name": "鳳舞九天",
+   "element": "火",
+   "damaging": true,
+   "execution_path": "direct_damage",
+   "weather_effect": "damage_scale",
+   "evidence": [
+    "tkskill_elements: element=火 damaging=True",
+    "runtime _weather_damage_scale(SkillElements)",
+    "weather_state_probe: real TKKon damage path, weather 0..6, mirrored factions"
+   ],
+   "pending": null,
+   "variants": 4,
+   "hp_damage_max": -1,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    52
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "verified"
+  },
+  {
+   "index": 115,
+   "name": "破魔斬",
+   "element": "无",
+   "damaging": true,
+   "execution_path": "physical_damage_no_element",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无",
+    "TKKon hp_damage variants max=1050"
+   ],
+   "pending": "无元素标签，不进入元素乘区；是否应归元素需原版证据",
+   "variants": 4,
+   "hp_damage_max": 1050,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [
+    2097152
+   ],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    53
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "pending_evidence"
+  },
+  {
+   "index": 116,
+   "name": "殺神斬",
+   "element": "无",
+   "damaging": true,
+   "execution_path": "physical_damage_no_element",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无",
+    "TKKon hp_damage variants max=500"
+   ],
+   "pending": "人工核对：殺神斬（id116）为无元素直接伤害；用户提到的“天地能量”在当前名称表中不存在（117 为神並天地/治疗），名称与 ID 需再核对。",
+   "variants": 4,
+   "hp_damage_max": 500,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [
+    1048576
+   ],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    54
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "pending_evidence"
+  },
+  {
+   "index": 117,
+   "name": "神並天地",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "heal",
+   "weather_effect": "heal_scale",
+   "evidence": [
+    "tkskill_elements: element=无",
+    "TKKon hp_restore"
+   ],
+   "pending": null,
+   "variants": 5,
+   "hp_damage_max": 0,
+   "hp_restore": true,
+   "cure": [
+    2147450879
+   ],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 1,
+   "kon_variants": [
+    37,
+    517
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 1100,
+   "mp_restore_max": 1100,
+   "acceptance": "verified"
+  },
+  {
+   "index": 118,
+   "name": "騰龍八齊",
+   "element": "无",
+   "damaging": true,
+   "execution_path": "physical_damage_no_element",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无",
+    "TKKon hp_damage variants max=300"
+   ],
+   "pending": "无元素标签，不进入元素乘区；是否应归元素需原版证据",
+   "variants": 5,
+   "hp_damage_max": 300,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [
+    2147418112
+   ],
+   "skill_type": 0,
+   "atk_type": 1,
+   "kon_variants": [
+    38,
+    39,
+    521
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "pending_evidence"
+  },
+  {
+   "index": 119,
+   "name": "顛動滄溟",
+   "element": "无",
+   "damaging": true,
+   "execution_path": "physical_damage_no_element",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无",
+    "TKKon hp_damage variants max=200"
+   ],
+   "pending": "无元素标签，不进入元素乘区；是否应归元素需原版证据",
+   "variants": 5,
+   "hp_damage_max": 200,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [
+    2147418112
+   ],
+   "skill_type": 0,
+   "atk_type": 1,
+   "kon_variants": [
+    38,
+    39,
+    519
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "pending_evidence"
+  },
+  {
+   "index": 120,
+   "name": "霸氣",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 2,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [
+    33554432
+   ],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    65
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 121,
+   "name": "乘時而起",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 2,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    66
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 122,
+   "name": "仁義",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "heal",
+   "weather_effect": "heal_scale",
+   "evidence": [
+    "tkskill_elements: element=无",
+    "TKKon hp_restore"
+   ],
+   "pending": null,
+   "variants": 2,
+   "hp_damage_max": 0,
+   "hp_restore": true,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    131
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 1015,
+   "mp_restore_max": 1015,
+   "acceptance": "verified"
+  },
+  {
+   "index": 123,
+   "name": "待機而動",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 2,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    132
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 124,
+   "name": "振奮",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 2,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [
+    160
+   ],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    179
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 125,
+   "name": "逆勢而行",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 2,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    180
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 126,
+   "name": "龍戰於野",
+   "element": "无",
+   "damaging": true,
+   "execution_path": "physical_damage_no_element",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无",
+    "TKKon hp_damage variants max=2100"
+   ],
+   "pending": "无元素标签，不进入元素乘区；是否应归元素需原版证据",
+   "variants": 2,
+   "hp_damage_max": 2100,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    153
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "pending_evidence"
+  },
+  {
+   "index": 127,
+   "name": "曳刀式",
+   "element": "无",
+   "damaging": true,
+   "execution_path": "physical_damage_no_element",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无",
+    "TKKon hp_damage variants max=2150"
+   ],
+   "pending": "无元素标签，不进入元素乘区；是否应归元素需原版证据",
+   "variants": 2,
+   "hp_damage_max": 2150,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    220
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "pending_evidence"
+  },
+  {
+   "index": 128,
+   "name": "斷頭斬",
+   "element": "无",
+   "damaging": true,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 2,
+   "hp_damage_max": -1,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    89
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 129,
+   "name": "馳走槍",
+   "element": "无",
+   "damaging": true,
+   "execution_path": "physical_damage_no_element",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无",
+    "TKKon hp_damage variants max=2200"
+   ],
+   "pending": "无元素标签，不进入元素乘区；是否应归元素需原版证据",
+   "variants": 2,
+   "hp_damage_max": 2200,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    161
+   ],
+   "mp_damage_max": 60,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "pending_evidence"
+  },
+  {
+   "index": 130,
+   "name": "浴血奮戰",
+   "element": "无",
+   "damaging": true,
+   "execution_path": "physical_damage_no_element",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无",
+    "TKKon hp_damage variants max=2150"
+   ],
+   "pending": "无元素标签，不进入元素乘区；是否应归元素需原版证据",
+   "variants": 2,
+   "hp_damage_max": 2150,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    163
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "pending_evidence"
+  },
+  {
+   "index": 131,
+   "name": "俠義一擊",
+   "element": "无",
+   "damaging": true,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 2,
+   "hp_damage_max": -1,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    155
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 132,
+   "name": "天下無敵",
+   "element": "无",
+   "damaging": true,
+   "execution_path": "physical_damage_no_element",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无",
+    "TKKon hp_damage variants max=2500"
+   ],
+   "pending": "无元素标签，不进入元素乘区；是否应归元素需原版证据",
+   "variants": 2,
+   "hp_damage_max": 2500,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    256
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "pending_evidence"
+  },
+  {
+   "index": 133,
+   "name": "憤怒一擊",
+   "element": "无",
+   "damaging": true,
+   "execution_path": "physical_damage_no_element",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无",
+    "TKKon hp_damage variants max=2120"
+   ],
+   "pending": "无元素标签，不进入元素乘区；是否应归元素需原版证据",
+   "variants": 2,
+   "hp_damage_max": 2120,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    91
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "pending_evidence"
+  },
+  {
+   "index": 134,
+   "name": "虎紋刀",
+   "element": "无",
+   "damaging": true,
+   "execution_path": "physical_damage_no_element",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无",
+    "TKKon hp_damage variants max=3050"
+   ],
+   "pending": "无元素标签，不进入元素乘区；是否应归元素需原版证据",
+   "variants": 2,
+   "hp_damage_max": 3050,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    204
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "pending_evidence"
+  },
+  {
+   "index": 135,
+   "name": "蟬翼刀",
+   "element": "无",
+   "damaging": true,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 2,
+   "hp_damage_max": -1,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    205
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 136,
+   "name": "修羅刀",
+   "element": "无",
+   "damaging": true,
+   "execution_path": "physical_damage_no_element",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无",
+    "TKKon hp_damage variants max=3150"
+   ],
+   "pending": "无元素标签，不进入元素乘区；是否应归元素需原版证据",
+   "variants": 2,
+   "hp_damage_max": 3150,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    206
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "pending_evidence"
+  },
+  {
+   "index": 137,
+   "name": "梟雄刀",
+   "element": "无",
+   "damaging": true,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 2,
+   "hp_damage_max": -1,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    207
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 138,
+   "name": "紫玉刀",
+   "element": "无",
+   "damaging": true,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 2,
+   "hp_damage_max": -1,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    208
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 139,
+   "name": "大漠金刀",
+   "element": "无",
+   "damaging": true,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 2,
+   "hp_damage_max": -1,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [
+    12
+   ],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    209
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 140,
+   "name": "潑風刀",
+   "element": "風",
+   "damaging": true,
+   "execution_path": "direct_damage",
+   "weather_effect": "damage_scale",
+   "evidence": [
+    "tkskill_elements: element=風 damaging=True",
+    "runtime _weather_damage_scale(SkillElements)",
+    "weather_state_probe: real TKKon damage path, weather 0..6, mirrored factions"
+   ],
+   "pending": null,
+   "variants": 2,
+   "hp_damage_max": -1,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    210
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "verified"
+  },
+  {
+   "index": 141,
+   "name": "嘯月刀",
+   "element": "无",
+   "damaging": true,
+   "execution_path": "physical_damage_no_element",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无",
+    "TKKon hp_damage variants max=250"
+   ],
+   "pending": "无元素标签，不进入元素乘区；是否应归元素需原版证据",
+   "variants": 2,
+   "hp_damage_max": 250,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    211
+   ],
+   "mp_damage_max": 1080,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "pending_evidence"
+  },
+  {
+   "index": 142,
+   "name": "天搖地動",
+   "element": "无",
+   "damaging": true,
+   "execution_path": "physical_damage_no_element",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无",
+    "TKKon hp_damage variants max=2200"
+   ],
+   "pending": "人工核对：天搖地動（id142）为无元素直接伤害（用户称地震波）；名称/特效颜色不作为元素证据，暂不归类。",
+   "variants": 4,
+   "hp_damage_max": 2200,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    93,
+    345,
+    357
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "pending_evidence"
+  },
+  {
+   "index": 143,
+   "name": "奇謀",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 144,
+   "name": "隱藏",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 2,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [
+    1024
+   ],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    81
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 145,
+   "name": "偽裝",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 2,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [
+    2048
+   ],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    82
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 146,
+   "name": "間諜",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 2,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    83
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 147,
+   "name": "誤導",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 2,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [
+    65536
+   ],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    84
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 148,
+   "name": "詭道",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 2,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [
+    16384
+   ],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    85
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 149,
+   "name": "刺客",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 2,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [
+    139424
+   ],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    86
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 150,
+   "name": "犧牲",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 2,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    87
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 151,
+   "name": "天變",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "weather_state_no_action",
+   "weather_effect": "none(no weather id)",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 152,
+   "name": "烈陽變",
+   "element": "火",
+   "damaging": false,
+   "execution_path": "weather_state_cure",
+   "weather_effect": "none(weather switch)",
+   "evidence": [
+    "tkskill_elements: element=火 damaging=False",
+    "TKKon remove_status variants [8388608]"
+   ],
+   "pending": null,
+   "variants": 5,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [
+    8388608
+   ],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 1,
+   "kon_variants": [
+    146,
+    324,
+    422,
+    496
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "verified"
+  },
+  {
+   "index": 153,
+   "name": "暴雨變",
+   "element": "水",
+   "damaging": false,
+   "execution_path": "weather_state_cure",
+   "weather_effect": "none(weather switch)",
+   "evidence": [
+    "tkskill_elements: element=水 damaging=False",
+    "TKKon remove_status variants [4194304]"
+   ],
+   "pending": null,
+   "variants": 5,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [
+    4194304
+   ],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 1,
+   "kon_variants": [
+    147,
+    325,
+    423,
+    497
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "verified"
+  },
+  {
+   "index": 154,
+   "name": "風雲變",
+   "element": "風",
+   "damaging": true,
+   "execution_path": "direct_damage_shape",
+   "weather_effect": "damage_scale",
+   "evidence": [
+    "tkskill_elements: element=風 damaging=True",
+    "TKKon hp_damage variants max=40",
+    "weather_state_probe: real TKKon damage path, weather 0..6, mirrored factions"
+   ],
+   "pending": null,
+   "variants": 5,
+   "hp_damage_max": 40,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 1,
+   "kon_variants": [
+    148,
+    326,
+    424,
+    498
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "verified"
+  },
+  {
+   "index": 155,
+   "name": "天陰變",
+   "element": "風",
+   "damaging": false,
+   "execution_path": "weather_state_no_action",
+   "weather_effect": "none(weather switch)",
+   "evidence": [
+    "tkskill_elements: element=風 damaging=False"
+   ],
+   "pending": "文案称命中-30/持续等级x5未实现；当前只有平衡表全局命中-10",
+   "variants": 5,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 1,
+   "kon_variants": [
+    149,
+    327,
+    425,
+    499
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 156,
+   "name": "皓月變",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "weather_state_inflict",
+   "weather_effect": "none(weather switch)",
+   "evidence": [
+    "tkskill_elements: element=无",
+    "TKKon inflict variants [536870912]"
+   ],
+   "pending": null,
+   "variants": 5,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [
+    536870912
+   ],
+   "skill_type": 0,
+   "atk_type": 1,
+   "kon_variants": [
+    150,
+    328,
+    426,
+    500
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "verified"
+  },
+  {
+   "index": 157,
+   "name": "雷霆變",
+   "element": "雷",
+   "damaging": true,
+   "execution_path": "direct_damage_shape",
+   "weather_effect": "damage_scale",
+   "evidence": [
+    "tkskill_elements: element=雷 damaging=True",
+    "TKKon hp_damage variants max=200",
+    "weather_state_probe: real TKKon damage path, weather 0..6, mirrored factions"
+   ],
+   "pending": null,
+   "variants": 5,
+   "hp_damage_max": 200,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 1,
+   "kon_variants": [
+    151,
+    329,
+    427,
+    501
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "verified"
+  },
+  {
+   "index": 158,
+   "name": "仙雲遊步",
+   "element": "風",
+   "damaging": false,
+   "execution_path": "skill_catalog",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=風 damaging=False",
+    "TKKon inflict/cure=[]/[]",
+    "TKSkill.sub_count>0 / no executable TKKon: skill catalogue"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 159,
+   "name": "御風行",
+   "element": "風",
+   "damaging": false,
+   "execution_path": "status_only",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=風 damaging=False",
+    "TKKon inflict/cure=[4096]/[]"
+   ],
+   "pending": null,
+   "variants": 24,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [
+    4096
+   ],
+   "skill_type": 0,
+   "atk_type": 1,
+   "kon_variants": [
+    562
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 160,
+   "name": "乘雲起",
+   "element": "風",
+   "damaging": false,
+   "execution_path": "status_only",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=風 damaging=False",
+    "TKKon inflict/cure=[4096]/[]"
+   ],
+   "pending": null,
+   "variants": 24,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [
+    4096
+   ],
+   "skill_type": 0,
+   "atk_type": 1,
+   "kon_variants": [
+    563
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 161,
+   "name": "地氣鎖",
+   "element": "風",
+   "damaging": false,
+   "execution_path": "status_only",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=風 damaging=False",
+    "TKKon inflict/cure=[]/[4096]"
+   ],
+   "pending": null,
+   "variants": 24,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [
+    4096
+   ],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 1,
+   "kon_variants": [
+    564
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 162,
+   "name": "逆轉乾坤",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 24,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 1,
+   "kon_variants": [
+    565
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 163,
+   "name": "梁父吟",
+   "element": "无",
+   "damaging": true,
+   "execution_path": "physical_damage_no_element",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无",
+    "TKKon hp_damage variants max=1010"
+   ],
+   "pending": "无元素标签，不进入元素乘区；是否应归元素需原版证据",
+   "variants": 2,
+   "hp_damage_max": 1010,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 1,
+   "kon_variants": [
+    195
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 1020,
+   "acceptance": "pending_evidence"
+  },
+  {
+   "index": 164,
+   "name": "垓下歌",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 2,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [
+    3
+   ],
+   "skill_type": 0,
+   "atk_type": 1,
+   "kon_variants": [
+    196
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 165,
+   "name": "大風歌",
+   "element": "風",
+   "damaging": false,
+   "execution_path": "status_only",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=風 damaging=False",
+    "TKKon inflict/cure=[160]/[]"
+   ],
+   "pending": null,
+   "variants": 2,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [
+    160
+   ],
+   "skill_type": 0,
+   "atk_type": 1,
+   "kon_variants": [
+    197
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 166,
+   "name": "佳人歌",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 2,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [
+    268435456
+   ],
+   "skill_type": 0,
+   "atk_type": 1,
+   "kon_variants": [
+    198
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 167,
+   "name": "陌上桑",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 2,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 1,
+   "kon_variants": [
+    199
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 168,
+   "name": "蒿里曲",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "heal",
+   "weather_effect": "heal_scale",
+   "evidence": [
+    "tkskill_elements: element=无",
+    "TKKon hp_restore"
+   ],
+   "pending": null,
+   "variants": 2,
+   "hp_damage_max": 0,
+   "hp_restore": true,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 1,
+   "kon_variants": [
+    200
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 1100,
+   "mp_restore_max": 0,
+   "acceptance": "verified"
+  },
+  {
+   "index": 169,
+   "name": "戰城南",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 2,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [
+    8192
+   ],
+   "skill_type": 0,
+   "atk_type": 1,
+   "kon_variants": [
+    201
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 170,
+   "name": "西門行",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "heal",
+   "weather_effect": "heal_scale",
+   "evidence": [
+    "tkskill_elements: element=无",
+    "TKKon hp_restore"
+   ],
+   "pending": null,
+   "variants": 2,
+   "hp_damage_max": 0,
+   "hp_restore": true,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 1,
+   "kon_variants": [
+    202
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 1050,
+   "mp_restore_max": 1050,
+   "acceptance": "verified"
+  },
+  {
+   "index": 171,
+   "name": "辯才",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 172,
+   "name": "說服",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 2,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    122
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 173,
+   "name": "勸誘",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 2,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    123
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 174,
+   "name": "和解",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 2,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    124
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 175,
+   "name": "囔嚷",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 2,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    125
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 176,
+   "name": "激怒",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 2,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [
+    170
+   ],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    126
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 177,
+   "name": "安撫",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 2,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [
+    325
+   ],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    127
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 178,
+   "name": "演講",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 2,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [
+    67108864
+   ],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    128
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 179,
+   "name": "強詞奪理",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 2,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [
+    262144
+   ],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    129
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 180,
+   "name": "精算",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 181,
+   "name": "生命精算",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 182,
+   "name": "內力精算",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 183,
+   "name": "距離精算",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 184,
+   "name": "等級精算",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 185,
+   "name": "三",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 186,
+   "name": "五",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 187,
+   "name": "七",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 188,
+   "name": "十一",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 189,
+   "name": "冰",
+   "element": "冰",
+   "damaging": false,
+   "execution_path": "status_only",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=冰 damaging=False",
+    "TKKon inflict/cure=[8388608]/[]",
+    "精算结果只施加状态（冰凍/燃燒），无 HP 伤害，不进入元素乘区"
+   ],
+   "pending": null,
+   "variants": 2,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [
+    8388608
+   ],
+   "skill_type": 0,
+   "atk_type": 1,
+   "kon_variants": [
+    107
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 190,
+   "name": "火",
+   "element": "火",
+   "damaging": false,
+   "execution_path": "status_only",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=火 damaging=False",
+    "TKKon inflict/cure=[4194304]/[]",
+    "精算结果只施加状态（冰凍/燃燒），无 HP 伤害，不进入元素乘区"
+   ],
+   "pending": null,
+   "variants": 2,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [
+    4194304
+   ],
+   "skill_type": 0,
+   "atk_type": 1,
+   "kon_variants": [
+    108
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 191,
+   "name": "治癒",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "heal",
+   "weather_effect": "heal_scale",
+   "evidence": [
+    "tkskill_elements: element=无",
+    "TKKon hp_restore"
+   ],
+   "pending": null,
+   "variants": 2,
+   "hp_damage_max": 0,
+   "hp_restore": true,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 1,
+   "kon_variants": [
+    109
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 120,
+   "mp_restore_max": 0,
+   "acceptance": "verified"
+  },
+  {
+   "index": 192,
+   "name": "解除狀態",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 2,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [
+    2147450879
+   ],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 1,
+   "kon_variants": [
+    110
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 193,
+   "name": "地理技能",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 194,
+   "name": "鎖足",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 4,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 1,
+   "kon_variants": [
+    566
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 195,
+   "name": "縮地",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 4,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 1,
+   "kon_variants": [
+    567
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 196,
+   "name": "異位",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 4,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 1,
+   "kon_variants": [
+    568
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 197,
+   "name": "設置障礙",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 4,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 1,
+   "kon_variants": [
+    175,
+    502
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 198,
+   "name": "挪空幻景",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 4,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 1,
+   "kon_variants": [
+    176,
+    503
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 199,
+   "name": "幻景看破",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 4,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 1,
+   "kon_variants": [
+    177,
+    504
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 200,
+   "name": "必殺一擊",
+   "element": "无",
+   "damaging": true,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 2,
+   "hp_damage_max": -1,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    216
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 201,
+   "name": "劍之舞",
+   "element": "无",
+   "damaging": true,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 2,
+   "hp_damage_max": -1,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 1,
+   "kon_variants": [
+    258
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 202,
+   "name": "星之舞",
+   "element": "无",
+   "damaging": true,
+   "execution_path": "physical_damage_no_element",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无",
+    "TKKon hp_damage variants max=2050"
+   ],
+   "pending": "人工核对：星之舞（id202）为无元素直接伤害（用户称流星）；名称/特效颜色不作为元素证据，暂不归类。",
+   "variants": 2,
+   "hp_damage_max": 2050,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 1,
+   "kon_variants": [
+    259
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "pending_evidence"
+  },
+  {
+   "index": 203,
+   "name": "風之舞",
+   "element": "風",
+   "damaging": false,
+   "execution_path": "status_only",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=風 damaging=False",
+    "TKKon inflict/cure=[2097152]/[]"
+   ],
+   "pending": null,
+   "variants": 2,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [
+    2097152
+   ],
+   "skill_type": 0,
+   "atk_type": 1,
+   "kon_variants": [
+    260
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 204,
+   "name": "雪之舞",
+   "element": "冰",
+   "damaging": false,
+   "execution_path": "status_only",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=冰 damaging=False",
+    "TKKon inflict/cure=[16]/[]"
+   ],
+   "pending": null,
+   "variants": 2,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [
+    16
+   ],
+   "skill_type": 0,
+   "atk_type": 1,
+   "kon_variants": [
+    261
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 205,
+   "name": "漣之舞",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 2,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 1,
+   "kon_variants": [
+    262
+   ],
+   "mp_damage_max": 1050,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 206,
+   "name": "戀之舞",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 2,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [
+    268435456
+   ],
+   "skill_type": 0,
+   "atk_type": 1,
+   "kon_variants": [
+    263
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 207,
+   "name": "夢之舞",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 2,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [
+    67108864
+   ],
+   "skill_type": 0,
+   "atk_type": 1,
+   "kon_variants": [
+    264
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 208,
+   "name": "鳳之舞",
+   "element": "火",
+   "damaging": true,
+   "execution_path": "direct_damage",
+   "weather_effect": "damage_scale",
+   "evidence": [
+    "tkskill_elements: element=火 damaging=True",
+    "runtime _weather_damage_scale(SkillElements)",
+    "weather_state_probe: real TKKon damage path, weather 0..6, mirrored factions"
+   ],
+   "pending": null,
+   "variants": 2,
+   "hp_damage_max": 120,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 1,
+   "kon_variants": [
+    265
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "verified"
+  },
+  {
+   "index": 209,
+   "name": "醫學",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 210,
+   "name": "針灸",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 2,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [
+    1073741824
+   ],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    269,
+    618
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 211,
+   "name": "麻醉",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 2,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [
+    50331648
+   ],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    269,
+    619
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 212,
+   "name": "歸真",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 2,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [
+    1610637280
+   ],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    269,
+    620
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 213,
+   "name": "聖手",
+   "element": "光",
+   "damaging": false,
+   "execution_path": "status_only",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=光 damaging=False",
+    "TKKon inflict/cure=[]/[536813599]"
+   ],
+   "pending": null,
+   "variants": 2,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [
+    536813599
+   ],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    269,
+    621
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 214,
+   "name": "霸王項羽",
+   "element": "无",
+   "damaging": true,
+   "execution_path": "physical_damage_no_element",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无",
+    "TKKon hp_damage variants max=1030"
+   ],
+   "pending": "无元素标签，不进入元素乘区；是否应归元素需原版证据",
+   "variants": 6,
+   "hp_damage_max": 1030,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [
+    3
+   ],
+   "skill_type": 0,
+   "atk_type": 1,
+   "kon_variants": [
+    57,
+    303
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "pending_evidence"
+  },
+  {
+   "index": 215,
+   "name": "軍神孫武",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 6,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 1,
+   "kon_variants": [
+    58,
+    304
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 216,
+   "name": "醫聖扁鵲",
+   "element": "光",
+   "damaging": false,
+   "execution_path": "heal",
+   "weather_effect": "heal_scale",
+   "evidence": [
+    "tkskill_elements: element=光 damaging=False",
+    "TKKon hp_restore",
+    "醫聖扁鵲为 HP 恢复技能，只走 heal 乘区，不做元素伤害"
+   ],
+   "pending": null,
+   "variants": 6,
+   "hp_damage_max": 0,
+   "hp_restore": true,
+   "cure": [
+    536805407
+   ],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 1,
+   "kon_variants": [
+    59,
+    305
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 1020,
+   "mp_restore_max": 0,
+   "acceptance": "verified"
+  },
+  {
+   "index": 217,
+   "name": "始皇嬴政",
+   "element": "无",
+   "damaging": true,
+   "execution_path": "physical_damage_no_element",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无",
+    "TKKon hp_damage variants max=800"
+   ],
+   "pending": "无元素标签，不进入元素乘区；是否应归元素需原版证据",
+   "variants": 6,
+   "hp_damage_max": 800,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 1,
+   "kon_variants": [
+    60,
+    306
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "pending_evidence"
+  },
+  {
+   "index": 218,
+   "name": "名相張良",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 6,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [
+    16
+   ],
+   "skill_type": 0,
+   "atk_type": 1,
+   "kon_variants": [
+    61,
+    307
+   ],
+   "mp_damage_max": 1075,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 219,
+   "name": "刺客豫讓",
+   "element": "无",
+   "damaging": true,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 6,
+   "hp_damage_max": -1,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 1,
+   "kon_variants": [
+    62,
+    308
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 220,
+   "name": "搜魂擊",
+   "element": "无",
+   "damaging": true,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 6,
+   "hp_damage_max": -1,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 1,
+   "kon_variants": [
+    63,
+    309
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 221,
+   "name": "猛虎落地式",
+   "element": "无",
+   "damaging": true,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 2,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [
+    2048
+   ],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    312,
+    637
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 222,
+   "name": "虎威震南天",
+   "element": "无",
+   "damaging": true,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 2,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 10,
+   "kon_variants": [
+    312,
+    638
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 223,
+   "name": "召獸術",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 224,
+   "name": "召喚野狼",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 8,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 10,
+   "kon_variants": [
+    55,
+    311,
+    392,
+    407
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 225,
+   "name": "召喚翼蛇",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 8,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 10,
+   "kon_variants": [
+    55,
+    311,
+    392,
+    407
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 226,
+   "name": "召喚猛虎",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 8,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 10,
+   "kon_variants": [
+    55,
+    311,
+    392,
+    407
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 227,
+   "name": "召喚巨象",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 8,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 10,
+   "kon_variants": [
+    55,
+    311,
+    392,
+    407
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 228,
+   "name": "召喚麒麟",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 8,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 10,
+   "kon_variants": [
+    55,
+    311,
+    392,
+    407
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 229,
+   "name": "召喚毒蜘蛛",
+   "element": "毒",
+   "damaging": false,
+   "execution_path": "summon",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=毒 damaging=False",
+    "召唤类：只生成召唤物，无元素伤害路径"
+   ],
+   "pending": null,
+   "variants": 8,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 10,
+   "kon_variants": [
+    55,
+    311,
+    392,
+    407
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 230,
+   "name": "召喚金龍",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 8,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 10,
+   "kon_variants": [
+    55,
+    311,
+    392,
+    407
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 231,
+   "name": "召喚金翅鳥",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 8,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 10,
+   "kon_variants": [
+    55,
+    311,
+    392,
+    407
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 232,
+   "name": "降獸擊",
+   "element": "无",
+   "damaging": true,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 8,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    56,
+    312,
+    392,
+    407
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 233,
+   "name": "商賈",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 234,
+   "name": "估價",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 2,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    252,
+    622
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 235,
+   "name": "審視",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 2,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    252,
+    623
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 236,
+   "name": "評量",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 2,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    252,
+    624
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 237,
+   "name": "交易",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 238,
+   "name": "打點",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 2,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    252,
+    625
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 239,
+   "name": "探寶",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 2,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    252,
+    626
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 240,
+   "name": "直覺",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 2,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [
+    252,
+    627
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 241,
+   "name": "博奕",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 242,
+   "name": "單雙",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 2,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 1,
+   "kon_variants": [
+    253,
+    628
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 243,
+   "name": "十八啦",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 2,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 1,
+   "kon_variants": [
+    254,
+    629
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 244,
+   "name": "玉骰子",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 2,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 1,
+   "kon_variants": [
+    253,
+    630
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 245,
+   "name": "骨骰子",
+   "element": "冰",
+   "damaging": false,
+   "execution_path": "status_only",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=冰 damaging=False",
+    "TKKon inflict/cure=[]/[]",
+    "骨骰子只抽随机状态，无 HP 伤害，不进入元素乘区"
+   ],
+   "pending": null,
+   "variants": 2,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 1,
+   "kon_variants": [
+    253,
+    631
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 246,
+   "name": "鐵骰子",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 2,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 1,
+   "kon_variants": [
+    253,
+    632
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 247,
+   "name": "木骰子",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 2,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 1,
+   "kon_variants": [
+    253,
+    633
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 248,
+   "name": "富豪",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 249,
+   "name": "純金打造",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 2,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [
+    1073759200
+   ],
+   "skill_type": 0,
+   "atk_type": 1,
+   "kon_variants": [
+    252,
+    634
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 250,
+   "name": "乾坤一擲",
+   "element": "无",
+   "damaging": true,
+   "execution_path": "physical_damage_no_element",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无",
+    "TKKon hp_damage variants max=200"
+   ],
+   "pending": "无元素标签，不进入元素乘区；是否应归元素需原版证据",
+   "variants": 2,
+   "hp_damage_max": 200,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 1,
+   "kon_variants": [
+    252,
+    635
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "pending_evidence"
+  },
+  {
+   "index": 251,
+   "name": "閃閃生光",
+   "element": "光",
+   "damaging": false,
+   "execution_path": "summon",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=光 damaging=False",
+    "召唤类：只生成召唤物，无元素伤害路径"
+   ],
+   "pending": null,
+   "variants": 2,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 10,
+   "kon_variants": [
+    252,
+    636
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 252,
+   "name": "生命＋20％",
+   "element": "无",
+   "damaging": true,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 134,
+   "hp_damage_max": -1,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 1,
+   "atk_type": 0,
+   "kon_variants": [
+    64,
+    67,
+    88,
+    90,
+    92,
+    94,
+    97,
+    111,
+    130,
+    133,
+    152,
+    154,
+    156,
+    160,
+    162,
+    164,
+    178,
+    181,
+    203,
+    212,
+    217,
+    219,
+    221,
+    251,
+    255,
+    257,
+    266,
+    268,
+    272,
+    310,
+    313,
+    330,
+    334,
+    346,
+    347,
+    348,
+    349,
+    350,
+    351,
+    352,
+    353,
+    354,
+    355,
+    356,
+    358,
+    378,
+    380,
+    381,
+    393,
+    394,
+    395,
+    396,
+    408,
+    410,
+    411,
+    412,
+    429,
+    430,
+    431,
+    451,
+    452,
+    453,
+    454,
+    455,
+    456,
+    457,
+    458,
+    460,
+    461,
+    462,
+    466,
+    505,
+    506,
+    507,
+    508,
+    509,
+    513,
+    514,
+    515,
+    516,
+    518,
+    520,
+    522,
+    523,
+    524,
+    525,
+    527,
+    538
+   ],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 253,
+   "name": "生命＋40％",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 1,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 254,
+   "name": "生命＋60％",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 1,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 255,
+   "name": "內力＋20％",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 1,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 256,
+   "name": "內力＋40％",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 1,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 257,
+   "name": "內力＋60％",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 1,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 258,
+   "name": "命中＋10％",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 1,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 259,
+   "name": "命中＋20％",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 1,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 260,
+   "name": "命中＋30％",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 1,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 261,
+   "name": "閃避＋10％",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 1,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 262,
+   "name": "閃避＋20％",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 1,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 263,
+   "name": "閃避＋30％",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 1,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 264,
+   "name": "攻擊＋10％",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 1,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 265,
+   "name": "攻擊＋20％",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 1,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 266,
+   "name": "攻擊＋30％",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 1,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 267,
+   "name": "防禦＋10％",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 1,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 268,
+   "name": "防禦＋20％",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 1,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 269,
+   "name": "防禦＋30％",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 1,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 270,
+   "name": "速度＋10％",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 1,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 271,
+   "name": "速度＋20％",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 1,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 272,
+   "name": "速度＋30％",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 1,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 273,
+   "name": "二連擊",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 1,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 274,
+   "name": "三連擊",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 1,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 275,
+   "name": "四連擊",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 1,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 276,
+   "name": "內息１",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 1,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 277,
+   "name": "內息２",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 1,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 278,
+   "name": "內息３",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 1,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 279,
+   "name": "無隙１",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 1,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 280,
+   "name": "無隙２",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 1,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 281,
+   "name": "無隙３",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 1,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 282,
+   "name": "破邪１",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 1,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 283,
+   "name": "破邪２",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 1,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 284,
+   "name": "破邪３",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 1,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 285,
+   "name": "避瘴１",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 1,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 286,
+   "name": "避瘴２",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 1,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 287,
+   "name": "避瘴３",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 1,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 288,
+   "name": "抗魔１",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 1,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 289,
+   "name": "抗魔２",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 1,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 290,
+   "name": "抗魔３",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 1,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 291,
+   "name": "鬼才１",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 1,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 292,
+   "name": "鬼才２",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 1,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 293,
+   "name": "鬼才３",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 1,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 294,
+   "name": "天才１",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 1,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 295,
+   "name": "天才２",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 1,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 296,
+   "name": "天才３",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 1,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 297,
+   "name": "鐵壁１",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 1,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 298,
+   "name": "鐵壁２",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 1,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 299,
+   "name": "鐵壁３",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 1,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 300,
+   "name": "感應１",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 1,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 301,
+   "name": "感應２",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 1,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 302,
+   "name": "感應３",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 1,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 303,
+   "name": "近戰反擊１",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 2,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 304,
+   "name": "近戰反擊２",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 2,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 305,
+   "name": "近戰反擊３",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 2,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 306,
+   "name": "遠程反擊１",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 2,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 307,
+   "name": "遠程反擊２",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 2,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 308,
+   "name": "遠程反擊３",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 2,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 309,
+   "name": "法術反彈１",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 2,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 310,
+   "name": "法術反彈２",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 2,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 311,
+   "name": "法術反彈３",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 2,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 312,
+   "name": "先發制人１",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 2,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 313,
+   "name": "先發制人２",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 2,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 314,
+   "name": "先發制人３",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 2,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 315,
+   "name": "時序回饋１",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 2,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 316,
+   "name": "時序回饋２",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 2,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 317,
+   "name": "時序回饋３",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 2,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 318,
+   "name": "損傷賠償１",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 2,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 319,
+   "name": "損傷賠償２",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 2,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 320,
+   "name": "損傷賠償３",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 2,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 321,
+   "name": "環境探索１",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 2,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 322,
+   "name": "環境探索２",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 2,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 323,
+   "name": "環境探索３",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 2,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 324,
+   "name": "國色天香１",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 2,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 325,
+   "name": "國色天香２",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 2,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 326,
+   "name": "國色天香３",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 2,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 327,
+   "name": "有福同享１",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 2,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 328,
+   "name": "有福同享２",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 2,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 329,
+   "name": "有福同享３",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 2,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 330,
+   "name": "國士無雙",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 2,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 331,
+   "name": "移動＋1",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "passive",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 3,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 332,
+   "name": "移動＋2",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "passive",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 3,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 333,
+   "name": "移動＋3",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "passive",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 3,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 334,
+   "name": "飄浮",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "passive",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 3,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 335,
+   "name": "飆行",
+   "element": "風",
+   "damaging": false,
+   "execution_path": "passive",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=風 damaging=False"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 3,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 336,
+   "name": "搜尋寶物",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "passive",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 3,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 337,
+   "name": "解除陷阱",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "passive",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 3,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 338,
+   "name": "自癒１",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "move_regen",
+   "weather_effect": "heal_scale_at_move",
+   "evidence": [
+    "tkskill_elements: element=无",
+    "BattleScene._apply_move_regen / weather_heal_probe"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 3,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "verified"
+  },
+  {
+   "index": 339,
+   "name": "自癒２",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "move_regen",
+   "weather_effect": "heal_scale_at_move",
+   "evidence": [
+    "tkskill_elements: element=无",
+    "BattleScene._apply_move_regen / weather_heal_probe"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 3,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "verified"
+  },
+  {
+   "index": 340,
+   "name": "自癒３",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "move_regen",
+   "weather_effect": "heal_scale_at_move",
+   "evidence": [
+    "tkskill_elements: element=无",
+    "BattleScene._apply_move_regen / weather_heal_probe"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 3,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "verified"
+  },
+  {
+   "index": 341,
+   "name": "回氣１",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "passive",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 3,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 342,
+   "name": "回氣２",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "passive",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 3,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 343,
+   "name": "回氣３",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "passive",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 3,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 344,
+   "name": "啊！",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 345,
+   "name": "啊！",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 346,
+   "name": "啊！",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 347,
+   "name": "啊！",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 348,
+   "name": "啊！",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  },
+  {
+   "index": 349,
+   "name": "啊！",
+   "element": "无",
+   "damaging": false,
+   "execution_path": "none",
+   "weather_effect": "none",
+   "evidence": [
+    "tkskill_elements: element=无"
+   ],
+   "pending": null,
+   "variants": 0,
+   "hp_damage_max": 0,
+   "hp_restore": false,
+   "cure": [],
+   "inflict": [],
+   "skill_type": 0,
+   "atk_type": 0,
+   "kon_variants": [],
+   "mp_damage_max": 0,
+   "hp_restore_max": 0,
+   "mp_restore_max": 0,
+   "acceptance": "not_applicable"
+  }
+ ],
+ "manual_review": {
+  "108": "劍一",
+  "109": "劍三",
+  "110": "劍七",
+  "116": "殺神斬",
+  "142": "天搖地動",
+  "202": "星之舞",
+  "conclusion": "均无元素标签；不为凑覆盖生造标签；名称/特效颜色不作为元素证据；待原版 TKKon/说明与实机核对。",
+  "note_116": "用户所称“天地能量”在当前 tkskill 名称表不存在；117=神並天地（治疗）。"
+ },
+ "traps": {
+  "4": "土",
+  "6": "水",
+  "7": "火",
+  "9": "毒"
+ },
+ "trap_no_element": [
+  5,
+  8
+ ],
+ "trap_kind": {
+  "4": 1,
+  "5": 2,
+  "6": 3,
+  "7": 4,
+  "8": 5,
+  "9": 6
+ },
+ "trap_note": "trap 键是技能ID字符串 4/6/7/9；5/8 无元素；kind=skill_id-3 只用于基础伤害；skill 9 对应 kind 6，不是 kind 9。"
+}

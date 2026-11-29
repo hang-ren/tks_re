@@ -1,0 +1,70 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://features/ui/minigames/Type4.gd" id="BoardScript"]
+
+[ext_resource type="PackedScene" path="res://features/ui/components/MinigameBallTile.tscn" id="Template"]
+
+[node name="Type4" type="Control"]
+script = ExtResource("BoardScript")
+anchors_preset = 0
+offset_left = 48.0
+offset_top = 68.0
+offset_right = 280.0
+offset_bottom = 368.0
+mouse_filter = 2
+
+[node name="T4LeftButtons0" parent="." instance=ExtResource("Template")]
+
+[node name="T4LeftButtons1" parent="." instance=ExtResource("Template")]
+offset_top = 38.0
+offset_bottom = 76.0
+
+[node name="T4LeftButtons2" parent="." instance=ExtResource("Template")]
+offset_top = 76.0
+offset_bottom = 114.0
+
+[node name="T4LeftButtons3" parent="." instance=ExtResource("Template")]
+offset_top = 114.0
+offset_bottom = 152.0
+
+[node name="T4LeftButtons4" parent="." instance=ExtResource("Template")]
+offset_top = 152.0
+offset_bottom = 190.0
+
+[node name="T4LeftButtons5" parent="." instance=ExtResource("Template")]
+offset_top = 190.0
+offset_bottom = 228.0
+
+[node name="T4PoolButtons0" parent="." instance=ExtResource("Template")]
+offset_left = 115.0
+offset_right = 230.0
+
+[node name="T4PoolButtons1" parent="." instance=ExtResource("Template")]
+offset_left = 115.0
+offset_top = 38.0
+offset_right = 230.0
+offset_bottom = 76.0
+
+[node name="T4PoolButtons2" parent="." instance=ExtResource("Template")]
+offset_left = 115.0
+offset_top = 76.0
+offset_right = 230.0
+offset_bottom = 114.0
+
+[node name="T4PoolButtons3" parent="." instance=ExtResource("Template")]
+offset_left = 115.0
+offset_top = 114.0
+offset_right = 230.0
+offset_bottom = 152.0
+
+[node name="T4PoolButtons4" parent="." instance=ExtResource("Template")]
+offset_left = 115.0
+offset_top = 152.0
+offset_right = 230.0
+offset_bottom = 190.0
+
+[node name="T4PoolButtons5" parent="." instance=ExtResource("Template")]
+offset_left = 115.0
+offset_top = 190.0
+offset_right = 230.0
+offset_bottom = 228.0

@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[node name="Category" type="Button"]
+custom_minimum_size = Vector2(82, 26)
+offset_right = 82.0
+offset_bottom = 26.0
+focus_mode = 0
+theme_override_colors/font_color = Color(0.9, 0.86, 0.76, 1)
+theme_override_colors/font_hover_color = Color(1, 0.9, 0.6, 1)
+theme_override_font_sizes/font_size = 13

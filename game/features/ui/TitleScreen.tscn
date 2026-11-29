@@ -1,0 +1,242 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://features/ui/TitleScreen.gd" id="1_n61vk"]
+[ext_resource type="Texture2D" path="res://art/title_bg.png" id="2_bg"]
+[ext_resource type="Texture2D" path="res://art/ui/title_ink.png" id="3_title"]
+[ext_resource type="Texture2D" path="res://art/ui/menu_idle_new.png" id="4_new_idle"]
+[ext_resource type="Texture2D" path="res://art/ui/menu_idle_cont.png" id="6_cont_idle"]
+[ext_resource type="Texture2D" path="res://art/ui/menu_idle_quit.png" id="8_quit_idle"]
+
+[sub_resource type="Gradient" id="Gradient_vmwni"]
+offsets = PackedFloat32Array(0, 0.22, 0.55, 0.82, 1)
+colors = PackedColorArray(0.02, 0.02, 0.03, 0.62, 0.02, 0.02, 0.03, 0.18, 0.03, 0.025, 0.02, 0.22, 0.02, 0.017, 0.012, 0.68, 0.015, 0.012, 0.01, 0.9)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_uokwc"]
+gradient = SubResource("Gradient_vmwni")
+width = 16
+fill_to = Vector2(0, 1)
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_clbwv"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_7iobu"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_ofbvf"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_un7gl"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_kk1xr"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_2rcga"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_wc1a6"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_0uxyj"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_ou0lc"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_gtu8t"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_dqdle"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_4hnpb"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_i8v8l"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_xmqjg"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_5yb8w"]
+
+[sub_resource type="SystemFont" id="SystemFont_6vu68"]
+font_names = PackedStringArray("Heiti SC", "Hiragino Sans GB", "PingFang SC", "PingFang TC", "Heiti TC")
+
+[sub_resource type="SystemFont" id="SystemFont_ubs8n"]
+font_names = PackedStringArray("Kaiti SC", "STKaiti", "Songti SC", "PingFang SC")
+font_weight = 600
+
+[node name="TitleScreen" type="Control"]
+process_mode = 3
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("1_n61vk")
+
+[node name="BackgroundFallback" type="ColorRect" parent="."]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.09, 0.1, 0.09, 1)
+
+[node name="Background" type="TextureRect" parent="."]
+texture = ExtResource("2_bg")
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 6
+
+[node name="Shade" type="TextureRect" parent="."]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+texture = SubResource("GradientTexture2D_uokwc")
+expand_mode = 1
+
+[node name="EmberLayer" type="Node2D" parent="."]
+unique_name_in_owner = true
+
+[node name="Embers" type="CPUParticles2D" parent="EmberLayer"]
+modulate = Color(1, 1, 1, 0.8)
+position = Vector2(320, 250)
+amount = 44
+lifetime = 9.0
+preprocess = 9.0
+emission_shape = 3
+emission_rect_extents = Vector2(330, 250)
+direction = Vector2(0, -1)
+spread = 24.0
+gravity = Vector2(0, -5)
+initial_velocity_min = 3.0
+initial_velocity_max = 9.0
+scale_amount_min = 0.3
+scale_amount_max = 0.85
+color = Color(1, 0.86, 0.58, 0.5)
+
+[node name="Content" type="Control" parent="."]
+unique_name_in_owner = true
+anchors_preset = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="TitleArt" type="TextureRect" parent="Content"]
+texture = ExtResource("3_title")
+texture_filter = 2
+layout_mode = 0
+offset_left = 59.0
+offset_top = 24.0
+offset_right = 581.0
+offset_bottom = 143.17358
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="TitleFallback" type="Label" parent="Content"]
+visible = false
+layout_mode = 0
+offset_top = 26.0
+offset_right = 640.0
+offset_bottom = 110.0
+horizontal_alignment = 1
+text = "三国群侠传"
+theme_override_fonts/font = SubResource("SystemFont_ubs8n")
+theme_override_font_sizes/font_size = 58
+theme_override_colors/font_color = Color(0.97, 0.88, 0.64, 1)
+theme_override_colors/font_outline_color = Color(0.16, 0.1, 0.04, 0.9)
+theme_override_constants/outline_size = 8
+
+[node name="NewButton" type="Button" parent="Content"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 200.0
+offset_top = 290.0
+offset_right = 427.0
+offset_bottom = 336.0
+focus_neighbor_top = NodePath("/root/UIExport/TitleScreen/@Control@84/@Button@91")
+focus_neighbor_bottom = NodePath("/root/UIExport/TitleScreen/@Control@84/@Button@91")
+theme_override_styles/normal = SubResource("StyleBoxEmpty_clbwv")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_7iobu")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_ofbvf")
+theme_override_styles/disabled = SubResource("StyleBoxEmpty_un7gl")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_kk1xr")
+
+[node name="Art" type="TextureRect" parent="Content/NewButton"]
+texture = ExtResource("4_new_idle")
+texture_filter = 1
+layout_mode = 0
+offset_right = 227.0
+offset_bottom = 50.0
+mouse_filter = 2
+expand_mode = 1
+
+[node name="ContinueButton" type="Button" parent="Content"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 200.0
+offset_top = 334.0
+offset_right = 427.0
+offset_bottom = 380.0
+focus_mode = 0
+theme_override_styles/normal = SubResource("StyleBoxEmpty_2rcga")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_wc1a6")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_0uxyj")
+theme_override_styles/disabled = SubResource("StyleBoxEmpty_ou0lc")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_gtu8t")
+disabled = true
+
+[node name="Art" type="TextureRect" parent="Content/ContinueButton"]
+texture = ExtResource("6_cont_idle")
+modulate = Color(0.45, 0.43, 0.39, 0.8)
+texture_filter = 1
+layout_mode = 0
+offset_right = 230.0
+offset_bottom = 53.0
+mouse_filter = 2
+expand_mode = 1
+
+[node name="QuitButton" type="Button" parent="Content"]
+layout_mode = 0
+offset_left = 200.0
+offset_top = 378.0
+offset_right = 427.0
+offset_bottom = 424.0
+focus_neighbor_top = NodePath("/root/UIExport/TitleScreen/@Control@84/@Button@87")
+focus_neighbor_bottom = NodePath("/root/UIExport/TitleScreen/@Control@84/@Button@87")
+theme_override_styles/normal = SubResource("StyleBoxEmpty_dqdle")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_4hnpb")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_i8v8l")
+theme_override_styles/disabled = SubResource("StyleBoxEmpty_xmqjg")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_5yb8w")
+
+[node name="Art" type="TextureRect" parent="Content/QuitButton"]
+texture = ExtResource("8_quit_idle")
+texture_filter = 1
+layout_mode = 0
+offset_right = 231.0
+offset_bottom = 52.0
+mouse_filter = 2
+expand_mode = 1
+
+[node name="Credits" type="Label" parent="Content"]
+layout_mode = 0
+offset_top = 462.0
+offset_right = 640.0
+offset_bottom = 486.0
+theme_override_fonts/font = SubResource("SystemFont_6vu68")
+theme_override_font_sizes/font_size = 10
+theme_override_colors/font_color = Color(0.66, 0.6, 0.48, 0.75)
+text = "原作 漢堂國際 · 逆向资料 TKSSuite（CC BY-NC-SA 4.0）· 非商业同人重制"
+horizontal_alignment = 1
+
+[node name="Version" type="Label" parent="Content"]
+layout_mode = 0
+offset_left = 576.0
+offset_top = 14.0
+offset_right = 624.0
+offset_bottom = 37.0
+theme_override_fonts/font = SubResource("SystemFont_6vu68")
+theme_override_font_sizes/font_size = 11
+theme_override_colors/font_color = Color(0.7, 0.64, 0.5, 0.8)
+text = "v0.2"
+horizontal_alignment = 2
+
+[node name="Fade" type="ColorRect" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0, 0, 0, 1)

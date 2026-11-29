@@ -1,0 +1,58 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+OpenGL API 4.1 Metal - 91.7 - Compatibility - Using Device: Apple - Apple M4 Pro
+
+Assets: /Users/tianzuoxin/Desktop/sanguo/game/assets
+CASE battle=101 mode=player seed=20261112 party=0,1,11
+TURN 0 active=none rng=2603690494914101371 snapshot=4c055409c12da65b3e819ed4708f0ffa81ad9acc6922528b68074d8cd754c30e
+TURN 1 active=true:1:1 rng=2603690494914101371 snapshot=af1d76245af63348b212b90db013b4f9a365f357611fc53e9e7b79c953fc92ad
+TURN 2 active=true:11:2 rng=2603690494914101371 snapshot=96dfc69248791699bf900f47c501810a27925b5542ce5ca96e61fce2bb0cbcbc
+TURN 3 active=true:0:0 rng=-7419229468524189563 snapshot=06034da3e7e3af4d5c2765f164e71453836e67252bb17ff6e9186377a8102a71
+TURN 4 active=true:1:1 rng=8598327316117937055 snapshot=6bcd22a200207ed3baa922a8a245c572da7cf8b1c1038ea81f8b723d8dc1aa99
+TURN 5 active=true:11:2 rng=7655877873218105417 snapshot=9f9454dab6120c7103f01ab6a3f7d00bf757ea614cf127a00d0358089e94fc88
+TURN 6 active=true:0:0 rng=-4030331344850607869 snapshot=fd751b9abd5dded12f19051c45ff20aeb9630d6f8b4a7412282cabf4b2870c63
+TURN 7 active=true:1:1 rng=-4030331344850607869 snapshot=3a338268d9883d41a06b967bda0e48e1c5e8f548ef6b365c8c1c532eec42f90f
+TURN 8 active=true:11:2 rng=-4030331344850607869 snapshot=7497668d55b0e230e169ac8b866afbd46c59e8bdf313c6715dc51817494dee69
+TURN 9 active=false:76:0 rng=-4030331344850607869 snapshot=efad1fd033538ef8460058ada2782b9988e9adfcce0f5e40b92ed3a524735943
+TURN 10 active=false:76:1 rng=-4030331344850607869 snapshot=753a91ed43141f957b01b9da7754b5ad6d9995be19f7f19c144b34f6dbc8c09c
+TURN 11 active=true:0:0 rng=-4030331344850607869 snapshot=0924897a919639df381a06869c65547fc95f531ced2c051c0a0820e9394017ea
+TURN 12 active=false:76:3 rng=7946317086422658125 snapshot=d304ab95e551ecc9f885f3b327d8dbf0e1258a9731b9d9b37babfcba5599c89c
+TURN 13 active=false:76:4 rng=7946317086422658125 snapshot=cc7f2218c57e0906e0fd614486d8c24e79ad21b73c5dd0ff0f355f8317f097b9
+TURN 14 active=true:1:1 rng=-7548188406927690585 snapshot=98d9831fcf0e1288f4d713bbc270fc4951a3f01f3aa8e3cef0c6aa6f4086975a
+TURN 15 active=false:76:5 rng=5174659685914796177 snapshot=4cc8fcb35fe9a98859503439f90833414551f3b6c69ade8d16a62e311f4bbdf2
+TURN 16 active=true:11:2 rng=5174659685914796177 snapshot=74fed23132b35ab6039f591c310dc93e10dc4db1427739c12d8abcb94361263c
+TURN 17 active=false:76:7 rng=4810977698182544011 snapshot=2ce6ec2ca1d201fc8622bcde6225d8500ed8a2951c5253e675429f7b17d93039
+TURN 18 active=false:76:9 rng=-5316756175985077995 snapshot=65cda210ad068da13ac90d5120599bed71c6295553cc238008ec2e5cafd57f28
+TURN 19 active=true:0:0 rng=-5316756175985077995 snapshot=4eae44db42b0ca0b17d4a4325853c4b0e89a0357d4b4bacdfa9da69b9573b1ed
+TURN 20 active=false:76:11 rng=-5316756175985077995 snapshot=fb13956737e99e5ae478133a75f27a02ed8aee150491dfa479aecfa9a20072d0
+TURN 21 active=true:1:1 rng=-5316756175985077995 snapshot=eaff2fc5d03853cba7cbab68c372e7637d364cd58d256ddf736164e13dcda3d1
+TURN 22 active=true:11:2 rng=-5316756175985077995 snapshot=efe73349029fae07273716a014410a09c1c59004ce26ea16d8c2e58e254cd115
+TURN 23 active=false:76:14 rng=-4507844312438434129 snapshot=90bbe62062f4b43f4af1b5e55d5a7936a51410ab118c0c287f3bf0aca412c84d
+TURN 24 active=true:1:1 rng=7509991930967081433 snapshot=22f04bf11c638e688a6fe891a5a1845f4a89159d016bcb8cb34301a533674350
+TURN 25 active=true:0:0 rng=7946673746467646739 snapshot=0acea77cac69cec539b239f677333f6b3419531d4c35602a012b245054e16fcc
+TURN 26 active=true:11:2 rng=-5054925292441667875 snapshot=8c4471bef55ced92bb282d34f3ce56f76cdb9329b66675eca8be2a7a15cd0f38
+TURN 27 active=true:1:1 rng=-5054925292441667875 snapshot=260b9f01520e7f598804e047f2d7dfe052ff66531a472bed34b999d35280b035
+TURN 28 active=true:11:2 rng=-5054925292441667875 snapshot=9388a90eb71b3ea6453fe65d33c8537aa627bb047ed482962ea41df913dae915
+TURN 29 active=true:0:0 rng=-4211967947329183305 snapshot=9a67dd7b088808bdab54ad6b60f361bba3703de377cdba22133b9a7c5161f080
+TURN 30 active=true:1:1 rng=-4211967947329183305 snapshot=393b88f304159dde7a387f43d1e83cbfb3d49b3585fc23f891e13ff1a87244ac
+TURN 31 active=true:11:2 rng=-4211967947329183305 snapshot=5843fc2d6dbd573877bc0b42d8cb35316ba3e2a600fc5522f669770890af18b2
+TURN 32 active=true:0:0 rng=-4211967947329183305 snapshot=dfa24ab98cc8612d9048bbab8dc9f3142aa18f0af5436627a4f99e9e26feca30
+TURN 33 active=true:1:1 rng=1942497644163070154 snapshot=bf5bfe0f9e0a2c71c19341289b25ebcc1921a25b6cfee81a7fa41474be24ab2d
+TURN 34 active=true:11:2 rng=-3863867966371804308 snapshot=068f36a091cc539f7771a9128f1f324272774fd6244ba6a6e963b501337e0678
+TURN 35 active=true:0:0 rng=-3863867966371804308 snapshot=594c4cf74b8978810081bd06b5062f685f80ffe16d10112e901ed2498281ee1c
+TURN 36 active=true:1:1 rng=-5460200648773698850 snapshot=2c84a5a6ed9f3b11bd18e541fb75a077736a71148931a36068d0c44634bcdb83
+TURN 37 active=true:11:2 rng=-5460200648773698850 snapshot=07386801a47ee3c3649166f71b16608d01959062e080bf60a20f4e439911bb5f
+TURN 38 active=true:0:0 rng=8105418213394756512 snapshot=e211bbcd45529cf82c19c7fcdf4071df581e331b7045790de176c6fb3c673397
+TURN 39 active=true:1:1 rng=8105418213394756512 snapshot=4599328d499fc8b30ea648a1437f737809a3fc8f4219a4267c0a08ef49160aba
+TURN 40 active=true:11:2 rng=8105418213394756512 snapshot=09960936c65ad7e785984a9686209100d765a7a1755b5d9bc2830fc0245dae71
+TURN 41 active=false:76:3 rng=8105418213394756512 snapshot=e1771b4ca9ebefb7db248368216d2e58f3d135c8b6a019e2dfce64972d548b12
+TURN 42 active=true:1:1 rng=8105418213394756512 snapshot=236c03d2d8cca055a2d1ef33aabd88a484bc27e4e441263eced391d3b57ee8e9
+TURN 43 active=true:11:2 rng=8105418213394756512 snapshot=27d4354b7a4911198d268872d3e24fffb6e244139117c347e9eb60125dd226f2
+TURN 44 active=true:0:0 rng=8105418213394756512 snapshot=18d54bcd60a8f350160fbe042add6b9c26f4b74812192abc2217dc3364a5b1e0
+[battle] rounds=2 actions=44 per_round=18 flag354=2
+[battle] result shot=/tmp/sanguo_a03_accumulation_window_20261112/result.png err=0
+FINAL units=d5b4c822ed4aef2d5fb860155329eb9f61f9454807cb4704dd7a91887f2bf2e8 rng=-4283461341079112142
+REWARDS {"drop_queue":[],"drops":[],"exp":540,"gold":718,"jp":35,"kills":15,"levels":["天翔 升到了 Lv3！"],"personal":{"0":94,"1":76,"11":100},"rounds":2}
+STATE d550f8d1deec0e0c37b23985dc2d9f9e3ee403ca5ae81dc9eeb38f29bdce42dc
+LOG ["  盗贼喽喽 受到 22 点伤害","盗贼喽喽 施展 集  中","盗贼喽喽 施展 刺  击","曹操 攻击 盗贼喽喽","  盗贼喽喽 被击破","  盗贼喽喽 受到 35 点伤害","盗贼喽喽 施展 集  中","关羽 攻击 盗贼喽喽","  盗贼喽喽 被击破","  盗贼喽喽 受到 26 点伤害","盗贼喽喽 施展 刺  击","盗贼喽喽 施展 集  中","盗贼喽喽 施展 集  中","关羽 攻击 盗贼喽喽","  盗贼喽喽 被击破","  盗贼喽喽 受到 27 点伤害","盗贼喽喽 施展 刺  击","曹操 攻击 盗贼喽喽","  盗贼喽喽 被击破","  盗贼喽喽 受到 35 点伤害","天翔 攻击 盗贼喽喽","  盗贼喽喽 被击破","  盗贼喽喽 受到 21 点伤害","关羽 攻击 盗贼喽喽","  盗贼喽喽 被击破","  盗贼喽喽 受到 28 点伤害","天翔 攻击 盗贼喽喽","  盗贼喽喽 闪避了攻击","曹操 攻击 盗贼喽喽","  盗贼喽喽 被击破","  盗贼喽喽 受到 35 点伤害","天翔 攻击 盗贼喽喽","  盗贼喽喽 被击破","  盗贼喽喽 受到 21 点伤害","关羽 攻击 盗贼喽喽","  盗贼喽喽 被击破","  盗贼喽喽 受到 27 点伤害","天翔 攻击 盗贼喽喽","  盗贼喽喽 被击破","  盗贼喽喽 受到 21 点伤害"]
+RESULT_TEXT ["[color=#8ff0f0]获得 Exp[/color]  [color=#ffe066]180[/color]\n[color=#8ff0f0]获得 JP [/color]  [color=#ffe066]35[/color]\n[color=#8ff0f0]获得金钱[/color]  [color=#ffe066]718[/color]\n[color=#9fd6ff]天翔 升到了 Lv3！[/color]","","天翔 攻击 盗贼喽喽\n  盗贼喽喽 被击破\n  盗贼喽喽 受到 21 点伤害"]
+BATTLE_PROBE PASS

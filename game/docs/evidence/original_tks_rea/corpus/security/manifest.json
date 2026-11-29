@@ -1,0 +1,89 @@
+{
+  "schema": 1,
+  "target_name": "loader_payload.bin",
+  "target_sha256": "c000978738a9c544fd3d2689bc8017dd42fdbf9428ae9183c8742baf34dd96c4",
+  "ghidra_version": "12.1.4",
+  "original_executable_path": "/private/tmp/sanguo-original-payload-v1/loader_payload.bin",
+  "workspace_artifact_path": "/Users/tianzuoxin/Desktop/sanguo/tools/research/workspaces/original_tks/artifacts/loader_payload.bin",
+  "image_base": "0x10000000",
+  "started_at": "2026-11-14T02:43:25.298433Z",
+  "state": "completed",
+  "timeout_seconds": 30,
+  "counter_scope": "processed/cached/reused_legacy/decompiled count this invocation only; stored_legacy_records counts persistent provenance.",
+  "internal_count": 207,
+  "function_manager_count": 295,
+  "memory_blocks": [
+    {
+      "name": "Headers",
+      "start": "0x10000000",
+      "end_inclusive": "0x10000fff",
+      "size": 4096,
+      "execute": false,
+      "initialized": true
+    },
+    {
+      "name": ".text",
+      "start": "0x10001000",
+      "end_inclusive": "0x1000bfff",
+      "size": 45056,
+      "execute": true,
+      "initialized": true
+    },
+    {
+      "name": ".rdata",
+      "start": "0x1000c000",
+      "end_inclusive": "0x1000cfff",
+      "size": 4096,
+      "execute": false,
+      "initialized": true
+    },
+    {
+      "name": ".data",
+      "start": "0x1000d000",
+      "end_inclusive": "0x1000f5c3",
+      "size": 9668,
+      "execute": false,
+      "initialized": true
+    },
+    {
+      "name": ".rsrc",
+      "start": "0x10010000",
+      "end_inclusive": "0x10010fff",
+      "size": 4096,
+      "execute": false,
+      "initialized": true
+    },
+    {
+      "name": ".reloc",
+      "start": "0x10011000",
+      "end_inclusive": "0x10011fff",
+      "size": 4096,
+      "execute": false,
+      "initialized": true
+    },
+    {
+      "name": "tdb",
+      "start": "0xffdff000",
+      "end_inclusive": "0xffdfffff",
+      "size": 4096,
+      "execute": false,
+      "initialized": true
+    }
+  ],
+  "function_body_union_bytes": 40759,
+  "executable_bytes": 45056,
+  "executable_bytes_outside_functions": 4297,
+  "scope": "Recognized functions and known static references; indirect targets and unidentified code remain incomplete. No target execution or auto-analysis.",
+  "external_count": 88,
+  "reference_count": 6488,
+  "computed_flow_count": 372,
+  "processed": 207,
+  "cached": 207,
+  "reused_legacy": 0,
+  "decompiled": 0,
+  "stored_legacy_records": 13,
+  "status_counts": {
+    "complete": 207
+  },
+  "finished_at": "2026-11-14T02:43:25.919997Z"
+}

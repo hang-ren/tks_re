@@ -1,0 +1,10168 @@
+{
+  "method": "Static Python transcription of archived original C and exact-entry assembly; not Windows runtime",
+  "scope": "Initial hero d50/footprint, original TKMat portal arrivals, unmodified L2; no story scripts or input events",
+  "mat_sha256": "71fb21c7c454a47a91878e8e13a001ce85747ba793c009e132ac7e8ad801dce8",
+  "restored_target_sha256": "56e2bd4f12230feff3f93a5abc8fb88111e1809b4436c9e0cb0333fc19250d23",
+  "footprint": [
+    18,
+    16
+  ],
+  "d50_step_budget": 8,
+  "functions": [
+    {
+      "file": "game/docs/evidence/original_tks_rea/headless/game-00407430.json",
+      "sha256": "914c470e76ead369761d26b310564b07942b84706404a21e9cfb460cf098b8d8"
+    },
+    {
+      "file": "game/docs/evidence/original_tks_rea/headless/game-004075c0.json",
+      "sha256": "dc8a45ea203f71bd615a26687f90812c82f491abbccaaa95edf91920c6277094"
+    },
+    {
+      "file": "game/docs/evidence/original_tks_rea/headless/game-0040723c.json",
+      "sha256": "87b6a6939daa47da7773b21ff6483e187140a667df6d4f715b955e59b175d7ba"
+    },
+    {
+      "file": "game/docs/evidence/original_tks_rea/headless/game-00407aa8.json",
+      "sha256": "0ee6d19a90579dff4ba92aa7272b062170b63b3dd1b514c5774987c6e9e6c923"
+    },
+    {
+      "file": "game/docs/evidence/original_tks_rea/headless/game-0040818c.json",
+      "sha256": "b1c42d57520ddec621aa5c8208d14096d53529bcd95e3615a77fc2a31311bf1e"
+    },
+    {
+      "file": "game/docs/evidence/original_tks_rea/headless/game-004099b0.json",
+      "sha256": "9456718363bd5d4e512159106b321220c4d69926f5737299417c698c2037b954"
+    }
+  ],
+  "kernel": {
+    "directions": [
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          91,
+          91
+        ],
+        "mode": 4,
+        "direction": 8
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          91,
+          94
+        ],
+        "mode": 4,
+        "direction": 7
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          91,
+          95
+        ],
+        "mode": 4,
+        "direction": 6
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          91,
+          96
+        ],
+        "mode": 4,
+        "direction": 6
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          91,
+          97
+        ],
+        "mode": 4,
+        "direction": 6
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          91,
+          99
+        ],
+        "mode": 4,
+        "direction": 6
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          91,
+          100
+        ],
+        "mode": 4,
+        "direction": 6
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          91,
+          101
+        ],
+        "mode": 4,
+        "direction": 6
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          91,
+          103
+        ],
+        "mode": 4,
+        "direction": 6
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          91,
+          109
+        ],
+        "mode": 4,
+        "direction": 5
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          97,
+          91
+        ],
+        "mode": 4,
+        "direction": 8
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          97,
+          94
+        ],
+        "mode": 4,
+        "direction": 8
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          97,
+          95
+        ],
+        "mode": 4,
+        "direction": 5
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          97,
+          96
+        ],
+        "mode": 4,
+        "direction": 5
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          97,
+          97
+        ],
+        "mode": 4,
+        "direction": 5
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          97,
+          99
+        ],
+        "mode": 4,
+        "direction": 6
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          97,
+          100
+        ],
+        "mode": 4,
+        "direction": 6
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          97,
+          101
+        ],
+        "mode": 4,
+        "direction": 6
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          97,
+          103
+        ],
+        "mode": 4,
+        "direction": 5
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          97,
+          109
+        ],
+        "mode": 4,
+        "direction": 5
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          99,
+          91
+        ],
+        "mode": 4,
+        "direction": 8
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          99,
+          94
+        ],
+        "mode": 4,
+        "direction": 8
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          99,
+          95
+        ],
+        "mode": 4,
+        "direction": 5
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          99,
+          96
+        ],
+        "mode": 4,
+        "direction": 5
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          99,
+          97
+        ],
+        "mode": 4,
+        "direction": 5
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          99,
+          99
+        ],
+        "mode": 4,
+        "direction": 5
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          99,
+          100
+        ],
+        "mode": 4,
+        "direction": 6
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          99,
+          101
+        ],
+        "mode": 4,
+        "direction": 5
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          99,
+          103
+        ],
+        "mode": 4,
+        "direction": 5
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          99,
+          109
+        ],
+        "mode": 4,
+        "direction": 5
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          100,
+          91
+        ],
+        "mode": 4,
+        "direction": 8
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          100,
+          94
+        ],
+        "mode": 4,
+        "direction": 8
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          100,
+          95
+        ],
+        "mode": 4,
+        "direction": 5
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          100,
+          96
+        ],
+        "mode": 4,
+        "direction": 5
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          100,
+          97
+        ],
+        "mode": 4,
+        "direction": 5
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          100,
+          99
+        ],
+        "mode": 4,
+        "direction": 5
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          100,
+          100
+        ],
+        "mode": 4,
+        "direction": 5
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          100,
+          101
+        ],
+        "mode": 4,
+        "direction": 5
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          100,
+          103
+        ],
+        "mode": 4,
+        "direction": 5
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          100,
+          109
+        ],
+        "mode": 4,
+        "direction": 5
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          101,
+          91
+        ],
+        "mode": 4,
+        "direction": 1
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          101,
+          94
+        ],
+        "mode": 4,
+        "direction": 1
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          101,
+          95
+        ],
+        "mode": 4,
+        "direction": 4
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          101,
+          96
+        ],
+        "mode": 4,
+        "direction": 4
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          101,
+          97
+        ],
+        "mode": 4,
+        "direction": 4
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          101,
+          99
+        ],
+        "mode": 4,
+        "direction": 4
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          101,
+          100
+        ],
+        "mode": 4,
+        "direction": 3
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          101,
+          101
+        ],
+        "mode": 4,
+        "direction": 4
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          101,
+          103
+        ],
+        "mode": 4,
+        "direction": 4
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          101,
+          109
+        ],
+        "mode": 4,
+        "direction": 4
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          103,
+          91
+        ],
+        "mode": 4,
+        "direction": 1
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          103,
+          94
+        ],
+        "mode": 4,
+        "direction": 1
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          103,
+          95
+        ],
+        "mode": 4,
+        "direction": 4
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          103,
+          96
+        ],
+        "mode": 4,
+        "direction": 4
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          103,
+          97
+        ],
+        "mode": 4,
+        "direction": 4
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          103,
+          99
+        ],
+        "mode": 4,
+        "direction": 3
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          103,
+          100
+        ],
+        "mode": 4,
+        "direction": 3
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          103,
+          101
+        ],
+        "mode": 4,
+        "direction": 3
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          103,
+          103
+        ],
+        "mode": 4,
+        "direction": 4
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          103,
+          109
+        ],
+        "mode": 4,
+        "direction": 4
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          109,
+          91
+        ],
+        "mode": 4,
+        "direction": 1
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          109,
+          94
+        ],
+        "mode": 4,
+        "direction": 2
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          109,
+          95
+        ],
+        "mode": 4,
+        "direction": 3
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          109,
+          96
+        ],
+        "mode": 4,
+        "direction": 3
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          109,
+          97
+        ],
+        "mode": 4,
+        "direction": 3
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          109,
+          99
+        ],
+        "mode": 4,
+        "direction": 3
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          109,
+          100
+        ],
+        "mode": 4,
+        "direction": 3
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          109,
+          101
+        ],
+        "mode": 4,
+        "direction": 3
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          109,
+          103
+        ],
+        "mode": 4,
+        "direction": 3
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          109,
+          109
+        ],
+        "mode": 4,
+        "direction": 4
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          91,
+          91
+        ],
+        "mode": 8,
+        "direction": 8
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          91,
+          94
+        ],
+        "mode": 8,
+        "direction": 8
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          91,
+          95
+        ],
+        "mode": 8,
+        "direction": 8
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          91,
+          96
+        ],
+        "mode": 8,
+        "direction": 8
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          91,
+          97
+        ],
+        "mode": 8,
+        "direction": 8
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          91,
+          99
+        ],
+        "mode": 8,
+        "direction": 7
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          91,
+          100
+        ],
+        "mode": 8,
+        "direction": 7
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          91,
+          101
+        ],
+        "mode": 8,
+        "direction": 7
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          91,
+          103
+        ],
+        "mode": 8,
+        "direction": 6
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          91,
+          109
+        ],
+        "mode": 8,
+        "direction": 6
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          97,
+          91
+        ],
+        "mode": 8,
+        "direction": 8
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          97,
+          94
+        ],
+        "mode": 8,
+        "direction": 8
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          97,
+          95
+        ],
+        "mode": 8,
+        "direction": 8
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          97,
+          96
+        ],
+        "mode": 8,
+        "direction": 8
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          97,
+          97
+        ],
+        "mode": 8,
+        "direction": 8
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          97,
+          99
+        ],
+        "mode": 8,
+        "direction": 8
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          97,
+          100
+        ],
+        "mode": 8,
+        "direction": 7
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          97,
+          101
+        ],
+        "mode": 8,
+        "direction": 6
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          97,
+          103
+        ],
+        "mode": 8,
+        "direction": 6
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          97,
+          109
+        ],
+        "mode": 8,
+        "direction": 6
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          99,
+          91
+        ],
+        "mode": 8,
+        "direction": 1
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          99,
+          94
+        ],
+        "mode": 8,
+        "direction": 1
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          99,
+          95
+        ],
+        "mode": 8,
+        "direction": 1
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          99,
+          96
+        ],
+        "mode": 8,
+        "direction": 1
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          99,
+          97
+        ],
+        "mode": 8,
+        "direction": 8
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          99,
+          99
+        ],
+        "mode": 8,
+        "direction": 8
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          99,
+          100
+        ],
+        "mode": 8,
+        "direction": 7
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          99,
+          101
+        ],
+        "mode": 8,
+        "direction": 6
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          99,
+          103
+        ],
+        "mode": 8,
+        "direction": 6
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          99,
+          109
+        ],
+        "mode": 8,
+        "direction": 5
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          100,
+          91
+        ],
+        "mode": 8,
+        "direction": 1
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          100,
+          94
+        ],
+        "mode": 8,
+        "direction": 1
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          100,
+          95
+        ],
+        "mode": 8,
+        "direction": 1
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          100,
+          96
+        ],
+        "mode": 8,
+        "direction": 1
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          100,
+          97
+        ],
+        "mode": 8,
+        "direction": 1
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          100,
+          99
+        ],
+        "mode": 8,
+        "direction": 1
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          100,
+          100
+        ],
+        "mode": 8,
+        "direction": 6
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          100,
+          101
+        ],
+        "mode": 8,
+        "direction": 5
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          100,
+          103
+        ],
+        "mode": 8,
+        "direction": 5
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          100,
+          109
+        ],
+        "mode": 8,
+        "direction": 5
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          101,
+          91
+        ],
+        "mode": 8,
+        "direction": 1
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          101,
+          94
+        ],
+        "mode": 8,
+        "direction": 1
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          101,
+          95
+        ],
+        "mode": 8,
+        "direction": 1
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          101,
+          96
+        ],
+        "mode": 8,
+        "direction": 1
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          101,
+          97
+        ],
+        "mode": 8,
+        "direction": 2
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          101,
+          99
+        ],
+        "mode": 8,
+        "direction": 2
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          101,
+          100
+        ],
+        "mode": 8,
+        "direction": 3
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          101,
+          101
+        ],
+        "mode": 8,
+        "direction": 4
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          101,
+          103
+        ],
+        "mode": 8,
+        "direction": 4
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          101,
+          109
+        ],
+        "mode": 8,
+        "direction": 5
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          103,
+          91
+        ],
+        "mode": 8,
+        "direction": 2
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          103,
+          94
+        ],
+        "mode": 8,
+        "direction": 2
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          103,
+          95
+        ],
+        "mode": 8,
+        "direction": 2
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          103,
+          96
+        ],
+        "mode": 8,
+        "direction": 2
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          103,
+          97
+        ],
+        "mode": 8,
+        "direction": 2
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          103,
+          99
+        ],
+        "mode": 8,
+        "direction": 2
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          103,
+          100
+        ],
+        "mode": 8,
+        "direction": 3
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          103,
+          101
+        ],
+        "mode": 8,
+        "direction": 4
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          103,
+          103
+        ],
+        "mode": 8,
+        "direction": 4
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          103,
+          109
+        ],
+        "mode": 8,
+        "direction": 4
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          109,
+          91
+        ],
+        "mode": 8,
+        "direction": 2
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          109,
+          94
+        ],
+        "mode": 8,
+        "direction": 2
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          109,
+          95
+        ],
+        "mode": 8,
+        "direction": 2
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          109,
+          96
+        ],
+        "mode": 8,
+        "direction": 2
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          109,
+          97
+        ],
+        "mode": 8,
+        "direction": 2
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          109,
+          99
+        ],
+        "mode": 8,
+        "direction": 3
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          109,
+          100
+        ],
+        "mode": 8,
+        "direction": 3
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          109,
+          101
+        ],
+        "mode": 8,
+        "direction": 3
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          109,
+          103
+        ],
+        "mode": 8,
+        "direction": 4
+      },
+      {
+        "start": [
+          100,
+          100
+        ],
+        "target": [
+          109,
+          109
+        ],
+        "mode": 8,
+        "direction": 4
+      }
+    ],
+    "lines": [
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          18,
+          12
+        ],
+        "budget": 0,
+        "points": []
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          18,
+          12
+        ],
+        "budget": 1,
+        "points": [
+          [
+            11,
+            10
+          ]
+        ]
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          18,
+          12
+        ],
+        "budget": 3,
+        "points": [
+          [
+            11,
+            10
+          ],
+          [
+            12,
+            10
+          ],
+          [
+            13,
+            10
+          ]
+        ]
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          18,
+          12
+        ],
+        "budget": 8,
+        "points": [
+          [
+            11,
+            10
+          ],
+          [
+            12,
+            10
+          ],
+          [
+            13,
+            10
+          ],
+          [
+            14,
+            11
+          ],
+          [
+            15,
+            11
+          ],
+          [
+            16,
+            11
+          ],
+          [
+            17,
+            11
+          ],
+          [
+            18,
+            12
+          ]
+        ]
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          12,
+          18
+        ],
+        "budget": 0,
+        "points": []
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          12,
+          18
+        ],
+        "budget": 1,
+        "points": [
+          [
+            10,
+            11
+          ]
+        ]
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          12,
+          18
+        ],
+        "budget": 3,
+        "points": [
+          [
+            10,
+            11
+          ],
+          [
+            10,
+            12
+          ],
+          [
+            10,
+            13
+          ]
+        ]
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          12,
+          18
+        ],
+        "budget": 8,
+        "points": [
+          [
+            10,
+            11
+          ],
+          [
+            10,
+            12
+          ],
+          [
+            10,
+            13
+          ],
+          [
+            11,
+            14
+          ],
+          [
+            11,
+            15
+          ],
+          [
+            11,
+            16
+          ],
+          [
+            11,
+            17
+          ],
+          [
+            12,
+            18
+          ]
+        ]
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          2,
+          12
+        ],
+        "budget": 0,
+        "points": []
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          2,
+          12
+        ],
+        "budget": 1,
+        "points": [
+          [
+            9,
+            10
+          ]
+        ]
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          2,
+          12
+        ],
+        "budget": 3,
+        "points": [
+          [
+            9,
+            10
+          ],
+          [
+            8,
+            10
+          ],
+          [
+            7,
+            10
+          ]
+        ]
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          2,
+          12
+        ],
+        "budget": 8,
+        "points": [
+          [
+            9,
+            10
+          ],
+          [
+            8,
+            10
+          ],
+          [
+            7,
+            10
+          ],
+          [
+            6,
+            11
+          ],
+          [
+            5,
+            11
+          ],
+          [
+            4,
+            11
+          ],
+          [
+            3,
+            11
+          ],
+          [
+            2,
+            12
+          ]
+        ]
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          12,
+          2
+        ],
+        "budget": 0,
+        "points": []
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          12,
+          2
+        ],
+        "budget": 1,
+        "points": [
+          [
+            10,
+            9
+          ]
+        ]
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          12,
+          2
+        ],
+        "budget": 3,
+        "points": [
+          [
+            10,
+            9
+          ],
+          [
+            10,
+            8
+          ],
+          [
+            10,
+            7
+          ]
+        ]
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          12,
+          2
+        ],
+        "budget": 8,
+        "points": [
+          [
+            10,
+            9
+          ],
+          [
+            10,
+            8
+          ],
+          [
+            10,
+            7
+          ],
+          [
+            11,
+            6
+          ],
+          [
+            11,
+            5
+          ],
+          [
+            11,
+            4
+          ],
+          [
+            11,
+            3
+          ],
+          [
+            12,
+            2
+          ]
+        ]
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          2,
+          8
+        ],
+        "budget": 0,
+        "points": []
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          2,
+          8
+        ],
+        "budget": 1,
+        "points": [
+          [
+            9,
+            10
+          ]
+        ]
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          2,
+          8
+        ],
+        "budget": 3,
+        "points": [
+          [
+            9,
+            10
+          ],
+          [
+            8,
+            10
+          ],
+          [
+            7,
+            10
+          ]
+        ]
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          2,
+          8
+        ],
+        "budget": 8,
+        "points": [
+          [
+            9,
+            10
+          ],
+          [
+            8,
+            10
+          ],
+          [
+            7,
+            10
+          ],
+          [
+            6,
+            9
+          ],
+          [
+            5,
+            9
+          ],
+          [
+            4,
+            9
+          ],
+          [
+            3,
+            9
+          ],
+          [
+            2,
+            8
+          ]
+        ]
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          10,
+          10
+        ],
+        "budget": 0,
+        "points": []
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          10,
+          10
+        ],
+        "budget": 1,
+        "points": []
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          10,
+          10
+        ],
+        "budget": 3,
+        "points": []
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          10,
+          10
+        ],
+        "budget": 8,
+        "points": []
+      }
+    ],
+    "size": [
+      40,
+      40
+    ],
+    "foot": [
+      3,
+      3
+    ],
+    "walls": [
+      [
+        23,
+        7
+      ],
+      [
+        23,
+        8
+      ],
+      [
+        23,
+        9
+      ],
+      [
+        23,
+        10
+      ],
+      [
+        23,
+        11
+      ],
+      [
+        23,
+        12
+      ],
+      [
+        23,
+        13
+      ],
+      [
+        23,
+        14
+      ],
+      [
+        23,
+        15
+      ],
+      [
+        23,
+        16
+      ],
+      [
+        23,
+        17
+      ],
+      [
+        23,
+        18
+      ],
+      [
+        23,
+        19
+      ],
+      [
+        23,
+        22
+      ],
+      [
+        23,
+        23
+      ],
+      [
+        23,
+        24
+      ],
+      [
+        23,
+        25
+      ],
+      [
+        23,
+        26
+      ],
+      [
+        23,
+        27
+      ],
+      [
+        23,
+        28
+      ],
+      [
+        23,
+        29
+      ],
+      [
+        23,
+        30
+      ],
+      [
+        23,
+        31
+      ],
+      [
+        23,
+        32
+      ],
+      [
+        23,
+        33
+      ],
+      [
+        5,
+        14
+      ],
+      [
+        6,
+        14
+      ],
+      [
+        7,
+        14
+      ],
+      [
+        8,
+        14
+      ],
+      [
+        9,
+        14
+      ],
+      [
+        10,
+        14
+      ],
+      [
+        11,
+        14
+      ],
+      [
+        12,
+        14
+      ],
+      [
+        13,
+        14
+      ],
+      [
+        14,
+        14
+      ],
+      [
+        15,
+        14
+      ],
+      [
+        16,
+        14
+      ],
+      [
+        17,
+        14
+      ],
+      [
+        9,
+        30
+      ],
+      [
+        36,
+        36
+      ]
+    ],
+    "ticks": [
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          10,
+          3
+        ],
+        "mode": 4,
+        "budget": 0,
+        "position": [
+          10,
+          10
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          10,
+          3
+        ],
+        "mode": 4,
+        "budget": 1,
+        "position": [
+          10,
+          9
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          10,
+          3
+        ],
+        "mode": 4,
+        "budget": 3,
+        "position": [
+          10,
+          7
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          10,
+          3
+        ],
+        "mode": 4,
+        "budget": 8,
+        "position": [
+          10,
+          3
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          10,
+          3
+        ],
+        "mode": 8,
+        "budget": 0,
+        "position": [
+          10,
+          10
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          10,
+          3
+        ],
+        "mode": 8,
+        "budget": 1,
+        "position": [
+          10,
+          9
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          10,
+          3
+        ],
+        "mode": 8,
+        "budget": 3,
+        "position": [
+          10,
+          7
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          10,
+          3
+        ],
+        "mode": 8,
+        "budget": 8,
+        "position": [
+          10,
+          3
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          17,
+          3
+        ],
+        "mode": 4,
+        "budget": 0,
+        "position": [
+          10,
+          10
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          17,
+          3
+        ],
+        "mode": 4,
+        "budget": 1,
+        "position": [
+          11,
+          9
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          17,
+          3
+        ],
+        "mode": 4,
+        "budget": 3,
+        "position": [
+          13,
+          7
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          17,
+          3
+        ],
+        "mode": 4,
+        "budget": 8,
+        "position": [
+          17,
+          3
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          17,
+          3
+        ],
+        "mode": 8,
+        "budget": 0,
+        "position": [
+          10,
+          10
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          17,
+          3
+        ],
+        "mode": 8,
+        "budget": 1,
+        "position": [
+          11,
+          9
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          17,
+          3
+        ],
+        "mode": 8,
+        "budget": 3,
+        "position": [
+          13,
+          7
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          17,
+          3
+        ],
+        "mode": 8,
+        "budget": 8,
+        "position": [
+          17,
+          3
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          17,
+          10
+        ],
+        "mode": 4,
+        "budget": 0,
+        "position": [
+          10,
+          10
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          17,
+          10
+        ],
+        "mode": 4,
+        "budget": 1,
+        "position": [
+          11,
+          10
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          17,
+          10
+        ],
+        "mode": 4,
+        "budget": 3,
+        "position": [
+          13,
+          10
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          17,
+          10
+        ],
+        "mode": 4,
+        "budget": 8,
+        "position": [
+          17,
+          10
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          17,
+          10
+        ],
+        "mode": 8,
+        "budget": 0,
+        "position": [
+          10,
+          10
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          17,
+          10
+        ],
+        "mode": 8,
+        "budget": 1,
+        "position": [
+          11,
+          10
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          17,
+          10
+        ],
+        "mode": 8,
+        "budget": 3,
+        "position": [
+          13,
+          10
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          17,
+          10
+        ],
+        "mode": 8,
+        "budget": 8,
+        "position": [
+          17,
+          10
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          17,
+          17
+        ],
+        "mode": 4,
+        "budget": 0,
+        "position": [
+          10,
+          10
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          17,
+          17
+        ],
+        "mode": 4,
+        "budget": 1,
+        "position": [
+          11,
+          11
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          17,
+          17
+        ],
+        "mode": 4,
+        "budget": 3,
+        "position": [
+          14,
+          11
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          17,
+          17
+        ],
+        "mode": 4,
+        "budget": 8,
+        "position": [
+          19,
+          11
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          17,
+          17
+        ],
+        "mode": 8,
+        "budget": 0,
+        "position": [
+          10,
+          10
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          17,
+          17
+        ],
+        "mode": 8,
+        "budget": 1,
+        "position": [
+          11,
+          11
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          17,
+          17
+        ],
+        "mode": 8,
+        "budget": 3,
+        "position": [
+          14,
+          11
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          17,
+          17
+        ],
+        "mode": 8,
+        "budget": 8,
+        "position": [
+          19,
+          11
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          10,
+          17
+        ],
+        "mode": 4,
+        "budget": 0,
+        "position": [
+          10,
+          10
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          10,
+          17
+        ],
+        "mode": 4,
+        "budget": 1,
+        "position": [
+          10,
+          11
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          10,
+          17
+        ],
+        "mode": 4,
+        "budget": 3,
+        "position": [
+          12,
+          11
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          10,
+          17
+        ],
+        "mode": 4,
+        "budget": 8,
+        "position": [
+          16,
+          11
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          10,
+          17
+        ],
+        "mode": 8,
+        "budget": 0,
+        "position": [
+          10,
+          10
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          10,
+          17
+        ],
+        "mode": 8,
+        "budget": 1,
+        "position": [
+          10,
+          11
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          10,
+          17
+        ],
+        "mode": 8,
+        "budget": 3,
+        "position": [
+          12,
+          11
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          10,
+          17
+        ],
+        "mode": 8,
+        "budget": 8,
+        "position": [
+          16,
+          11
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          3,
+          17
+        ],
+        "mode": 4,
+        "budget": 0,
+        "position": [
+          10,
+          10
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          3,
+          17
+        ],
+        "mode": 4,
+        "budget": 1,
+        "position": [
+          9,
+          11
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          3,
+          17
+        ],
+        "mode": 4,
+        "budget": 3,
+        "position": [
+          9,
+          11
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          3,
+          17
+        ],
+        "mode": 4,
+        "budget": 8,
+        "position": [
+          9,
+          11
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          3,
+          17
+        ],
+        "mode": 8,
+        "budget": 0,
+        "position": [
+          10,
+          10
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          3,
+          17
+        ],
+        "mode": 8,
+        "budget": 1,
+        "position": [
+          9,
+          11
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          3,
+          17
+        ],
+        "mode": 8,
+        "budget": 3,
+        "position": [
+          6,
+          11
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          3,
+          17
+        ],
+        "mode": 8,
+        "budget": 8,
+        "position": [
+          2,
+          12
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          3,
+          10
+        ],
+        "mode": 4,
+        "budget": 0,
+        "position": [
+          10,
+          10
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          3,
+          10
+        ],
+        "mode": 4,
+        "budget": 1,
+        "position": [
+          9,
+          10
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          3,
+          10
+        ],
+        "mode": 4,
+        "budget": 3,
+        "position": [
+          7,
+          10
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          3,
+          10
+        ],
+        "mode": 4,
+        "budget": 8,
+        "position": [
+          3,
+          10
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          3,
+          10
+        ],
+        "mode": 8,
+        "budget": 0,
+        "position": [
+          10,
+          10
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          3,
+          10
+        ],
+        "mode": 8,
+        "budget": 1,
+        "position": [
+          9,
+          10
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          3,
+          10
+        ],
+        "mode": 8,
+        "budget": 3,
+        "position": [
+          7,
+          10
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          3,
+          10
+        ],
+        "mode": 8,
+        "budget": 8,
+        "position": [
+          3,
+          10
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          3,
+          3
+        ],
+        "mode": 4,
+        "budget": 0,
+        "position": [
+          10,
+          10
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          3,
+          3
+        ],
+        "mode": 4,
+        "budget": 1,
+        "position": [
+          9,
+          9
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          3,
+          3
+        ],
+        "mode": 4,
+        "budget": 3,
+        "position": [
+          7,
+          7
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          3,
+          3
+        ],
+        "mode": 4,
+        "budget": 8,
+        "position": [
+          3,
+          3
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          3,
+          3
+        ],
+        "mode": 8,
+        "budget": 0,
+        "position": [
+          10,
+          10
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          3,
+          3
+        ],
+        "mode": 8,
+        "budget": 1,
+        "position": [
+          9,
+          9
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          3,
+          3
+        ],
+        "mode": 8,
+        "budget": 3,
+        "position": [
+          7,
+          7
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          3,
+          3
+        ],
+        "mode": 8,
+        "budget": 8,
+        "position": [
+          3,
+          3
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          19,
+          7
+        ],
+        "mode": 4,
+        "budget": 0,
+        "position": [
+          10,
+          10
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          19,
+          7
+        ],
+        "mode": 4,
+        "budget": 1,
+        "position": [
+          11,
+          10
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          19,
+          7
+        ],
+        "mode": 4,
+        "budget": 3,
+        "position": [
+          13,
+          9
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          19,
+          7
+        ],
+        "mode": 4,
+        "budget": 8,
+        "position": [
+          18,
+          8
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          19,
+          7
+        ],
+        "mode": 8,
+        "budget": 0,
+        "position": [
+          10,
+          10
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          19,
+          7
+        ],
+        "mode": 8,
+        "budget": 1,
+        "position": [
+          11,
+          10
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          19,
+          7
+        ],
+        "mode": 8,
+        "budget": 3,
+        "position": [
+          13,
+          9
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          19,
+          7
+        ],
+        "mode": 8,
+        "budget": 8,
+        "position": [
+          18,
+          8
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          19,
+          6
+        ],
+        "mode": 4,
+        "budget": 0,
+        "position": [
+          10,
+          10
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          19,
+          6
+        ],
+        "mode": 4,
+        "budget": 1,
+        "position": [
+          11,
+          10
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          19,
+          6
+        ],
+        "mode": 4,
+        "budget": 3,
+        "position": [
+          13,
+          9
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          19,
+          6
+        ],
+        "mode": 4,
+        "budget": 8,
+        "position": [
+          18,
+          7
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          19,
+          6
+        ],
+        "mode": 8,
+        "budget": 0,
+        "position": [
+          10,
+          10
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          19,
+          6
+        ],
+        "mode": 8,
+        "budget": 1,
+        "position": [
+          11,
+          10
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          19,
+          6
+        ],
+        "mode": 8,
+        "budget": 3,
+        "position": [
+          13,
+          9
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          19,
+          6
+        ],
+        "mode": 8,
+        "budget": 8,
+        "position": [
+          18,
+          7
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          1,
+          7
+        ],
+        "mode": 4,
+        "budget": 0,
+        "position": [
+          10,
+          10
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          1,
+          7
+        ],
+        "mode": 4,
+        "budget": 1,
+        "position": [
+          9,
+          10
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          1,
+          7
+        ],
+        "mode": 4,
+        "budget": 3,
+        "position": [
+          7,
+          9
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          1,
+          7
+        ],
+        "mode": 4,
+        "budget": 8,
+        "position": [
+          2,
+          8
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          1,
+          7
+        ],
+        "mode": 8,
+        "budget": 0,
+        "position": [
+          10,
+          10
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          1,
+          7
+        ],
+        "mode": 8,
+        "budget": 1,
+        "position": [
+          9,
+          10
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          1,
+          7
+        ],
+        "mode": 8,
+        "budget": 3,
+        "position": [
+          7,
+          9
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          1,
+          7
+        ],
+        "mode": 8,
+        "budget": 8,
+        "position": [
+          2,
+          8
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          1,
+          6
+        ],
+        "mode": 4,
+        "budget": 0,
+        "position": [
+          10,
+          10
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          1,
+          6
+        ],
+        "mode": 4,
+        "budget": 1,
+        "position": [
+          9,
+          10
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          1,
+          6
+        ],
+        "mode": 4,
+        "budget": 3,
+        "position": [
+          7,
+          9
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          1,
+          6
+        ],
+        "mode": 4,
+        "budget": 8,
+        "position": [
+          2,
+          7
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          1,
+          6
+        ],
+        "mode": 8,
+        "budget": 0,
+        "position": [
+          10,
+          10
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          1,
+          6
+        ],
+        "mode": 8,
+        "budget": 1,
+        "position": [
+          9,
+          10
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          1,
+          6
+        ],
+        "mode": 8,
+        "budget": 3,
+        "position": [
+          7,
+          9
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          1,
+          6
+        ],
+        "mode": 8,
+        "budget": 8,
+        "position": [
+          2,
+          7
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          10,
+          10
+        ],
+        "mode": 4,
+        "budget": 0,
+        "position": [
+          10,
+          10
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          10,
+          10
+        ],
+        "mode": 4,
+        "budget": 1,
+        "position": [
+          10,
+          10
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          10,
+          10
+        ],
+        "mode": 4,
+        "budget": 3,
+        "position": [
+          10,
+          10
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          10,
+          10
+        ],
+        "mode": 4,
+        "budget": 8,
+        "position": [
+          10,
+          10
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          10,
+          10
+        ],
+        "mode": 8,
+        "budget": 0,
+        "position": [
+          10,
+          10
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          10,
+          10
+        ],
+        "mode": 8,
+        "budget": 1,
+        "position": [
+          10,
+          10
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          10,
+          10
+        ],
+        "mode": 8,
+        "budget": 3,
+        "position": [
+          10,
+          10
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          10,
+          10
+        ],
+        "target": [
+          10,
+          10
+        ],
+        "mode": 8,
+        "budget": 8,
+        "position": [
+          10,
+          10
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          18,
+          11
+        ],
+        "mode": 4,
+        "budget": 0,
+        "position": [
+          18,
+          18
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          18,
+          11
+        ],
+        "mode": 4,
+        "budget": 1,
+        "position": [
+          18,
+          17
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          18,
+          11
+        ],
+        "mode": 4,
+        "budget": 3,
+        "position": [
+          17,
+          16
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          18,
+          11
+        ],
+        "mode": 4,
+        "budget": 8,
+        "position": [
+          13,
+          16
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          18,
+          11
+        ],
+        "mode": 8,
+        "budget": 0,
+        "position": [
+          18,
+          18
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          18,
+          11
+        ],
+        "mode": 8,
+        "budget": 1,
+        "position": [
+          18,
+          17
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          18,
+          11
+        ],
+        "mode": 8,
+        "budget": 3,
+        "position": [
+          19,
+          16
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          18,
+          11
+        ],
+        "mode": 8,
+        "budget": 8,
+        "position": [
+          18,
+          11
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          25,
+          11
+        ],
+        "mode": 4,
+        "budget": 0,
+        "position": [
+          18,
+          18
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          25,
+          11
+        ],
+        "mode": 4,
+        "budget": 1,
+        "position": [
+          19,
+          17
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          25,
+          11
+        ],
+        "mode": 4,
+        "budget": 3,
+        "position": [
+          20,
+          16
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          25,
+          11
+        ],
+        "mode": 4,
+        "budget": 8,
+        "position": [
+          20,
+          16
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          25,
+          11
+        ],
+        "mode": 8,
+        "budget": 0,
+        "position": [
+          18,
+          18
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          25,
+          11
+        ],
+        "mode": 8,
+        "budget": 1,
+        "position": [
+          19,
+          17
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          25,
+          11
+        ],
+        "mode": 8,
+        "budget": 3,
+        "position": [
+          18,
+          18
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          25,
+          11
+        ],
+        "mode": 8,
+        "budget": 8,
+        "position": [
+          18,
+          18
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          25,
+          18
+        ],
+        "mode": 4,
+        "budget": 0,
+        "position": [
+          18,
+          18
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          25,
+          18
+        ],
+        "mode": 4,
+        "budget": 1,
+        "position": [
+          19,
+          18
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          25,
+          18
+        ],
+        "mode": 4,
+        "budget": 3,
+        "position": [
+          20,
+          19
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          25,
+          18
+        ],
+        "mode": 4,
+        "budget": 8,
+        "position": [
+          20,
+          20
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          25,
+          18
+        ],
+        "mode": 8,
+        "budget": 0,
+        "position": [
+          18,
+          18
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          25,
+          18
+        ],
+        "mode": 8,
+        "budget": 1,
+        "position": [
+          19,
+          18
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          25,
+          18
+        ],
+        "mode": 8,
+        "budget": 3,
+        "position": [
+          20,
+          19
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          25,
+          18
+        ],
+        "mode": 8,
+        "budget": 8,
+        "position": [
+          20,
+          20
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          25,
+          25
+        ],
+        "mode": 4,
+        "budget": 0,
+        "position": [
+          18,
+          18
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          25,
+          25
+        ],
+        "mode": 4,
+        "budget": 1,
+        "position": [
+          19,
+          19
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          25,
+          25
+        ],
+        "mode": 4,
+        "budget": 3,
+        "position": [
+          18,
+          18
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          25,
+          25
+        ],
+        "mode": 4,
+        "budget": 8,
+        "position": [
+          18,
+          18
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          25,
+          25
+        ],
+        "mode": 8,
+        "budget": 0,
+        "position": [
+          18,
+          18
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          25,
+          25
+        ],
+        "mode": 8,
+        "budget": 1,
+        "position": [
+          19,
+          19
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          25,
+          25
+        ],
+        "mode": 8,
+        "budget": 3,
+        "position": [
+          18,
+          18
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          25,
+          25
+        ],
+        "mode": 8,
+        "budget": 8,
+        "position": [
+          18,
+          18
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          18,
+          25
+        ],
+        "mode": 4,
+        "budget": 0,
+        "position": [
+          18,
+          18
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          18,
+          25
+        ],
+        "mode": 4,
+        "budget": 1,
+        "position": [
+          18,
+          19
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          18,
+          25
+        ],
+        "mode": 4,
+        "budget": 3,
+        "position": [
+          18,
+          21
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          18,
+          25
+        ],
+        "mode": 4,
+        "budget": 8,
+        "position": [
+          18,
+          25
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          18,
+          25
+        ],
+        "mode": 8,
+        "budget": 0,
+        "position": [
+          18,
+          18
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          18,
+          25
+        ],
+        "mode": 8,
+        "budget": 1,
+        "position": [
+          18,
+          19
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          18,
+          25
+        ],
+        "mode": 8,
+        "budget": 3,
+        "position": [
+          18,
+          21
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          18,
+          25
+        ],
+        "mode": 8,
+        "budget": 8,
+        "position": [
+          18,
+          25
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          11,
+          25
+        ],
+        "mode": 4,
+        "budget": 0,
+        "position": [
+          18,
+          18
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          11,
+          25
+        ],
+        "mode": 4,
+        "budget": 1,
+        "position": [
+          17,
+          19
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          11,
+          25
+        ],
+        "mode": 4,
+        "budget": 3,
+        "position": [
+          15,
+          21
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          11,
+          25
+        ],
+        "mode": 4,
+        "budget": 8,
+        "position": [
+          11,
+          25
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          11,
+          25
+        ],
+        "mode": 8,
+        "budget": 0,
+        "position": [
+          18,
+          18
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          11,
+          25
+        ],
+        "mode": 8,
+        "budget": 1,
+        "position": [
+          17,
+          19
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          11,
+          25
+        ],
+        "mode": 8,
+        "budget": 3,
+        "position": [
+          15,
+          21
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          11,
+          25
+        ],
+        "mode": 8,
+        "budget": 8,
+        "position": [
+          11,
+          25
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          11,
+          18
+        ],
+        "mode": 4,
+        "budget": 0,
+        "position": [
+          18,
+          18
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          11,
+          18
+        ],
+        "mode": 4,
+        "budget": 1,
+        "position": [
+          17,
+          18
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          11,
+          18
+        ],
+        "mode": 4,
+        "budget": 3,
+        "position": [
+          15,
+          18
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          11,
+          18
+        ],
+        "mode": 4,
+        "budget": 8,
+        "position": [
+          11,
+          18
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          11,
+          18
+        ],
+        "mode": 8,
+        "budget": 0,
+        "position": [
+          18,
+          18
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          11,
+          18
+        ],
+        "mode": 8,
+        "budget": 1,
+        "position": [
+          17,
+          18
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          11,
+          18
+        ],
+        "mode": 8,
+        "budget": 3,
+        "position": [
+          15,
+          18
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          11,
+          18
+        ],
+        "mode": 8,
+        "budget": 8,
+        "position": [
+          11,
+          18
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          11,
+          11
+        ],
+        "mode": 4,
+        "budget": 0,
+        "position": [
+          18,
+          18
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          11,
+          11
+        ],
+        "mode": 4,
+        "budget": 1,
+        "position": [
+          17,
+          17
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          11,
+          11
+        ],
+        "mode": 4,
+        "budget": 3,
+        "position": [
+          14,
+          16
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          11,
+          11
+        ],
+        "mode": 4,
+        "budget": 8,
+        "position": [
+          9,
+          16
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          11,
+          11
+        ],
+        "mode": 8,
+        "budget": 0,
+        "position": [
+          18,
+          18
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          11,
+          11
+        ],
+        "mode": 8,
+        "budget": 1,
+        "position": [
+          17,
+          17
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          11,
+          11
+        ],
+        "mode": 8,
+        "budget": 3,
+        "position": [
+          14,
+          16
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          11,
+          11
+        ],
+        "mode": 8,
+        "budget": 8,
+        "position": [
+          9,
+          16
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          27,
+          15
+        ],
+        "mode": 4,
+        "budget": 0,
+        "position": [
+          18,
+          18
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          27,
+          15
+        ],
+        "mode": 4,
+        "budget": 1,
+        "position": [
+          19,
+          18
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          27,
+          15
+        ],
+        "mode": 4,
+        "budget": 3,
+        "position": [
+          20,
+          18
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          27,
+          15
+        ],
+        "mode": 4,
+        "budget": 8,
+        "position": [
+          20,
+          21
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          27,
+          15
+        ],
+        "mode": 8,
+        "budget": 0,
+        "position": [
+          18,
+          18
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          27,
+          15
+        ],
+        "mode": 8,
+        "budget": 1,
+        "position": [
+          19,
+          18
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          27,
+          15
+        ],
+        "mode": 8,
+        "budget": 3,
+        "position": [
+          18,
+          18
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          27,
+          15
+        ],
+        "mode": 8,
+        "budget": 8,
+        "position": [
+          18,
+          18
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          27,
+          14
+        ],
+        "mode": 4,
+        "budget": 0,
+        "position": [
+          18,
+          18
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          27,
+          14
+        ],
+        "mode": 4,
+        "budget": 1,
+        "position": [
+          19,
+          18
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          27,
+          14
+        ],
+        "mode": 4,
+        "budget": 3,
+        "position": [
+          20,
+          18
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          27,
+          14
+        ],
+        "mode": 4,
+        "budget": 8,
+        "position": [
+          20,
+          21
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          27,
+          14
+        ],
+        "mode": 8,
+        "budget": 0,
+        "position": [
+          18,
+          18
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          27,
+          14
+        ],
+        "mode": 8,
+        "budget": 1,
+        "position": [
+          19,
+          18
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          27,
+          14
+        ],
+        "mode": 8,
+        "budget": 3,
+        "position": [
+          18,
+          18
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          27,
+          14
+        ],
+        "mode": 8,
+        "budget": 8,
+        "position": [
+          18,
+          18
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          9,
+          15
+        ],
+        "mode": 4,
+        "budget": 0,
+        "position": [
+          18,
+          18
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          9,
+          15
+        ],
+        "mode": 4,
+        "budget": 1,
+        "position": [
+          17,
+          18
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          9,
+          15
+        ],
+        "mode": 4,
+        "budget": 3,
+        "position": [
+          15,
+          17
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          9,
+          15
+        ],
+        "mode": 4,
+        "budget": 8,
+        "position": [
+          10,
+          16
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          9,
+          15
+        ],
+        "mode": 8,
+        "budget": 0,
+        "position": [
+          18,
+          18
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          9,
+          15
+        ],
+        "mode": 8,
+        "budget": 1,
+        "position": [
+          17,
+          18
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          9,
+          15
+        ],
+        "mode": 8,
+        "budget": 3,
+        "position": [
+          15,
+          17
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          9,
+          15
+        ],
+        "mode": 8,
+        "budget": 8,
+        "position": [
+          10,
+          16
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          9,
+          14
+        ],
+        "mode": 4,
+        "budget": 0,
+        "position": [
+          18,
+          18
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          9,
+          14
+        ],
+        "mode": 4,
+        "budget": 1,
+        "position": [
+          17,
+          18
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          9,
+          14
+        ],
+        "mode": 4,
+        "budget": 3,
+        "position": [
+          15,
+          17
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          9,
+          14
+        ],
+        "mode": 4,
+        "budget": 8,
+        "position": [
+          11,
+          16
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          9,
+          14
+        ],
+        "mode": 8,
+        "budget": 0,
+        "position": [
+          18,
+          18
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          9,
+          14
+        ],
+        "mode": 8,
+        "budget": 1,
+        "position": [
+          17,
+          18
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          9,
+          14
+        ],
+        "mode": 8,
+        "budget": 3,
+        "position": [
+          15,
+          17
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          9,
+          14
+        ],
+        "mode": 8,
+        "budget": 8,
+        "position": [
+          9,
+          16
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          18,
+          18
+        ],
+        "mode": 4,
+        "budget": 0,
+        "position": [
+          18,
+          18
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          18,
+          18
+        ],
+        "mode": 4,
+        "budget": 1,
+        "position": [
+          18,
+          18
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          18,
+          18
+        ],
+        "mode": 4,
+        "budget": 3,
+        "position": [
+          18,
+          18
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          18,
+          18
+        ],
+        "mode": 4,
+        "budget": 8,
+        "position": [
+          18,
+          18
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          18,
+          18
+        ],
+        "mode": 8,
+        "budget": 0,
+        "position": [
+          18,
+          18
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          18,
+          18
+        ],
+        "mode": 8,
+        "budget": 1,
+        "position": [
+          18,
+          18
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          18,
+          18
+        ],
+        "mode": 8,
+        "budget": 3,
+        "position": [
+          18,
+          18
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          18,
+          18
+        ],
+        "target": [
+          18,
+          18
+        ],
+        "mode": 8,
+        "budget": 8,
+        "position": [
+          18,
+          18
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          30,
+          23
+        ],
+        "mode": 4,
+        "budget": 0,
+        "position": [
+          30,
+          30
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          30,
+          23
+        ],
+        "mode": 4,
+        "budget": 1,
+        "position": [
+          30,
+          29
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          30,
+          23
+        ],
+        "mode": 4,
+        "budget": 3,
+        "position": [
+          30,
+          27
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          30,
+          23
+        ],
+        "mode": 4,
+        "budget": 8,
+        "position": [
+          30,
+          23
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          30,
+          23
+        ],
+        "mode": 8,
+        "budget": 0,
+        "position": [
+          30,
+          30
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          30,
+          23
+        ],
+        "mode": 8,
+        "budget": 1,
+        "position": [
+          30,
+          29
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          30,
+          23
+        ],
+        "mode": 8,
+        "budget": 3,
+        "position": [
+          30,
+          27
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          30,
+          23
+        ],
+        "mode": 8,
+        "budget": 8,
+        "position": [
+          30,
+          23
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          37,
+          23
+        ],
+        "mode": 4,
+        "budget": 0,
+        "position": [
+          30,
+          30
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          37,
+          23
+        ],
+        "mode": 4,
+        "budget": 1,
+        "position": [
+          31,
+          29
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          37,
+          23
+        ],
+        "mode": 4,
+        "budget": 3,
+        "position": [
+          33,
+          27
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          37,
+          23
+        ],
+        "mode": 4,
+        "budget": 8,
+        "position": [
+          37,
+          23
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          37,
+          23
+        ],
+        "mode": 8,
+        "budget": 0,
+        "position": [
+          30,
+          30
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          37,
+          23
+        ],
+        "mode": 8,
+        "budget": 1,
+        "position": [
+          31,
+          29
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          37,
+          23
+        ],
+        "mode": 8,
+        "budget": 3,
+        "position": [
+          33,
+          27
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          37,
+          23
+        ],
+        "mode": 8,
+        "budget": 8,
+        "position": [
+          37,
+          23
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          37,
+          30
+        ],
+        "mode": 4,
+        "budget": 0,
+        "position": [
+          30,
+          30
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          37,
+          30
+        ],
+        "mode": 4,
+        "budget": 1,
+        "position": [
+          31,
+          30
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          37,
+          30
+        ],
+        "mode": 4,
+        "budget": 3,
+        "position": [
+          33,
+          30
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          37,
+          30
+        ],
+        "mode": 4,
+        "budget": 8,
+        "position": [
+          37,
+          30
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          37,
+          30
+        ],
+        "mode": 8,
+        "budget": 0,
+        "position": [
+          30,
+          30
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          37,
+          30
+        ],
+        "mode": 8,
+        "budget": 1,
+        "position": [
+          31,
+          30
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          37,
+          30
+        ],
+        "mode": 8,
+        "budget": 3,
+        "position": [
+          33,
+          30
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          37,
+          30
+        ],
+        "mode": 8,
+        "budget": 8,
+        "position": [
+          37,
+          30
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          37,
+          37
+        ],
+        "mode": 4,
+        "budget": 0,
+        "position": [
+          30,
+          30
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          37,
+          37
+        ],
+        "mode": 4,
+        "budget": 1,
+        "position": [
+          31,
+          31
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          37,
+          37
+        ],
+        "mode": 4,
+        "budget": 3,
+        "position": [
+          33,
+          33
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          37,
+          37
+        ],
+        "mode": 4,
+        "budget": 8,
+        "position": [
+          38,
+          34
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          37,
+          37
+        ],
+        "mode": 8,
+        "budget": 0,
+        "position": [
+          30,
+          30
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          37,
+          37
+        ],
+        "mode": 8,
+        "budget": 1,
+        "position": [
+          31,
+          31
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          37,
+          37
+        ],
+        "mode": 8,
+        "budget": 3,
+        "position": [
+          33,
+          33
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          37,
+          37
+        ],
+        "mode": 8,
+        "budget": 8,
+        "position": [
+          38,
+          34
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          30,
+          37
+        ],
+        "mode": 4,
+        "budget": 0,
+        "position": [
+          30,
+          30
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          30,
+          37
+        ],
+        "mode": 4,
+        "budget": 1,
+        "position": [
+          30,
+          31
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          30,
+          37
+        ],
+        "mode": 4,
+        "budget": 3,
+        "position": [
+          30,
+          33
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          30,
+          37
+        ],
+        "mode": 4,
+        "budget": 8,
+        "position": [
+          30,
+          37
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          30,
+          37
+        ],
+        "mode": 8,
+        "budget": 0,
+        "position": [
+          30,
+          30
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          30,
+          37
+        ],
+        "mode": 8,
+        "budget": 1,
+        "position": [
+          30,
+          31
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          30,
+          37
+        ],
+        "mode": 8,
+        "budget": 3,
+        "position": [
+          30,
+          33
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          30,
+          37
+        ],
+        "mode": 8,
+        "budget": 8,
+        "position": [
+          30,
+          37
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          23,
+          37
+        ],
+        "mode": 4,
+        "budget": 0,
+        "position": [
+          30,
+          30
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          23,
+          37
+        ],
+        "mode": 4,
+        "budget": 1,
+        "position": [
+          29,
+          31
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          23,
+          37
+        ],
+        "mode": 4,
+        "budget": 3,
+        "position": [
+          27,
+          33
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          23,
+          37
+        ],
+        "mode": 4,
+        "budget": 8,
+        "position": [
+          23,
+          37
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          23,
+          37
+        ],
+        "mode": 8,
+        "budget": 0,
+        "position": [
+          30,
+          30
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          23,
+          37
+        ],
+        "mode": 8,
+        "budget": 1,
+        "position": [
+          29,
+          31
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          23,
+          37
+        ],
+        "mode": 8,
+        "budget": 3,
+        "position": [
+          27,
+          33
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          23,
+          37
+        ],
+        "mode": 8,
+        "budget": 8,
+        "position": [
+          23,
+          37
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          23,
+          30
+        ],
+        "mode": 4,
+        "budget": 0,
+        "position": [
+          30,
+          30
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          23,
+          30
+        ],
+        "mode": 4,
+        "budget": 1,
+        "position": [
+          29,
+          30
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          23,
+          30
+        ],
+        "mode": 4,
+        "budget": 3,
+        "position": [
+          27,
+          30
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          23,
+          30
+        ],
+        "mode": 4,
+        "budget": 8,
+        "position": [
+          30,
+          30
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          23,
+          30
+        ],
+        "mode": 8,
+        "budget": 0,
+        "position": [
+          30,
+          30
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          23,
+          30
+        ],
+        "mode": 8,
+        "budget": 1,
+        "position": [
+          29,
+          30
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          23,
+          30
+        ],
+        "mode": 8,
+        "budget": 3,
+        "position": [
+          27,
+          30
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          23,
+          30
+        ],
+        "mode": 8,
+        "budget": 8,
+        "position": [
+          25,
+          32
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          23,
+          23
+        ],
+        "mode": 4,
+        "budget": 0,
+        "position": [
+          30,
+          30
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          23,
+          23
+        ],
+        "mode": 4,
+        "budget": 1,
+        "position": [
+          29,
+          29
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          23,
+          23
+        ],
+        "mode": 4,
+        "budget": 3,
+        "position": [
+          27,
+          27
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          23,
+          23
+        ],
+        "mode": 4,
+        "budget": 8,
+        "position": [
+          30,
+          30
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          23,
+          23
+        ],
+        "mode": 8,
+        "budget": 0,
+        "position": [
+          30,
+          30
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          23,
+          23
+        ],
+        "mode": 8,
+        "budget": 1,
+        "position": [
+          29,
+          29
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          23,
+          23
+        ],
+        "mode": 8,
+        "budget": 3,
+        "position": [
+          27,
+          27
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          23,
+          23
+        ],
+        "mode": 8,
+        "budget": 8,
+        "position": [
+          30,
+          30
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          39,
+          27
+        ],
+        "mode": 4,
+        "budget": 0,
+        "position": [
+          30,
+          30
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          39,
+          27
+        ],
+        "mode": 4,
+        "budget": 1,
+        "position": [
+          31,
+          30
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          39,
+          27
+        ],
+        "mode": 4,
+        "budget": 3,
+        "position": [
+          33,
+          29
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          39,
+          27
+        ],
+        "mode": 4,
+        "budget": 8,
+        "position": [
+          38,
+          28
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          39,
+          27
+        ],
+        "mode": 8,
+        "budget": 0,
+        "position": [
+          30,
+          30
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          39,
+          27
+        ],
+        "mode": 8,
+        "budget": 1,
+        "position": [
+          31,
+          30
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          39,
+          27
+        ],
+        "mode": 8,
+        "budget": 3,
+        "position": [
+          33,
+          29
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          39,
+          27
+        ],
+        "mode": 8,
+        "budget": 8,
+        "position": [
+          38,
+          28
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          39,
+          26
+        ],
+        "mode": 4,
+        "budget": 0,
+        "position": [
+          30,
+          30
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          39,
+          26
+        ],
+        "mode": 4,
+        "budget": 1,
+        "position": [
+          31,
+          30
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          39,
+          26
+        ],
+        "mode": 4,
+        "budget": 3,
+        "position": [
+          33,
+          29
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          39,
+          26
+        ],
+        "mode": 4,
+        "budget": 8,
+        "position": [
+          38,
+          27
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          39,
+          26
+        ],
+        "mode": 8,
+        "budget": 0,
+        "position": [
+          30,
+          30
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          39,
+          26
+        ],
+        "mode": 8,
+        "budget": 1,
+        "position": [
+          31,
+          30
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          39,
+          26
+        ],
+        "mode": 8,
+        "budget": 3,
+        "position": [
+          33,
+          29
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          39,
+          26
+        ],
+        "mode": 8,
+        "budget": 8,
+        "position": [
+          38,
+          27
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          21,
+          27
+        ],
+        "mode": 4,
+        "budget": 0,
+        "position": [
+          30,
+          30
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          21,
+          27
+        ],
+        "mode": 4,
+        "budget": 1,
+        "position": [
+          29,
+          30
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          21,
+          27
+        ],
+        "mode": 4,
+        "budget": 3,
+        "position": [
+          27,
+          29
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          21,
+          27
+        ],
+        "mode": 4,
+        "budget": 8,
+        "position": [
+          30,
+          30
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          21,
+          27
+        ],
+        "mode": 8,
+        "budget": 0,
+        "position": [
+          30,
+          30
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          21,
+          27
+        ],
+        "mode": 8,
+        "budget": 1,
+        "position": [
+          29,
+          30
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          21,
+          27
+        ],
+        "mode": 8,
+        "budget": 3,
+        "position": [
+          27,
+          29
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          21,
+          27
+        ],
+        "mode": 8,
+        "budget": 8,
+        "position": [
+          30,
+          30
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          21,
+          26
+        ],
+        "mode": 4,
+        "budget": 0,
+        "position": [
+          30,
+          30
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          21,
+          26
+        ],
+        "mode": 4,
+        "budget": 1,
+        "position": [
+          29,
+          30
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          21,
+          26
+        ],
+        "mode": 4,
+        "budget": 3,
+        "position": [
+          27,
+          29
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          21,
+          26
+        ],
+        "mode": 4,
+        "budget": 8,
+        "position": [
+          30,
+          30
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          21,
+          26
+        ],
+        "mode": 8,
+        "budget": 0,
+        "position": [
+          30,
+          30
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          21,
+          26
+        ],
+        "mode": 8,
+        "budget": 1,
+        "position": [
+          29,
+          30
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          21,
+          26
+        ],
+        "mode": 8,
+        "budget": 3,
+        "position": [
+          27,
+          29
+        ],
+        "moving": true
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          21,
+          26
+        ],
+        "mode": 8,
+        "budget": 8,
+        "position": [
+          30,
+          30
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          30,
+          30
+        ],
+        "mode": 4,
+        "budget": 0,
+        "position": [
+          30,
+          30
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          30,
+          30
+        ],
+        "mode": 4,
+        "budget": 1,
+        "position": [
+          30,
+          30
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          30,
+          30
+        ],
+        "mode": 4,
+        "budget": 3,
+        "position": [
+          30,
+          30
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          30,
+          30
+        ],
+        "mode": 4,
+        "budget": 8,
+        "position": [
+          30,
+          30
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          30,
+          30
+        ],
+        "mode": 8,
+        "budget": 0,
+        "position": [
+          30,
+          30
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          30,
+          30
+        ],
+        "mode": 8,
+        "budget": 1,
+        "position": [
+          30,
+          30
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          30,
+          30
+        ],
+        "mode": 8,
+        "budget": 3,
+        "position": [
+          30,
+          30
+        ],
+        "moving": false
+      },
+      {
+        "start": [
+          30,
+          30
+        ],
+        "target": [
+          30,
+          30
+        ],
+        "mode": 8,
+        "budget": 8,
+        "position": [
+          30,
+          30
+        ],
+        "moving": false
+      }
+    ]
+  },
+  "rows": [
+    {
+      "scene": 2,
+      "entity": 1297,
+      "portal": 2,
+      "spawn": [
+        504,
+        155
+      ],
+      "target": [
+        785,
+        567
+      ],
+      "facing": 4,
+      "initial_click_classification": "blocked_outside_range",
+      "final": [
+        514,
+        171
+      ],
+      "ticks": 3,
+      "in_range": false,
+      "timeline_sha256": "15686d09468e02e78237ba65028afad11f32018c4dadb943bbfe19a0dc344ddc",
+      "first_repeat_tick": -1,
+      "result": "blocked_outside_range"
+    },
+    {
+      "scene": 2,
+      "entity": 1297,
+      "portal": 6,
+      "spawn": [
+        622,
+        391
+      ],
+      "target": [
+        785,
+        567
+      ],
+      "facing": 4,
+      "initial_click_classification": "blocked_outside_range",
+      "final": [
+        636,
+        407
+      ],
+      "ticks": 3,
+      "in_range": false,
+      "timeline_sha256": "d6066ca89d67572224710e7fb0fe8b98ab7dc1ffb65897dd3e6458856d9be524",
+      "first_repeat_tick": -1,
+      "result": "blocked_outside_range"
+    },
+    {
+      "scene": 2,
+      "entity": 1297,
+      "portal": 8,
+      "spawn": [
+        192,
+        330
+      ],
+      "target": [
+        785,
+        567
+      ],
+      "facing": 4,
+      "initial_click_classification": "walk_stopped_in_range",
+      "final": [
+        750,
+        567
+      ],
+      "ticks": 74,
+      "in_range": true,
+      "timeline_sha256": "1724b74c1bc05861e4cd46bbf4cdb00d62f7ecec88f4c2602cc11468611ba0d2",
+      "first_repeat_tick": -1,
+      "result": "entered_range"
+    },
+    {
+      "scene": 2,
+      "entity": 1297,
+      "portal": 412,
+      "spawn": [
+        108,
+        526
+      ],
+      "target": [
+        785,
+        567
+      ],
+      "facing": 3,
+      "initial_click_classification": "walk_stopped_in_range",
+      "final": [
+        750,
+        566
+      ],
+      "ticks": 81,
+      "in_range": true,
+      "timeline_sha256": "f7d3c144726f1721044ea4027d7b87d82857d79110f247e256e54d776e29c954",
+      "first_repeat_tick": -1,
+      "result": "entered_range"
+    },
+    {
+      "scene": 3,
+      "entity": 1272,
+      "portal": 1,
+      "spawn": [
+        306,
+        466
+      ],
+      "target": [
+        668,
+        261
+      ],
+      "facing": 2,
+      "initial_click_classification": "walk_stopped_in_range",
+      "final": [
+        570,
+        311
+      ],
+      "ticks": 35,
+      "in_range": true,
+      "timeline_sha256": "ad86b715028f04d39314440440d848268344c8f2c55fae0ecdd438daa9a1e889",
+      "first_repeat_tick": -1,
+      "result": "entered_range"
+    },
+    {
+      "scene": 6,
+      "entity": 921,
+      "portal": 2007,
+      "spawn": [
+        441,
+        361
+      ],
+      "target": [
+        106,
+        490
+      ],
+      "facing": 6,
+      "initial_click_classification": "walk_active_in_range",
+      "final": [
+        143,
+        509
+      ],
+      "ticks": 55,
+      "in_range": true,
+      "timeline_sha256": "926070c44806194db2889d7303f28b26621c6e03c1b2192bf3f6b98592481147",
+      "first_repeat_tick": -1,
+      "result": "entered_range"
+    },
+    {
+      "scene": 6,
+      "entity": 921,
+      "portal": 2435,
+      "spawn": [
+        119,
+        757
+      ],
+      "target": [
+        106,
+        490
+      ],
+      "facing": 1,
+      "initial_click_classification": "walk_active_in_range",
+      "final": [
+        113,
+        541
+      ],
+      "ticks": 27,
+      "in_range": true,
+      "timeline_sha256": "bc3a0e092bff9a1dacd43e721fa144217fa75def8591e1d524e79254bec04550",
+      "first_repeat_tick": -1,
+      "result": "entered_range"
+    },
+    {
+      "scene": 12,
+      "entity": 903,
+      "portal": 4286,
+      "spawn": [
+        614,
+        376
+      ],
+      "target": [
+        313,
+        332
+      ],
+      "facing": 7,
+      "initial_click_classification": "blocked_outside_range",
+      "final": [
+        498,
+        379
+      ],
+      "ticks": 17,
+      "in_range": false,
+      "timeline_sha256": "b2b7fbf0000c3818473ac14e1535de7033921cff0dbc93826eb810481ae21171",
+      "first_repeat_tick": -1,
+      "result": "blocked_outside_range"
+    },
+    {
+      "scene": 12,
+      "entity": 903,
+      "portal": 4311,
+      "spawn": [
+        377,
+        412
+      ],
+      "target": [
+        313,
+        332
+      ],
+      "facing": 8,
+      "initial_click_classification": "ready_immediate",
+      "final": [
+        377,
+        412
+      ],
+      "ticks": 0,
+      "in_range": true,
+      "timeline_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "first_repeat_tick": -1,
+      "result": "initial_range"
+    },
+    {
+      "scene": 12,
+      "entity": 903,
+      "portal": 4314,
+      "spawn": [
+        168,
+        447
+      ],
+      "target": [
+        313,
+        332
+      ],
+      "facing": 2,
+      "initial_click_classification": "walk_active_in_range",
+      "final": [
+        176,
+        441
+      ],
+      "ticks": 2,
+      "in_range": false,
+      "timeline_sha256": "b4016111a0c52341adad18fe7529cd2d38dbfc4cd3b9f99337951c7a11c87722",
+      "first_repeat_tick": -1,
+      "result": "blocked_outside_range"
+    },
+    {
+      "scene": 12,
+      "entity": 903,
+      "portal": 4317,
+      "spawn": [
+        504,
+        391
+      ],
+      "target": [
+        313,
+        332
+      ],
+      "facing": 7,
+      "initial_click_classification": "walk_stopped_in_range",
+      "final": [
+        387,
+        403
+      ],
+      "ticks": 23,
+      "in_range": true,
+      "timeline_sha256": "f8253654a2fddca73f8a765d3a47e496ce580e0a4c25ec6ecf72d548084894e7",
+      "first_repeat_tick": -1,
+      "result": "entered_range"
+    },
+    {
+      "scene": 12,
+      "entity": 903,
+      "portal": 4318,
+      "spawn": [
+        580,
+        375
+      ],
+      "target": [
+        313,
+        332
+      ],
+      "facing": 7,
+      "initial_click_classification": "blocked_outside_range",
+      "final": [
+        494,
+        378
+      ],
+      "ticks": 13,
+      "in_range": false,
+      "timeline_sha256": "3ebd80bf7c92dfeefd975b5ff98a590a796a2a03f9ee617f8046730a325f6665",
+      "first_repeat_tick": -1,
+      "result": "blocked_outside_range"
+    },
+    {
+      "scene": 12,
+      "entity": 903,
+      "portal": 4341,
+      "spawn": [
+        457,
+        547
+      ],
+      "target": [
+        313,
+        332
+      ],
+      "facing": 8,
+      "initial_click_classification": "walk_stopped_in_range",
+      "final": [
+        372,
+        411
+      ],
+      "ticks": 17,
+      "in_range": true,
+      "timeline_sha256": "83c51ab3e06ad24d81b15c1a203f81247b45f077950efffbb3d5b7ca87875ef3",
+      "first_repeat_tick": -1,
+      "result": "entered_range"
+    },
+    {
+      "scene": 24,
+      "entity": 1655,
+      "portal": 681,
+      "spawn": [
+        156,
+        494
+      ],
+      "target": [
+        676,
+        290
+      ],
+      "facing": 2,
+      "initial_click_classification": "blocked_outside_range",
+      "final": [
+        577,
+        340
+      ],
+      "ticks": 53,
+      "in_range": false,
+      "timeline_sha256": "411fceac1b4fbf83a468020c338550ba2f8978386145770364601fd64a6f02de",
+      "first_repeat_tick": -1,
+      "result": "blocked_outside_range"
+    },
+    {
+      "scene": 26,
+      "entity": 914,
+      "portal": 2021,
+      "spawn": [
+        451,
+        390
+      ],
+      "target": [
+        570,
+        421
+      ],
+      "facing": 3,
+      "initial_click_classification": "walk_stopped_in_range",
+      "final": [
+        531,
+        410
+      ],
+      "ticks": 10,
+      "in_range": true,
+      "timeline_sha256": "7ad5a0b25d13a76ecad030804e855112a23fd7b8037fb8a0cfbc660870c88a8d",
+      "first_repeat_tick": -1,
+      "result": "entered_range"
+    },
+    {
+      "scene": 26,
+      "entity": 914,
+      "portal": 2022,
+      "spawn": [
+        187,
+        517
+      ],
+      "target": [
+        570,
+        421
+      ],
+      "facing": 3,
+      "initial_click_classification": "walk_stopped_in_range",
+      "final": [
+        531,
+        431
+      ],
+      "ticks": 43,
+      "in_range": true,
+      "timeline_sha256": "2be412e7618ce73af5912f67d4ed574ae1e745d9cca0b8e4b89deed29912bfdb",
+      "first_repeat_tick": -1,
+      "result": "entered_range"
+    },
+    {
+      "scene": 26,
+      "entity": 914,
+      "portal": 2034,
+      "spawn": [
+        700,
+        445
+      ],
+      "target": [
+        570,
+        421
+      ],
+      "facing": 7,
+      "initial_click_classification": "walk_active_in_range",
+      "final": [
+        605,
+        457
+      ],
+      "ticks": 18,
+      "in_range": false,
+      "timeline_sha256": "3ee5426bc804b49c64f53e38c2b816463bdc81720f528318156a41c0269e0a70",
+      "first_repeat_tick": -1,
+      "result": "blocked_outside_range"
+    },
+    {
+      "scene": 26,
+      "entity": 914,
+      "portal": 2267,
+      "spawn": [
+        877,
+        750
+      ],
+      "target": [
+        570,
+        421
+      ],
+      "facing": 8,
+      "initial_click_classification": "walk_active_in_range",
+      "final": [
+        580,
+        455
+      ],
+      "ticks": 40,
+      "in_range": true,
+      "timeline_sha256": "ebd0cb63c0deddc337404e949bbaba35574021f3d1c5d76fb97baf8eb0ff2500",
+      "first_repeat_tick": -1,
+      "result": "entered_range"
+    },
+    {
+      "scene": 26,
+      "entity": 914,
+      "portal": 2386,
+      "spawn": [
+        1065,
+        610
+      ],
+      "target": [
+        570,
+        421
+      ],
+      "facing": 8,
+      "initial_click_classification": "walk_active_in_range",
+      "final": [
+        627,
+        451
+      ],
+      "ticks": 55,
+      "in_range": false,
+      "timeline_sha256": "229714dd5afd1f57e4560ef2854353919651fc2765f5aebe6db02614b3703a3f",
+      "first_repeat_tick": -1,
+      "result": "blocked_outside_range"
+    },
+    {
+      "scene": 30,
+      "entity": 915,
+      "portal": 2387,
+      "spawn": [
+        37,
+        495
+      ],
+      "target": [
+        541,
+        213
+      ],
+      "facing": 2,
+      "initial_click_classification": "walk_stopped_in_range",
+      "final": [
+        493,
+        243
+      ],
+      "ticks": 57,
+      "in_range": true,
+      "timeline_sha256": "dff59438428ebfd51f005cc7344efd500b87b415138a2119e154fd96079f99b9",
+      "first_repeat_tick": -1,
+      "result": "entered_range"
+    },
+    {
+      "scene": 30,
+      "entity": 915,
+      "portal": 2389,
+      "spawn": [
+        759,
+        223
+      ],
+      "target": [
+        541,
+        213
+      ],
+      "facing": 7,
+      "initial_click_classification": "blocked_outside_range",
+      "final": [
+        605,
+        278
+      ],
+      "ticks": 31,
+      "in_range": false,
+      "timeline_sha256": "d31c0f8ea5e4f08be498455c104fad74d350c9a4fc1e5851da3095baefe40a98",
+      "first_repeat_tick": -1,
+      "result": "blocked_outside_range"
+    },
+    {
+      "scene": 42,
+      "entity": 1274,
+      "portal": 4060,
+      "spawn": [
+        308,
+        414
+      ],
+      "target": [
+        539,
+        441
+      ],
+      "facing": 3,
+      "initial_click_classification": "walk_stopped_in_range",
+      "final": [
+        468,
+        432
+      ],
+      "ticks": 20,
+      "in_range": true,
+      "timeline_sha256": "13dec4392ec88cae935fb3ac086188625c73efcfbe6bc478535f6a3675526ea2",
+      "first_repeat_tick": -1,
+      "result": "entered_range"
+    },
+    {
+      "scene": 43,
+      "entity": 1276,
+      "portal": 4054,
+      "spawn": [
+        319,
+        475
+      ],
+      "target": [
+        602,
+        303
+      ],
+      "facing": 2,
+      "initial_click_classification": "walk_stopped_in_range",
+      "final": [
+        511,
+        360
+      ],
+      "ticks": 24,
+      "in_range": true,
+      "timeline_sha256": "905f3b3655e511a0802691c9aa92e798bbf767efe482c20081224fd9ce334c47",
+      "first_repeat_tick": -1,
+      "result": "entered_range"
+    },
+    {
+      "scene": 52,
+      "entity": 916,
+      "portal": 4202,
+      "spawn": [
+        100,
+        433
+      ],
+      "target": [
+        274,
+        189
+      ],
+      "facing": 2,
+      "initial_click_classification": "walk_active_in_range",
+      "final": [
+        251,
+        285
+      ],
+      "ticks": 29,
+      "in_range": true,
+      "timeline_sha256": "70fc75dd37b4ae10126b9e3c84ffadd82c55de4b30f441195a8f81f224897c5c",
+      "first_repeat_tick": -1,
+      "result": "entered_range"
+    },
+    {
+      "scene": 54,
+      "entity": 1269,
+      "portal": 317,
+      "spawn": [
+        600,
+        412
+      ],
+      "target": [
+        708,
+        313
+      ],
+      "facing": 2,
+      "initial_click_classification": "walk_active_in_range",
+      "final": [
+        672,
+        349
+      ],
+      "ticks": 9,
+      "in_range": true,
+      "timeline_sha256": "9e1bd896f0a3dc1b1bfe9a01802c57a6010e219abd1bfba2e97830cd1ce29232",
+      "first_repeat_tick": -1,
+      "result": "entered_range"
+    },
+    {
+      "scene": 55,
+      "entity": 1277,
+      "portal": 319,
+      "spawn": [
+        132,
+        351
+      ],
+      "target": [
+        262,
+        564
+      ],
+      "facing": 4,
+      "initial_click_classification": "walk_stopped_in_range",
+      "final": [
+        233,
+        519
+      ],
+      "ticks": 21,
+      "in_range": true,
+      "timeline_sha256": "1f37482cd2acd383c4ecdf574fe43c9fe932915cb496f6650777cdd2809e2a68",
+      "first_repeat_tick": -1,
+      "result": "entered_range"
+    },
+    {
+      "scene": 57,
+      "entity": 1295,
+      "portal": 350,
+      "spawn": [
+        704,
+        531
+      ],
+      "target": [
+        285,
+        310
+      ],
+      "facing": 8,
+      "initial_click_classification": "walk_active_in_range",
+      "final": [
+        341,
+        350
+      ],
+      "ticks": 43,
+      "in_range": false,
+      "timeline_sha256": "bb9d92665461997a6ea7e7e596e17c513860080c9d219b0bbb1a95c11f6ecbba",
+      "first_repeat_tick": -1,
+      "result": "blocked_outside_range"
+    },
+    {
+      "scene": 57,
+      "entity": 1295,
+      "portal": 366,
+      "spawn": [
+        158,
+        360
+      ],
+      "target": [
+        285,
+        310
+      ],
+      "facing": 2,
+      "initial_click_classification": "walk_active_in_range",
+      "final": [
+        202,
+        358
+      ],
+      "ticks": 5,
+      "in_range": false,
+      "timeline_sha256": "a22f2e153230834dda49948d032f37a3f08fd9c3e0ad09e4731689ad20716f03",
+      "first_repeat_tick": -1,
+      "result": "blocked_outside_range"
+    },
+    {
+      "scene": 58,
+      "entity": 1936,
+      "portal": 365,
+      "spawn": [
+        492,
+        496
+      ],
+      "target": [
+        251,
+        240
+      ],
+      "facing": 8,
+      "initial_click_classification": "walk_stopped_in_range",
+      "final": [
+        291,
+        289
+      ],
+      "ticks": 27,
+      "in_range": true,
+      "timeline_sha256": "6819a2122099c0acefde66a78f190732ff4c0f7c559bcf39926903e68bc99739",
+      "first_repeat_tick": -1,
+      "result": "entered_range"
+    },
+    {
+      "scene": 59,
+      "entity": 1279,
+      "portal": 349,
+      "spawn": [
+        254,
+        494
+      ],
+      "target": [
+        635,
+        245
+      ],
+      "facing": 2,
+      "initial_click_classification": "walk_active_in_range",
+      "final": [
+        561,
+        315
+      ],
+      "ticks": 40,
+      "in_range": true,
+      "timeline_sha256": "52a91a28947934b902b48e1e3c556f66032b0560acfa0ae7cb3720c4683b7985",
+      "first_repeat_tick": -1,
+      "result": "entered_range"
+    },
+    {
+      "scene": 60,
+      "entity": 1278,
+      "portal": 348,
+      "spawn": [
+        275,
+        472
+      ],
+      "target": [
+        628,
+        439
+      ],
+      "facing": 3,
+      "initial_click_classification": "walk_stopped_in_range",
+      "final": [
+        581,
+        433
+      ],
+      "ticks": 42,
+      "in_range": true,
+      "timeline_sha256": "c7d4d805762089e6899d81144312df8146a9c313206700ec8923f60bd801c5d7",
+      "first_repeat_tick": -1,
+      "result": "entered_range"
+    },
+    {
+      "scene": 61,
+      "entity": 1296,
+      "portal": 823,
+      "spawn": [
+        744,
+        531
+      ],
+      "target": [
+        96,
+        373
+      ],
+      "facing": 7,
+      "initial_click_classification": "walk_stopped_in_range",
+      "final": [
+        141,
+        381
+      ],
+      "ticks": 76,
+      "in_range": true,
+      "timeline_sha256": "07ee04a23a344f12bc61fc342311f1f21111063501c3f0cea7b927755c3fd268",
+      "first_repeat_tick": -1,
+      "result": "entered_range"
+    },
+    {
+      "scene": 61,
+      "entity": 1296,
+      "portal": 4422,
+      "spawn": [
+        184,
+        185
+      ],
+      "target": [
+        96,
+        373
+      ],
+      "facing": 6,
+      "initial_click_classification": "blocked_outside_range",
+      "final": [
+        181,
+        190
+      ],
+      "ticks": 1,
+      "in_range": false,
+      "timeline_sha256": "425004d84c6a395a9827660791c9eb7a608329148a45d8ae88398dc921e2eb17",
+      "first_repeat_tick": -1,
+      "result": "blocked_outside_range"
+    },
+    {
+      "scene": 65,
+      "entity": 1271,
+      "portal": 4427,
+      "spawn": [
+        721,
+        544
+      ],
+      "target": [
+        354,
+        126
+      ],
+      "facing": 8,
+      "initial_click_classification": "walk_active_in_range",
+      "final": [
+        390,
+        221
+      ],
+      "ticks": 61,
+      "in_range": true,
+      "timeline_sha256": "81b9001159350e951f9b79a31f037f765b3bb89723bc67c63cce6aa6159d2158",
+      "first_repeat_tick": -1,
+      "result": "entered_range"
+    },
+    {
+      "scene": 66,
+      "entity": 1270,
+      "portal": 2113,
+      "spawn": [
+        190,
+        25
+      ],
+      "target": [
+        138,
+        440
+      ],
+      "facing": 5,
+      "initial_click_classification": "blocked_outside_range",
+      "final": [
+        253,
+        325
+      ],
+      "ticks": 53,
+      "in_range": false,
+      "timeline_sha256": "cd282fa72a0a688a5e265ee58ad14a8630bd098840b2e8b8df782fb7349afee5",
+      "first_repeat_tick": -1,
+      "result": "blocked_outside_range"
+    },
+    {
+      "scene": 66,
+      "entity": 1270,
+      "portal": 2434,
+      "spawn": [
+        568,
+        545
+      ],
+      "target": [
+        138,
+        440
+      ],
+      "facing": 7,
+      "initial_click_classification": "walk_active_in_range",
+      "final": [
+        206,
+        492
+      ],
+      "ticks": 49,
+      "in_range": true,
+      "timeline_sha256": "ccc91ce8f9464f8bd2ecb8f2e1fb07f6a36a1f9e327194f729d7ddd4ce6ca390",
+      "first_repeat_tick": -1,
+      "result": "entered_range"
+    },
+    {
+      "scene": 69,
+      "entity": 917,
+      "portal": 2070,
+      "spawn": [
+        600,
+        475
+      ],
+      "target": [
+        248,
+        402
+      ],
+      "facing": 7,
+      "initial_click_classification": "intercepted_by_2094",
+      "final": [
+        328,
+        422
+      ],
+      "ticks": 34,
+      "in_range": true,
+      "timeline_sha256": "db2e652f6330ae509e8d0e2f163d4c6a68405298a3973e304da98b2e2d4ac655",
+      "first_repeat_tick": -1,
+      "result": "entered_range"
+    },
+    {
+      "scene": 69,
+      "entity": 917,
+      "portal": 2076,
+      "spawn": [
+        323,
+        247
+      ],
+      "target": [
+        248,
+        402
+      ],
+      "facing": 6,
+      "initial_click_classification": "intercepted_by_2094",
+      "final": [
+        281,
+        346
+      ],
+      "ticks": 12,
+      "in_range": true,
+      "timeline_sha256": "9dc9a0f8760fd7b367cfecec232ab1f602ce2250757c34c5a094028d74c12ca0",
+      "first_repeat_tick": -1,
+      "result": "entered_range"
+    },
+    {
+      "scene": 69,
+      "entity": 917,
+      "portal": 2077,
+      "spawn": [
+        168,
+        471
+      ],
+      "target": [
+        248,
+        402
+      ],
+      "facing": 2,
+      "initial_click_classification": "intercepted_by_2094",
+      "final": [
+        211,
+        459
+      ],
+      "ticks": 5,
+      "in_range": true,
+      "timeline_sha256": "dabb2e1f827eaa919cb11496e296178428206fe356ebd1883954892fc857ea53",
+      "first_repeat_tick": -1,
+      "result": "entered_range"
+    },
+    {
+      "scene": 69,
+      "entity": 917,
+      "portal": 2430,
+      "spawn": [
+        340,
+        555
+      ],
+      "target": [
+        248,
+        402
+      ],
+      "facing": 8,
+      "initial_click_classification": "intercepted_by_2094",
+      "final": [
+        284,
+        459
+      ],
+      "ticks": 12,
+      "in_range": true,
+      "timeline_sha256": "edecf9da80b21bba05ded7542560358fcafcbb76f316de31eb00fcd04439c52e",
+      "first_repeat_tick": -1,
+      "result": "entered_range"
+    },
+    {
+      "scene": 74,
+      "entity": 918,
+      "portal": 2075,
+      "spawn": [
+        573,
+        415
+      ],
+      "target": [
+        531,
+        362
+      ],
+      "facing": 8,
+      "initial_click_classification": "inactive_in_current_state",
+      "final": [
+        561,
+        399
+      ],
+      "ticks": 3,
+      "in_range": false,
+      "timeline_sha256": "cb8254680f53aeeeb1450699e88ce4fb1d138617b1668daf3ff4c68ba8c70ff9",
+      "first_repeat_tick": -1,
+      "result": "blocked_outside_range"
+    },
+    {
+      "scene": 76,
+      "entity": 1287,
+      "portal": 2056,
+      "spawn": [
+        408,
+        172
+      ],
+      "target": [
+        656,
+        420
+      ],
+      "facing": 4,
+      "initial_click_classification": "walk_stopped_in_range",
+      "final": [
+        613,
+        407
+      ],
+      "ticks": 41,
+      "in_range": true,
+      "timeline_sha256": "ff638cf393e25f3c2075cc922d731df4e85380e9fe26826bb1258500054d5418",
+      "first_repeat_tick": -1,
+      "result": "entered_range"
+    },
+    {
+      "scene": 76,
+      "entity": 1287,
+      "portal": 2178,
+      "spawn": [
+        396,
+        567
+      ],
+      "target": [
+        656,
+        420
+      ],
+      "facing": 2,
+      "initial_click_classification": "walk_stopped_in_range",
+      "final": [
+        620,
+        443
+      ],
+      "ticks": 28,
+      "in_range": true,
+      "timeline_sha256": "cc0b7749606b3732036a0fc1be93657eeea50e0dfaada551ac7a1f03855be9ff",
+      "first_repeat_tick": -1,
+      "result": "entered_range"
+    },
+    {
+      "scene": 79,
+      "entity": 1293,
+      "portal": 2059,
+      "spawn": [
+        577,
+        477
+      ],
+      "target": [
+        505,
+        276
+      ],
+      "facing": 8,
+      "initial_click_classification": "walk_stopped_in_range",
+      "final": [
+        521,
+        317
+      ],
+      "ticks": 20,
+      "in_range": true,
+      "timeline_sha256": "add1883651b6f574128f6d518c0c808a50a15de34e377baadebea26684566f38",
+      "first_repeat_tick": -1,
+      "result": "entered_range"
+    },
+    {
+      "scene": 79,
+      "entity": 1293,
+      "portal": 2061,
+      "spawn": [
+        213,
+        303
+      ],
+      "target": [
+        505,
+        276
+      ],
+      "facing": 3,
+      "initial_click_classification": "walk_stopped_in_range",
+      "final": [
+        462,
+        287
+      ],
+      "ticks": 33,
+      "in_range": true,
+      "timeline_sha256": "78c0d2ab97f1c9de1e76ca2da900a7750f70ea1ebf68571fd290340feb33cffc",
+      "first_repeat_tick": -1,
+      "result": "entered_range"
+    },
+    {
+      "scene": 88,
+      "entity": 1282,
+      "portal": 2163,
+      "spawn": [
+        30,
+        569
+      ],
+      "target": [
+        280,
+        286
+      ],
+      "facing": 2,
+      "initial_click_classification": "inactive_in_current_state",
+      "final": [
+        261,
+        310
+      ],
+      "ticks": 34,
+      "in_range": true,
+      "timeline_sha256": "33d96a14fa1e926a9589dddb47fca3d9ac10cebb88d426ddc7be1ef202d570d0",
+      "first_repeat_tick": -1,
+      "result": "entered_range"
+    },
+    {
+      "scene": 90,
+      "entity": 1281,
+      "portal": 2161,
+      "spawn": [
+        280,
+        430
+      ],
+      "target": [
+        269,
+        347
+      ],
+      "facing": 1,
+      "initial_click_classification": "walk_stopped_in_range",
+      "final": [
+        277,
+        406
+      ],
+      "ticks": 3,
+      "in_range": true,
+      "timeline_sha256": "5d659572d735d94c73d06ca6902b03c8d6340314127d1c033cdbf0c9f5529659",
+      "first_repeat_tick": -1,
+      "result": "entered_range"
+    },
+    {
+      "scene": 94,
+      "entity": 894,
+      "portal": 385,
+      "spawn": [
+        567,
+        556
+      ],
+      "target": [
+        643,
+        441
+      ],
+      "facing": 2,
+      "initial_click_classification": "walk_active_in_range",
+      "final": [
+        612,
+        499
+      ],
+      "ticks": 8,
+      "in_range": true,
+      "timeline_sha256": "887841d58c7c462ba28e3a8d3ac7e985bbbc97132f0fc26836920e62517a70f3",
+      "first_repeat_tick": -1,
+      "result": "entered_range"
+    },
+    {
+      "scene": 94,
+      "entity": 894,
+      "portal": 390,
+      "spawn": [
+        675,
+        480
+      ],
+      "target": [
+        643,
+        441
+      ],
+      "facing": 8,
+      "initial_click_classification": "ready_immediate",
+      "final": [
+        675,
+        480
+      ],
+      "ticks": 0,
+      "in_range": true,
+      "timeline_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "first_repeat_tick": -1,
+      "result": "initial_range"
+    },
+    {
+      "scene": 94,
+      "entity": 894,
+      "portal": 392,
+      "spawn": [
+        125,
+        560
+      ],
+      "target": [
+        643,
+        441
+      ],
+      "facing": 3,
+      "initial_click_classification": "blocked_outside_range",
+      "final": [
+        517,
+        473
+      ],
+      "ticks": 50,
+      "in_range": false,
+      "timeline_sha256": "f733fe70de613249d2de92f8f0b7951ba1dcd93a1b6674bb8f7e7d0c4c73f19c",
+      "first_repeat_tick": -1,
+      "result": "blocked_outside_range"
+    },
+    {
+      "scene": 94,
+      "entity": 894,
+      "portal": 394,
+      "spawn": [
+        221,
+        408
+      ],
+      "target": [
+        643,
+        441
+      ],
+      "facing": 3,
+      "initial_click_classification": "blocked_outside_range",
+      "final": [
+        527,
+        460
+      ],
+      "ticks": 45,
+      "in_range": false,
+      "timeline_sha256": "81181e75cdeefaec0ee456a3796f8c9800ac648aac327744f84998db7751463c",
+      "first_repeat_tick": -1,
+      "result": "blocked_outside_range"
+    },
+    {
+      "scene": 96,
+      "entity": 893,
+      "portal": 388,
+      "spawn": [
+        450,
+        483
+      ],
+      "target": [
+        634,
+        383
+      ],
+      "facing": 2,
+      "initial_click_classification": "blocked_outside_range",
+      "final": [
+        570,
+        423
+      ],
+      "ticks": 16,
+      "in_range": false,
+      "timeline_sha256": "6cd77fc0bd7467f92bdd1d355d68589592818f1341112ec4e0953ab15a25fcc7",
+      "first_repeat_tick": -1,
+      "result": "blocked_outside_range"
+    },
+    {
+      "scene": 104,
+      "entity": 1291,
+      "portal": 4136,
+      "spawn": [
+        307,
+        566
+      ],
+      "target": [
+        42,
+        482
+      ],
+      "facing": 7,
+      "initial_click_classification": "walk_stopped_in_range",
+      "final": [
+        83,
+        498
+      ],
+      "ticks": 28,
+      "in_range": true,
+      "timeline_sha256": "b4f4b73ebea2c98ca60d7788aaa557c1a359df44a6a63a1efc38666fc4434e92",
+      "first_repeat_tick": -1,
+      "result": "entered_range"
+    },
+    {
+      "scene": 104,
+      "entity": 1291,
+      "portal": 4140,
+      "spawn": [
+        531,
+        194
+      ],
+      "target": [
+        42,
+        482
+      ],
+      "facing": 6,
+      "initial_click_classification": "tick_limit_outside_range",
+      "final": [
+        313,
+        347
+      ],
+      "ticks": 36,
+      "in_range": false,
+      "timeline_sha256": "e23d922db49310dbd634ead458052510dca8eb659c344134dcbdd99950c0b81d",
+      "first_repeat_tick": -1,
+      "result": "blocked_outside_range"
+    },
+    {
+      "scene": 105,
+      "entity": 1290,
+      "portal": 4139,
+      "spawn": [
+        648,
+        561
+      ],
+      "target": [
+        366,
+        305
+      ],
+      "facing": 8,
+      "initial_click_classification": "walk_active_in_range",
+      "final": [
+        400,
+        339
+      ],
+      "ticks": 31,
+      "in_range": true,
+      "timeline_sha256": "80f0fc73a5b1104a974528c50d7fb958af2fa3249f5e23d2327d12bc35ddcdcf",
+      "first_repeat_tick": -1,
+      "result": "entered_range"
+    },
+    {
+      "scene": 106,
+      "entity": 1264,
+      "portal": 2024,
+      "spawn": [
+        295,
+        325
+      ],
+      "target": [
+        48,
+        479
+      ],
+      "facing": 6,
+      "initial_click_classification": "blocked_outside_range",
+      "final": [
+        267,
+        335
+      ],
+      "ticks": 4,
+      "in_range": false,
+      "timeline_sha256": "8fd47726f5bbaedc881848b430547e6ddd5407c4f2d8e6e17891847fdabba4ed",
+      "first_repeat_tick": -1,
+      "result": "blocked_outside_range"
+    },
+    {
+      "scene": 106,
+      "entity": 1264,
+      "portal": 2027,
+      "spawn": [
+        486,
+        271
+      ],
+      "target": [
+        48,
+        479
+      ],
+      "facing": 6,
+      "initial_click_classification": "walk_active_in_range",
+      "final": [
+        146,
+        442
+      ],
+      "ticks": 49,
+      "in_range": false,
+      "timeline_sha256": "9eb2d84a59a4df33e389dcea0ed266a173eb56918b073e303e9c3f8ffeb688ac",
+      "first_repeat_tick": -1,
+      "result": "blocked_outside_range"
+    },
+    {
+      "scene": 106,
+      "entity": 1264,
+      "portal": 2040,
+      "spawn": [
+        723,
+        285
+      ],
+      "target": [
+        48,
+        479
+      ],
+      "facing": 7,
+      "initial_click_classification": "walk_active_in_range",
+      "final": [
+        102,
+        425
+      ],
+      "ticks": 85,
+      "in_range": false,
+      "timeline_sha256": "52728bc211d6e2ef84d47c38ac48588bcbba7610c5fc8ba08dc219d6d5efc69e",
+      "first_repeat_tick": -1,
+      "result": "blocked_outside_range"
+    },
+    {
+      "scene": 106,
+      "entity": 1264,
+      "portal": 2426,
+      "spawn": [
+        144,
+        544
+      ],
+      "target": [
+        48,
+        479
+      ],
+      "facing": 8,
+      "initial_click_classification": "walk_stopped_in_range",
+      "final": [
+        104,
+        519
+      ],
+      "ticks": 5,
+      "in_range": true,
+      "timeline_sha256": "d462e23b310d84c234f966b849bb84da6aedd06461fbfcc4d7e83c6b48edf687",
+      "first_repeat_tick": -1,
+      "result": "entered_range"
+    },
+    {
+      "scene": 107,
+      "entity": 1266,
+      "portal": 2026,
+      "spawn": [
+        544,
+        468
+      ],
+      "target": [
+        508,
+        317
+      ],
+      "facing": 1,
+      "initial_click_classification": "walk_stopped_in_range",
+      "final": [
+        519,
+        404
+      ],
+      "ticks": 10,
+      "in_range": true,
+      "timeline_sha256": "fd40c83956fd79cf4565fa43cce6d59d95b9c8a380cd4dfb71049960168ca679",
+      "first_repeat_tick": -1,
+      "result": "entered_range"
+    },
+    {
+      "scene": 109,
+      "entity": 1265,
+      "portal": 2039,
+      "spawn": [
+        19,
+        558
+      ],
+      "target": [
+        643,
+        367
+      ],
+      "facing": 3,
+      "initial_click_classification": "walk_active_in_range",
+      "final": [
+        593,
+        418
+      ],
+      "ticks": 76,
+      "in_range": false,
+      "timeline_sha256": "65fb50b31692d9a57da42335444f1848641719165b7b2885a55f261ba2efbd88",
+      "first_repeat_tick": -1,
+      "result": "blocked_outside_range"
+    },
+    {
+      "scene": 109,
+      "entity": 1265,
+      "portal": 2066,
+      "spawn": [
+        429,
+        295
+      ],
+      "target": [
+        643,
+        367
+      ],
+      "facing": 4,
+      "initial_click_classification": "tick_limit_outside_range",
+      "final": [
+        510,
+        347
+      ],
+      "ticks": 15,
+      "in_range": false,
+      "timeline_sha256": "82cb456fe832b6ff68db95d87da2739a5b30b58ece6bf7e0a22638455f461d3d",
+      "first_repeat_tick": -1,
+      "result": "blocked_outside_range"
+    },
+    {
+      "scene": 110,
+      "entity": 1267,
+      "portal": 2065,
+      "spawn": [
+        214,
+        447
+      ],
+      "target": [
+        677,
+        248
+      ],
+      "facing": 2,
+      "initial_click_classification": "walk_active_in_range",
+      "final": [
+        430,
+        366
+      ],
+      "ticks": 28,
+      "in_range": false,
+      "timeline_sha256": "ca3bd0f59f579a97b4153b7521a3dc50b9301cca1ad404a8568e8c0f28c007f1",
+      "first_repeat_tick": -1,
+      "result": "blocked_outside_range"
+    },
+    {
+      "scene": 111,
+      "entity": 898,
+      "portal": 568,
+      "spawn": [
+        390,
+        541
+      ],
+      "target": [
+        74,
+        392
+      ],
+      "facing": 8,
+      "initial_click_classification": "walk_stopped_in_range",
+      "final": [
+        126,
+        418
+      ],
+      "ticks": 33,
+      "in_range": true,
+      "timeline_sha256": "18c7d5394136150cf3349eaff2567d9c4983781e1b850399c1186e3f79458dad",
+      "first_repeat_tick": -1,
+      "result": "entered_range"
+    },
+    {
+      "scene": 111,
+      "entity": 898,
+      "portal": 573,
+      "spawn": [
+        417,
+        240
+      ],
+      "target": [
+        74,
+        392
+      ],
+      "facing": 6,
+      "initial_click_classification": "walk_stopped_in_range",
+      "final": [
+        144,
+        383
+      ],
+      "ticks": 48,
+      "in_range": true,
+      "timeline_sha256": "99976a7cc1e898b0604e3954b72bac16fadf984399b1ab395d430ff2828d57f7",
+      "first_repeat_tick": -1,
+      "result": "entered_range"
+    },
+    {
+      "scene": 119,
+      "entity": 908,
+      "portal": 4002,
+      "spawn": [
+        161,
+        287
+      ],
+      "target": [
+        530,
+        329
+      ],
+      "facing": 3,
+      "initial_click_classification": "walk_stopped_in_range",
+      "final": [
+        472,
+        321
+      ],
+      "ticks": 41,
+      "in_range": true,
+      "timeline_sha256": "99b8842319e5b9a80d02891116d6fbec817bb47f843df19543fe5a4b216ef0da",
+      "first_repeat_tick": -1,
+      "result": "entered_range"
+    },
+    {
+      "scene": 119,
+      "entity": 908,
+      "portal": 4004,
+      "spawn": [
+        523,
+        282
+      ],
+      "target": [
+        530,
+        329
+      ],
+      "facing": 5,
+      "initial_click_classification": "ready_immediate",
+      "final": [
+        523,
+        282
+      ],
+      "ticks": 0,
+      "in_range": true,
+      "timeline_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "first_repeat_tick": -1,
+      "result": "initial_range"
+    },
+    {
+      "scene": 119,
+      "entity": 908,
+      "portal": 4032,
+      "spawn": [
+        627,
+        524
+      ],
+      "target": [
+        530,
+        329
+      ],
+      "facing": 8,
+      "initial_click_classification": "tick_limit_outside_range",
+      "final": [
+        597,
+        484
+      ],
+      "ticks": 7,
+      "in_range": false,
+      "timeline_sha256": "f1e317248f06aba633ec5946b64a71d0b59e513f6178c209f887cfc73879e7f2",
+      "first_repeat_tick": -1,
+      "result": "blocked_outside_range"
+    },
+    {
+      "scene": 119,
+      "entity": 908,
+      "portal": 4338,
+      "spawn": [
+        495,
+        564
+      ],
+      "target": [
+        530,
+        329
+      ],
+      "facing": 1,
+      "initial_click_classification": "blocked_outside_range",
+      "final": [
+        503,
+        364
+      ],
+      "ticks": 29,
+      "in_range": true,
+      "timeline_sha256": "4183b8ea711b33e1ff34f250cf03c298a8175332cdabc802215230489994b7e0",
+      "first_repeat_tick": -1,
+      "result": "entered_range"
+    },
+    {
+      "scene": 121,
+      "entity": 907,
+      "portal": 4001,
+      "spawn": [
+        547,
+        523
+      ],
+      "target": [
+        366,
+        264
+      ],
+      "facing": 8,
+      "initial_click_classification": "walk_stopped_in_range",
+      "final": [
+        417,
+        331
+      ],
+      "ticks": 24,
+      "in_range": true,
+      "timeline_sha256": "a98a4be32fa9bac88f8ba01cefd92313c87114f54985a586f034af94b1f8adff",
+      "first_repeat_tick": -1,
+      "result": "entered_range"
+    },
+    {
+      "scene": 121,
+      "entity": 907,
+      "portal": 4022,
+      "spawn": [
+        645,
+        399
+      ],
+      "target": [
+        366,
+        264
+      ],
+      "facing": 8,
+      "initial_click_classification": "walk_stopped_in_range",
+      "final": [
+        445,
+        304
+      ],
+      "ticks": 25,
+      "in_range": true,
+      "timeline_sha256": "d957e0028b919e0faf5dc236973b2dc1d8dd1de69f3b92a780bacb663f87b0c1",
+      "first_repeat_tick": -1,
+      "result": "entered_range"
+    },
+    {
+      "scene": 125,
+      "entity": 1286,
+      "portal": 491,
+      "spawn": [
+        147,
+        702
+      ],
+      "target": [
+        286,
+        489
+      ],
+      "facing": 2,
+      "initial_click_classification": "walk_active_in_range",
+      "final": [
+        264,
+        536
+      ],
+      "ticks": 22,
+      "in_range": true,
+      "timeline_sha256": "52166e10244993a01ff2f27a415fcf9f1ac934ad366392b4a80bdf979e23508e",
+      "first_repeat_tick": -1,
+      "result": "entered_range"
+    },
+    {
+      "scene": 125,
+      "entity": 1286,
+      "portal": 499,
+      "spawn": [
+        104,
+        579
+      ],
+      "target": [
+        286,
+        489
+      ],
+      "facing": 2,
+      "initial_click_classification": "walk_active_in_range",
+      "final": [
+        268,
+        534
+      ],
+      "ticks": 18,
+      "in_range": true,
+      "timeline_sha256": "a6fb5ee597f746d160b6fee1b7655f0f33d8a5c1edeb3c03cb1f03e38e3ed179",
+      "first_repeat_tick": -1,
+      "result": "entered_range"
+    },
+    {
+      "scene": 125,
+      "entity": 1286,
+      "portal": 500,
+      "spawn": [
+        984,
+        524
+      ],
+      "target": [
+        286,
+        489
+      ],
+      "facing": 7,
+      "initial_click_classification": "walk_active_in_range",
+      "final": [
+        334,
+        511
+      ],
+      "ticks": 83,
+      "in_range": true,
+      "timeline_sha256": "e708f54ff93f9ed14f1f9c559621d7f32265de4fcf91e1c95c19c6ec5674bb85",
+      "first_repeat_tick": -1,
+      "result": "entered_range"
+    },
+    {
+      "scene": 125,
+      "entity": 1286,
+      "portal": 501,
+      "spawn": [
+        742,
+        390
+      ],
+      "target": [
+        286,
+        489
+      ],
+      "facing": 7,
+      "initial_click_classification": "tick_limit_outside_range",
+      "final": [
+        620,
+        405
+      ],
+      "ticks": 3600,
+      "in_range": false,
+      "timeline_sha256": "434604be72a0d0311916631bf84de88c34bb4ca3bd271def66c1ceb1199d5f0a",
+      "first_repeat_tick": 17,
+      "result": "repeated_position_outside_range"
+    },
+    {
+      "scene": 125,
+      "entity": 1286,
+      "portal": 502,
+      "spawn": [
+        493,
+        451
+      ],
+      "target": [
+        286,
+        489
+      ],
+      "facing": 7,
+      "initial_click_classification": "walk_active_in_range",
+      "final": [
+        335,
+        510
+      ],
+      "ticks": 27,
+      "in_range": true,
+      "timeline_sha256": "21dc009da35af2f91a750d0bfe2141498db81d583ae48e33c1a5ce99b9fb10bd",
+      "first_repeat_tick": -1,
+      "result": "entered_range"
+    },
+    {
+      "scene": 130,
+      "entity": 1288,
+      "portal": 541,
+      "spawn": [
+        101,
+        303
+      ],
+      "target": [
+        427,
+        284
+      ],
+      "facing": 3,
+      "initial_click_classification": "walk_active_in_range",
+      "final": [
+        369,
+        304
+      ],
+      "ticks": 35,
+      "in_range": true,
+      "timeline_sha256": "3a87491db4341f84c64651c33b1bc9b10b48783ffe42fddaaf63a0c244809916",
+      "first_repeat_tick": -1,
+      "result": "entered_range"
+    },
+    {
+      "scene": 130,
+      "entity": 1288,
+      "portal": 817,
+      "spawn": [
+        734,
+        485
+      ],
+      "target": [
+        427,
+        284
+      ],
+      "facing": 8,
+      "initial_click_classification": "walk_active_in_range",
+      "final": [
+        464,
+        326
+      ],
+      "ticks": 33,
+      "in_range": true,
+      "timeline_sha256": "596b3758d565b6cf3e53441024614448f61a09f2aa8a239c9e66768a0e59fe1f",
+      "first_repeat_tick": -1,
+      "result": "entered_range"
+    },
+    {
+      "scene": 132,
+      "entity": 1289,
+      "portal": 542,
+      "spawn": [
+        692,
+        569
+      ],
+      "target": [
+        277,
+        389
+      ],
+      "facing": 8,
+      "initial_click_classification": "walk_stopped_in_range",
+      "final": [
+        346,
+        427
+      ],
+      "ticks": 44,
+      "in_range": false,
+      "timeline_sha256": "8a50c1847bfd5fc88cf8abaab933445bfff3712964b6bf2078f0dda99efe9382",
+      "first_repeat_tick": -1,
+      "result": "blocked_outside_range"
+    },
+    {
+      "scene": 133,
+      "entity": 912,
+      "portal": 2234,
+      "spawn": [
+        446,
+        371
+      ],
+      "target": [
+        437,
+        541
+      ],
+      "facing": 5,
+      "initial_click_classification": "tick_limit_outside_range",
+      "final": [
+        343,
+        447
+      ],
+      "ticks": 24,
+      "in_range": false,
+      "timeline_sha256": "17f97146fe953667a4c77ed4b2ea8970e99882aa4b13f9306b9ae4b4f8553039",
+      "first_repeat_tick": -1,
+      "result": "blocked_outside_range"
+    },
+    {
+      "scene": 133,
+      "entity": 912,
+      "portal": 2262,
+      "spawn": [
+        234,
+        558
+      ],
+      "target": [
+        437,
+        541
+      ],
+      "facing": 3,
+      "initial_click_classification": "walk_stopped_in_range",
+      "final": [
+        378,
+        549
+      ],
+      "ticks": 18,
+      "in_range": true,
+      "timeline_sha256": "8dabc886c07e8ebeb081e75dff724ea32862f24656f454b888d9d90565af1a33",
+      "first_repeat_tick": -1,
+      "result": "entered_range"
+    },
+    {
+      "scene": 134,
+      "entity": 911,
+      "portal": 2232,
+      "spawn": [
+        612,
+        226
+      ],
+      "target": [
+        351,
+        271
+      ],
+      "facing": 7,
+      "initial_click_classification": "tick_limit_outside_range",
+      "final": [
+        587,
+        222
+      ],
+      "ticks": 5,
+      "in_range": false,
+      "timeline_sha256": "ed371e14134467454652b1221d1a08300d21be0be95d334a95d63d23765b5c75",
+      "first_repeat_tick": -1,
+      "result": "blocked_outside_range"
+    },
+    {
+      "scene": 134,
+      "entity": 911,
+      "portal": 2233,
+      "spawn": [
+        146,
+        442
+      ],
+      "target": [
+        351,
+        271
+      ],
+      "facing": 2,
+      "initial_click_classification": "blocked_outside_range",
+      "final": [
+        258,
+        353
+      ],
+      "ticks": 15,
+      "in_range": false,
+      "timeline_sha256": "923f131a39f919341f38750a5a3c3baf965ad4a90fa000f0f10d35ccdb05d23a",
+      "first_repeat_tick": -1,
+      "result": "blocked_outside_range"
+    },
+    {
+      "scene": 134,
+      "entity": 911,
+      "portal": 2235,
+      "spawn": [
+        176,
+        347
+      ],
+      "target": [
+        351,
+        271
+      ],
+      "facing": 2,
+      "initial_click_classification": "blocked_outside_range",
+      "final": [
+        237,
+        326
+      ],
+      "ticks": 8,
+      "in_range": false,
+      "timeline_sha256": "42dfe6d36bbbe528abd098f35410d115e81bedfdbe10aa4b1097bc334f7c8c52",
+      "first_repeat_tick": -1,
+      "result": "blocked_outside_range"
+    },
+    {
+      "scene": 134,
+      "entity": 911,
+      "portal": 2427,
+      "spawn": [
+        452,
+        298
+      ],
+      "target": [
+        351,
+        271
+      ],
+      "facing": 7,
+      "initial_click_classification": "ready_immediate",
+      "final": [
+        452,
+        298
+      ],
+      "ticks": 0,
+      "in_range": true,
+      "timeline_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "first_repeat_tick": -1,
+      "result": "initial_range"
+    },
+    {
+      "scene": 142,
+      "entity": 1285,
+      "portal": 2152,
+      "spawn": [
+        567,
+        296
+      ],
+      "target": [
+        328,
+        230
+      ],
+      "facing": 7,
+      "initial_click_classification": "walk_active_in_range",
+      "final": [
+        432,
+        243
+      ],
+      "ticks": 22,
+      "in_range": true,
+      "timeline_sha256": "51696a8bdb739fcd3801c1d4ad0b41edb14686c2fefd4aa478461cdab3870641",
+      "first_repeat_tick": -1,
+      "result": "entered_range"
+    },
+    {
+      "scene": 147,
+      "entity": 1292,
+      "portal": 1045,
+      "spawn": [
+        605,
+        420
+      ],
+      "target": [
+        254,
+        444
+      ],
+      "facing": 7,
+      "initial_click_classification": "walk_stopped_in_range",
+      "final": [
+        289,
+        455
+      ],
+      "ticks": 46,
+      "in_range": true,
+      "timeline_sha256": "c60d5dd270735902c875b0e60bcbe90647bbeec28aee8730745b2ad8ec224c3e",
+      "first_repeat_tick": -1,
+      "result": "entered_range"
+    },
+    {
+      "scene": 158,
+      "entity": 1300,
+      "portal": 824,
+      "spawn": [
+        43,
+        254
+      ],
+      "target": [
+        474,
+        192
+      ],
+      "facing": 3,
+      "initial_click_classification": "blocked_outside_range",
+      "final": [
+        361,
+        204
+      ],
+      "ticks": 43,
+      "in_range": false,
+      "timeline_sha256": "c71cc2992136eed000c116e9bb351ff54a16b715b838d95685a23aefff53c2ee",
+      "first_repeat_tick": -1,
+      "result": "blocked_outside_range"
+    },
+    {
+      "scene": 160,
+      "entity": 1268,
+      "portal": 4212,
+      "spawn": [
+        61,
+        339
+      ],
+      "target": [
+        379,
+        292
+      ],
+      "facing": 3,
+      "initial_click_classification": "intercepted_by_4216",
+      "final": [
+        322,
+        334
+      ],
+      "ticks": 40,
+      "in_range": true,
+      "timeline_sha256": "59fe567033ba561e67513c22dc9b5319a419b03b5c12111d835f96ed64824e2f",
+      "first_repeat_tick": -1,
+      "result": "entered_range"
+    },
+    {
+      "scene": 160,
+      "entity": 1268,
+      "portal": 4336,
+      "spawn": [
+        733,
+        478
+      ],
+      "target": [
+        379,
+        292
+      ],
+      "facing": 8,
+      "initial_click_classification": "intercepted_by_4216",
+      "final": [
+        423,
+        342
+      ],
+      "ticks": 37,
+      "in_range": true,
+      "timeline_sha256": "91c8d2ec2bed073f11f9cab67a7bb2e928bc03532d004ffaecb5132cd9568085",
+      "first_repeat_tick": -1,
+      "result": "entered_range"
+    },
+    {
+      "scene": 166,
+      "entity": 901,
+      "portal": 4364,
+      "spawn": [
+        325,
+        533
+      ],
+      "target": [
+        518,
+        287
+      ],
+      "facing": 2,
+      "initial_click_classification": "tick_limit_outside_range",
+      "final": [
+        349,
+        501
+      ],
+      "ticks": 5,
+      "in_range": false,
+      "timeline_sha256": "289d0a05f031a69c9a33f28df9a06456d4b2a65e7d17b19b289c7ae761e5e49b",
+      "first_repeat_tick": -1,
+      "result": "blocked_outside_range"
+    },
+    {
+      "scene": 172,
+      "entity": 919,
+      "portal": 751,
+      "spawn": [
+        52,
+        511
+      ],
+      "target": [
+        162,
+        288
+      ],
+      "facing": 2,
+      "initial_click_classification": "walk_active_in_range",
+      "final": [
+        138,
+        335
+      ],
+      "ticks": 22,
+      "in_range": true,
+      "timeline_sha256": "614c58c900186fcdb539828b100752050cb4233460f75635547b9c6bc48e9e42",
+      "first_repeat_tick": -1,
+      "result": "entered_range"
+    },
+    {
+      "scene": 172,
+      "entity": 919,
+      "portal": 758,
+      "spawn": [
+        760,
+        274
+      ],
+      "target": [
+        162,
+        288
+      ],
+      "facing": 7,
+      "initial_click_classification": "walk_active_in_range",
+      "final": [
+        238,
+        289
+      ],
+      "ticks": 67,
+      "in_range": true,
+      "timeline_sha256": "5228885ae8cefe6313b448f9f1ec5110182051e5301c80021693915808286021",
+      "first_repeat_tick": -1,
+      "result": "entered_range"
+    },
+    {
+      "scene": 172,
+      "entity": 919,
+      "portal": 766,
+      "spawn": [
+        329,
+        207
+      ],
+      "target": [
+        162,
+        288
+      ],
+      "facing": 6,
+      "initial_click_classification": "walk_active_in_range",
+      "final": [
+        238,
+        289
+      ],
+      "ticks": 18,
+      "in_range": true,
+      "timeline_sha256": "c3c368d76df567b4a92c634ac9671be3d55c66641f7460d179c39b9dc5e5be20",
+      "first_repeat_tick": -1,
+      "result": "entered_range"
+    },
+    {
+      "scene": 172,
+      "entity": 919,
+      "portal": 767,
+      "spawn": [
+        110,
+        342
+      ],
+      "target": [
+        162,
+        288
+      ],
+      "facing": 2,
+      "initial_click_classification": "walk_active_in_range",
+      "final": [
+        124,
+        326
+      ],
+      "ticks": 2,
+      "in_range": true,
+      "timeline_sha256": "382a14667ac620f2c86e569722263ac3e9d983a7723a5aa137922c849bb3fb68",
+      "first_repeat_tick": -1,
+      "result": "entered_range"
+    },
+    {
+      "scene": 172,
+      "entity": 919,
+      "portal": 768,
+      "spawn": [
+        593,
+        245
+      ],
+      "target": [
+        162,
+        288
+      ],
+      "facing": 7,
+      "initial_click_classification": "walk_active_in_range",
+      "final": [
+        569,
+        245
+      ],
+      "ticks": 4,
+      "in_range": false,
+      "timeline_sha256": "568f8ee9c32cbf12b48ef5b9a657ba621d07309023522aa817e8428f02b0433c",
+      "first_repeat_tick": -1,
+      "result": "blocked_outside_range"
+    },
+    {
+      "scene": 181,
+      "entity": 910,
+      "portal": 4238,
+      "spawn": [
+        570,
+        337
+      ],
+      "target": [
+        86,
+        257
+      ],
+      "facing": 7,
+      "initial_click_classification": "walk_stopped_in_range",
+      "final": [
+        162,
+        276
+      ],
+      "ticks": 52,
+      "in_range": true,
+      "timeline_sha256": "2d388214d8681e904ab9508d4249f7dc737a65f8148afe7be55faa62857db880",
+      "first_repeat_tick": -1,
+      "result": "entered_range"
+    },
+    {
+      "scene": 181,
+      "entity": 910,
+      "portal": 4335,
+      "spawn": [
+        43,
+        499
+      ],
+      "target": [
+        86,
+        257
+      ],
+      "facing": 1,
+      "initial_click_classification": "walk_active_in_range",
+      "final": [
+        67,
+        331
+      ],
+      "ticks": 21,
+      "in_range": true,
+      "timeline_sha256": "2ab912b3ad3f1a3bffe3c848f7a4937a96dcae5bb1b9c9f2074a0982704a45ca",
+      "first_repeat_tick": -1,
+      "result": "entered_range"
+    },
+    {
+      "scene": 183,
+      "entity": 909,
+      "portal": 4239,
+      "spawn": [
+        532,
+        437
+      ],
+      "target": [
+        403,
+        494
+      ],
+      "facing": 6,
+      "initial_click_classification": "walk_active_in_range",
+      "final": [
+        444,
+        473
+      ],
+      "ticks": 11,
+      "in_range": true,
+      "timeline_sha256": "d8de2562fa3166d04e40a2fed3cbcf83be22db5873af4e117b78050ef25db434",
+      "first_repeat_tick": -1,
+      "result": "entered_range"
+    },
+    {
+      "scene": 206,
+      "entity": 1935,
+      "portal": 1364,
+      "spawn": [
+        119,
+        757
+      ],
+      "target": [
+        106,
+        490
+      ],
+      "facing": 1,
+      "initial_click_classification": "walk_active_in_range",
+      "final": [
+        113,
+        541
+      ],
+      "ticks": 27,
+      "in_range": true,
+      "timeline_sha256": "bc3a0e092bff9a1dacd43e721fa144217fa75def8591e1d524e79254bec04550",
+      "first_repeat_tick": -1,
+      "result": "entered_range"
+    },
+    {
+      "scene": 206,
+      "entity": 1935,
+      "portal": 1368,
+      "spawn": [
+        441,
+        361
+      ],
+      "target": [
+        106,
+        490
+      ],
+      "facing": 6,
+      "initial_click_classification": "walk_active_in_range",
+      "final": [
+        143,
+        509
+      ],
+      "ticks": 55,
+      "in_range": true,
+      "timeline_sha256": "926070c44806194db2889d7303f28b26621c6e03c1b2192bf3f6b98592481147",
+      "first_repeat_tick": -1,
+      "result": "entered_range"
+    }
+  ]
+}

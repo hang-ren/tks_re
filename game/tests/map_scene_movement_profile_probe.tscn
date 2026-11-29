@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://tests/map_scene_movement_profile_probe.gd" id="1"]
+
+[node name="MapSceneMovementProfileProbe" type="Node"]
+script = ExtResource("1")

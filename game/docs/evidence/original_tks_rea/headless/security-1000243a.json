@@ -1,0 +1,13 @@
+{
+  "provider": "Ghidra headless 12.1.4",
+  "operation": "exact_function_decompile",
+  "target_sha256": "c000978738a9c544fd3d2689bc8017dd42fdbf9428ae9183c8742baf34dd96c4",
+  "target_name": "loader_payload.bin",
+  "requested_address": "0x1000243a",
+  "function_entry": "0x1000243a",
+  "function_name": "FUN_1000243a",
+  "status": "complete",
+  "diagnostic": "",
+  "pseudocode": "\nint __cdecl FUN_1000243a(undefined4 *param_1,undefined4 *param_2,uint param_3)\n\n{\n  FUN_10006ab0(param_2,param_1,param_3);\n  return (int)param_1 + param_3;\n}\n\n",
+  "assembly": "1000243a  PUSH ESI\n1000243b  MOV ESI,dword ptr [ESP + 0x10]\n1000243f  PUSH EDI\n10002440  MOV EDI,dword ptr [ESP + 0xc]\n10002444  PUSH ESI\n10002445  PUSH EDI\n10002446  PUSH dword ptr [ESP + 0x18]\n1000244a  CALL 0x10006ab0\n1000244f  ADD ESP,0xc\n10002452  LEA EAX,[EDI + ESI*0x1]\n10002455  POP EDI\n10002456  POP ESI\n10002457  RET\n"
+}

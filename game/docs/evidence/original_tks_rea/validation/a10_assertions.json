@@ -1,0 +1,565 @@
+{
+	"cases": [
+		{
+			"detail": "actual=9668 expected=9668",
+			"name": "source_skill_167_description_mapping",
+			"passed": true
+		},
+		{
+			"detail": "actual=9743 expected=9743",
+			"name": "source_skill_242_description_mapping",
+			"passed": true
+		},
+		{
+			"detail": "actual=true expected=true",
+			"name": "source_text_reverse_sequence",
+			"passed": true
+		},
+		{
+			"detail": "actual=true expected=true",
+			"name": "source_text_mulberry_lowest_hp",
+			"passed": true
+		},
+		{
+			"detail": "actual=true expected=true",
+			"name": "source_text_odd_even_effect",
+			"passed": true
+		},
+		{
+			"detail": "actual=生命＋20％ expected=生命＋20％",
+			"name": "source_fullwidth_percent_text",
+			"passed": true
+		},
+		{
+			"detail": "actual= expected=",
+			"name": "source_fullwidth_percent_not_duplicated",
+			"passed": true
+		},
+		{
+			"detail": "actual=true expected=true",
+			"name": "source_firestone_text_keeps_original_wording",
+			"passed": true
+		},
+		{
+			"detail": "actual=true expected=true",
+			"name": "source_rainbow_accuracy_text_9602",
+			"passed": true
+		},
+		{
+			"detail": "actual=true expected=true",
+			"name": "source_rainbow_accuracy_text_9603",
+			"passed": true
+		},
+		{
+			"detail": "actual=true expected=true",
+			"name": "source_rainbow_accuracy_text_9604",
+			"passed": true
+		},
+		{
+			"detail": "actual=true expected=true",
+			"name": "source_rainbow_accuracy_text_9605",
+			"passed": true
+		},
+		{
+			"detail": "actual=true expected=true",
+			"name": "source_rainbow_accuracy_text_9606",
+			"passed": true
+		},
+		{
+			"detail": "actual=true expected=true",
+			"name": "source_firestone_item_exists",
+			"passed": true
+		},
+		{
+			"detail": "actual=5 expected=5",
+			"name": "source_firestone_atk_field",
+			"passed": true
+		},
+		{
+			"detail": "actual=5 expected=5",
+			"name": "source_firestone_hit_field",
+			"passed": true
+		},
+		{
+			"detail": "actual=0 expected=0",
+			"name": "source_firestone_dodge_field",
+			"passed": true
+		},
+		{
+			"detail": "actual=0 expected=0",
+			"name": "source_firestone_mp_inc_field",
+			"passed": true
+		},
+		{
+			"detail": "actual=true expected=true",
+			"name": "source_rocket_text_says_five_percent",
+			"passed": true
+		},
+		{
+			"detail": "actual=20 expected=20",
+			"name": "source_rocket_protagonist_fixed_20",
+			"passed": true
+		},
+		{
+			"detail": "actual=1005 expected=1005",
+			"name": "source_rocket_other_character_percent_1005",
+			"passed": true
+		},
+		{
+			"detail": "actual=64 expected=64",
+			"name": "source_rocket_protagonist_burn",
+			"passed": true
+		},
+		{
+			"detail": "actual=true expected=true",
+			"name": "source_battle_order_text_says_mingjing",
+			"passed": true
+		},
+		{
+			"detail": "actual=8192 expected=8192",
+			"name": "source_battle_order_inflicts_death_match",
+			"passed": true
+		},
+		{
+			"detail": "actual=2 expected=2",
+			"name": "source_battle_order_radius_two",
+			"passed": true
+		},
+		{
+			"detail": "actual=1 expected=1",
+			"name": "source_battle_order_same_side",
+			"passed": true
+		},
+		{
+			"detail": "actual=false expected=false",
+			"name": "a22_consumable_into_weapon_result",
+			"passed": true
+		},
+		{
+			"detail": "actual=1 expected=1",
+			"name": "a22_consumable_into_weapon_inventory",
+			"passed": true
+		},
+		{
+			"detail": "actual=false expected=false",
+			"name": "a22_weapon_into_armor_result",
+			"passed": true
+		},
+		{
+			"detail": "actual=1 expected=1",
+			"name": "a22_weapon_into_armor_inventory",
+			"passed": true
+		},
+		{
+			"detail": "actual=false expected=false",
+			"name": "a22_armor_into_weapon_result",
+			"passed": true
+		},
+		{
+			"detail": "actual=1 expected=1",
+			"name": "a22_armor_into_weapon_inventory",
+			"passed": true
+		},
+		{
+			"detail": "actual=false expected=false",
+			"name": "a22_accessory_into_weapon_result",
+			"passed": true
+		},
+		{
+			"detail": "actual=1 expected=1",
+			"name": "a22_accessory_into_weapon_inventory",
+			"passed": true
+		},
+		{
+			"detail": "actual=true expected=true",
+			"name": "a22_weapon_into_weapon_result",
+			"passed": true
+		},
+		{
+			"detail": "actual=8012 expected=8012",
+			"name": "a22_weapon_into_weapon_slot",
+			"passed": true
+		},
+		{
+			"detail": "actual=101 expected=101",
+			"name": "a03_normal_ceil_exp_share",
+			"passed": true
+		},
+		{
+			"detail": "actual=[111, 121, 131] expected=[111, 121, 131]",
+			"name": "a03_normal_personal_exp",
+			"passed": true
+		},
+		{
+			"detail": "actual=[7, 7, 7] expected=[7, 7, 7]",
+			"name": "a03_full_jp_pool_per_survivor",
+			"passed": true
+		},
+		{
+			"detail": "actual=[9999, 9999] expected=[9999, 9999]",
+			"name": "a03_gold_award_cap",
+			"passed": true
+		},
+		{
+			"detail": "actual=[20, 20, 20] expected=[20, 20, 20]",
+			"name": "a03_no_unrequested_recovery",
+			"passed": true
+		},
+		{
+			"detail": "actual=true expected=true",
+			"name": "a03_original_restore_ring_equips",
+			"passed": true
+		},
+		{
+			"detail": "actual=2 expected=2",
+			"name": "a03_original_restore_ring_flag",
+			"passed": true
+		},
+		{
+			"detail": "actual=[55, 20, 20] expected=[55, 20, 20]",
+			"name": "a03_restore_only_wearer",
+			"passed": true
+		},
+		{
+			"detail": "actual=[55, 30] expected=[55, 30]",
+			"name": "a03_restore_unit_hp_mp",
+			"passed": true
+		},
+		{
+			"detail": "actual=[0, {  }] expected=[0, {  }]",
+			"name": "a03_restore_unit_status",
+			"passed": true
+		},
+		{
+			"detail": "actual=[1048576, { 20: 5 }] expected=[1048576, { 20: 5 }]",
+			"name": "a03_other_status_unchanged",
+			"passed": true
+		},
+		{
+			"detail": "actual=[55, 20, 20] expected=[55, 20, 20]",
+			"name": "a03_restore_survives_party_writeback",
+			"passed": true
+		},
+		{
+			"detail": "actual=[0, 321, 0] expected=[0, 321, 0]",
+			"name": "a03_solo_keeps_entire_public_pool",
+			"passed": true
+		},
+		{
+			"detail": "actual=[0, 231, 241] expected=[0, 231, 241]",
+			"name": "a03_double_redistributes_and_excludes_wearer",
+			"passed": true
+		},
+		{
+			"detail": "actual=211 expected=211",
+			"name": "a03_double_shared_pool",
+			"passed": true
+		},
+		{
+			"detail": "actual=15000 expected=15000",
+			"name": "a03_redistributed_pool_cap_before_division",
+			"passed": true
+		},
+		{
+			"detail": "actual=0 expected=0",
+			"name": "a03_double_wearer_receives_zero",
+			"passed": true
+		},
+		{
+			"detail": "actual=[0, 442, 0] expected=[0, 442, 0]",
+			"name": "a03_double_and_solo_skip_remaining_division",
+			"passed": true
+		},
+		{
+			"detail": "actual=[0, 0, 0] expected=[0, 0, 0]",
+			"name": "a03_same_wearer_double_and_solo_zero",
+			"passed": true
+		},
+		{
+			"detail": "actual=0 expected=0",
+			"name": "a03_only_double_survivor_zero_exp",
+			"passed": true
+		},
+		{
+			"detail": "actual=7 expected=7",
+			"name": "a03_only_double_survivor_full_jp",
+			"passed": true
+		},
+		{
+			"detail": "actual=[231, 0, 251] expected=[231, 0, 251]",
+			"name": "a03_last_double_wearer_selected",
+			"passed": true
+		},
+		{
+			"detail": "actual=[0, 212, 222] expected=[0, 212, 222]",
+			"name": "a03_original_word_intermediate_wrap",
+			"passed": true
+		},
+		{
+			"detail": "actual=[139, 11] expected=[139, 11]",
+			"name": "a03_personal_percent_rounds_up",
+			"passed": true
+		},
+		{
+			"detail": "actual=true expected=true",
+			"name": "a03_original_team_stone_equips",
+			"passed": true
+		},
+		{
+			"detail": "actual=[322, 0, 362] expected=[322, 0, 362]",
+			"name": "a03_dead_wearer_team_flag_exp",
+			"passed": true
+		},
+		{
+			"detail": "actual=[14, 0, 14] expected=[14, 0, 14]",
+			"name": "a03_dead_wearer_team_flag_jp",
+			"passed": true
+		},
+		{
+			"detail": "actual=500 expected=500",
+			"name": "a03_team_stone_gold_fivefold",
+			"passed": true
+		},
+		{
+			"detail": "actual=[1000, 0, 1000] expected=[1000, 0, 1000]",
+			"name": "a03_team_stone_recovers_survivors",
+			"passed": true
+		},
+		{
+			"detail": "actual=[0, 0] expected=[0, 0]",
+			"name": "a03_team_stone_clears_survivor_status",
+			"passed": true
+		},
+		{
+			"detail": "actual=1 expected=1",
+			"name": "a03_dead_return_one_hp",
+			"passed": true
+		},
+		{
+			"detail": "actual=14 expected=14",
+			"name": "a03_personal_jp_random_overrides_team_double",
+			"passed": true
+		},
+		{
+			"detail": "actual=14 expected=14",
+			"name": "a03_other_jp_still_team_double",
+			"passed": true
+		},
+		{
+			"detail": "actual=-6507003639890864893 expected=-6507003639890864893",
+			"name": "a03_personal_jp_random_draw_count",
+			"passed": true
+		},
+		{
+			"detail": "actual=200 expected=200",
+			"name": "a03_dead_money_ring_overrides_stone_multiplier",
+			"passed": true
+		},
+		{
+			"detail": "actual=-6507003639890864893 expected=-6507003639890864893",
+			"name": "a03_gold_random_draw_count",
+			"passed": true
+		},
+		{
+			"detail": "actual=[0, 0, 1, 0, 0, 3, 0, 0, 2, 0, 0, 3, 0, 0, 0] expected=[0, 0, 1, 0, 0, 3, 0, 0, 2, 0, 0, 3, 0, 0, 0]",
+			"name": "mulberry_original_battle_101_power_bytes",
+			"passed": true
+		},
+		{
+			"detail": "actual=[0, 0, 0] expected=[0, 0, 0]",
+			"name": "mulberry_party_power_zero",
+			"passed": true
+		},
+		{
+			"detail": "actual=[false, 0, true, 60, false, 1] expected=[false, 0, true, 60, false, 1]",
+			"name": "mulberry_kills_lowest_living_hp_across_sides",
+			"passed": true
+		},
+		{
+			"detail": "actual=[0, false] expected=[0, false]",
+			"name": "mulberry_power_0_hp_30",
+			"passed": true
+		},
+		{
+			"detail": "actual=[0, false] expected=[0, false]",
+			"name": "mulberry_power_0_hp_31",
+			"passed": true
+		},
+		{
+			"detail": "actual=[0, false] expected=[0, false]",
+			"name": "mulberry_power_2_hp_30",
+			"passed": true
+		},
+		{
+			"detail": "actual=[0, false] expected=[0, false]",
+			"name": "mulberry_power_2_hp_31",
+			"passed": true
+		},
+		{
+			"detail": "actual=[15, true] expected=[15, true]",
+			"name": "mulberry_power_3_hp_30",
+			"passed": true
+		},
+		{
+			"detail": "actual=[16, true] expected=[16, true]",
+			"name": "mulberry_power_3_hp_31",
+			"passed": true
+		},
+		{
+			"detail": "actual=[15, true] expected=[15, true]",
+			"name": "mulberry_power_127_hp_30",
+			"passed": true
+		},
+		{
+			"detail": "actual=[16, true] expected=[16, true]",
+			"name": "mulberry_power_127_hp_31",
+			"passed": true
+		},
+		{
+			"detail": "actual=[0, false] expected=[0, false]",
+			"name": "mulberry_power_128_hp_30",
+			"passed": true
+		},
+		{
+			"detail": "actual=[0, false] expected=[0, false]",
+			"name": "mulberry_power_128_hp_31",
+			"passed": true
+		},
+		{
+			"detail": "actual=[0, false] expected=[0, false]",
+			"name": "mulberry_power_255_hp_30",
+			"passed": true
+		},
+		{
+			"detail": "actual=[0, false] expected=[0, false]",
+			"name": "mulberry_power_255_hp_31",
+			"passed": true
+		},
+		{
+			"detail": "actual=[1, true] expected=[1, true]",
+			"name": "mulberry_halving_one_hp_stays_alive",
+			"passed": true
+		},
+		{
+			"detail": "actual=true expected=true",
+			"name": "mulberry_fixture_enemy_acts_first",
+			"passed": true
+		},
+		{
+			"detail": "actual=[false, true] expected=[false, true]",
+			"name": "mulberry_equal_hp_uses_entry_order",
+			"passed": true
+		},
+		{
+			"detail": "actual=[false, false] expected=[false, false]",
+			"name": "mulberry_skips_removed_first_target",
+			"passed": true
+		},
+		{
+			"detail": "actual=35 expected=35",
+			"name": "mulberry_power_2_timing_passive_fixture",
+			"passed": true
+		},
+		{
+			"detail": "actual=[67108864, { 26: 4 }, 100.0] expected=[67108864, { 26: 4 }, 100.0]",
+			"name": "mulberry_power_2_preserves_damage_status",
+			"passed": true
+		},
+		{
+			"detail": "actual=[123, 5, 11, { 1: 7 }, { 6001: 1 }] expected=[123, 5, 11, { 1: 7 }, { 6001: 1 }]",
+			"name": "mulberry_power_2_preserves_reward_pools",
+			"passed": true
+		},
+		{
+			"detail": "actual=-8879933318816073100 expected=-8879933318816073100",
+			"name": "mulberry_power_2_preserves_combat_rng",
+			"passed": true
+		},
+		{
+			"detail": "actual=1 expected=1",
+			"name": "mulberry_power_2_kill_counter",
+			"passed": true
+		},
+		{
+			"detail": "actual=35 expected=35",
+			"name": "mulberry_power_3_timing_passive_fixture",
+			"passed": true
+		},
+		{
+			"detail": "actual=[67108864, { 26: 4 }, 100.0] expected=[67108864, { 26: 4 }, 100.0]",
+			"name": "mulberry_power_3_preserves_damage_status",
+			"passed": true
+		},
+		{
+			"detail": "actual=[123, 5, 11, { 1: 7 }, { 6001: 1 }] expected=[123, 5, 11, { 1: 7 }, { 6001: 1 }]",
+			"name": "mulberry_power_3_preserves_reward_pools",
+			"passed": true
+		},
+		{
+			"detail": "actual=-8879933318816073100 expected=-8879933318816073100",
+			"name": "mulberry_power_3_preserves_combat_rng",
+			"passed": true
+		},
+		{
+			"detail": "actual=0 expected=0",
+			"name": "mulberry_power_3_kill_counter",
+			"passed": true
+		},
+		{
+			"detail": "actual=19 expected=19",
+			"name": "mulberry_summon_added",
+			"passed": true
+		},
+		{
+			"detail": "actual=0 expected=0",
+			"name": "mulberry_summon_power_zero",
+			"passed": true
+		},
+		{
+			"detail": "actual=[false, true] expected=[false, true]",
+			"name": "mulberry_summon_tie_keeps_earlier_enemy",
+			"passed": true
+		},
+		{
+			"detail": "actual=[false, 0] expected=[false, 0]",
+			"name": "mulberry_selects_lowest_summon",
+			"passed": true
+		},
+		{
+			"detail": "actual=[true, 30000, 30000] expected=[true, 30000, 30000]",
+			"name": "mulberry_no_candidate_is_handled",
+			"passed": true
+		},
+		{
+			"detail": "actual=[0, 10, false, true, [[200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true]]] expected=[0, 10, false, true, [[200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true]]]",
+			"name": "odd_even_dice_value_1_boundaries",
+			"passed": true
+		},
+		{
+			"detail": "actual=[300, 70, true, true, [[200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true]]] expected=[300, 70, true, true, [[200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true]]]",
+			"name": "odd_even_dice_value_2_boundaries",
+			"passed": true
+		},
+		{
+			"detail": "actual=[0, 10, false, true, [[200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true]]] expected=[0, 10, false, true, [[200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true]]]",
+			"name": "odd_even_dice_value_3_boundaries",
+			"passed": true
+		},
+		{
+			"detail": "actual=[300, 70, true, true, [[200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true]]] expected=[300, 70, true, true, [[200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true]]]",
+			"name": "odd_even_dice_value_4_boundaries",
+			"passed": true
+		},
+		{
+			"detail": "actual=[0, 10, false, true, [[200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true]]] expected=[0, 10, false, true, [[200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true]]]",
+			"name": "odd_even_dice_value_5_boundaries",
+			"passed": true
+		},
+		{
+			"detail": "actual=[300, 70, true, true, [[200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true]]] expected=[300, 70, true, true, [[200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true], [200, true]]]",
+			"name": "odd_even_dice_value_6_boundaries",
+			"passed": true
+		}
+	],
+	"failures": []
+}

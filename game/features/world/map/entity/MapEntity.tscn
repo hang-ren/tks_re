@@ -1,0 +1,28 @@
+[gd_scene load_steps=3 format=3 uid="uid://c0mappentity1"]
+
+[ext_resource type="Script" path="res://features/world/map/entity/EntityRoot.gd" id="1_root"]
+[ext_resource type="Script" path="res://features/world/map/entity/EntityAnimator.gd" id="2_animator"]
+
+[node name="MapEntity" type="Node2D"]
+script = ExtResource("1_root")
+
+[node name="Shadow" type="Sprite2D" parent="."]
+centered = false
+texture_filter = 1
+modulate = Color(0, 0, 0, 0.45)
+z_as_relative = false
+z_index = -1
+
+[node name="Sprite" type="AnimatedSprite2D" parent="."]
+centered = false
+texture_filter = 1
+
+[node name="Glint" type="Sprite2D" parent="."]
+visible = false
+position = Vector2(0, -14)
+texture_filter = 1
+z_as_relative = false
+z_index = 40
+
+[node name="Animator" type="Node" parent="."]
+script = ExtResource("2_animator")

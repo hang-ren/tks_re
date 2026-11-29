@@ -1,0 +1,12 @@
+Scene regression: 14/14 passed
+Logs: /private/tmp/sanguo_a03_accumulation_final_20261112
+Exit warnings:
+maps: WARNING: 1 ObjectDB instance was leaked at exit (run with `--verbose` for details).
+architecture: WARNING: 1 ObjectDB instance was leaked at exit (run with `--verbose` for details).
+map_behavior: WARNING: 1 ObjectDB instance was leaked at exit (run with `--verbose` for details).
+battle_player: WARNING: 49 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+battle_ai: WARNING: 48 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+original_logic: WARNING: 1 ObjectDB instance was leaked at exit (run with `--verbose` for details).
+data_save: WARNING: 3 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+sequence: WARNING: 3 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+play: WARNING: 3 ObjectDB instances were leaked at exit (run with `--verbose` for details).

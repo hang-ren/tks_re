@@ -1,0 +1,57 @@
+{
+  "validated_at": "2026-11-14T02:46:02.760147+00:00",
+  "targets": [
+    {
+      "target": "game_restored",
+      "cached": 4379,
+      "decompiled": 0,
+      "persistent_legacy": 124,
+      "records_unchanged_from_first_index": true
+    },
+    {
+      "target": "loader",
+      "cached": 187,
+      "decompiled": 0,
+      "persistent_legacy": 9,
+      "records_unchanged_from_first_index": true
+    },
+    {
+      "target": "security",
+      "cached": 207,
+      "decompiled": 0,
+      "persistent_legacy": 13,
+      "records_unchanged_from_first_index": true
+    }
+  ],
+  "sqlite_integrity": "ok",
+  "indexed_functions_and_externals": 5352,
+  "indexed_static_references": 144767,
+  "global_9d7006_references": 8,
+  "unsigned_stack_address_query": "passed",
+  "interior_function_address_query": "passed",
+  "bad_instruction_quality_query": "passed",
+  "callback_warning_preserved": "passed",
+  "interrupted_text_mirror_recovery": {
+    "result": "passed",
+    "sha256": "646dc5c823068921eab8763e6537eb972a8dc7cb7f9b35e4ed9d5e3350cdf774"
+  },
+  "project_database_files_unchanged": [
+    {
+      "file": "tools/research/workspaces/original_tks/ghidra/OriginalRestored.rep/idata/00/~00000000.db/db.60.gbf",
+      "sha256": "65ef984721312c6103b9300326c5b6f1b423b1c9cfe64263503fe937734cfb65"
+    },
+    {
+      "file": "tools/research/workspaces/original_tks/loader-ghidra/TKS.rep/idata/00/~00000000.db/db.6.gbf",
+      "sha256": "bc6a636d67edbc717fe24ac2c6611a3ff15eec5dc3389e5131c7fc6ae77b8f7d"
+    },
+    {
+      "file": "tools/research/workspaces/original_tks/loader-ghidra/TKS.rep/idata/00/~00000001.db/db.8.gbf",
+      "sha256": "7a9f36e3d346cc40f672e222fe6300fa0921ca14b15a36492d6dcd25ca9be3b2"
+    }
+  ],
+  "unit_tests": {
+    "command": "python3 tools/research/test_original_tks_corpus.py",
+    "passed": 7
+  },
+  "limitations": "No target execution. No assertion of complete code recognition or semantic correctness; 573 restored gameplay functions retain quality warnings."
+}

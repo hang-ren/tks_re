@@ -1,0 +1,13 @@
+{
+  "provider": "Ghidra headless 12.1.4",
+  "operation": "exact_function_decompile",
+  "target_sha256": "56e2bd4f12230feff3f93a5abc8fb88111e1809b4436c9e0cb0333fc19250d23",
+  "target_name": "game_restored.exe",
+  "requested_address": "0x0045408c",
+  "function_entry": "0x0045408c",
+  "function_name": "FUN_0045408c",
+  "status": "complete",
+  "diagnostic": "",
+  "pseudocode": "\nint __stdcall FUN_0045408c(undefined4 *param_1,int param_2)\n\n{\n  int *local_10;\n  int local_c;\n  int local_8;\n  \n  if (param_2 \u003c (int)param_1[5]) {\n    local_c \u003d 0;\n    local_8 \u003d 0;\n    local_10 \u003d (int *)*param_1;\n    if (0 \u003c param_2) {\n      do {\n        local_c \u003d local_c + *local_10;\n        local_8 \u003d local_8 + 1;\n        local_10 \u003d local_10 + 0x10;\n      } while (local_8 \u003c param_2);\n    }\n  }\n  else {\n    local_c \u003d 0;\n  }\n  return local_c;\n}\n\n",
+  "assembly": "0045408c  PUSH EBP\n0045408d  MOV EBP,ESP\n0045408f  ADD ESP,-0xc\n00454092  MOV EAX,dword ptr [EBP + 0x8]\n00454095  MOV EDX,dword ptr [EAX + 0x14]\n00454098  MOV ECX,dword ptr [EBP + 0xc]\n0045409b  CMP EDX,ECX\n0045409d  JG 0x004540a3\n0045409f  XOR EAX,EAX\n004540a1  JMP 0x004540e2\n004540a3  XOR EDX,EDX\n004540a5  XOR ECX,ECX\n004540a7  MOV dword ptr [EBP + -0x8],EDX\n004540aa  MOV dword ptr [EBP + -0x4],ECX\n004540ad  MOV EAX,dword ptr [EBP + 0x8]\n004540b0  MOV EDX,dword ptr [EAX]\n004540b2  MOV ECX,EDX\n004540b4  MOV dword ptr [EBP + -0xc],ECX\n004540b7  MOV EAX,dword ptr [EBP + -0x4]\n004540ba  MOV EDX,dword ptr [EBP + 0xc]\n004540bd  CMP EAX,EDX\n004540bf  JGE 0x004540df\n004540c1  MOV ECX,dword ptr [EBP + -0x8]\n004540c4  MOV EAX,dword ptr [EBP + -0xc]\n004540c7  MOV EDX,dword ptr [EAX]\n004540c9  ADD ECX,EDX\n004540cb  MOV dword ptr [EBP + -0x8],ECX\n004540ce  INC dword ptr [EBP + -0x4]\n004540d1  ADD dword ptr [EBP + -0xc],0x40\n004540d5  MOV ECX,dword ptr [EBP + -0x4]\n004540d8  MOV EAX,dword ptr [EBP + 0xc]\n004540db  CMP ECX,EAX\n004540dd  JL 0x004540c1\n004540df  MOV EAX,dword ptr [EBP + -0x8]\n004540e2  MOV ESP,EBP\n004540e4  POP EBP\n004540e5  RET\n"
+}

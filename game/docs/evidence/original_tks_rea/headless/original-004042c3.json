@@ -1,0 +1,13 @@
+{
+  "provider": "Ghidra headless 12.1.4",
+  "operation": "exact_function_decompile",
+  "target_sha256": "aa20fbe42bb9a46564c0855e339f60a4cb66ebcb0f670f70a7fa4f1a31f7fd6a",
+  "target_name": "TKS.exe",
+  "requested_address": "0x004042c3",
+  "function_entry": "0x004042c3",
+  "function_name": "FUN_004042c3",
+  "status": "complete",
+  "diagnostic": "",
+  "pseudocode": "\nint __cdecl FUN_004042c3(int param_1,uint param_2)\n\n{\n  return (*(int *)(param_1 + (param_2 \u003e\u003e 0x18) * 4) +\n          *(int *)(param_1 + 0x400 + (param_2 \u003e\u003e 0x10 \u0026 0xff) * 4) ^\n         *(uint *)(param_1 + 0x800 + (param_2 \u003e\u003e 8 \u0026 0xff) * 4)) +\n         *(int *)(param_1 + 0xc00 + (param_2 \u0026 0xff) * 4);\n}\n\n",
+  "assembly": "004042c3  PUSH EBP\n004042c4  MOV EBP,ESP\n004042c6  MOV EAX,dword ptr [EBP + 0xc]\n004042c9  SHR EAX,0x18\n004042cc  AND EAX,0xff\n004042d1  MOV ECX,dword ptr [EBP + 0xc]\n004042d4  SHR ECX,0x10\n004042d7  AND ECX,0xff\n004042dd  MOV EDX,dword ptr [EBP + 0x8]\n004042e0  MOV EAX,dword ptr [EDX + EAX*0x4]\n004042e3  MOV EDX,dword ptr [EBP + 0x8]\n004042e6  ADD EAX,dword ptr [EDX + ECX*0x4 + 0x400]\n004042ed  MOV ECX,dword ptr [EBP + 0xc]\n004042f0  SHR ECX,0x8\n004042f3  AND ECX,0xff\n004042f9  MOV EDX,dword ptr [EBP + 0x8]\n004042fc  XOR EAX,dword ptr [EDX + ECX*0x4 + 0x800]\n00404303  MOV ECX,dword ptr [EBP + 0xc]\n00404306  AND ECX,0xff\n0040430c  MOV EDX,dword ptr [EBP + 0x8]\n0040430f  ADD EAX,dword ptr [EDX + ECX*0x4 + 0xc00]\n00404316  POP EBP\n00404317  RET\n"
+}

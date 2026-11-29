@@ -137,6 +137,7 @@ var weather_stage: Node = null
 ## 陷阱格（skill 4-9）、障碍格（skill 197）、已揭示的宝物格（skill 240）
 var _trap_cells: Array = []
 var _obstacle_cells: Array = []
+var _treasure_cells: Array[Dictionary] = []
 var _intelligence_flags := 0
 var _intelligence_turns := [0, 0, 0]
 var _treasure_revealed := false
@@ -301,6 +302,7 @@ func _setup_battle(id: int) -> bool:
 	_rewards.reset()
 	_trap_cells.clear()
 	_obstacle_cells.clear()
+	_treasure_cells.clear()
 	_intelligence_flags = 0
 	_intelligence_turns = [0, 0, 0]
 	battle_hud.intelligence_flags = 0
@@ -332,6 +334,7 @@ func _setup_battle(id: int) -> bool:
 	if enemies.is_empty():
 		print("[battle] battle ", id, " has no enemies")
 		return false
+	_initialize_battle_treasures()
 	_initialize_turn_timing()
 	if OS.get_environment("SANGUO_BATTLE_MELEE") == "1":
 		_move_enemies_to_melee()
@@ -3932,6 +3935,62 @@ func _treasure_dig(caster: Dictionary, target: Dictionary) -> void:
 	# 被动 321-323 环境探索：取得宝藏时获得个人经验与技能点。
 	_award_exploration_reward(caster)
 
+func _initialize_battle_treasures() -> void:
+	_treasure_cells.clear()
+	var item_ids: Array = battle_data.get("trea_sub", [])
+	var item_quantities: Array = battle_data.get("trea_quant", [])
+	var positions: Array = battle_data.get("trap_xy", [])
+	var trap_types: Array = battle_data.get("trap_type", [])
+	var resolved_cells: Array[Vector2i] = []
+	var reserved_cells: Dictionary = {}
+
+	for slot in 28:
+		var requested := _req_cell(positions, slot)
+		var cell := Vector2i(-1, -1)
+		if requested.x > 0 and requested.y > 0 and requested.x < 32 and requested.y < 32:
+			cell = requested
+		resolved_cells.append(cell)
+		var has_treasure := slot < item_ids.size() and int(item_ids[slot]) > 0
+		var has_trap := slot < trap_types.size() and int(trap_types[slot]) > 0
+		if (has_treasure or has_trap) and cell.x >= 0:
+			reserved_cells[cell] = true
+
+	for region in range(1, 6):
+		var candidates: Array[Vector2i] = []
+		for y in 32:
+			for x in 32:
+				var grid_index := y * 32 + x
+				if grid_index >= grid.size() or int(grid[grid_index]) != region:
+					continue
+				var cell := Vector2i(x, y)
+				if not reserved_cells.has(cell):
+					candidates.append(cell)
+		for slot in 28:
+			var requested := _req_cell(positions, slot)
+			if requested.x != -region or candidates.is_empty():
+				continue
+			var selected_index := _rng.randi_range(0, candidates.size() - 1)
+			resolved_cells[slot] = candidates[selected_index]
+			candidates.remove_at(selected_index)
+
+	for slot in range(mini(10, item_ids.size())):
+		var item_id := int(item_ids[slot])
+		var cell: Vector2i = resolved_cells[slot]
+		if item_id <= 0 or cell.x < 0:
+			continue
+		var quantity_min := int(item_quantities[slot * 2]) \
+			if slot * 2 < item_quantities.size() else 1
+		var quantity_max := int(item_quantities[slot * 2 + 1]) \
+			if slot * 2 + 1 < item_quantities.size() else quantity_min
+		var quantity := quantity_min
+		if quantity_max > quantity_min:
+			quantity += _rng.randi_range(0, quantity_max - quantity_min)
+		_treasure_cells.append({
+			"cell": cell,
+			"item_id": item_id,
+			"count": maxi(1, quantity),
+		})
+
 func _reveal_traps() -> void:
 	_redraw_board()
 
@@ -4316,6 +4375,25 @@ func _settle_movement(unit: Dictionary, path: Array, distance: int) -> void:
 		_check_trap(unit, cell)
 		if not bool(unit.get("alive", false)):
 			break
+		_collect_battle_treasure(unit, cell)
+
+func _collect_battle_treasure(unit: Dictionary, cell: Vector2i) -> void:
+	if not BattleRules.has_passive(unit, "search_treasure"):
+		return
+	for treasure_index in _treasure_cells.size():
+		var treasure: Dictionary = _treasure_cells[treasure_index]
+		if treasure["cell"] != cell:
+			continue
+		var item_id := int(treasure["item_id"])
+		var count := int(treasure["count"])
+		_rewards.add_drop(item_id, count)
+		_treasure_cells.remove_at(treasure_index)
+		_popup(unit, "得 %s ×%d" % [GameData.item_name(item_id), count], GOLD)
+		_log_battle("  %s自动取得 %s ×%d" % [
+			String(unit["name"]), GameData.item_name(item_id), count])
+		_award_exploration_reward(unit)
+		_redraw_board()
+		return
 
 func _move_unit_along(unit: Dictionary, path: Array, preview_only: bool = false) -> void:
 	if path.size() <= 1:
@@ -4976,6 +5054,10 @@ func _cleanup() -> void:
 	units.clear()
 	allies.clear()
 	enemies.clear()
+	_trap_cells.clear()
+	_obstacle_cells.clear()
+	_treasure_cells.clear()
+	_treasure_revealed = false
 	_battle_slots.clear()
 	_initial_battle_slot_count = 0
 	active = {}
@@ -5099,7 +5181,10 @@ func _redraw_board() -> void:
 					if int(record.get("hp_heal", 0)) > 0 or int(record.get("mp_heal", 0)) > 0:
 						affected = [center] if center.has("node") else []
 				overlay.effect_targets = _target_cells(affected)
-	overlay.update_markers(_trap_cells, _obstacle_cells, [], _treasure_revealed)
+	var treasure_cells: Array[Vector2i] = []
+	for treasure: Dictionary in _treasure_cells:
+		treasure_cells.append(treasure["cell"])
+	overlay.update_markers(_trap_cells, _obstacle_cells, treasure_cells, _treasure_revealed)
 	overlay.queue_redraw()
 
 func _end_ai_turn(expected_generation: int = -1) -> void:

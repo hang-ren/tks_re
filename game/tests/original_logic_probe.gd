@@ -75,6 +75,7 @@ func _run() -> void:
 	if battle._setup_battle(101):
 		_test_normal_attack_does_not_apply_command_skill_bonus()
 		await _test_treasure_skill(battle)
+		await _test_battle_treasure_skills(battle)
 		_test_effect_target_filter(battle)
 		_test_skill_selectable_units(battle)
 		_check("reward_party_faction_100", battle.allies.map(func(unit: Dictionary) -> int: return int(unit.battle_faction)), [100, 100, 100])
@@ -1004,6 +1005,75 @@ func _test_treasure_skill(battle: BattleScene) -> void:
 	battle._rewards.personal_exp = saved_personal_exp
 	battle._rewards.personal_jp = saved_personal_jp
 	battle._battle_log = saved_log
+
+func _test_battle_treasure_skills(battle: BattleScene) -> void:
+	var previous_count := OS.get_environment("SANGUO_BATTLE_COUNT")
+	OS.set_environment("SANGUO_BATTLE_COUNT", "4")
+	battle._cleanup()
+	battle._rng.reseed(FIXED_SEED)
+	if not battle._setup_battle(1):
+		_report("battle_treasure_fixture", false, "cannot set up battle 1")
+	else:
+		var item_id := 8039
+		var item_count_before := GameState.item_count(item_id)
+		_check("move_treasure_skill_maps_to_passive",
+			String(GameData.skill_passive_effect(336).get("kind", "")), "search_treasure")
+		_check("battle_initializes_map_treasure_count", battle._treasure_cells.size(), 1)
+		if not battle._treasure_cells.is_empty():
+			var treasure: Dictionary = battle._treasure_cells[0]
+			var cell: Vector2i = treasure["cell"]
+			_check("battle_treasure_uses_wardata_region",
+				int(battle.grid[cell.y * 32 + cell.x]), 4)
+			_check("battle_treasure_uses_quantity_minimum",
+				int(treasure.get("count", 0)), 1)
+			var saved_battle_data: Dictionary = battle.battle_data
+			battle.battle_data = saved_battle_data.duplicate(true)
+			battle.battle_data["trea_sub"] = [item_id]
+			battle.battle_data["trea_quant"] = [2, 4]
+			battle.battle_data["trap_xy"] = [-4, 0]
+			battle.battle_data["trap_type"] = []
+			battle._rng.reseed(FIXED_SEED)
+			battle._initialize_battle_treasures()
+			var ranged_count := int(battle._treasure_cells[0].get("count", 0)) \
+				if not battle._treasure_cells.is_empty() else 0
+			_check("battle_treasure_uses_inclusive_quantity_range",
+				ranged_count in [2, 3, 4], true)
+			battle.battle_data = saved_battle_data
+			battle._rng.reseed(FIXED_SEED)
+			battle._initialize_battle_treasures()
+			treasure = battle._treasure_cells[0]
+			cell = treasure["cell"]
+			await battle._special_skill(battle.allies[0], battle.allies[0], 240)
+			_check("intuition_reveals_initialized_treasure",
+				battle.overlay._treasures,
+				[BattleBoardOverlay.cell_to_px(cell.x, cell.y) + Vector2(0, -28)])
+
+			var mover: Dictionary = battle.allies[0]
+			var path: Array[Vector2i] = [mover["cell"], cell]
+			var character: Dictionary = mover["character"]
+			character["passives"] = []
+			character["skill_slots"] = [-1, -1, -1, -1, -1, -1]
+			character.erase("reaction_skill")
+			battle._settle_movement(mover, path, 1)
+			_check("move_treasure_does_not_trigger_without_skill",
+				[battle._treasure_cells.size(), GameState.item_count(item_id)],
+				[1, item_count_before])
+
+			character["passives"] = [336, 321]
+			character["skill_slots"] = [-1, -1, -1, -1, 336, 321]
+			battle._settle_movement(mover, path, 1)
+			_check("move_treasure_skill_collects_path_item",
+				[battle._treasure_cells.size(), GameState.item_count(item_id)],
+				[0, item_count_before + int(treasure.get("count", 0))])
+			_check("exploration_skill_rewards_treasure_pickup",
+				int(battle._rewards.personal_exp.get(int(mover["id"]), 0)), 50)
+			_check("intuition_marker_clears_after_pickup", battle.overlay._treasures, [])
+		GameState.add_item(item_id, item_count_before - GameState.item_count(item_id))
+	battle._cleanup()
+	OS.set_environment("SANGUO_BATTLE_COUNT", previous_count)
+	battle._rng.reseed(FIXED_SEED)
+	if not battle._setup_battle(101):
+		_report("battle_treasure_restore_fixture", false, "cannot restore battle 101")
 
 func _test_dragon_charge_rules() -> void:
 	var caster := {"atk": 100, "status": 0}

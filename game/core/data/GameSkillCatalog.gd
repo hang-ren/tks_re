@@ -261,7 +261,7 @@ func weather_state_for_skill(skill_id: int) -> int:
 ## 被动/移动技能按技能编号的硬编码行为（TKSkill 303-343，语义见 TKT 说明文本）。
 ## 303-305 近战反击、307-308 远程反击、310 法术反弹、314 先发制人、
 ## 316 时序回馈、329 有福同享；334 飘浮、335 飙行、337 解除陷阱、
-## 338-340 自愈、341-343 回气。
+## 336 搜寻宝物、338-340 自愈、341-343 回气。
 func skill_passive_effect(skill_id: int) -> Dictionary:
 	match skill_id:
 		303, 304, 305:
@@ -307,6 +307,8 @@ func skill_passive_effect(skill_id: int) -> Dictionary:
 			return {"kind": "float_move", "eva_pct": 10}
 		335:
 			return {"kind": "extra_move"}
+		336:
+			return {"kind": "search_treasure"}
 		337:
 			return {"kind": "disarm_trap"}
 		338, 339, 340:

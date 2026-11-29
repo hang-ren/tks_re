@@ -132,9 +132,9 @@ func _check_particle_pixels(sub: SubViewport, stage: Node) -> void:
 	await RenderingServer.frame_post_draw
 	var without_rain := sub.get_texture().get_image()
 	var changed := 0
-	# 桃源乡静态地面区域，避开人物与预报 HUD。
-	for y in range(250, 350):
-		for x in range(350, 480):
+	# 桃源乡中央静态地面区域，避开人物与预报 HUD。
+	for y in range(260, 420):
+		for x in range(300, 500):
 			if not with_rain.get_pixel(x, y).is_equal_approx(without_rain.get_pixel(x, y)):
 				changed += 1
 	if changed == 0:

@@ -6,7 +6,7 @@ extends Node
 ##   · 触发时用**当前**天气 × 该技能元素乘一次；基础伤害 maxi(1,30*kind)；
 ##   · 4/6/7/9 有元素，5/8 无元素不缩放；
 ##   · 旧式记录没有 skill_id 时用 kind+3 还原；
-##   · 现行实现只有 HP 伤害，不新增 MP/状态。
+##   · 固定/技能布置陷阱沿用 HP 伤害路径；随机状态陷阱另走状态队列。
 const BATTLE_SCENE := preload("res://features/battle/BattleScene.tscn")
 
 var _errors: Array[String] = []

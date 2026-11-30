@@ -1018,9 +1018,14 @@ func _test_battle_treasure_skills(battle: BattleScene) -> void:
 		var item_count_before := GameState.item_count(item_id)
 		_check("move_treasure_skill_maps_to_passive",
 			String(GameData.skill_passive_effect(336).get("kind", "")), "search_treasure")
-		_check("battle_initializes_map_treasure_count", battle._treasure_cells.size(), 1)
-		if not battle._treasure_cells.is_empty():
-			var treasure: Dictionary = battle._treasure_cells[0]
+		var map_treasure_index := -1
+		for treasure_index in battle._treasure_cells.size():
+			if int(battle._treasure_cells[treasure_index].get("item_id", 0)) == 8039:
+				map_treasure_index = treasure_index
+				break
+		_check("battle_initializes_map_treasure", map_treasure_index >= 0, true)
+		if map_treasure_index >= 0:
+			var treasure: Dictionary = battle._treasure_cells[map_treasure_index]
 			var cell: Vector2i = treasure["cell"]
 			_check("battle_treasure_uses_wardata_region",
 				int(battle.grid[cell.y * 32 + cell.x]), 4)
@@ -1074,6 +1079,254 @@ func _test_battle_treasure_skills(battle: BattleScene) -> void:
 	battle._rng.reseed(FIXED_SEED)
 	if not battle._setup_battle(101):
 		_report("battle_treasure_restore_fixture", false, "cannot restore battle 101")
+	else:
+		_test_random_battlefield_effects(battle)
+		_test_battlefield_effect_limits(battle)
+
+func _test_random_battlefield_effects(battle: BattleScene) -> void:
+	var saved_traps := battle._trap_cells.duplicate(true)
+	var saved_treasures := battle._treasure_cells.duplicate(true)
+	var saved_rng := battle._battlefield_rng.snapshot()
+	var fixed_traps: Array = []
+	for trap: Dictionary in saved_traps:
+		if String(trap.get("source", "fixed")) == "fixed":
+			fixed_traps.append(trap)
+	var fixed_treasures: Array = []
+	for treasure: Dictionary in saved_treasures:
+		if String(treasure.get("source", "fixed")) == "fixed":
+			fixed_treasures.append(treasure)
+	_check("battle_initializes_fixed_trap", not fixed_traps.is_empty(), true)
+	if not fixed_traps.is_empty():
+		_check("fixed_trap_preserves_wardata_kind",
+			int(fixed_traps[0].get("kind", 0)) in range(1, 7), true)
+	battle._trap_cells.clear()
+	for trap: Dictionary in fixed_traps:
+		battle._trap_cells.append(trap.duplicate(true))
+	battle._treasure_cells.clear()
+	for treasure: Dictionary in fixed_treasures:
+		battle._treasure_cells.append(treasure.duplicate(true))
+	var candidate_count := battle._random_battle_effect_candidates().size()
+	var max_random_count := int(floor(float(candidate_count) * 30.0 / 100.0))
+	var both_spawned := false
+	var spawned_trap: Dictionary = {}
+	var spawned_treasure: Dictionary = {}
+	var counts_in_range := true
+	var cells_are_valid := true
+	var effect_types_are_exclusive := true
+	var saw_damage_trap := false
+	var saw_status_trap := false
+	var saw_item_treasure := false
+	var saw_buff_treasure := false
+	for seed_value in range(1, 1001):
+		battle._trap_cells.clear()
+		for trap: Dictionary in fixed_traps:
+			battle._trap_cells.append(trap.duplicate(true))
+		battle._treasure_cells.clear()
+		for treasure: Dictionary in fixed_treasures:
+			battle._treasure_cells.append(treasure.duplicate(true))
+		battle._battlefield_rng.reseed(seed_value)
+		battle._initialize_random_battle_effects()
+		var random_trap_count := 0
+		var random_treasure_count := 0
+		var seen_cells: Dictionary = {}
+		for trap: Dictionary in battle._trap_cells:
+			if String(trap.get("source", "")) != "random":
+				continue
+			random_trap_count += 1
+			var trap_cell: Vector2i = trap["cell"]
+			if seen_cells.has(trap_cell) or not battle._cell_walkable(trap_cell) \
+					or battle._cell_occupied(trap_cell):
+				cells_are_valid = false
+			seen_cells[trap_cell] = true
+			var trap_effect_type := String(trap.get("effect_type", ""))
+			if trap_effect_type == "damage":
+				saw_damage_trap = true
+				if trap.has("status_bit"):
+					effect_types_are_exclusive = false
+			elif trap_effect_type == "status":
+				saw_status_trap = true
+				if not trap.has("status_bit"):
+					effect_types_are_exclusive = false
+			else:
+				effect_types_are_exclusive = false
+		for treasure: Dictionary in battle._treasure_cells:
+			if String(treasure.get("source", "")) != "random":
+				continue
+			random_treasure_count += 1
+			var treasure_cell: Vector2i = treasure["cell"]
+			if seen_cells.has(treasure_cell) or not battle._cell_walkable(treasure_cell) \
+					or battle._cell_occupied(treasure_cell):
+				cells_are_valid = false
+			seen_cells[treasure_cell] = true
+			var reward_type := String(treasure.get("reward_type", ""))
+			if reward_type == "item":
+				saw_item_treasure = true
+				if not treasure.has("item_id") or treasure.has("buff_bit"):
+					effect_types_are_exclusive = false
+			elif reward_type == "buff":
+				saw_buff_treasure = true
+				if not treasure.has("buff_bit") or treasure.has("item_id"):
+					effect_types_are_exclusive = false
+			else:
+				effect_types_are_exclusive = false
+		if random_trap_count > max_random_count \
+				or random_treasure_count > max_random_count:
+			counts_in_range = false
+		if random_trap_count > 0 and random_treasure_count > 0:
+			both_spawned = true
+			if spawned_trap.is_empty():
+				for trap: Dictionary in battle._trap_cells:
+					if String(trap.get("source", "")) == "random":
+						spawned_trap = trap
+						break
+			if spawned_treasure.is_empty():
+				for treasure: Dictionary in battle._treasure_cells:
+					if String(treasure.get("source", "")) == "random":
+						spawned_treasure = treasure
+						break
+	_check("random_battle_effect_counts_within_30_percent",
+		counts_in_range, true)
+	_check("random_battle_can_spawn_trap_and_treasure", both_spawned, true)
+	_check("random_battle_effect_cells_are_valid", cells_are_valid, true)
+	_check("random_battle_effect_types_are_exclusive",
+		effect_types_are_exclusive, true)
+	_check("random_battle_has_damage_and_status_traps",
+		saw_damage_trap and saw_status_trap, true)
+	_check("random_battle_has_item_and_buff_treasures",
+		saw_item_treasure and saw_buff_treasure, true)
+	if both_spawned:
+		var trap_cell: Vector2i = spawned_trap["cell"]
+		var treasure_cell: Vector2i = spawned_treasure["cell"]
+		_check("random_battle_effect_cells_are_distinct",
+			trap_cell != treasure_cell, true)
+		if String(spawned_trap.get("effect_type", "")) == "damage":
+			_check("random_battle_damage_trap_uses_safe_base_kind",
+				int(spawned_trap["kind"]) in [1, 2, 3], true)
+			_check("random_battle_damage_trap_skill_matches_kind",
+				int(spawned_trap["skill_id"]), int(spawned_trap["kind"]) + 3)
+		else:
+			_check("random_battle_status_trap_uses_supported_status",
+				int(spawned_trap.get("status_bit", -1)) in [20, 22, 27], true)
+		if String(spawned_treasure.get("reward_type", "")) == "item":
+			_check("random_battle_treasure_uses_existing_item",
+				not GameData.item(int(spawned_treasure["item_id"])).is_empty(), true)
+		else:
+			_check("random_battle_treasure_uses_supported_buff",
+				int(spawned_treasure.get("buff_bit", -1)) in [5, 6, 7, 8, 9, 12], true)
+	battle._trap_cells = saved_traps
+	battle._treasure_cells = saved_treasures
+	battle._battlefield_rng.restore(saved_rng)
+
+func _test_battlefield_effect_limits(battle: BattleScene) -> void:
+	var node := Node2D.new()
+	battle.add_child(node)
+	var unit := {
+		"id": 999,
+		"name": "battlefield_test",
+		"alive": true,
+		"ally": true,
+		"battle_faction": 100,
+		"hp": 1000,
+		"max_hp": 1000,
+		"mp": 100,
+		"max_mp": 100,
+		"cell": Vector2i(5, 5),
+		"status": 0,
+		"status_turns": {},
+		"status_slots": [],
+		"status_resistances": [],
+		"immunity": 0,
+		"character": {
+			"passives": [336],
+			"skill_slots": [-1, -1, -1, -1, 336, -1],
+		},
+		"battle_record": {},
+		"node": node,
+		"sprite": null,
+	}
+	var saved_traps := battle._trap_cells.duplicate(true)
+	var saved_treasures := battle._treasure_cells.duplicate(true)
+	var saved_drop_queue := battle._rewards.drop_queue.duplicate(true)
+	var saved_drop_lines := battle._rewards.drop_lines.duplicate()
+	var item_id := 101
+	var item_count_before := GameState.item_count(item_id)
+
+	battle._trap_cells.clear()
+	battle._treasure_cells.clear()
+	battle._rewards.drop_queue.clear()
+	battle._rewards.drop_lines.clear()
+	unit["battlefield_trap_triggers"] = 0
+	unit["status"] = 0
+	unit["status_turns"] = {}
+	unit["status_slots"] = []
+	battle._trap_cells.append({
+		"cell": unit["cell"],
+		"kind": 0,
+		"skill_id": -1,
+		"neutral": true,
+		"effect_type": "status",
+		"status_bit": 20,
+	})
+	battle._check_trap(unit, unit["cell"])
+	_check("status_trap_applies_debuff",
+		BattleRules.has_status(unit, 20) and int(unit["hp"]) == 1000, true)
+
+	unit["status"] = 0
+	unit["status_turns"] = {}
+	unit["status_slots"] = []
+	unit["hp"] = 1000
+	unit["battlefield_trap_triggers"] = 0
+	battle._trap_cells.clear()
+	for _index in 4:
+		battle._trap_cells.append({
+			"cell": unit["cell"],
+			"kind": 1,
+			"skill_id": 4,
+			"neutral": true,
+			"effect_type": "damage",
+		})
+		battle._check_trap(unit, unit["cell"])
+	_check("trap_trigger_limit_is_three",
+		[int(unit.get("battlefield_trap_triggers", 0)), battle._trap_cells.size(),
+		int(unit["hp"])], [3, 1, 910])
+
+	unit["battlefield_treasure_triggers"] = 0
+	battle._treasure_cells.clear()
+	for _index in 4:
+		battle._treasure_cells.append({
+			"cell": unit["cell"],
+			"item_id": item_id,
+			"count": 1,
+			"reward_type": "item",
+		})
+	for _index in 4:
+		battle._collect_battle_treasure(unit, unit["cell"])
+	_check("treasure_trigger_limit_is_three",
+		[int(unit.get("battlefield_treasure_triggers", 0)),
+		battle._treasure_cells.size(), GameState.item_count(item_id)],
+		[3, 1, item_count_before + 3])
+
+	unit["status"] = 0
+	unit["status_turns"] = {}
+	unit["status_slots"] = []
+	unit["battlefield_treasure_triggers"] = 0
+	battle._treasure_cells.clear()
+	battle._treasure_cells.append({
+		"cell": unit["cell"],
+		"reward_type": "buff",
+		"buff_bit": 7,
+	})
+	battle._collect_battle_treasure(unit, unit["cell"])
+	_check("treasure_buff_is_separate_from_item",
+		[BattleRules.has_status(unit, 7), GameState.item_count(item_id)],
+		[true, item_count_before + 3])
+
+	GameState.add_item(item_id, item_count_before - GameState.item_count(item_id))
+	battle._rewards.drop_queue = saved_drop_queue
+	battle._rewards.drop_lines = saved_drop_lines
+	battle._trap_cells = saved_traps
+	battle._treasure_cells = saved_treasures
+	node.queue_free()
 
 func _test_dragon_charge_rules() -> void:
 	var caster := {"atk": 100, "status": 0}

@@ -1,0 +1,1431 @@
+{
+  "schema_version": 1,
+  "date": "2026-11-27",
+  "timezone": "Asia/Shanghai",
+  "engine": "Godot Engine v4.7.2.stable.official.ed1daf0bf",
+  "renderer": "OpenGL API 4.1 Metal - 91.7 - Compatibility - Apple M4 Pro",
+  "viewport": [
+    640,
+    480
+  ],
+  "result": "pass",
+  "unique_probes": 19,
+  "runs": 20,
+  "total_seconds": 106.02,
+  "script_error_count": 0,
+  "expected_warning_probes": [
+    "weather_clock_probe",
+    "weather_scope_probe"
+  ],
+  "probe_results": [
+    {
+      "probe": "weather_state_probe",
+      "rendered": false,
+      "command": [
+        "/Applications/Godot.app/Contents/MacOS/Godot",
+        "--path",
+        "/Users/tianzuoxin/Desktop/sanguo/game",
+        "--headless",
+        "res://tests/weather_state_probe.tscn"
+      ],
+      "environment": {
+        "SANGUO_SAVE_ROOT": "/var/folders/yz/6l1tgs6j1rg1_6bbdxcyn3940000gn/T/sanguo-weather-review-20261127-z5foivd9/final/saves-weather_state_probe-headless",
+        "GODOT_BRIDGE_PORT": "53208",
+        "SANGUO_WEATHER_FIXED": "0",
+        "SANGUO_REVIEW_DIR": "/var/folders/yz/6l1tgs6j1rg1_6bbdxcyn3940000gn/T/sanguo-weather-review-20261127-z5foivd9/final/visual-review",
+        "SANGUO_WEATHER_ACCEPTANCE_DIR": "/Users/tianzuoxin/Desktop/sanguo/game/docs/weather_acceptance",
+        "SANGUO_ORIGINAL_LOGIC_OUTPUT": "/var/folders/yz/6l1tgs6j1rg1_6bbdxcyn3940000gn/T/sanguo-weather-review-20261127-z5foivd9/final/original-results.json",
+        "SANGUO_WORLD_OUTPUT": "/var/folders/yz/6l1tgs6j1rg1_6bbdxcyn3940000gn/T/sanguo-weather-review-20261127-z5foivd9/final/world-results.json"
+      },
+      "exit_code": 0,
+      "passed": true,
+      "seconds": 0.87,
+      "result": [
+        "WEATHER_STATE PASS checks=347 failures=0"
+      ],
+      "errors": [],
+      "warnings": [],
+      "log_file": "weather_state_probe-headless.log",
+      "log_sha256": "3b75c6a2860289a245444fed8ef859413a7c82a453f05c9131a8b91e8806769d",
+      "checks": 347,
+      "reproduce_command": [
+        "Godot",
+        "--path",
+        "game",
+        "--headless",
+        "res://tests/weather_state_probe.tscn"
+      ]
+    },
+    {
+      "probe": "weather_stage_probe",
+      "rendered": false,
+      "command": [
+        "/Applications/Godot.app/Contents/MacOS/Godot",
+        "--path",
+        "/Users/tianzuoxin/Desktop/sanguo/game",
+        "--headless",
+        "res://tests/weather_stage_probe.tscn"
+      ],
+      "environment": {
+        "SANGUO_SAVE_ROOT": "/var/folders/yz/6l1tgs6j1rg1_6bbdxcyn3940000gn/T/sanguo-weather-review-20261127-z5foivd9/final/saves-weather_stage_probe-headless",
+        "GODOT_BRIDGE_PORT": "53209",
+        "SANGUO_WEATHER_FIXED": "0",
+        "SANGUO_REVIEW_DIR": "/var/folders/yz/6l1tgs6j1rg1_6bbdxcyn3940000gn/T/sanguo-weather-review-20261127-z5foivd9/final/visual-review",
+        "SANGUO_WEATHER_ACCEPTANCE_DIR": "/Users/tianzuoxin/Desktop/sanguo/game/docs/weather_acceptance",
+        "SANGUO_ORIGINAL_LOGIC_OUTPUT": "/var/folders/yz/6l1tgs6j1rg1_6bbdxcyn3940000gn/T/sanguo-weather-review-20261127-z5foivd9/final/original-results.json",
+        "SANGUO_WORLD_OUTPUT": "/var/folders/yz/6l1tgs6j1rg1_6bbdxcyn3940000gn/T/sanguo-weather-review-20261127-z5foivd9/final/world-results.json"
+      },
+      "exit_code": 0,
+      "passed": true,
+      "seconds": 1.72,
+      "result": [
+        "WEATHER_STAGE PASS checks=75 failures=0"
+      ],
+      "errors": [],
+      "warnings": [],
+      "log_file": "weather_stage_probe-headless.log",
+      "log_sha256": "632adafb6784567d553a9cdf21aea7704322ecacf0dd5fe959205d2d1e29020d",
+      "checks": 75,
+      "reproduce_command": [
+        "Godot",
+        "--path",
+        "game",
+        "--headless",
+        "res://tests/weather_stage_probe.tscn"
+      ]
+    },
+    {
+      "probe": "weather_clock_probe",
+      "rendered": false,
+      "command": [
+        "/Applications/Godot.app/Contents/MacOS/Godot",
+        "--path",
+        "/Users/tianzuoxin/Desktop/sanguo/game",
+        "--headless",
+        "res://tests/weather_clock_probe.tscn"
+      ],
+      "environment": {
+        "SANGUO_SAVE_ROOT": "/var/folders/yz/6l1tgs6j1rg1_6bbdxcyn3940000gn/T/sanguo-weather-review-20261127-z5foivd9/final/saves-weather_clock_probe-headless",
+        "GODOT_BRIDGE_PORT": "53213",
+        "SANGUO_WEATHER_FIXED": "0",
+        "SANGUO_REVIEW_DIR": "/var/folders/yz/6l1tgs6j1rg1_6bbdxcyn3940000gn/T/sanguo-weather-review-20261127-z5foivd9/final/visual-review",
+        "SANGUO_WEATHER_ACCEPTANCE_DIR": "/Users/tianzuoxin/Desktop/sanguo/game/docs/weather_acceptance",
+        "SANGUO_ORIGINAL_LOGIC_OUTPUT": "/var/folders/yz/6l1tgs6j1rg1_6bbdxcyn3940000gn/T/sanguo-weather-review-20261127-z5foivd9/final/original-results.json",
+        "SANGUO_WORLD_OUTPUT": "/var/folders/yz/6l1tgs6j1rg1_6bbdxcyn3940000gn/T/sanguo-weather-review-20261127-z5foivd9/final/world-results.json"
+      },
+      "exit_code": 0,
+      "passed": true,
+      "seconds": 0.55,
+      "result": [
+        "WEATHER_CLOCK PASS checks=37 failures=0"
+      ],
+      "errors": [],
+      "warnings": [
+        "WARNING: WeatherClock: corrupt save user://weather_clock_probe_458_b/weather_clock_0.json; regenerate",
+        "WARNING: WeatherClock: unsupported save version 99; regenerate",
+        "WARNING: WeatherClock: invalid weather 9; regenerate",
+        "WARNING: WeatherClock: invalid slots; regenerate",
+        "WARNING: WeatherClock: invalid weather {  }; regenerate",
+        "WARNING: WeatherClock: invalid weather 2.5; regenerate",
+        "WARNING: WeatherClock: invalid weather true; regenerate",
+        "WARNING: WeatherClock: invalid clock or random state; regenerate",
+        "WARNING: WeatherClock: invalid clock or random state; regenerate",
+        "WARNING: WeatherClock: save failed user://weather_clock_blocked_460/weather_clock_0.json error=12"
+      ],
+      "log_file": "weather_clock_probe-headless.log",
+      "log_sha256": "90c3275cd2d4347d03710ca9558388cb6c66e1df6c5afbf15d6927e7e592fcae",
+      "checks": 37,
+      "reproduce_command": [
+        "Godot",
+        "--path",
+        "game",
+        "--headless",
+        "res://tests/weather_clock_probe.tscn"
+      ]
+    },
+    {
+      "probe": "weather_battle_probe",
+      "rendered": false,
+      "command": [
+        "/Applications/Godot.app/Contents/MacOS/Godot",
+        "--path",
+        "/Users/tianzuoxin/Desktop/sanguo/game",
+        "--headless",
+        "res://tests/weather_battle_probe.tscn"
+      ],
+      "environment": {
+        "SANGUO_SAVE_ROOT": "/var/folders/yz/6l1tgs6j1rg1_6bbdxcyn3940000gn/T/sanguo-weather-review-20261127-z5foivd9/final/saves-weather_battle_probe-headless",
+        "GODOT_BRIDGE_PORT": "53214",
+        "SANGUO_WEATHER_FIXED": "0",
+        "SANGUO_REVIEW_DIR": "/var/folders/yz/6l1tgs6j1rg1_6bbdxcyn3940000gn/T/sanguo-weather-review-20261127-z5foivd9/final/visual-review",
+        "SANGUO_WEATHER_ACCEPTANCE_DIR": "/Users/tianzuoxin/Desktop/sanguo/game/docs/weather_acceptance",
+        "SANGUO_ORIGINAL_LOGIC_OUTPUT": "/var/folders/yz/6l1tgs6j1rg1_6bbdxcyn3940000gn/T/sanguo-weather-review-20261127-z5foivd9/final/original-results.json",
+        "SANGUO_WORLD_OUTPUT": "/var/folders/yz/6l1tgs6j1rg1_6bbdxcyn3940000gn/T/sanguo-weather-review-20261127-z5foivd9/final/world-results.json"
+      },
+      "exit_code": 0,
+      "passed": true,
+      "seconds": 0.88,
+      "result": [
+        "WEATHER_BATTLE PASS checks=28 failures=0"
+      ],
+      "errors": [],
+      "warnings": [],
+      "log_file": "weather_battle_probe-headless.log",
+      "log_sha256": "206e7a04b4d8433cec6006e5f5c461290d983e396bf3b41eb8bd4cdbaae02b20",
+      "checks": 28,
+      "reproduce_command": [
+        "Godot",
+        "--path",
+        "game",
+        "--headless",
+        "res://tests/weather_battle_probe.tscn"
+      ]
+    },
+    {
+      "probe": "weather_trap_damage_probe",
+      "rendered": false,
+      "command": [
+        "/Applications/Godot.app/Contents/MacOS/Godot",
+        "--path",
+        "/Users/tianzuoxin/Desktop/sanguo/game",
+        "--headless",
+        "res://tests/weather_trap_damage_probe.tscn"
+      ],
+      "environment": {
+        "SANGUO_SAVE_ROOT": "/var/folders/yz/6l1tgs6j1rg1_6bbdxcyn3940000gn/T/sanguo-weather-review-20261127-z5foivd9/final/saves-weather_trap_damage_probe-headless",
+        "GODOT_BRIDGE_PORT": "53217",
+        "SANGUO_WEATHER_FIXED": "0",
+        "SANGUO_REVIEW_DIR": "/var/folders/yz/6l1tgs6j1rg1_6bbdxcyn3940000gn/T/sanguo-weather-review-20261127-z5foivd9/final/visual-review",
+        "SANGUO_WEATHER_ACCEPTANCE_DIR": "/Users/tianzuoxin/Desktop/sanguo/game/docs/weather_acceptance",
+        "SANGUO_ORIGINAL_LOGIC_OUTPUT": "/var/folders/yz/6l1tgs6j1rg1_6bbdxcyn3940000gn/T/sanguo-weather-review-20261127-z5foivd9/final/original-results.json",
+        "SANGUO_WORLD_OUTPUT": "/var/folders/yz/6l1tgs6j1rg1_6bbdxcyn3940000gn/T/sanguo-weather-review-20261127-z5foivd9/final/world-results.json"
+      },
+      "exit_code": 0,
+      "passed": true,
+      "seconds": 0.83,
+      "result": [
+        "WEATHER_TRAP PASS checks=21 failures=0"
+      ],
+      "errors": [],
+      "warnings": [],
+      "log_file": "weather_trap_damage_probe-headless.log",
+      "log_sha256": "08ade991becac5267cff473963507bdcbbc93df63db959db6354647e51eb78bd",
+      "checks": 21,
+      "reproduce_command": [
+        "Godot",
+        "--path",
+        "game",
+        "--headless",
+        "res://tests/weather_trap_damage_probe.tscn"
+      ]
+    },
+    {
+      "probe": "weather_hit_probe",
+      "rendered": false,
+      "command": [
+        "/Applications/Godot.app/Contents/MacOS/Godot",
+        "--path",
+        "/Users/tianzuoxin/Desktop/sanguo/game",
+        "--headless",
+        "res://tests/weather_hit_probe.tscn"
+      ],
+      "environment": {
+        "SANGUO_SAVE_ROOT": "/var/folders/yz/6l1tgs6j1rg1_6bbdxcyn3940000gn/T/sanguo-weather-review-20261127-z5foivd9/final/saves-weather_hit_probe-headless",
+        "GODOT_BRIDGE_PORT": "53218",
+        "SANGUO_WEATHER_FIXED": "0",
+        "SANGUO_REVIEW_DIR": "/var/folders/yz/6l1tgs6j1rg1_6bbdxcyn3940000gn/T/sanguo-weather-review-20261127-z5foivd9/final/visual-review",
+        "SANGUO_WEATHER_ACCEPTANCE_DIR": "/Users/tianzuoxin/Desktop/sanguo/game/docs/weather_acceptance",
+        "SANGUO_ORIGINAL_LOGIC_OUTPUT": "/var/folders/yz/6l1tgs6j1rg1_6bbdxcyn3940000gn/T/sanguo-weather-review-20261127-z5foivd9/final/original-results.json",
+        "SANGUO_WORLD_OUTPUT": "/var/folders/yz/6l1tgs6j1rg1_6bbdxcyn3940000gn/T/sanguo-weather-review-20261127-z5foivd9/final/world-results.json"
+      },
+      "exit_code": 0,
+      "passed": true,
+      "seconds": 0.94,
+      "result": [
+        "WEATHER_HIT PASS checks=21 failures=0"
+      ],
+      "errors": [],
+      "warnings": [],
+      "log_file": "weather_hit_probe-headless.log",
+      "log_sha256": "c8aed6e89aab79c940d4bb7206d1795721235ae0cac4702ceae2fa89e5c83082",
+      "checks": 21,
+      "reproduce_command": [
+        "Godot",
+        "--path",
+        "game",
+        "--headless",
+        "res://tests/weather_hit_probe.tscn"
+      ]
+    },
+    {
+      "probe": "weather_heal_probe",
+      "rendered": false,
+      "command": [
+        "/Applications/Godot.app/Contents/MacOS/Godot",
+        "--path",
+        "/Users/tianzuoxin/Desktop/sanguo/game",
+        "--headless",
+        "res://tests/weather_heal_probe.tscn"
+      ],
+      "environment": {
+        "SANGUO_SAVE_ROOT": "/var/folders/yz/6l1tgs6j1rg1_6bbdxcyn3940000gn/T/sanguo-weather-review-20261127-z5foivd9/final/saves-weather_heal_probe-headless",
+        "GODOT_BRIDGE_PORT": "53219",
+        "SANGUO_WEATHER_FIXED": "0",
+        "SANGUO_REVIEW_DIR": "/var/folders/yz/6l1tgs6j1rg1_6bbdxcyn3940000gn/T/sanguo-weather-review-20261127-z5foivd9/final/visual-review",
+        "SANGUO_WEATHER_ACCEPTANCE_DIR": "/Users/tianzuoxin/Desktop/sanguo/game/docs/weather_acceptance",
+        "SANGUO_ORIGINAL_LOGIC_OUTPUT": "/var/folders/yz/6l1tgs6j1rg1_6bbdxcyn3940000gn/T/sanguo-weather-review-20261127-z5foivd9/final/original-results.json",
+        "SANGUO_WORLD_OUTPUT": "/var/folders/yz/6l1tgs6j1rg1_6bbdxcyn3940000gn/T/sanguo-weather-review-20261127-z5foivd9/final/world-results.json"
+      },
+      "exit_code": 0,
+      "passed": true,
+      "seconds": 0.83,
+      "result": [
+        "WEATHER_HEAL PASS checks=15 failures=0"
+      ],
+      "errors": [],
+      "warnings": [],
+      "log_file": "weather_heal_probe-headless.log",
+      "log_sha256": "5696791144f5e3c861babe2049a8c618a34d42a4ba1a18400c7628e0d6794359",
+      "checks": 15,
+      "reproduce_command": [
+        "Godot",
+        "--path",
+        "game",
+        "--headless",
+        "res://tests/weather_heal_probe.tscn"
+      ]
+    },
+    {
+      "probe": "weather_balance_probe",
+      "rendered": false,
+      "command": [
+        "/Applications/Godot.app/Contents/MacOS/Godot",
+        "--path",
+        "/Users/tianzuoxin/Desktop/sanguo/game",
+        "--headless",
+        "res://tests/weather_balance_probe.tscn"
+      ],
+      "environment": {
+        "SANGUO_SAVE_ROOT": "/var/folders/yz/6l1tgs6j1rg1_6bbdxcyn3940000gn/T/sanguo-weather-review-20261127-z5foivd9/final/saves-weather_balance_probe-headless",
+        "GODOT_BRIDGE_PORT": "53220",
+        "SANGUO_WEATHER_FIXED": "0",
+        "SANGUO_REVIEW_DIR": "/var/folders/yz/6l1tgs6j1rg1_6bbdxcyn3940000gn/T/sanguo-weather-review-20261127-z5foivd9/final/visual-review",
+        "SANGUO_WEATHER_ACCEPTANCE_DIR": "/Users/tianzuoxin/Desktop/sanguo/game/docs/weather_acceptance",
+        "SANGUO_ORIGINAL_LOGIC_OUTPUT": "/var/folders/yz/6l1tgs6j1rg1_6bbdxcyn3940000gn/T/sanguo-weather-review-20261127-z5foivd9/final/original-results.json",
+        "SANGUO_WORLD_OUTPUT": "/var/folders/yz/6l1tgs6j1rg1_6bbdxcyn3940000gn/T/sanguo-weather-review-20261127-z5foivd9/final/world-results.json"
+      },
+      "exit_code": 0,
+      "passed": true,
+      "seconds": 0.57,
+      "result": [
+        "WEATHER_BALANCE PASS checks=103 failures=0"
+      ],
+      "errors": [],
+      "warnings": [],
+      "log_file": "weather_balance_probe-headless.log",
+      "log_sha256": "e268cd77c925f296dc29ec291d10ea915ad0055141b748b24b3ca9d5aa76289a",
+      "checks": 103,
+      "reproduce_command": [
+        "Godot",
+        "--path",
+        "game",
+        "--headless",
+        "res://tests/weather_balance_probe.tscn"
+      ]
+    },
+    {
+      "probe": "weather_skill_coverage_probe",
+      "rendered": false,
+      "command": [
+        "/Applications/Godot.app/Contents/MacOS/Godot",
+        "--path",
+        "/Users/tianzuoxin/Desktop/sanguo/game",
+        "--headless",
+        "res://tests/weather_skill_coverage_probe.tscn"
+      ],
+      "environment": {
+        "SANGUO_SAVE_ROOT": "/var/folders/yz/6l1tgs6j1rg1_6bbdxcyn3940000gn/T/sanguo-weather-review-20261127-z5foivd9/final/saves-weather_skill_coverage_probe-headless",
+        "GODOT_BRIDGE_PORT": "53222",
+        "SANGUO_WEATHER_FIXED": "0",
+        "SANGUO_REVIEW_DIR": "/var/folders/yz/6l1tgs6j1rg1_6bbdxcyn3940000gn/T/sanguo-weather-review-20261127-z5foivd9/final/visual-review",
+        "SANGUO_WEATHER_ACCEPTANCE_DIR": "/Users/tianzuoxin/Desktop/sanguo/game/docs/weather_acceptance",
+        "SANGUO_ORIGINAL_LOGIC_OUTPUT": "/var/folders/yz/6l1tgs6j1rg1_6bbdxcyn3940000gn/T/sanguo-weather-review-20261127-z5foivd9/final/original-results.json",
+        "SANGUO_WORLD_OUTPUT": "/var/folders/yz/6l1tgs6j1rg1_6bbdxcyn3940000gn/T/sanguo-weather-review-20261127-z5foivd9/final/world-results.json"
+      },
+      "exit_code": 0,
+      "passed": true,
+      "seconds": 0.56,
+      "result": [
+        "WEATHER_COVERAGE PASS checks=2085 failures=0"
+      ],
+      "errors": [],
+      "warnings": [],
+      "log_file": "weather_skill_coverage_probe-headless.log",
+      "log_sha256": "99776aab8564160470bec6aa0d4e083e3fe3a58602aa98c3f42bbf0468b06006",
+      "checks": 2085,
+      "reproduce_command": [
+        "Godot",
+        "--path",
+        "game",
+        "--headless",
+        "res://tests/weather_skill_coverage_probe.tscn"
+      ]
+    },
+    {
+      "probe": "weather_scope_probe",
+      "rendered": false,
+      "command": [
+        "/Applications/Godot.app/Contents/MacOS/Godot",
+        "--path",
+        "/Users/tianzuoxin/Desktop/sanguo/game",
+        "--headless",
+        "res://tests/weather_scope_probe.tscn"
+      ],
+      "environment": {
+        "SANGUO_SAVE_ROOT": "/var/folders/yz/6l1tgs6j1rg1_6bbdxcyn3940000gn/T/sanguo-weather-review-20261127-z5foivd9/final/saves-weather_scope_probe-headless",
+        "GODOT_BRIDGE_PORT": "53223",
+        "SANGUO_WEATHER_FIXED": "0",
+        "SANGUO_REVIEW_DIR": "/var/folders/yz/6l1tgs6j1rg1_6bbdxcyn3940000gn/T/sanguo-weather-review-20261127-z5foivd9/final/visual-review",
+        "SANGUO_WEATHER_ACCEPTANCE_DIR": "/Users/tianzuoxin/Desktop/sanguo/game/docs/weather_acceptance",
+        "SANGUO_ORIGINAL_LOGIC_OUTPUT": "/var/folders/yz/6l1tgs6j1rg1_6bbdxcyn3940000gn/T/sanguo-weather-review-20261127-z5foivd9/final/original-results.json",
+        "SANGUO_WORLD_OUTPUT": "/var/folders/yz/6l1tgs6j1rg1_6bbdxcyn3940000gn/T/sanguo-weather-review-20261127-z5foivd9/final/world-results.json"
+      },
+      "exit_code": 0,
+      "passed": true,
+      "seconds": 0.56,
+      "result": [
+        "WEATHER_SCOPE PASS checks=30 failures=0"
+      ],
+      "errors": [],
+      "warnings": [
+        "WARNING: MapScene: scene 99999 not in weather scope; fallback=outdoor"
+      ],
+      "log_file": "weather_scope_probe-headless.log",
+      "log_sha256": "5e54ee7c403586260de8b70d980ac3ff686b1268e3f727ff663439d3168ad88f",
+      "checks": 30,
+      "reproduce_command": [
+        "Godot",
+        "--path",
+        "game",
+        "--headless",
+        "res://tests/weather_scope_probe.tscn"
+      ]
+    },
+    {
+      "probe": "weather_overlay_probe",
+      "rendered": false,
+      "command": [
+        "/Applications/Godot.app/Contents/MacOS/Godot",
+        "--path",
+        "/Users/tianzuoxin/Desktop/sanguo/game",
+        "--headless",
+        "res://tests/weather_overlay_probe.tscn"
+      ],
+      "environment": {
+        "SANGUO_SAVE_ROOT": "/var/folders/yz/6l1tgs6j1rg1_6bbdxcyn3940000gn/T/sanguo-weather-review-20261127-z5foivd9/final/saves-weather_overlay_probe-headless",
+        "GODOT_BRIDGE_PORT": "53224",
+        "SANGUO_WEATHER_FIXED": "0",
+        "SANGUO_REVIEW_DIR": "/var/folders/yz/6l1tgs6j1rg1_6bbdxcyn3940000gn/T/sanguo-weather-review-20261127-z5foivd9/final/visual-review",
+        "SANGUO_WEATHER_ACCEPTANCE_DIR": "/Users/tianzuoxin/Desktop/sanguo/game/docs/weather_acceptance",
+        "SANGUO_ORIGINAL_LOGIC_OUTPUT": "/var/folders/yz/6l1tgs6j1rg1_6bbdxcyn3940000gn/T/sanguo-weather-review-20261127-z5foivd9/final/original-results.json",
+        "SANGUO_WORLD_OUTPUT": "/var/folders/yz/6l1tgs6j1rg1_6bbdxcyn3940000gn/T/sanguo-weather-review-20261127-z5foivd9/final/world-results.json"
+      },
+      "exit_code": 0,
+      "passed": true,
+      "seconds": 0.56,
+      "result": [
+        "WEATHER_OVERLAY PASS checks=22"
+      ],
+      "errors": [],
+      "warnings": [],
+      "log_file": "weather_overlay_probe-headless.log",
+      "log_sha256": "3461e12a0abec9439332f3d341f81630ad0fb1f743370ecbf4c7db1e2b140c03",
+      "checks": 22,
+      "reproduce_command": [
+        "Godot",
+        "--path",
+        "game",
+        "--headless",
+        "res://tests/weather_overlay_probe.tscn"
+      ]
+    },
+    {
+      "probe": "a16_xiuluo_self_damage_probe",
+      "rendered": false,
+      "command": [
+        "/Applications/Godot.app/Contents/MacOS/Godot",
+        "--path",
+        "/Users/tianzuoxin/Desktop/sanguo/game",
+        "--headless",
+        "res://tests/a16_xiuluo_self_damage_probe.tscn"
+      ],
+      "environment": {
+        "SANGUO_SAVE_ROOT": "/var/folders/yz/6l1tgs6j1rg1_6bbdxcyn3940000gn/T/sanguo-weather-review-20261127-z5foivd9/final/saves-a16_xiuluo_self_damage_probe-headless",
+        "GODOT_BRIDGE_PORT": "53225",
+        "SANGUO_WEATHER_FIXED": "0",
+        "SANGUO_REVIEW_DIR": "/var/folders/yz/6l1tgs6j1rg1_6bbdxcyn3940000gn/T/sanguo-weather-review-20261127-z5foivd9/final/visual-review",
+        "SANGUO_WEATHER_ACCEPTANCE_DIR": "/Users/tianzuoxin/Desktop/sanguo/game/docs/weather_acceptance",
+        "SANGUO_ORIGINAL_LOGIC_OUTPUT": "/var/folders/yz/6l1tgs6j1rg1_6bbdxcyn3940000gn/T/sanguo-weather-review-20261127-z5foivd9/final/original-results.json",
+        "SANGUO_WORLD_OUTPUT": "/var/folders/yz/6l1tgs6j1rg1_6bbdxcyn3940000gn/T/sanguo-weather-review-20261127-z5foivd9/final/world-results.json"
+      },
+      "exit_code": 0,
+      "passed": true,
+      "seconds": 0.56,
+      "result": [
+        "A16_XIULUO_SELF_DAMAGE PASS checks=15 errors=0"
+      ],
+      "errors": [],
+      "warnings": [],
+      "log_file": "a16_xiuluo_self_damage_probe-headless.log",
+      "log_sha256": "0decbb7350388514a8906c9c7760844c9a73274bdd2388ad1382a33b0530db5b",
+      "checks": 15,
+      "reproduce_command": [
+        "Godot",
+        "--path",
+        "game",
+        "--headless",
+        "res://tests/a16_xiuluo_self_damage_probe.tscn"
+      ]
+    },
+    {
+      "probe": "world_battle_scene_probe",
+      "rendered": false,
+      "command": [
+        "/Applications/Godot.app/Contents/MacOS/Godot",
+        "--path",
+        "/Users/tianzuoxin/Desktop/sanguo/game",
+        "--headless",
+        "res://tests/world_battle_scene_probe.tscn"
+      ],
+      "environment": {
+        "SANGUO_SAVE_ROOT": "/var/folders/yz/6l1tgs6j1rg1_6bbdxcyn3940000gn/T/sanguo-weather-review-20261127-z5foivd9/final/saves-world_battle_scene_probe-headless",
+        "GODOT_BRIDGE_PORT": "53226",
+        "SANGUO_WEATHER_FIXED": "0",
+        "SANGUO_REVIEW_DIR": "/var/folders/yz/6l1tgs6j1rg1_6bbdxcyn3940000gn/T/sanguo-weather-review-20261127-z5foivd9/final/visual-review",
+        "SANGUO_WEATHER_ACCEPTANCE_DIR": "/Users/tianzuoxin/Desktop/sanguo/game/docs/weather_acceptance",
+        "SANGUO_ORIGINAL_LOGIC_OUTPUT": "/var/folders/yz/6l1tgs6j1rg1_6bbdxcyn3940000gn/T/sanguo-weather-review-20261127-z5foivd9/final/original-results.json",
+        "SANGUO_WORLD_OUTPUT": "/var/folders/yz/6l1tgs6j1rg1_6bbdxcyn3940000gn/T/sanguo-weather-review-20261127-z5foivd9/final/world-results.json"
+      },
+      "exit_code": 0,
+      "passed": true,
+      "seconds": 2.22,
+      "result": [
+        "WORLD_BATTLE_SCENE groups=22 properties=2709 failures=0",
+        "WORLD_BATTLE_SCENE PASS"
+      ],
+      "errors": [],
+      "warnings": [],
+      "log_file": "world_battle_scene_probe-headless.log",
+      "log_sha256": "be375770598491a64c1953096c01ed141d3cacd4c1963e10aad46ce9b733e7c6",
+      "checks": null,
+      "reproduce_command": [
+        "Godot",
+        "--path",
+        "game",
+        "--headless",
+        "res://tests/world_battle_scene_probe.tscn"
+      ]
+    },
+    {
+      "probe": "map_scenes_check",
+      "rendered": false,
+      "command": [
+        "/Applications/Godot.app/Contents/MacOS/Godot",
+        "--path",
+        "/Users/tianzuoxin/Desktop/sanguo/game",
+        "--headless",
+        "res://tests/map_scenes_check.tscn"
+      ],
+      "environment": {
+        "SANGUO_SAVE_ROOT": "/var/folders/yz/6l1tgs6j1rg1_6bbdxcyn3940000gn/T/sanguo-weather-review-20261127-z5foivd9/final/saves-map_scenes_check-headless",
+        "GODOT_BRIDGE_PORT": "53227",
+        "SANGUO_WEATHER_FIXED": "0",
+        "SANGUO_REVIEW_DIR": "/var/folders/yz/6l1tgs6j1rg1_6bbdxcyn3940000gn/T/sanguo-weather-review-20261127-z5foivd9/final/visual-review",
+        "SANGUO_WEATHER_ACCEPTANCE_DIR": "/Users/tianzuoxin/Desktop/sanguo/game/docs/weather_acceptance",
+        "SANGUO_ORIGINAL_LOGIC_OUTPUT": "/var/folders/yz/6l1tgs6j1rg1_6bbdxcyn3940000gn/T/sanguo-weather-review-20261127-z5foivd9/final/original-results.json",
+        "SANGUO_WORLD_OUTPUT": "/var/folders/yz/6l1tgs6j1rg1_6bbdxcyn3940000gn/T/sanguo-weather-review-20261127-z5foivd9/final/world-results.json"
+      },
+      "exit_code": 0,
+      "passed": true,
+      "seconds": 6.2,
+      "result": [
+        "[maps] scripts load OK (26 checked)",
+        "[maps] manifest ids=206",
+        "[maps] scene contents checked=206 entity_nodes=3089",
+        "[maps] script ChangeScene targets=141 portals ok",
+        "[maps] OK: all map scenes consistent with original data"
+      ],
+      "errors": [],
+      "warnings": [],
+      "log_file": "map_scenes_check-headless.log",
+      "log_sha256": "2dd425ccf64c5b167211422ff9895367bf90632ecf32bb54e81a46970bbe5aee",
+      "checks": null,
+      "reproduce_command": [
+        "Godot",
+        "--path",
+        "game",
+        "--headless",
+        "res://tests/map_scenes_check.tscn"
+      ]
+    },
+    {
+      "probe": "original_logic_probe",
+      "rendered": false,
+      "command": [
+        "/Applications/Godot.app/Contents/MacOS/Godot",
+        "--path",
+        "/Users/tianzuoxin/Desktop/sanguo/game",
+        "--headless",
+        "res://tests/original_logic_probe.tscn"
+      ],
+      "environment": {
+        "SANGUO_SAVE_ROOT": "/var/folders/yz/6l1tgs6j1rg1_6bbdxcyn3940000gn/T/sanguo-weather-review-20261127-z5foivd9/final/saves-original_logic_probe-headless",
+        "GODOT_BRIDGE_PORT": "53228",
+        "SANGUO_WEATHER_FIXED": "0",
+        "SANGUO_REVIEW_DIR": "/var/folders/yz/6l1tgs6j1rg1_6bbdxcyn3940000gn/T/sanguo-weather-review-20261127-z5foivd9/final/visual-review",
+        "SANGUO_WEATHER_ACCEPTANCE_DIR": "/Users/tianzuoxin/Desktop/sanguo/game/docs/weather_acceptance",
+        "SANGUO_ORIGINAL_LOGIC_OUTPUT": "/var/folders/yz/6l1tgs6j1rg1_6bbdxcyn3940000gn/T/sanguo-weather-review-20261127-z5foivd9/final/original-results.json",
+        "SANGUO_WORLD_OUTPUT": "/var/folders/yz/6l1tgs6j1rg1_6bbdxcyn3940000gn/T/sanguo-weather-review-20261127-z5foivd9/final/world-results.json"
+      },
+      "exit_code": 0,
+      "passed": true,
+      "seconds": 46.46,
+      "result": [
+        "ORIGINAL_LOGIC PASS assertions=875"
+      ],
+      "errors": [],
+      "warnings": [],
+      "log_file": "original_logic_probe-headless.log",
+      "log_sha256": "329edf47004faa4ac23fe431708222765de070a867d506acef3376cee47bf149",
+      "checks": 875,
+      "reproduce_command": [
+        "Godot",
+        "--path",
+        "game",
+        "--headless",
+        "res://tests/original_logic_probe.tscn"
+      ]
+    },
+    {
+      "probe": "weather_stage_probe",
+      "rendered": true,
+      "command": [
+        "/Applications/Godot.app/Contents/MacOS/Godot",
+        "--path",
+        "/Users/tianzuoxin/Desktop/sanguo/game",
+        "--fixed-fps",
+        "60",
+        "res://tests/weather_stage_probe.tscn"
+      ],
+      "environment": {
+        "SANGUO_SAVE_ROOT": "/var/folders/yz/6l1tgs6j1rg1_6bbdxcyn3940000gn/T/sanguo-weather-review-20261127-z5foivd9/final/saves-weather_stage_probe-rendered",
+        "GODOT_BRIDGE_PORT": "53236",
+        "SANGUO_WEATHER_FIXED": "0",
+        "SANGUO_REVIEW_DIR": "/var/folders/yz/6l1tgs6j1rg1_6bbdxcyn3940000gn/T/sanguo-weather-review-20261127-z5foivd9/final/visual-review",
+        "SANGUO_WEATHER_ACCEPTANCE_DIR": "/Users/tianzuoxin/Desktop/sanguo/game/docs/weather_acceptance",
+        "SANGUO_ORIGINAL_LOGIC_OUTPUT": "/var/folders/yz/6l1tgs6j1rg1_6bbdxcyn3940000gn/T/sanguo-weather-review-20261127-z5foivd9/final/original-results.json",
+        "SANGUO_WORLD_OUTPUT": "/var/folders/yz/6l1tgs6j1rg1_6bbdxcyn3940000gn/T/sanguo-weather-review-20261127-z5foivd9/final/world-results.json"
+      },
+      "exit_code": 0,
+      "passed": true,
+      "seconds": 2.24,
+      "result": [
+        "WEATHER_STAGE PASS checks=75 failures=0"
+      ],
+      "errors": [],
+      "warnings": [],
+      "log_file": "weather_stage_probe-rendered.log",
+      "log_sha256": "cd77d1a908f252288dcfc3f0b712273fad80aafa629cbee614bc9b7c4939d284",
+      "checks": 75,
+      "reproduce_command": [
+        "Godot",
+        "--path",
+        "game",
+        "--fixed-fps",
+        "60",
+        "res://tests/weather_stage_probe.tscn"
+      ]
+    },
+    {
+      "probe": "weather_forecast_hud_probe",
+      "rendered": true,
+      "command": [
+        "/Applications/Godot.app/Contents/MacOS/Godot",
+        "--path",
+        "/Users/tianzuoxin/Desktop/sanguo/game",
+        "--fixed-fps",
+        "60",
+        "res://tests/weather_forecast_hud_probe.tscn"
+      ],
+      "environment": {
+        "SANGUO_SAVE_ROOT": "/var/folders/yz/6l1tgs6j1rg1_6bbdxcyn3940000gn/T/sanguo-weather-review-20261127-z5foivd9/final/saves-weather_forecast_hud_probe-rendered",
+        "GODOT_BRIDGE_PORT": "53237",
+        "SANGUO_WEATHER_FIXED": "0",
+        "SANGUO_REVIEW_DIR": "/var/folders/yz/6l1tgs6j1rg1_6bbdxcyn3940000gn/T/sanguo-weather-review-20261127-z5foivd9/final/visual-review",
+        "SANGUO_WEATHER_ACCEPTANCE_DIR": "/Users/tianzuoxin/Desktop/sanguo/game/docs/weather_acceptance",
+        "SANGUO_ORIGINAL_LOGIC_OUTPUT": "/var/folders/yz/6l1tgs6j1rg1_6bbdxcyn3940000gn/T/sanguo-weather-review-20261127-z5foivd9/final/original-results.json",
+        "SANGUO_WORLD_OUTPUT": "/var/folders/yz/6l1tgs6j1rg1_6bbdxcyn3940000gn/T/sanguo-weather-review-20261127-z5foivd9/final/world-results.json"
+      },
+      "exit_code": 0,
+      "passed": true,
+      "seconds": 1.97,
+      "result": [
+        "WEATHER_HUD PASS checks=30 failures=0"
+      ],
+      "errors": [],
+      "warnings": [],
+      "log_file": "weather_forecast_hud_probe-rendered.log",
+      "log_sha256": "5d26f1f3c8bdcdc4dbd6ae3e8418e38604790415683f82927ccacabfcb98815e",
+      "checks": 30,
+      "reproduce_command": [
+        "Godot",
+        "--path",
+        "game",
+        "--fixed-fps",
+        "60",
+        "res://tests/weather_forecast_hud_probe.tscn"
+      ]
+    },
+    {
+      "probe": "weather_script_rain_probe",
+      "rendered": true,
+      "command": [
+        "/Applications/Godot.app/Contents/MacOS/Godot",
+        "--path",
+        "/Users/tianzuoxin/Desktop/sanguo/game",
+        "--fixed-fps",
+        "60",
+        "res://tests/weather_script_rain_probe.tscn"
+      ],
+      "environment": {
+        "SANGUO_SAVE_ROOT": "/var/folders/yz/6l1tgs6j1rg1_6bbdxcyn3940000gn/T/sanguo-weather-review-20261127-z5foivd9/final/saves-weather_script_rain_probe-rendered",
+        "GODOT_BRIDGE_PORT": "53238",
+        "SANGUO_WEATHER_FIXED": "0",
+        "SANGUO_REVIEW_DIR": "/var/folders/yz/6l1tgs6j1rg1_6bbdxcyn3940000gn/T/sanguo-weather-review-20261127-z5foivd9/final/visual-review",
+        "SANGUO_WEATHER_ACCEPTANCE_DIR": "/Users/tianzuoxin/Desktop/sanguo/game/docs/weather_acceptance",
+        "SANGUO_ORIGINAL_LOGIC_OUTPUT": "/var/folders/yz/6l1tgs6j1rg1_6bbdxcyn3940000gn/T/sanguo-weather-review-20261127-z5foivd9/final/original-results.json",
+        "SANGUO_WORLD_OUTPUT": "/var/folders/yz/6l1tgs6j1rg1_6bbdxcyn3940000gn/T/sanguo-weather-review-20261127-z5foivd9/final/world-results.json"
+      },
+      "exit_code": 0,
+      "passed": true,
+      "seconds": 2.3,
+      "result": [
+        "WEATHER_SCRIPT_RAIN PASS checks=7 failures=0"
+      ],
+      "errors": [],
+      "warnings": [],
+      "log_file": "weather_script_rain_probe-rendered.log",
+      "log_sha256": "9662c689421be51bad68e537c2c233c24081aac16591b3afc2137e88ffffb170",
+      "checks": 7,
+      "reproduce_command": [
+        "Godot",
+        "--path",
+        "game",
+        "--fixed-fps",
+        "60",
+        "res://tests/weather_script_rain_probe.tscn"
+      ]
+    },
+    {
+      "probe": "weather_review",
+      "rendered": true,
+      "command": [
+        "/Applications/Godot.app/Contents/MacOS/Godot",
+        "--path",
+        "/Users/tianzuoxin/Desktop/sanguo/game",
+        "--fixed-fps",
+        "60",
+        "res://tests/weather_review.tscn"
+      ],
+      "environment": {
+        "SANGUO_SAVE_ROOT": "/var/folders/yz/6l1tgs6j1rg1_6bbdxcyn3940000gn/T/sanguo-weather-review-20261127-z5foivd9/final/saves-weather_review-rendered",
+        "GODOT_BRIDGE_PORT": "53239",
+        "SANGUO_WEATHER_FIXED": "0",
+        "SANGUO_REVIEW_DIR": "/var/folders/yz/6l1tgs6j1rg1_6bbdxcyn3940000gn/T/sanguo-weather-review-20261127-z5foivd9/final/visual-review",
+        "SANGUO_WEATHER_ACCEPTANCE_DIR": "/Users/tianzuoxin/Desktop/sanguo/game/docs/weather_acceptance",
+        "SANGUO_ORIGINAL_LOGIC_OUTPUT": "/var/folders/yz/6l1tgs6j1rg1_6bbdxcyn3940000gn/T/sanguo-weather-review-20261127-z5foivd9/final/original-results.json",
+        "SANGUO_WORLD_OUTPUT": "/var/folders/yz/6l1tgs6j1rg1_6bbdxcyn3940000gn/T/sanguo-weather-review-20261127-z5foivd9/final/world-results.json"
+      },
+      "exit_code": 0,
+      "passed": true,
+      "seconds": 7.33,
+      "result": [
+        "WEATHER_REVIEW PASS checks=17 failures=0 dir=/var/folders/yz/6l1tgs6j1rg1_6bbdxcyn3940000gn/T/sanguo-weather-review-20261127-z5foivd9/final/visual-review"
+      ],
+      "errors": [],
+      "warnings": [],
+      "log_file": "weather_review-rendered.log",
+      "log_sha256": "971afb7a0e0cc2f855f7589f58d56dd133e3bb483758fe3fa9dd9765a33c7a5a",
+      "checks": 17,
+      "reproduce_command": [
+        "Godot",
+        "--path",
+        "game",
+        "--fixed-fps",
+        "60",
+        "res://tests/weather_review.tscn"
+      ]
+    },
+    {
+      "probe": "weather_acceptance_probe",
+      "rendered": true,
+      "command": [
+        "/Applications/Godot.app/Contents/MacOS/Godot",
+        "--path",
+        "/Users/tianzuoxin/Desktop/sanguo/game",
+        "--fixed-fps",
+        "60",
+        "res://tests/weather_acceptance_probe.tscn"
+      ],
+      "environment": {
+        "SANGUO_SAVE_ROOT": "/var/folders/yz/6l1tgs6j1rg1_6bbdxcyn3940000gn/T/sanguo-weather-review-20261127-z5foivd9/final/saves-weather_acceptance_probe-rendered",
+        "GODOT_BRIDGE_PORT": "53246",
+        "SANGUO_WEATHER_FIXED": "0",
+        "SANGUO_REVIEW_DIR": "/var/folders/yz/6l1tgs6j1rg1_6bbdxcyn3940000gn/T/sanguo-weather-review-20261127-z5foivd9/final/visual-review",
+        "SANGUO_WEATHER_ACCEPTANCE_DIR": "/Users/tianzuoxin/Desktop/sanguo/game/docs/weather_acceptance",
+        "SANGUO_ORIGINAL_LOGIC_OUTPUT": "/var/folders/yz/6l1tgs6j1rg1_6bbdxcyn3940000gn/T/sanguo-weather-review-20261127-z5foivd9/final/original-results.json",
+        "SANGUO_WORLD_OUTPUT": "/var/folders/yz/6l1tgs6j1rg1_6bbdxcyn3940000gn/T/sanguo-weather-review-20261127-z5foivd9/final/world-results.json"
+      },
+      "exit_code": 0,
+      "passed": true,
+      "seconds": 27.87,
+      "result": [
+        "particle_only_pixels=8",
+        "WEATHER_SHOTS PASS shots=30 failures=0 dir=/Users/tianzuoxin/Desktop/sanguo/game/docs/weather_acceptance"
+      ],
+      "errors": [],
+      "warnings": [],
+      "log_file": "weather_acceptance_probe-rendered.log",
+      "log_sha256": "3f27c7f9ee4855726d65d2dbe2722d57817b72c7fd04b6865d1b65128c535e85",
+      "checks": null,
+      "reproduce_command": [
+        "Godot",
+        "--path",
+        "game",
+        "--fixed-fps",
+        "60",
+        "res://tests/weather_acceptance_probe.tscn"
+      ]
+    }
+  ],
+  "coverage": {
+    "total": 350,
+    "element_tagged": 43,
+    "element_damaging": 18,
+    "element_nondamaging": 25,
+    "no_element": 307,
+    "acceptance_status_counts": {
+      "not_applicable": 268,
+      "verified": 41,
+      "pending_evidence": 41
+    },
+    "direct_damage_runtime_matrix": {
+      "skills": 18,
+      "weathers": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "factions": [
+        "ally",
+        "enemy"
+      ],
+      "probe": "weather_state_probe"
+    },
+    "standard_hit_runtime_probe": "joint_attack",
+    "other_standard_hit_checks": "source call-site coverage",
+    "fixed_effect_hit_probe": "BattleRules optional argument API"
+  },
+  "visual_review": {
+    "checks": 17,
+    "failures": [],
+    "metrics": [
+      {
+        "id": 0,
+        "metrics": {
+          "blockstd": 32.43,
+          "hf": 32.38,
+          "luma": 118.34,
+          "warm": 59.78
+        },
+        "name": "none"
+      },
+      {
+        "id": 1,
+        "metrics": {
+          "blockstd": 28.39,
+          "hf": 27.54,
+          "luma": 131.72,
+          "warm": 64.52
+        },
+        "name": "sun"
+      },
+      {
+        "id": 2,
+        "metrics": {
+          "blockstd": 32.4,
+          "hf": 34.95,
+          "luma": 119.17,
+          "warm": 58.42
+        },
+        "name": "storm"
+      },
+      {
+        "id": 3,
+        "metrics": {
+          "blockstd": 29.81,
+          "hf": 30.04,
+          "luma": 124.19,
+          "warm": 49.44
+        },
+        "name": "wind"
+      },
+      {
+        "id": 4,
+        "metrics": {
+          "blockstd": 28.55,
+          "hf": 29.35,
+          "luma": 114.75,
+          "warm": 50.64
+        },
+        "name": "overcast"
+      },
+      {
+        "id": 5,
+        "metrics": {
+          "blockstd": 24.9,
+          "hf": 26.18,
+          "luma": 114.18,
+          "warm": 28.81
+        },
+        "name": "moon"
+      },
+      {
+        "id": 6,
+        "metrics": {
+          "blockstd": 32.19,
+          "hf": 33.68,
+          "luma": 118.8,
+          "warm": 59.07
+        },
+        "name": "thunder"
+      }
+    ],
+    "scene": 2,
+    "viewport": [
+      640,
+      480
+    ]
+  },
+  "visual_threshold_calibration": {
+    "reason": "近景改为离散 GPU 雨丝后的画面密度校准",
+    "storm_delta_hf": {
+      "previous_min": 3.0,
+      "min": 2.0,
+      "observed": 2.57
+    },
+    "thunder_delta_hf": {
+      "previous_min": 1.5,
+      "min": 1.0,
+      "observed": 1.3
+    },
+    "particle_only_pixels": 8,
+    "particle_pixel_region": {
+      "x": [
+        350,
+        480
+      ],
+      "y": [
+        250,
+        350
+      ]
+    },
+    "particle_pixel_method": "隐藏 Veil 后，对照雨粒子显示与隐藏的静态地面区域"
+  },
+  "capture_checks": [
+    "current forecast matches rendered weather",
+    "battle command menu z_index > weather z_index",
+    "dialogue CanvasLayer > weather CanvasLayer",
+    "indoor has no stage or forecast"
+  ],
+  "battle_weather_visual_scope": {
+    "source": "GameState.current_scene",
+    "metadata": "assets/data/scene_weather_scope.json",
+    "excluded": [
+      "indoor",
+      "weatherless"
+    ]
+  },
+  "balance_data_matches_head_except_note": true,
+  "pending": [
+    "41 条伤害技能的元素归属",
+    "天阴原版映射 9/40/36 与历史 37/40 的冲突",
+    "皓月暗系技能受益者",
+    "原版陷阱基础伤害与瘴气 MP 效果",
+    "天阴原版限时命中效果",
+    "实战胜率与章节平衡样本"
+  ],
+  "capture_attempts": [
+    {
+      "mode": "real-time",
+      "exit_code": 124,
+      "seconds": 100.09,
+      "last_image": "map2_moon.png"
+    },
+    {
+      "mode": "fixed-fps-60",
+      "exit_code": 0,
+      "seconds": 27.85,
+      "shots": 30,
+      "particle_only_pixels": 114
+    },
+    {
+      "mode": "fixed-fps-60-final-suite",
+      "exit_code": 0,
+      "seconds": 27.87,
+      "shots": 30,
+      "particle_only_pixels": 8
+    }
+  ],
+  "captures": [
+    {
+      "path": "battle_moon.png",
+      "width": 640,
+      "height": 480,
+      "bytes": 345884,
+      "sha256": "1f33852bd870fef00735501c241e96bb65047eb2da230ff716b380a9cee56598"
+    },
+    {
+      "path": "battle_none.png",
+      "width": 640,
+      "height": 480,
+      "bytes": 311498,
+      "sha256": "2ee4dc17c67a314c6176eb895b99ffb040e314b88b801b5ab85783f9be17af10"
+    },
+    {
+      "path": "battle_overcast.png",
+      "width": 640,
+      "height": 480,
+      "bytes": 364011,
+      "sha256": "b34f129b1a90f4ceae2d7aefab50259832dad2db123b4d2be296f28250ca2197"
+    },
+    {
+      "path": "battle_storm.png",
+      "width": 640,
+      "height": 480,
+      "bytes": 326460,
+      "sha256": "4cadd3a9fe2597de0931d0904ad316207c2e83b93f1e4c41acfb056bf272b45e"
+    },
+    {
+      "path": "battle_sun.png",
+      "width": 640,
+      "height": 480,
+      "bytes": 429911,
+      "sha256": "cbf720f015924225ea1cc75af1ddda7680ea7ad417ba57937c42c275db1ce856"
+    },
+    {
+      "path": "battle_thunder.png",
+      "width": 640,
+      "height": 480,
+      "bytes": 319251,
+      "sha256": "bebe5475fb9edf899a4f3b40c78330e36a073777ed0ea28042ba6d90000de1f9"
+    },
+    {
+      "path": "battle_wind.png",
+      "width": 640,
+      "height": 480,
+      "bytes": 410696,
+      "sha256": "f82462ccd641eac7197a2e7df769de0ca2aca2b43af7b88c885869162682ae7e"
+    },
+    {
+      "path": "indoor3_none.png",
+      "width": 640,
+      "height": 480,
+      "bytes": 447025,
+      "sha256": "0e2b54420ce3bc1e125793c4ee105944c67fa40ad13d9fc4d89a3b1424f27948"
+    },
+    {
+      "path": "map2_moon.png",
+      "width": 640,
+      "height": 480,
+      "bytes": 615005,
+      "sha256": "156e8b051ab278baed7fbe4be2ae8845ee1c50b8d4cd56c392de48186d8f3383"
+    },
+    {
+      "path": "map2_none.png",
+      "width": 640,
+      "height": 480,
+      "bytes": 662408,
+      "sha256": "66e6b3124be9ac56499c3e97e56481e3bae14ee1d672c499afb7cdf7d6086b21"
+    },
+    {
+      "path": "map2_overcast.png",
+      "width": 640,
+      "height": 480,
+      "bytes": 643122,
+      "sha256": "7440db2ed501da79374d43c3d248d8b8337f2da1ec48ee9fdc1f6558220d01ba"
+    },
+    {
+      "path": "map2_storm.png",
+      "width": 640,
+      "height": 480,
+      "bytes": 677555,
+      "sha256": "69309094642c0f9f2a32edce07071c53dcc1c8f735ce99232cf33f49aa75cf47"
+    },
+    {
+      "path": "map2_storm_dialogue.png",
+      "width": 640,
+      "height": 480,
+      "bytes": 572621,
+      "sha256": "08059da1730c4ec566601455055b5376be47f7ee95439124a4d3d19ec479301c"
+    },
+    {
+      "path": "map2_sun.png",
+      "width": 640,
+      "height": 480,
+      "bytes": 614186,
+      "sha256": "8a10519405312c5d8bf0595817874f6ae6a01eaa85e14ff7a0e1cf93da4fe77a"
+    },
+    {
+      "path": "map2_thunder.png",
+      "width": 640,
+      "height": 480,
+      "bytes": 671311,
+      "sha256": "0ceb3fb31b1b813bfa802ef7fa60e20ed9eac5e67c1d40225cad99909a26badd"
+    },
+    {
+      "path": "map2_wind.png",
+      "width": 640,
+      "height": 480,
+      "bytes": 651663,
+      "sha256": "89b0415b401c62190b99ded607768fb35fe0e468b312f5c22c2faeb82c5627d0"
+    },
+    {
+      "path": "street19_moon.png",
+      "width": 640,
+      "height": 480,
+      "bytes": 654756,
+      "sha256": "a90dbd1eb6682496f5a9c15098513adb788075560f1f3a2afac5711afb03b197"
+    },
+    {
+      "path": "street19_none.png",
+      "width": 640,
+      "height": 480,
+      "bytes": 702713,
+      "sha256": "01d2977c71f23acd2a535783c71fa808845e5d5facd9f12c17d24fafe85aa609"
+    },
+    {
+      "path": "street19_overcast.png",
+      "width": 640,
+      "height": 480,
+      "bytes": 681553,
+      "sha256": "7d45766165963a2e4643ff897a48e35ebc01894e6acfe505fd14ba1a438f673a"
+    },
+    {
+      "path": "street19_storm.png",
+      "width": 640,
+      "height": 480,
+      "bytes": 718009,
+      "sha256": "d69692fcc0a7bff2d67a650fb4ce63ba0d32b54f96ec05856839f0f6b788ac4a"
+    },
+    {
+      "path": "street19_sun.png",
+      "width": 640,
+      "height": 480,
+      "bytes": 649781,
+      "sha256": "808fa7233f1184ef70f337de537c1fc425fcf8d85fb0a1eb4a0657aebee64c00"
+    },
+    {
+      "path": "street19_thunder.png",
+      "width": 640,
+      "height": 480,
+      "bytes": 710976,
+      "sha256": "48db3c3a17a39b6812ad68403470482f8e7022aa94e1abc1f29b131f799164e2"
+    },
+    {
+      "path": "street19_wind.png",
+      "width": 640,
+      "height": 480,
+      "bytes": 689751,
+      "sha256": "8ed82f8be9d4505048787523da417013528cc951e810455adc64fcfa7dab33f4"
+    },
+    {
+      "path": "world0_moon.png",
+      "width": 640,
+      "height": 480,
+      "bytes": 599326,
+      "sha256": "9d43c7e729ac5617240c4c0a654002a8ab3c157e7d271d09deaec78f14948927"
+    },
+    {
+      "path": "world0_none.png",
+      "width": 640,
+      "height": 480,
+      "bytes": 651998,
+      "sha256": "82c0546017dbfd7c6f3f432b5872865fe242b835310911d9cd008241b2b8ba69"
+    },
+    {
+      "path": "world0_overcast.png",
+      "width": 640,
+      "height": 480,
+      "bytes": 626111,
+      "sha256": "553e2542ccdfdb149ba02fcd0871eca62158d5a940b86e63500e1a17c83092b9"
+    },
+    {
+      "path": "world0_storm.png",
+      "width": 640,
+      "height": 480,
+      "bytes": 669015,
+      "sha256": "6a60a782a4917cea4a5872b0d7b235d621b84ef605c90c4e1f8d57dc9ff0bd73"
+    },
+    {
+      "path": "world0_sun.png",
+      "width": 640,
+      "height": 480,
+      "bytes": 599387,
+      "sha256": "9d63b733c52888c75ea97bfca6ba1378e1218efafcaf8c80523163d3834b2fc0"
+    },
+    {
+      "path": "world0_thunder.png",
+      "width": 640,
+      "height": 480,
+      "bytes": 663554,
+      "sha256": "289be0d2dc7519be14b117240398fd9a773d7aa7db31a7e685d61eb29a1f71f4"
+    },
+    {
+      "path": "world0_wind.png",
+      "width": 640,
+      "height": 480,
+      "bytes": 634245,
+      "sha256": "76c390e20488871be5b6946081b58d984e04c4f4d9fb90e4b2eb45784fe71e26"
+    }
+  ],
+  "retained_review_baseline": [
+    {
+      "path": "docs/weather_review/legacy_leaves.png",
+      "bytes": 2526,
+      "sha256": "3e6fc288cda01d877b84c3fb473437718af1a07a09f22e44e69eca1c0bb91c96"
+    },
+    {
+      "path": "docs/weather_review/legacy_particle_contact_sheet.png",
+      "bytes": 7066,
+      "sha256": "792506901676cbfebb86a696515d42e594b2d5de764f45a101c7557b833180fc"
+    },
+    {
+      "path": "docs/weather_review/legacy_rain.png",
+      "bytes": 2865,
+      "sha256": "874833595a1ab1a997272ccb06f6c6baac4a4968deb46e243aad1f28c20f4f8c"
+    },
+    {
+      "path": "docs/weather_review/legacy_snow.png",
+      "bytes": 2656,
+      "sha256": "da5428d80fd7e946ec7cba519260daf783ac9ed9eb145832171632f60e46db45"
+    },
+    {
+      "path": "docs/weather_review/review.json",
+      "bytes": 1074,
+      "sha256": "cec12bcb81ed629dca8b96c90da38702c3b46dbe3133036b0019d7c6fca23231"
+    },
+    {
+      "path": "docs/weather_review/weather_contact_sheet.png",
+      "bytes": 4008544,
+      "sha256": "9ef29595ec8ee0fb51431f40f496f54003da7a750b3269344a4402f90612c1a5"
+    },
+    {
+      "path": "docs/weather_review/weather_moon.png",
+      "bytes": 615044,
+      "sha256": "469f999cfd33f66aa71cc2d4bcf89c5858469f7c706c47c4e528df3f0c667b53"
+    },
+    {
+      "path": "docs/weather_review/weather_none.png",
+      "bytes": 661633,
+      "sha256": "2dbe815a0b8a50b35f52bf61ed4ac5b555e1e5bbe40a2d307b58dadbd42dfb2c"
+    },
+    {
+      "path": "docs/weather_review/weather_overcast.png",
+      "bytes": 643290,
+      "sha256": "68efce483bab3416f27ba5dd86624b33c7303fa8b4923ffc5359ae46e201972f"
+    },
+    {
+      "path": "docs/weather_review/weather_storm.png",
+      "bytes": 691837,
+      "sha256": "346c0bb4aee9cb37f8b222c3560be362bd506075cd3cef94bb15aec6b693fd55"
+    },
+    {
+      "path": "docs/weather_review/weather_sun.png",
+      "bytes": 614429,
+      "sha256": "9194a0482358a6ffc28cb547fec0e68ef744841ab1da6b01560afd3e5b9b6a09"
+    },
+    {
+      "path": "docs/weather_review/weather_thunder.png",
+      "bytes": 675862,
+      "sha256": "aaed04134e17a305f61821b361de3c242b013348fa232bcc04210fd1b1e20a70"
+    },
+    {
+      "path": "docs/weather_review/weather_wind.png",
+      "bytes": 651474,
+      "sha256": "0c5671c2dc108061ab9b60acae16c5ac210063fb2e4c510c6472666a07700a07"
+    }
+  ],
+  "tested_inputs": [
+    {
+      "path": "game/assets/data/scene_weather_scope.json",
+      "sha256": "5dfb184cd47c215569734d507c050f04bde4762e97c20c251a9b8dfaf3ccee7c"
+    },
+    {
+      "path": "game/assets/data/weather_balance.json",
+      "sha256": "9cd695b6cc503c4222795d2e263042c604e759dc32f55fd7e0311562a7646af3"
+    },
+    {
+      "path": "game/assets/data/weather_skill_coverage.json",
+      "sha256": "80d8034a4f51374ec2f707ed18bb4fbd30a2cc94fc779d0a2c5b9d494dc27939"
+    },
+    {
+      "path": "game/features/battle/BattleRules.gd",
+      "sha256": "1c98916a2de94aff28bfd6073c70b5c64e27250530d15a6fc124b65c0ccb4f94"
+    },
+    {
+      "path": "game/features/battle/BattleScene.gd",
+      "sha256": "6046b34f946fa471356a0d8c618509d2965962ad194a8e896f870ed1e5a5f158"
+    },
+    {
+      "path": "game/features/battle/BattleScene.tscn",
+      "sha256": "d67c437fbcc6ecb02aa495ae3fcc90ec60cc9fd86e1e8f1bd470bd8523a6f4b1"
+    },
+    {
+      "path": "game/features/world/map/MapScene.gd",
+      "sha256": "63dd1385b48817acad1c23414d3b86680d2740f98491ff8eb42d34b207946b1f"
+    },
+    {
+      "path": "game/features/world/map/MapScene.tscn",
+      "sha256": "5224a0cdc5153a3dc8267c1bf68c8f56c7e1e208ce00c75acbb5f4127a8e5102"
+    },
+    {
+      "path": "game/features/world/map/weather/WeatherStage.gd",
+      "sha256": "6ee548d1c4c0047d385b010219b96fb4a2ff1b231bfdf575603902af6b09cdbe"
+    },
+    {
+      "path": "game/features/world/map/weather/WeatherStage.tscn",
+      "sha256": "25ebd24950e42576f421ad14275937ab1f2f4276b4687b3889e8af39eac2fb4f"
+    },
+    {
+      "path": "game/features/world/map/weather/weather_sky.gdshader",
+      "sha256": "f5192fe24da082f560dcfe79fa19ee4bbbba9871f62d51fdd1e03600f2c23958"
+    },
+    {
+      "path": "game/features/world/weather/LegacyWeatherEvidence.gd",
+      "sha256": "b3907a38594bbe12712a34b249e2617f5b04972a98c784dc2f9e25858ae6cd56"
+    },
+    {
+      "path": "game/features/world/weather/SkillElements.gd",
+      "sha256": "a8f80939ed53d9d1c5f972a103c55c6654869c146b3cd50594f781b12874bf29"
+    },
+    {
+      "path": "game/features/world/weather/WeatherBalance.gd",
+      "sha256": "c9bc558a8b7d1a06996dd603c5e4960c62a93c934a1536ce3c8b49f75750ae44"
+    },
+    {
+      "path": "game/features/world/weather/WeatherClock.gd",
+      "sha256": "705ffc844c535bd0f7673a1f90b09e437bd75b6d49e0cf0ccfdb8f74339ef864"
+    },
+    {
+      "path": "game/tests/a16_xiuluo_self_damage_probe.gd",
+      "sha256": "44b45425c58681fe1e6d93438a25c8a78835b1fbc187c8f38d71231b9e85b9e2"
+    },
+    {
+      "path": "game/tests/original_logic_probe.gd",
+      "sha256": "4b841983f718591cfc23c7081162afba287665a288966fdacc6dc68042d9e17e"
+    },
+    {
+      "path": "game/tests/weather_acceptance_probe.gd",
+      "sha256": "e49802664d0bc589d711a68ba5cc9f46447d1ecbf5e9f05e5902700577fdd789"
+    },
+    {
+      "path": "game/tests/weather_acceptance_probe.tscn",
+      "sha256": "0c8c21386cad670d823f6a911263355931560c4ee706e59d4f2f2e7252cafadb"
+    },
+    {
+      "path": "game/tests/weather_balance_probe.gd",
+      "sha256": "d476776753a02628c9d28d89136f0405d8a01570100732b2e23fd38d09882539"
+    },
+    {
+      "path": "game/tests/weather_battle_probe.gd",
+      "sha256": "3b2489ab4fbc97b22a0c14c96319a7487af5c247faebdb273dd52ef7a475d81d"
+    },
+    {
+      "path": "game/tests/weather_clock_probe.gd",
+      "sha256": "bc9c7d355cb98bab934489bcfda604f1f4ded124cd01174306a328e1a8239b84"
+    },
+    {
+      "path": "game/tests/weather_forecast_hud_probe.gd",
+      "sha256": "8fdb2dd760f13e4f7069c1ed544079c392e576042a740bb0cb2931c8c93a66b6"
+    },
+    {
+      "path": "game/tests/weather_heal_probe.gd",
+      "sha256": "1f8e4d24d94112a2e422319b48237836335a6698e7ef550752528269e982e876"
+    },
+    {
+      "path": "game/tests/weather_heal_probe.tscn",
+      "sha256": "9953f3a42dd98b3a3b601f4956200ae9f53a1b4a4c050ea118d5c6344fb9198b"
+    },
+    {
+      "path": "game/tests/weather_hit_probe.gd",
+      "sha256": "55b941b0e86a8dc36c2cf5efea22db38693759782a63ded6d5f092dd5f5c2021"
+    },
+    {
+      "path": "game/tests/weather_hit_probe.tscn",
+      "sha256": "78dd7ffc67daab1ec78b4b514c3d2c26bf44555d97de516c246d158fdd4e65bd"
+    },
+    {
+      "path": "game/tests/weather_review.gd",
+      "sha256": "2c33b05f28accddd0f125983df94db7f52e89097bf0f195e7de005ac931ed140"
+    },
+    {
+      "path": "game/tests/weather_scope_probe.gd",
+      "sha256": "828b98e37d67465e2082caf633e4ba7cb7564b0c2c029a8551fd458ffd63af29"
+    },
+    {
+      "path": "game/tests/weather_scope_probe.tscn",
+      "sha256": "3c795cc746bc8f53c349ed8869ab48ab66bb0402d5458cb2dff4ec438dd204fd"
+    },
+    {
+      "path": "game/tests/weather_script_rain_probe.gd",
+      "sha256": "0cbaea9e58a88511121238f774ae0d10cd2dcf9bc99b147a982a0e01e8be127e"
+    },
+    {
+      "path": "game/tests/weather_skill_coverage_probe.gd",
+      "sha256": "e3d75f6a57b28fc53937b595c4ca1926595d75c622234861eef5af9df9efa99d"
+    },
+    {
+      "path": "game/tests/weather_skill_coverage_probe.tscn",
+      "sha256": "f281d92a8ec819235d75936322e0007d413f7c2b77939b447ef474a78bf5d012"
+    },
+    {
+      "path": "game/tests/weather_stage_probe.gd",
+      "sha256": "e04d24757ada3eee5a88256731d1b0f19ebf86aef49e0e34ffa5fbaccbd6e932"
+    },
+    {
+      "path": "game/tests/weather_state_probe.gd",
+      "sha256": "3de5e663bb889f9f1d15225f91fc4db8df179b9b9fed8da5221e49e13ab9de7b"
+    },
+    {
+      "path": "game/tests/weather_state_probe.tscn",
+      "sha256": "078fc33fa96eafffbd84af94e3139c19e7908ebb9bafdc684a6e0dca00df532a"
+    },
+    {
+      "path": "game/tests/weather_trap_damage_probe.gd",
+      "sha256": "6107cc5bacd767dbb6477d78d1d17ae6b30840a6dff2c7c36882f4da892081cd"
+    },
+    {
+      "path": "game/tests/weather_trap_damage_probe.tscn",
+      "sha256": "2baffd4e032d1a40141e29095939241feac5f3aafa4ab87ba6604801979d0f0a"
+    },
+    {
+      "path": "tools/gen_weather_doc.py",
+      "sha256": "6dcdf6042b5ddb62cdf02a62cf7df8b0703a1b839b5923795b13b7eb8f159a2c"
+    }
+  ]
+}

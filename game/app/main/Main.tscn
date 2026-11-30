@@ -1,0 +1,83 @@
+[gd_scene format=3 uid="uid://bugxria22y8m6"]
+
+[ext_resource type="Script" uid="uid://dx1i8cmh4qwtv" path="res://app/main/Main.gd" id="1_main"]
+[ext_resource type="PackedScene" path="res://features/battle/BattleScene.tscn" id="scene_Battle"]
+[ext_resource type="PackedScene" path="res://app/diagnostics/MainDiagnostics.tscn" id="scene_Diagnostics"]
+[ext_resource type="PackedScene" path="res://features/ui/DialogueBox.tscn" id="scene_Dialogue"]
+[ext_resource type="PackedScene" path="res://features/ui/EndingScreen.tscn" id="scene_Ending"]
+[ext_resource type="PackedScene" path="res://features/ui/Fader.tscn" id="scene_Fader"]
+[ext_resource type="PackedScene" path="res://features/ui/FloatText.tscn" id="scene_FloatText"]
+[ext_resource type="PackedScene" path="res://features/ui/GameCursor.tscn" id="scene_GameCursor"]
+[ext_resource type="PackedScene" path="res://features/ui/GameMenu.tscn" id="scene_GameMenu"]
+[ext_resource type="PackedScene" path="res://features/ui/MinigameUI.tscn" id="scene_Minigame"]
+[ext_resource type="PackedScene" path="res://features/ui/ShopUI.tscn" id="scene_ShopUI"]
+[ext_resource type="PackedScene" path="res://features/ui/TitleScreen.tscn" id="scene_Title"]
+
+[node name="Main" type="Node" unique_id=1363631926]
+process_mode = 3
+script = ExtResource("1_main")
+
+[node name="MapHost" type="Node2D" parent="." unique_id=819528398]
+unique_name_in_owner = true
+
+[node name="GameCursor" parent="." unique_id=1469251741 instance=ExtResource("scene_GameCursor")]
+unique_name_in_owner = true
+
+[node name="UILayer" type="CanvasLayer" parent="." unique_id=1314035086]
+unique_name_in_owner = true
+layer = 10
+
+[node name="Dialogue" parent="UILayer" unique_id=252698359 instance=ExtResource("scene_Dialogue")]
+unique_name_in_owner = true
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="FloatText" parent="UILayer" unique_id=2106284148 instance=ExtResource("scene_FloatText")]
+unique_name_in_owner = true
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="GameMenu" parent="UILayer" unique_id=1783919685 instance=ExtResource("scene_GameMenu")]
+unique_name_in_owner = true
+
+[node name="ShopUI" parent="UILayer" unique_id=259761351 instance=ExtResource("scene_ShopUI")]
+unique_name_in_owner = true
+
+[node name="Battle" parent="UILayer" unique_id=1511029943 instance=ExtResource("scene_Battle")]
+unique_name_in_owner = true
+
+[node name="Minigame" parent="UILayer" unique_id=1689795642 instance=ExtResource("scene_Minigame")]
+unique_name_in_owner = true
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Title" parent="UILayer" unique_id=203650279 instance=ExtResource("scene_Title")]
+unique_name_in_owner = true
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Fader" parent="UILayer" unique_id=1281793419 instance=ExtResource("scene_Fader")]
+unique_name_in_owner = true
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Ending" parent="UILayer" unique_id=1098814137 instance=ExtResource("scene_Ending")]
+unique_name_in_owner = true
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Diagnostics" parent="." unique_id=800732942 instance=ExtResource("scene_Diagnostics")]
+unique_name_in_owner = true
+
+[connection signal="load_cancelled" from="UILayer/GameMenu" to="." method="_on_title_load_cancelled"]
+[connection signal="load_requested" from="UILayer/GameMenu" to="." method="_on_menu_load_requested"]
+[connection signal="member_dismissed" from="UILayer/GameMenu" to="." method="_on_menu_member_dismissed"]
+[connection signal="scene_change_requested" from="UILayer/GameMenu" to="." method="_on_scene_change_requested"]
+[connection signal="travel_denied" from="UILayer/GameMenu" to="." method="_on_menu_travel_denied"]
+[connection signal="continue_requested" from="UILayer/Title" to="." method="_on_title_continue"]
+[connection signal="new_game_requested" from="UILayer/Title" to="." method="_start_new_game" binds= [false]]
+[connection signal="quit_requested" from="UILayer/Title" to="." method="_on_title_quit"]
+[connection signal="closed" from="UILayer/Ending" to="." method="_on_ending_closed"]
+[connection signal="load_requested" from="Diagnostics" to="." method="_on_menu_load_requested"]
+[connection signal="mount_requested" from="Diagnostics" to="." method="_mount_scene"]
+[connection signal="unpaused_frame" from="Diagnostics" to="." method="_on_unpaused_frame"]

@@ -1,0 +1,13 @@
+{
+  "provider": "Ghidra headless 12.1.4",
+  "operation": "exact_function_decompile",
+  "target_sha256": "c000978738a9c544fd3d2689bc8017dd42fdbf9428ae9183c8742baf34dd96c4",
+  "target_name": "loader_payload.bin",
+  "requested_address": "0x100023eb",
+  "function_entry": "0x100023eb",
+  "function_name": "FUN_100023eb",
+  "status": "complete",
+  "diagnostic": "",
+  "pseudocode": "\nundefined4 * __cdecl FUN_100023eb(undefined2 *param_1,uint *param_2)\n\n{\n  uint *puVar1;\n  undefined4 *puVar2;\n  \n  puVar2 \u003d (undefined4 *)FUN_10002458(param_1,(undefined2 *)((int)\u0026param_1 + 2));\n  puVar1 \u003d param_2;\n  if (param_1._2_2_ \u003d\u003d 0) {\n    FUN_10006310(param_2,(uint *)\u0026DAT_1000df70);\n  }\n  else {\n    puVar2 \u003d (undefined4 *)FUN_1000243a(puVar2,param_2,(uint)param_1._2_2_);\n    *(undefined1 *)(((uint)param_1 \u003e\u003e 0x10) + (int)puVar1) \u003d 0;\n  }\n  return puVar2;\n}\n\n",
+  "assembly": "100023eb  PUSH EBP\n100023ec  MOV EBP,ESP\n100023ee  LEA EAX,[EBP + 0xa]\n100023f1  PUSH EDI\n100023f2  PUSH EAX\n100023f3  PUSH dword ptr [EBP + 0x8]\n100023f6  CALL 0x10002458\n100023fb  CMP word ptr [EBP + 0xa],0x0\n10002400  POP ECX\n10002401  POP ECX\n10002402  MOV EDI,EAX\n10002404  JZ 0x10002426\n10002406  MOVZX EAX,word ptr [EBP + 0xa]\n1000240a  PUSH ESI\n1000240b  MOV ESI,dword ptr [EBP + 0xc]\n1000240e  PUSH EAX\n1000240f  PUSH ESI\n10002410  PUSH EDI\n10002411  CALL 0x1000243a\n10002416  MOV EDI,EAX\n10002418  ADD ESP,0xc\n1000241b  MOVZX EAX,word ptr [EBP + 0xa]\n1000241f  AND byte ptr [EAX + ESI*0x1],0x0\n10002423  POP ESI\n10002424  JMP 0x10002435\n10002426  PUSH 0x1000df70\n1000242b  PUSH dword ptr [EBP + 0xc]\n1000242e  CALL 0x10006310\n10002433  POP ECX\n10002434  POP ECX\n10002435  MOV EAX,EDI\n10002437  POP EDI\n10002438  POP EBP\n10002439  RET\n"
+}

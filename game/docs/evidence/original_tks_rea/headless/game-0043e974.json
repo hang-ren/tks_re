@@ -1,0 +1,13 @@
+{
+  "provider": "Ghidra headless 12.1.4",
+  "operation": "exact_function_decompile",
+  "target_sha256": "56e2bd4f12230feff3f93a5abc8fb88111e1809b4436c9e0cb0333fc19250d23",
+  "target_name": "game_restored.exe",
+  "requested_address": "0x0043e974",
+  "function_entry": "0x0043e974",
+  "function_name": "FUN_0043e974",
+  "status": "complete",
+  "diagnostic": "",
+  "pseudocode": "\nvoid __stdcall FUN_0043e974(void)\n\n{\n  DAT_009d6f62 \u003d 1;\n  return;\n}\n\n",
+  "assembly": "0043e974  MOV word ptr [0x009d6f62],0x1\n0043e97d  RET\n"
+}

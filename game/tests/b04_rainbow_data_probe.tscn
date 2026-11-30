@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://tests/b04_rainbow_data_probe.gd" id="1"]
+
+[node name="B04RainbowDataProbe" type="Node"]
+script = ExtResource("1")

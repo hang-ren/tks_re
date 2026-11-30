@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://tests/map6_p0_reachability_probe.gd" id="1_probe"]
+
+[node name="Map6P0ReachabilityProbe" type="Node"]
+script = ExtResource("1_probe")

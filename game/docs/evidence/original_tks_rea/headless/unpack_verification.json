@@ -1,0 +1,13 @@
+{
+  "operation": "offline_unpack_reproduction_verification",
+  "source_sha256": "aa20fbe42bb9a46564c0855e339f60a4cb66ebcb0f670f70a7fa4f1a31f7fd6a",
+  "derived_sha256": {
+    "loader_payload.bin": "c000978738a9c544fd3d2689bc8017dd42fdbf9428ae9183c8742baf34dd96c4",
+    "game_payload.bin": "6536d244e65aed6189d9fb5a9b6a52e19f6eb7f4c4d49c28e20c9e4612d81e2a",
+    "game_restored.exe": "56e2bd4f12230feff3f93a5abc8fb88111e1809b4436c9e0cb0333fc19250d23"
+  },
+  "existing_directory_refused": true,
+  "wrong_sample_refused_before_output": true,
+  "target_executed": false,
+  "elapsed_seconds": 5.88
+}

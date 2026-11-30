@@ -1,0 +1,30 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://app/diagnostics/MainDiagnostics.gd" id="1"]
+[ext_resource type="Script" path="res://app/diagnostics/PlayScript.gd" id="2"]
+[ext_resource type="Script" path="res://features/world/map/FrameSequence.gd" id="3"]
+[ext_resource type="PackedScene" path="res://app/diagnostics/MainDataChecks.tscn" id="4"]
+[ext_resource type="Script" path="res://app/diagnostics/StoryPilot.gd" id="5"]
+
+[node name="Diagnostics" type="Node"]
+process_mode = 3
+script = ExtResource("1")
+
+[node name="PlayScript" type="Node" parent="."]
+script = ExtResource("2")
+
+[node name="SequenceFrames" type="Node" parent="."]
+script = ExtResource("3")
+
+[node name="SequenceProbe" type="AnimatedSprite2D" parent="."]
+visible = false
+position = Vector2(300, 300)
+z_index = 500
+centered = false
+
+[node name="DataChecks" parent="." instance=ExtResource("4")]
+
+[node name="ScriptSessions" type="Node" parent="."]
+
+[node name="StoryPilot" type="Node" parent="."]
+script = ExtResource("5")

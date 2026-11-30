@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://tests/dynamic_gate_script_probe.gd" id="1_gate_script"]
+
+[node name="DynamicGateScriptProbe" type="Node"]
+script = ExtResource("1_gate_script")

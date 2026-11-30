@@ -1,0 +1,13 @@
+{
+  "provider": "Ghidra headless 12.1.4",
+  "operation": "exact_function_decompile",
+  "target_sha256": "56e2bd4f12230feff3f93a5abc8fb88111e1809b4436c9e0cb0333fc19250d23",
+  "target_name": "game_restored.exe",
+  "requested_address": "0x00407070",
+  "function_entry": "0x00407070",
+  "function_name": "FUN_00407070",
+  "status": "complete",
+  "diagnostic": "",
+  "pseudocode": "\nvoid __stdcall FUN_00407070(int param_1,int param_2,int param_3)\n\n{\n  *(int *)(param_1 + 0x28) \u003d param_2;\n  *(int *)(param_1 + 0x2c) \u003d param_3;\n  *(int *)(param_1 + 0x48) \u003d param_2 - (*(int *)(param_1 + 0x50) \u003e\u003e 1);\n  *(int *)(param_1 + 0x4c) \u003d param_3 - (*(int *)(param_1 + 0x54) \u003e\u003e 1);\n  FUN_00406e50();\n  FUN_00406444();\n  if (DAT_008242e4 \u003d\u003d param_1) {\n    FUN_00406ce0();\n  }\n  return;\n}\n\n",
+  "assembly": "00407070  PUSH EBP\n00407071  MOV EBP,ESP\n00407073  MOV EDX,dword ptr [EBP + 0x8]\n00407076  MOV EAX,dword ptr [EBP + 0xc]\n00407079  MOV dword ptr [EDX + 0x28],EAX\n0040707c  MOV EAX,dword ptr [EBP + 0x8]\n0040707f  MOV ECX,dword ptr [EBP + 0x10]\n00407082  MOV dword ptr [EAX + 0x2c],ECX\n00407085  MOV EDX,dword ptr [EBP + 0x8]\n00407088  MOV EAX,dword ptr [EBP + 0xc]\n0040708b  MOV ECX,dword ptr [EDX + 0x50]\n0040708e  MOV EDX,dword ptr [EBP + 0x8]\n00407091  SAR ECX,0x1\n00407093  SUB EAX,ECX\n00407095  MOV dword ptr [EDX + 0x48],EAX\n00407098  MOV ECX,dword ptr [EBP + 0x8]\n0040709b  MOV EDX,dword ptr [EBP + 0x10]\n0040709e  MOV EAX,dword ptr [ECX + 0x54]\n004070a1  MOV ECX,dword ptr [EBP + 0x8]\n004070a4  SAR EAX,0x1\n004070a6  SUB EDX,EAX\n004070a8  MOV dword ptr [ECX + 0x4c],EDX\n004070ab  MOV EAX,dword ptr [EBP + 0x8]\n004070ae  PUSH EAX\n004070af  CALL 0x00406e50\n004070b4  POP ECX\n004070b5  CALL 0x00406444\n004070ba  MOV EDX,dword ptr [0x008242e4]\n004070c0  MOV ECX,dword ptr [EBP + 0x8]\n004070c3  CMP EDX,ECX\n004070c5  JNZ 0x004070d3\n004070c7  MOV EAX,[0x008242e4]\n004070cc  PUSH EAX\n004070cd  CALL 0x00406ce0\n004070d2  POP ECX\n004070d3  POP EBP\n004070d4  RET\n"
+}

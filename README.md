@@ -85,6 +85,10 @@ godot --path game
 - 回合制战斗场景、棋盘地格、角色站位和行动顺序。
 - 战斗指令菜单、技能、物品、装备和防御操作。
 - 技能消耗、伤害、治疗、状态、反射、连击和范围判定。
+- 任意战斗会在可通行且未占用的地格中独立随机生成陷阱格和宝物格，两类格子的随机密度分别为 `0%–30%`，并且不会占用同一格。
+- 陷阱格支持伤害、诅咒、燃烧和中毒效果，宝物格支持物品奖励或集中、刚体、云身等增益；同一格只结算一种效果。
+- 同一个单位在单场战斗中最多触发 3 次陷阱和 3 次宝物，两类触发次数独立计算；固定战场陷阱继续按原版数据加载。
+- 宝物格需要移动类技能 336「搜寻宝物」才能拾取，环境探索技能 321–323 继续独立提供经验和技能点。
 - 战斗行动镜头、浮字、战斗标题和结算页。
 - 角色属性、经验、等级、JP、技能栏、装备和物品数据。
 
@@ -256,6 +260,18 @@ godot --headless --path game tests/battle_fidelity_round2_probe.tscn
 godot --headless --path game tests/menu_journal_probe.tscn
 godot --headless --path game tests/menu_detail_drag_probe.tscn
 ```
+
+战斗格子和技能结算可以使用以下探针：
+
+```bash
+godot --headless --path game tests/original_logic_probe.tscn
+godot --headless --path game tests/weather_trap_damage_probe.tscn
+godot --headless --path game tests/weather_state_probe.tscn
+godot --headless --path game tests/review_reaction_groups_probe.tscn
+godot --headless --path game tests/review_passives_probe.tscn
+```
+
+这些探针覆盖随机陷阱与宝物的密度、候选地格、固定陷阱、伤害与状态效果、单格效果互斥、单位触发上限，以及指令技能、反应组和被动技能的结算。
 
 ### 隔离存档目录
 

@@ -35,6 +35,12 @@ const DIRS := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
 const ACTION_TICK_SECONDS := 0.06
 const CAMERA_SCROLL_STEP := 16.0
 const CAMERA_SCROLL_SHIFT_STEP := 24.0
+const RANDOM_BATTLE_EFFECT_DENSITY_MAX_PERCENT := 30
+const MAX_BATTLEFIELD_TRIGGERS_PER_UNIT := 3
+const RANDOM_BATTLE_TREASURE_ITEMS := [101, 102, 103, 107, 108, 109, 110, 115, 116, 117, 118]
+const RANDOM_BATTLE_TREASURE_BUFF_BITS := [5, 6, 7, 8, 9, 12]
+const RANDOM_BATTLE_TRAP_DAMAGE_KINDS := [1, 2, 3]
+const RANDOM_BATTLE_TRAP_STATUS_BITS := [20, 22, 27]
 ## 原版战场画布就是整屏 640×480：左上信息面板是覆盖在战场之上的 HUD，
 ## 角色可以走到面板底下（见 refs/screens/bili1.jpg 中敌人被面板遮住上半身）。
 const BOARD_AREA := Rect2(0, 0, 640, 480)
@@ -148,12 +154,14 @@ var _debug_speed := 1.0
 var _speed_before_battle := 1.0
 var _battle_generation := 0
 var _turn_signal_serial := 0
+var _battlefield_rng := TksRandom.new()
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_rng.randomize()
+	_battlefield_rng.randomize()
 	_auto_mode = OS.get_environment("SANGUO_AUTO") == "1"
 	_debug_auto = OS.get_environment("SANGUO_BATTLE_AUTO") == "1"
 	_debug_autoplay = OS.get_environment("SANGUO_BATTLE_AUTOPLAY") == "1"
@@ -335,6 +343,7 @@ func _setup_battle(id: int) -> bool:
 		print("[battle] battle ", id, " has no enemies")
 		return false
 	_initialize_battle_treasures()
+	_initialize_random_battle_effects()
 	_initialize_turn_timing()
 	if OS.get_environment("SANGUO_BATTLE_MELEE") == "1":
 		_move_enemies_to_melee()
@@ -3936,6 +3945,7 @@ func _treasure_dig(caster: Dictionary, target: Dictionary) -> void:
 	_award_exploration_reward(caster)
 
 func _initialize_battle_treasures() -> void:
+	_trap_cells.clear()
 	_treasure_cells.clear()
 	var item_ids: Array = battle_data.get("trea_sub", [])
 	var item_quantities: Array = battle_data.get("trea_quant", [])
@@ -3973,6 +3983,7 @@ func _initialize_battle_treasures() -> void:
 			resolved_cells[slot] = candidates[selected_index]
 			candidates.remove_at(selected_index)
 
+	var treasure_cells: Dictionary = {}
 	for slot in range(mini(10, item_ids.size())):
 		var item_id := int(item_ids[slot])
 		var cell: Vector2i = resolved_cells[slot]
@@ -3989,7 +4000,107 @@ func _initialize_battle_treasures() -> void:
 			"cell": cell,
 			"item_id": item_id,
 			"count": maxi(1, quantity),
+			"reward_type": "item",
+			"source": "fixed",
 		})
+		treasure_cells[cell] = true
+
+	for slot in range(mini(28, trap_types.size())):
+		var trap_kind := int(trap_types[slot])
+		var cell: Vector2i = resolved_cells[slot]
+		if trap_kind < 1 or trap_kind > 6 or cell.x < 0:
+			continue
+		if treasure_cells.has(cell):
+			continue
+		_trap_cells.append({
+			"cell": cell,
+			"kind": trap_kind,
+			"skill_id": trap_kind + 3,
+			"neutral": true,
+			"effect_type": "damage",
+			"source": "fixed",
+		})
+
+func _initialize_random_battle_effects() -> void:
+	var candidates := _random_battle_effect_candidates()
+	var base_count := candidates.size()
+	if base_count <= 0:
+		return
+
+	var trap_density := _battlefield_rng.randi_range(
+		0, RANDOM_BATTLE_EFFECT_DENSITY_MAX_PERCENT)
+	var trap_count := int(floor(float(base_count * trap_density) / 100.0))
+	for _index in trap_count:
+		if candidates.is_empty():
+			break
+		var trap_index := _battlefield_rng.randi_range(0, candidates.size() - 1)
+		var trap_cell: Vector2i = candidates[trap_index]
+		candidates.remove_at(trap_index)
+		_trap_cells.append(_random_battle_trap(trap_cell))
+
+	var treasure_density := _battlefield_rng.randi_range(
+		0, RANDOM_BATTLE_EFFECT_DENSITY_MAX_PERCENT)
+	var treasure_count := int(floor(float(base_count * treasure_density) / 100.0))
+	for _index in treasure_count:
+		if candidates.is_empty():
+			break
+		var treasure_index := _battlefield_rng.randi_range(0, candidates.size() - 1)
+		var treasure_cell: Vector2i = candidates[treasure_index]
+		candidates.remove_at(treasure_index)
+		_treasure_cells.append(_random_battle_treasure(treasure_cell))
+
+func _random_battle_effect_candidates() -> Array:
+	var candidates: Array = _place_candidates()
+	for trap: Dictionary in _trap_cells:
+		candidates.erase(trap["cell"])
+	for treasure: Dictionary in _treasure_cells:
+		candidates.erase(treasure["cell"])
+	return candidates
+
+func _random_battle_trap(cell: Vector2i) -> Dictionary:
+	var use_damage := _battlefield_rng.randi_range(0, 99) < 50
+	if use_damage:
+		var kind: int = RANDOM_BATTLE_TRAP_DAMAGE_KINDS[
+			_battlefield_rng.randi_range(0, RANDOM_BATTLE_TRAP_DAMAGE_KINDS.size() - 1)]
+		return {
+			"cell": cell,
+			"kind": kind,
+			"skill_id": kind + 3,
+			"neutral": true,
+			"effect_type": "damage",
+			"source": "random",
+		}
+	var status_bit: int = RANDOM_BATTLE_TRAP_STATUS_BITS[
+		_battlefield_rng.randi_range(0, RANDOM_BATTLE_TRAP_STATUS_BITS.size() - 1)]
+	return {
+		"cell": cell,
+		"kind": 0,
+		"skill_id": -1,
+		"neutral": true,
+		"effect_type": "status",
+		"status_bit": status_bit,
+		"source": "random",
+	}
+
+func _random_battle_treasure(cell: Vector2i) -> Dictionary:
+	if _battlefield_rng.randi_range(0, 99) < 70:
+		var item_id: int = RANDOM_BATTLE_TREASURE_ITEMS[
+			_battlefield_rng.randi_range(0, RANDOM_BATTLE_TREASURE_ITEMS.size() - 1)]
+		return {
+			"cell": cell,
+			"item_id": item_id,
+			"count": 1,
+			"reward_type": "item",
+			"source": "random",
+		}
+	var buff_bit: int = RANDOM_BATTLE_TREASURE_BUFF_BITS[
+		_battlefield_rng.randi_range(0, RANDOM_BATTLE_TREASURE_BUFF_BITS.size() - 1)]
+	return {
+		"cell": cell,
+		"reward_type": "buff",
+		"buff_bit": buff_bit,
+		"source": "random",
+	}
 
 func _reveal_traps() -> void:
 	_redraw_board()
@@ -4001,7 +4112,7 @@ func _reveal_treasures() -> void:
 ## 单位走到陷阱格时触发：基础伤害 = 陷阱类型 × 固定基数，
 ## 再按**触发时**的全局天气对该陷阱技能的元素乘一次（布置时天气不参与）。
 ## skill_id 是布置时保存的稳定 ID；kind=skill_id-3（1..6），skill 9=kind 6。
-## 现行实现只有 HP 伤害，没有 MP 损失/状态；本次不新增，也不对 MP 施加天气倍率。
+## 随机陷阱可改为诅咒、燃烧或中毒状态，状态陷阱不再追加 HP 伤害。
 ## 移动技能 334 飘浮免疫陷阱，337 解除陷阱会直接拆除。
 func _check_trap(unit: Dictionary, cell: Vector2i = Vector2i(-1, -1)) -> void:
 	if cell.x < 0:
@@ -4010,7 +4121,8 @@ func _check_trap(unit: Dictionary, cell: Vector2i = Vector2i(-1, -1)) -> void:
 		var trap: Dictionary = _trap_cells[i]
 		if trap["cell"] != cell:
 			continue
-		if bool(trap["ally"]) == bool(unit["ally"]):
+		if not bool(trap.get("neutral", false)) \
+				and bool(trap.get("ally", false)) == bool(unit.get("ally", false)):
 			continue
 		if BattleRules.has_passive(unit, "float_move"):
 			_log_battle("  %s 飘浮避开陷阱" % String(unit["name"]))
@@ -4025,14 +4137,31 @@ func _check_trap(unit: Dictionary, cell: Vector2i = Vector2i(-1, -1)) -> void:
 			_log_battle("  %s 御风避开陷阱" % String(unit["name"]))
 			_trap_cells.remove_at(i)
 			continue
+		if not _can_trigger_battlefield_effect(unit, "trap"):
+			_log_battle("  %s 已达到陷阱触发上限" % String(unit["name"]))
+			continue
 		var trap_skill_id := int(trap.get("skill_id", int(trap["kind"]) + 3))
-		var damage := maxi(1, 30 * int(trap["kind"]))
-		var scale := _weather_damage_scale(trap_skill_id)
-		if not is_equal_approx(scale, 1.0):
-			damage = maxi(1, int(round(float(damage) * scale)))
-		_apply_damage(unit, damage)
+		var effect_type := String(trap.get("effect_type", "damage"))
+		if effect_type == "status":
+			var status_bit := int(trap.get("status_bit", 20))
+			var applied := BattleRules.apply_skill_status(
+				unit, 1 << status_bit, _rng, -1, -1, 100)
+			if applied != 0:
+				_popup(unit, BattleRules.status_label(applied), Color(0.78, 0.55, 0.95))
+				_log_battle("  %s 触发%s陷阱" % [
+					String(unit["name"]), BattleRules.status_label(applied)])
+			else:
+				_log_battle("  %s 抵抗了状态陷阱" % String(unit["name"]))
+		else:
+			var damage := maxi(1, 30 * int(trap["kind"]))
+			var scale := _weather_damage_scale(trap_skill_id)
+			if not is_equal_approx(scale, 1.0):
+				damage = maxi(1, int(round(float(damage) * scale)))
+			_apply_damage(unit, damage)
+			_popup(unit, "陷阱 %d" % damage, Color(0.9, 0.5, 0.4))
+			_log_battle("  %s 触发伤害陷阱 %d" % [String(unit["name"]), damage])
+		_record_battlefield_effect_trigger(unit, "trap")
 		_award_exploration_reward(unit)
-		_popup(unit, "陷阱 %d" % damage, Color(0.9, 0.5, 0.4))
 		_trap_cells.remove_at(i)
 		_redraw_board()
 		return
@@ -4384,16 +4513,39 @@ func _collect_battle_treasure(unit: Dictionary, cell: Vector2i) -> void:
 		var treasure: Dictionary = _treasure_cells[treasure_index]
 		if treasure["cell"] != cell:
 			continue
-		var item_id := int(treasure["item_id"])
-		var count := int(treasure["count"])
-		_rewards.add_drop(item_id, count)
-		_treasure_cells.remove_at(treasure_index)
-		_popup(unit, "得 %s ×%d" % [GameData.item_name(item_id), count], GOLD)
-		_log_battle("  %s自动取得 %s ×%d" % [
-			String(unit["name"]), GameData.item_name(item_id), count])
+		if not _can_trigger_battlefield_effect(unit, "treasure"):
+			_log_battle("  %s 已达到宝物触发上限" % String(unit["name"]))
+			return
+		var reward_type := String(treasure.get("reward_type", "item"))
+		if reward_type == "buff":
+			var buff_bit := int(treasure.get("buff_bit", 7))
+			var applied := BattleRules.add_original_status(unit, 1 << buff_bit)
+			if applied != 0:
+				_popup(unit, "获得" + BattleRules.status_label(applied), GREEN)
+				_log_battle("  %s 获得%s强化" % [
+					String(unit["name"]), BattleRules.status_label(applied)])
+			else:
+				_log_battle("  %s 未能获得宝物强化" % String(unit["name"]))
+		else:
+			var item_id := int(treasure.get("item_id", 0))
+			var count := int(treasure.get("count", 1))
+			_rewards.add_drop(item_id, count)
+			_popup(unit, "得 %s ×%d" % [GameData.item_name(item_id), count], GOLD)
+			_log_battle("  %s自动取得 %s ×%d" % [
+				String(unit["name"]), GameData.item_name(item_id), count])
+		_record_battlefield_effect_trigger(unit, "treasure")
 		_award_exploration_reward(unit)
+		_treasure_cells.remove_at(treasure_index)
 		_redraw_board()
 		return
+
+func _can_trigger_battlefield_effect(unit: Dictionary, kind: String) -> bool:
+	var key := "battlefield_%s_triggers" % kind
+	return int(unit.get(key, 0)) < MAX_BATTLEFIELD_TRIGGERS_PER_UNIT
+
+func _record_battlefield_effect_trigger(unit: Dictionary, kind: String) -> void:
+	var key := "battlefield_%s_triggers" % kind
+	unit[key] = int(unit.get(key, 0)) + 1
 
 func _move_unit_along(unit: Dictionary, path: Array, preview_only: bool = false) -> void:
 	if path.size() <= 1:

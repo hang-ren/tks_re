@@ -49,6 +49,18 @@ LATEST=$(git --git-dir="$REMOTE" rev-parse refs/heads/main)
 git --git-dir="$REMOTE" merge-base --is-ancestor "$RESTORED" "$LATEST"
 test "$(git -C "$PROJECT" rev-parse HEAD)" = "$LATEST"
 
+printf 'push limit check\n' > "$PROJECT/push-limit.txt"
+git -C "$PROJECT" add push-limit.txt
+git -C "$PROJECT" commit -m "push limit check" >/dev/null
+REMOTE_BEFORE_LIMIT_CHECK=$(git --git-dir="$REMOTE" rev-parse refs/heads/main)
+if MAX_PUSH=1 REMOTE_URL="$REMOTE" "$PROJECT/tools/sync_github.sh" \
+		>"$TEMP_ROOT/push-limit.log" 2>&1; then
+	echo "✗ expected oversized push range to be rejected without a snapshot" >&2
+	exit 1
+fi
+grep -q "不会用快照跳过提交记录" "$TEMP_ROOT/push-limit.log"
+test "$(git --git-dir="$REMOTE" rev-parse refs/heads/main)" = "$REMOTE_BEFORE_LIMIT_CHECK"
+
 CLONE="$TEMP_ROOT/remote-writer"
 git clone "$REMOTE" "$CLONE" >/dev/null 2>&1
 git -C "$CLONE" config user.name "Remote Writer"
@@ -66,4 +78,4 @@ fi
 grep -q "拒绝覆盖远端" "$TEMP_ROOT/diverged.log"
 test "$(git --git-dir="$REMOTE" rev-parse refs/heads/main)" = "$REMOTE_DIVERGED"
 
-echo "SYNC_GITHUB PASS append_history=1 merge_recovery=1 divergence_guard=1"
+echo "SYNC_GITHUB PASS append_history=1 merge_recovery=1 push_limit_guard=1 divergence_guard=1"

@@ -14,7 +14,7 @@ MESSAGE="${CUSTOM_MESSAGE:-镜像同步：${SOURCE_SUBJECT}}"
 MERGE_MESSAGE="${CUSTOM_MESSAGE:-同步 GitHub main 并恢复本地历史：${SOURCE_HEAD:0:10}}"
 
 MAX_FILE=$((100 * 1024 * 1024))
-MAX_PUSH=$((2 * 1024 * 1024 * 1024 - 64 * 1024 * 1024))
+MAX_PUSH="${MAX_PUSH:-$((2 * 1024 * 1024 * 1024 - 64 * 1024 * 1024))}"
 
 if ! git diff-index --quiet HEAD -- || [ -n "$(git ls-files --others --exclude-standard)" ]; then
 	echo "✗ 工作区有未提交或未跟踪文件；先提交要同步的内容。" >&2
@@ -87,8 +87,17 @@ range_object_stats() {
 		'
 }
 
+check_push_range() {
+	if [ "$RANGE_MAX_BLOB" -le "$MAX_FILE" ] && [ "$RANGE_BYTES" -le "$MAX_PUSH" ]; then
+		return
+	fi
+
+	echo "✗ 本次推送超出 GitHub 限制（最大 blob ${RANGE_MAX_BLOB} B，合计 ${RANGE_BYTES} B）。" >&2
+	echo "  请将大文件迁移到 Git LFS，或拆分提交后再同步；不会用快照跳过提交记录。" >&2
+	exit 1
+}
+
 MODE=""
-SNAPSHOT_REASON=""
 
 if [ -z "$REMOTE_TIP" ]; then
 	check_snapshot_tree
@@ -96,13 +105,8 @@ if [ -z "$REMOTE_TIP" ]; then
 elif git merge-base --is-ancestor "$REMOTE_TIP" "$SOURCE_HEAD"; then
 	RANGE_STATS=$(range_object_stats "$REMOTE_TIP" "$SOURCE_HEAD")
 	read -r RANGE_BLOBS RANGE_MAX_BLOB RANGE_BYTES RANGE_OBJECTS <<< "$RANGE_STATS"
-	if [ "$RANGE_MAX_BLOB" -le "$MAX_FILE" ] && [ "$RANGE_BYTES" -le "$MAX_PUSH" ]; then
-		MODE="fast_forward"
-	else
-		check_snapshot_tree
-		MODE="append_snapshot"
-		SNAPSHOT_REASON="新提交包含超限历史对象（${RANGE_OBJECTS} 个对象，最大 blob ${RANGE_MAX_BLOB} B，合计 ${RANGE_BYTES} B）"
-	fi
+	check_push_range
+	MODE="fast_forward"
 else
 	MATCHING_TREE_COMMIT=$(git log --format='%T %H' "$SOURCE_HEAD" \
 		| awk -v tree="$REMOTE_TREE" '$1 == tree { print $2; exit }')
@@ -114,13 +118,8 @@ else
 
 	RANGE_STATS=$(range_object_stats "$REMOTE_TIP" "$SOURCE_HEAD")
 	read -r RANGE_BLOBS RANGE_MAX_BLOB RANGE_BYTES RANGE_OBJECTS <<< "$RANGE_STATS"
-	if [ "$RANGE_MAX_BLOB" -le "$MAX_FILE" ] && [ "$RANGE_BYTES" -le "$MAX_PUSH" ]; then
-		MODE="restore_history"
-	else
-		check_snapshot_tree
-		MODE="append_snapshot"
-		SNAPSHOT_REASON="恢复完整本地提交链会超出 GitHub 限制（${RANGE_OBJECTS} 个对象，最大 blob ${RANGE_MAX_BLOB} B，合计 ${RANGE_BYTES} B）"
-	fi
+	check_push_range
+	MODE="restore_history"
 fi
 
 case "$MODE" in
@@ -133,10 +132,6 @@ case "$MODE" in
 	restore_history)
 		echo "  恢复远端快照之前的本地提交链，并保留当前远端提交。"
 		echo "  本地增量：${RANGE_OBJECTS} 个对象，其中 ${RANGE_BLOBS} 个 blob，${RANGE_BYTES} B。"
-		;;
-	append_snapshot)
-		echo "  ${SNAPSHOT_REASON}"
-		echo "  改用以远端提交为父级的树快照；不重写或删除已有记录。"
 		;;
 esac
 
@@ -159,9 +154,6 @@ case "$MODE" in
 	restore_history)
 		COMMIT=$(git commit-tree "$TREE" -p "$SOURCE_HEAD" -p "$REMOTE_TIP" \
 			-m "$MERGE_MESSAGE")
-		;;
-	append_snapshot)
-		COMMIT=$(git commit-tree "$TREE" -p "$REMOTE_TIP" -m "$MESSAGE")
 		;;
 esac
 

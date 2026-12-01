@@ -418,11 +418,8 @@ godot --path game
 - **完整历史**：本地 `main`；需要时可同步至 gitee（`https://gitee.com/giteeguguji/tks_re.git`）。
 - **GitHub 镜像**：`github`，`git@github.com:xiaojigugu/tks_re.git`。同步采用**只追加、不强推**的提交链；每次同步都会保留远端现有提交。
 
-不用普通 `git push` 的原因：完整历史里有多个超过 GitHub 100MB 单文件上限的对象
-（`game/docs/runs/full_story_20261117/actions.jsonl` 1.05GB、`tools/ghidra_12.1.4.zip` 543MB、
-`source/真三国群侠传.rar` 475MB、`source/*.JVG` 等），直接推送所有本地历史可能被拒收。
-同步脚本优先保留完整本地提交链；只有历史对象超出托管平台限制时才退回为**以远端提交为父级的树快照**。
-两种模式都只进行普通快进推送，从不重写 GitHub 历史。
+旧历史里的超大文件使用 Git LFS 保存，提交记录继续留在 Git 历史中。克隆后先运行 `git lfs install`，再运行 `git lfs pull` 获取大文件。
+同步脚本会先上传本次提交可达的 LFS 对象，再执行普通快进推送；不使用强推，也不会用树快照替代可恢复的提交历史。
 
 同步 GitHub 用脚本：
 
@@ -434,8 +431,7 @@ tools/tests/sync_github_test.sh         # 验证历史追加、恢复和分叉�
 ```
 
 脚本会拒绝脏工作区、检查将要推送的对象体积，并在远端分叉且无法安全衔接时停止；不会用强推覆盖远端。
-它会将已同步的 tip 记录在本地 `refs/github-snapshot`。GitHub 历史被旧的强推脚本截断时，只要本地仍保有对应提交链，
-同步会先把本地历史和远端快照衔接，再以快进方式推送。
+它会将已同步的 tip 记录在本地 `refs/github-snapshot`。恢复旧历史前，需先把超出 GitHub 普通 Git 单文件限制的对象迁移到 LFS，再将本地历史与远端当前 tip 合并，之后即可通过普通快进推送继续同步。
 
 > GitHub 仓库目前是**公开**的，约 1.3GB 游戏素材已在公网。若不宜公开，需在仓库
 > Settings 里改成 Private（不影响本地与 gitee）。

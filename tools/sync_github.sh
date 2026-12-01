@@ -31,6 +31,7 @@ if [ -n "$REMOTE_TIP" ]; then
 	REMOTE_TIP=$(git rev-parse FETCH_HEAD)
 	REMOTE_TREE=$(git rev-parse "${REMOTE_TIP}^{tree}")
 	if [ "$REMOTE_TIP" = "$SOURCE_HEAD" ]; then
+		git lfs push --all "$REMOTE_URL" "$SOURCE_HEAD"
 		echo "✓ GitHub 已包含本地提交 ${SOURCE_HEAD:0:10}。"
 		exit 0
 	fi
@@ -164,6 +165,8 @@ case "$MODE" in
 		;;
 esac
 
+echo "  上传 ${REMOTE_BRANCH} 历史引用的 Git LFS 对象..."
+git lfs push --all "$REMOTE_URL" "$COMMIT"
 echo "  推送 ${COMMIT:0:10} 到 ${REMOTE_BRANCH}（仅普通快进推送）..."
 git push --progress "$REMOTE_URL" "$COMMIT:refs/heads/$REMOTE_BRANCH"
 

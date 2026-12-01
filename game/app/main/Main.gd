@@ -24,6 +24,7 @@ const GameCursorScript := preload("res://features/ui/GameCursor.gd")
 @onready var ending_ui: EndingScreenScript = %Ending
 @onready var title_screen: TitleScreenScript = %Title
 @onready var diagnostics: MainDiagnostics = %Diagnostics
+@onready var touch_controls: TouchControls = %TouchControls
 var play_driver: PlayScript:
 	get: return diagnostics.play_driver
 var current_map: MapScene:
@@ -50,6 +51,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	battle_ui.finished.connect(_on_battle_finished)
 	_setup_input()
+	touch_controls.configure(self)
 	diagnostics.configure(dialogue, fader, game_menu, shop_ui, battle_ui, minigame_ui, ending_ui, float_text, game_cursor)
 	diagnostics.parse_environment()
 	_setup_window()
@@ -62,6 +64,8 @@ func _ready() -> void:
 		_show_title()
 
 func _setup_window() -> void:
+	if OS.has_feature("android") or OS.has_feature("ios"):
+		return
 	var screen := DisplayServer.window_get_current_screen()
 	var usable := DisplayServer.screen_get_usable_rect(screen)
 	var max_height := usable.size.y - 56
@@ -146,6 +150,8 @@ func _mount_scene(scene_id: int, spawn: Vector2i, direction: int) -> void:
 		map_host.remove_child(current_map)
 		current_map.queue_free()
 		current_map = null
+	if TouchControls.is_touch_enabled():
+		Assets.clear_visual_cache()
 	var scene_path := MapScene.scene_path_for(scene_id)
 	if not ResourceLoader.exists(scene_path):
 		push_error("Main: no map scene for scene %d (%s)" % [scene_id, scene_path])

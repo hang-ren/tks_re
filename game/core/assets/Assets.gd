@@ -11,16 +11,14 @@ var _texture_cache: Dictionary = {}
 var _audio_cache: Dictionary = {}
 
 func _ready() -> void:
-	var project_dir := ProjectSettings.globalize_path("res://")
 	var executable_dir := OS.get_executable_path().get_base_dir()
 	var candidates: Array[String] = [
-		project_dir.path_join("assets"),
+		"res://assets",
 		executable_dir.path_join("assets"),
-		project_dir.path_join("../extracted").simplify_path(),
-		"/Users/tianzuoxin/Desktop/sanguo/extracted",
+		ProjectSettings.globalize_path("res://../extracted").simplify_path(),
 	]
 	for candidate in candidates:
-		if DirAccess.dir_exists_absolute(candidate):
+		if FileAccess.file_exists(candidate.path_join("data/warpc.json")):
 			base_dir = candidate
 			break
 	if base_dir.is_empty():
@@ -91,3 +89,7 @@ func load_wav(rel: String) -> AudioStream:
 
 func clear_audio_cache() -> void:
 	_audio_cache.clear()
+
+func clear_visual_cache() -> void:
+	_image_cache.clear()
+	_texture_cache.clear()

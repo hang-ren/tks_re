@@ -104,10 +104,11 @@ func _load_video() -> VideoStream:
 	# AVI(MPEG-4/ADPCM) 不受 Godot 支持，仓库只保留转码后的 .ogv；
 	# 因此这里只看 .ogv 是否存在，不能要求原始 AVI 也在仓库里。
 	var ogg_path := ENDING_VIDEO_BASE + ".ogv"
-	if not FileAccess.file_exists(ProjectSettings.globalize_path(ogg_path)):
+	if not FileAccess.file_exists(ogg_path):
 		return null
-	var loaded := load(ogg_path)
-	return loaded as VideoStream
+	var stream := VideoStreamTheora.new()
+	stream.file = ogg_path
+	return stream
 
 func _close() -> void:
 	if not visible or _closing:

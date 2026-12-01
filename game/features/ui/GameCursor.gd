@@ -88,6 +88,8 @@ func mouse_position() -> Vector2:
 ## 显示自制指针时必须收起系统指针，否则两个箭头叠在一起。原版同样是
 ## ShowCursor(0) 收起 Windows 指针、全部画面都用 Cur.JVG 绘制（sub_411D18）。
 func _apply_mouse_mode() -> void:
+	if TouchControls.is_touch_enabled():
+		return
 	var want := Input.MOUSE_MODE_HIDDEN if (active and shown) else Input.MOUSE_MODE_VISIBLE
 	if Input.get_mouse_mode() != want:
 		Input.set_mouse_mode(want)
@@ -102,7 +104,7 @@ func _process(delta: float) -> void:
 		block = DEFAULT_BLOCK
 		frame = 0
 		_tick = 0.0
-	if not active or not shown:
+	if not active or not shown or TouchControls.is_touch_enabled():
 		if _sprite.visible:
 			_sprite.visible = false
 		_apply_mouse_mode()

@@ -43,11 +43,9 @@ func _ember_texture() -> Texture2D:
 	return ImageTexture.create_from_image(image)
 
 func _load_art(path: String) -> Texture2D:
-	var absolute := ProjectSettings.globalize_path(path)
-	if not FileAccess.file_exists(absolute):
+	if not ResourceLoader.exists(path):
 		return null
-	var image := Image.load_from_file(absolute)
-	return ImageTexture.create_from_image(image) if image != null else null
+	return load(path) as Texture2D
 
 
 

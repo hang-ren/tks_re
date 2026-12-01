@@ -883,6 +883,8 @@ func cell_from_screen(pos: Vector2) -> Vector2i:
 	return Vector2i(gx, gy)
 
 func _advance_battle_camera(delta: float, mouse_pos: Vector2) -> bool:
+	if TouchControls.is_touch_enabled():
+		return false
 	# 原版：鼠标碰到窗口四边就平移战场视角，直到地图边界为止。
 	# 界面隐藏（右键看战场）时也要能滚，所以隐藏态下不受行动状态限制。
 	var scrolling_state := _state in ["menu", "inspect", "select_move", "select_target",
@@ -924,6 +926,16 @@ func _advance_battle_camera(delta: float, mouse_pos: Vector2) -> bool:
 		stage.position = -_camera_offset
 		_update_battle_hover(mouse_pos)
 	return moved
+
+func pan_camera(relative: Vector2) -> void:
+	if not visible or result_root.waiting:
+		return
+	_camera_offset.x = clampf(_camera_offset.x - relative.x,
+		0.0, maxf(0.0, float(map_width) - BOARD_AREA.size.x))
+	_camera_offset.y = clampf(_camera_offset.y - relative.y,
+		0.0, maxf(0.0, float(map_height) - BOARD_AREA.size.y))
+	stage.position = -_camera_offset
+	_update_battle_hover(get_viewport().get_mouse_position())
 
 func _update_battle_hover(mouse_pos: Vector2) -> void:
 	var cell := cell_from_screen(mouse_pos)
@@ -5095,7 +5107,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed("ui_cancel") or (event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE):
-		_on_cancel()
+		if _ui_hidden:
+			_set_battle_ui_hidden(false)
+		else:
+			_on_cancel()
 		get_viewport().set_input_as_handled()
 
 func _on_cancel() -> void:

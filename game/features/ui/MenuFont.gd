@@ -15,8 +15,7 @@ static func _ensure(size: int) -> void:
 	if _metrics.has(size):
 		return
 	var base: String = ATLAS_PATHS.get(size, ATLAS_PATHS[24])
-	var image := Image.load_from_file(ProjectSettings.globalize_path(base + ".png"))
-	_atlas[size] = ImageTexture.create_from_image(image) if image != null else null
+	_atlas[size] = load(base + ".png") as Texture2D
 	var file := FileAccess.open(base + ".json", FileAccess.READ)
 	_metrics[size] = JSON.parse_string(file.get_as_text()) if file != null else {"size": size, "glyphs": {}}
 

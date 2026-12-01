@@ -305,9 +305,7 @@ func _load_atlas() -> void:
 	var metrics := metrics()
 	_glyphs = metrics.get("glyphs", {})
 	_shadows = metrics.get("shadows", {})
-	var image := Image.load_from_file(ProjectSettings.globalize_path(ATLAS_BASE + ".png"))
-	if image != null:
-		_atlas = ImageTexture.create_from_image(image)
+	_atlas = load(ATLAS_BASE + ".png") as Texture2D
 
 
 static func metrics() -> Dictionary:

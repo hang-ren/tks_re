@@ -13,6 +13,8 @@ var _t6_selected := -1
 func initialize() -> void:
 	title_text = "旋 转 拼 图"
 	hint_text = "左键交换两格，右键旋转一格；令九格都转回正向。"
+	if TouchControls.is_touch_enabled():
+		hint_text = "点按交换两格，双指旋转一格；令九格都转回正向。"
 	_t6_rot = []
 	_t6_sym = []
 	for i in 9:

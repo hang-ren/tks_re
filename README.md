@@ -44,6 +44,103 @@ godot --path game
 
 游戏主场景为 `game/app/main/Main.tscn`。正常启动后进入标题界面，选择“开始游戏”即可进入初始地图开始游玩。
 
+## 移动端
+
+Android 和 iOS 共用 `TouchControls.tscn`。移动端固定横屏运行，保持 `640×480` 的 4:3 逻辑画面，宽屏手机两侧留黑，工具条按显示安全区域定位。
+
+截至 2026 年 11 月 30 日的平台状态如下。
+
+| 平台 | 当前状态 |
+| --- | --- |
+| Android | arm64 调试 APK 已导出并安装到 Android 16 手机模拟器，真机验收待完成 |
+| iOS | Xcode 工程导出、arm64 设备构建、x86_64 模拟器构建及 iPhone、iPad 模拟器测试已通过，真机验收待完成 |
+
+Android 16 手机模拟器使用 `2400×1080` 横屏，已验证系统双指触摸事件、菜单开关、物品说明按住显示与松手关闭、存档读档及前后台恢复。
+
+iOS 26.5 模拟器已验证 iPhone 16 和 iPad（A16）的横屏，应用窗口分别为 `852×393` 点与 `1180×820` 点。两种设备各通过 3 项 XCUITest，覆盖标题显示、菜单头像区域点击、双指返回、菜单重开、前后台恢复及应用沙盒内的存档读档。追加的存档内容检查确认，两种设备读档后均恢复了存档中的金额和场景。
+
+### 触屏操作
+
+| 操作 | 触屏方式 |
+| --- | --- |
+| 行走、交互、对话、选项和普通按钮 | 单指点按 |
+| 右击、物品说明、装备说明、卸下技能及旋转拼图 | 第一指定位，第二指按下触发右键，任一手指抬起时松开右键 |
+| 持续查看物品或装备说明 | 保持双指按住，移动第一指可切换条目 |
+| 菜单、商店及战斗弹出列表翻动 | 上下滑动 |
+| 战场视角平移 | 在战场主区域拖动 |
+| 打开地图菜单或继续对话 | 左上角工具条，文字随当前界面变化 |
+| 菜单页返回 | 双指右击或 Android 系统返回手势、返回键 |
+
+菜单各页隐藏整个触屏工具条，避免返回按钮遮挡头像和界面内容。双指手势结束前会拦截剩余触点，避免松手时误触。
+
+Android 返回手势接入当前界面的返回操作。切到后台时暂停游戏并释放触摸状态，回到前台时恢复进入后台前的暂停状态。存档使用应用的 `user://saves` 目录。
+
+原始素材通过 `export/raw_assets` 编辑器插件打进安装包。导出时需要保持该插件启用。标题图、高清地图和字体图集通过 Godot 资源加载器读取，原始 PNG、WAV、MP3、JSON 和片尾 OGV 从 `res://assets` 读取。移动端切换地图时释放上一张地图的视觉素材缓存。
+
+iOS 导出时，该插件还会将系统字体资源替换为包内的 Noto Sans SC，默认界面字体也使用同一字体。字体及其 SIL Open Font License 位于 `game/art/font/`。
+
+### Android 导出
+
+`game/export_presets.cfg` 提供 Android arm64 调试预设，包标识暂定为 `com.sanguo.remake`。先在 Godot 编辑器设置中配置 Java SDK、Android SDK 和调试密钥，并安装与编辑器版本一致的 Android 导出模板。
+
+```bash
+mkdir -p build/android
+godot --headless --path game --export-debug Android "$PWD/build/android/sanguo.apk"
+```
+
+输出文件为 `build/android/sanguo.apk`。当前已验证调试包的版本为 `0.1.0`，架构为 `arm64-v8a`，最低 SDK 为 `24`，目标 SDK 为 `36`。包内包含完整游戏素材，体积约 1.3 GiB。
+
+### iOS 导出
+
+iOS 预设使用同一包标识，当前配置为导出 Xcode 工程。开发机需要匹配版本的 Godot iOS 导出模板和完整 Xcode，实机运行还需要配置 Apple Team、签名和设备。
+
+导出前需在 iOS 预设的 `application/app_store_team_id` 填入 Apple 开发团队 ID，Godot 在仅导出工程时也会检查该值。当前工程部署目标为 iOS 15.0，目标设备包含 iPhone 和 iPad，导出图标暂用现有标题背景。
+
+```bash
+mkdir -p build/ios
+godot --headless --path game --export-debug iOS "$PWD/build/ios/sanguo.zip"
+```
+
+该命令生成 `build/ios/sanguo.xcodeproj`、`sanguo.pck` 和配套目录。2026 年 11 月 30 日已完成工程生成，工程配置、资源包及 1024×1024 应用图标检查共 14 项通过，导出的资源包完成标题和地图的桌面 headless 启动检查。两项启动检查退出时分别报告 2 个和 5 个对象泄漏警告，源工程同配置检查也有相同警告。
+
+本次工程生成临时使用占位团队 ID `LOCALTEST0`，导出后已清空仓库预设中的该值。生成的 Xcode 工程仍使用占位值，签名时需替换为真实团队。
+
+Xcode 27.2 已完成 arm64 设备构建和 x86_64 模拟器构建，两者均关闭代码签名。当前 Godot 4.7.2 模板的模拟器库实际只包含 `x86_64`，在 Apple Silicon 上构建模拟器应用时需显式指定架构。
+
+```bash
+xcodebuild -project build/ios/sanguo.xcodeproj -scheme sanguo \
+  -configuration Debug -sdk iphonesimulator \
+  -destination 'generic/platform=iOS Simulator' \
+  -derivedDataPath build/ios/DerivedDataX86 \
+  ARCHS=x86_64 ONLY_ACTIVE_ARCH=YES \
+  CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO DEVELOPMENT_TEAM= build
+```
+
+iPhone 和 iPad 的模拟器界面测试均已通过。模拟器运行时使用 arm64 系统，应用以 `x86_64` 架构运行。真机签名、性能、音频听感和完整剧情仍待验收。
+
+当前模板启动时会记录一次 `Mouse is not supported by this display server`，该信息已在最小工程复现。原生构建还会提示模板中的相机、麦克风和相册用途描述为空。
+
+### 触屏回归
+
+```bash
+SANGUO_SAVE_ROOT=/tmp/sanguo_mobile_probe \
+  godot --headless --path game res://tests/mobile_input_probe.tscn
+```
+
+探针覆盖点按、双指右击、按住双指查看说明、列表滑动、战场拖动、气泡确认、返回、触摸取消、多指干扰、后台恢复、资源加载和存档读写。菜单回归覆盖六个页面的工具条隐藏、原工具条覆盖区域点击、双指返回及地图工具条恢复。
+
+2026 年 11 月 30 日的触屏、桌面菜单输入和场景结构检查结果如下。
+
+```text
+MOBILE_INPUT PASS checks=63 errors=0
+MENU_SCROLL_INPUT PASS checks=27 errors=0
+SCENE_ARCH PASS
+```
+
+iOS 模拟器界面测试另有 6 项通过，字体导出检查通过。
+
+桌面预览触屏工具条可使用 `SANGUO_TOUCH=1 godot --path game`。
+
 ## 已实现功能
 
 ### 探索与地图
@@ -141,14 +238,17 @@ godot --path game
 - 记事/功绩/历史页补上原版 `sub_417F0C` 左右箭头的点击翻页；滚轮不再改页码。
 - 天气预报列表收敛为当前天气，图标下显示当前时辰，并统一地图与战场的天气舞台、粒子和层级。
 - 战斗天气改为读取全局 `WeatherClock`，天气增益与减益覆盖战斗中的伤害、命中、治疗和移动范围。
+- 移动端菜单返回按钮遮挡头像和界面内容。现在菜单各页隐藏触屏工具条，使用双指右击或 Android 系统返回。
+- iOS 系统字体加载失败并持续输出 FreeType 错误。现在导出时使用包内 Noto Sans SC，已通过 iPhone、iPad 模拟器复测。
 
 ## 未修复与待确认 BUG
 
 以下项目仍属于待实现、待适配或需要继续对照原版验证的范围。
 
 - 技能特效重置尚未完成。部分技能仍需要继续核对原版特效帧、播放区间、颜色、层级和命中表现。
-- iOS 适配尚未完成。触摸输入、窗口比例、资源导入、音频和打包流程仍需单独验证。
-- Android 适配尚未完成。触摸输入、性能、存储路径、音频、权限和导出模板仍需单独验证。
+- iOS 已通过 Xcode 工程导出、arm64 设备构建、x86_64 模拟器构建及 iPhone、iPad 模拟器测试，真机签名、性能和音频仍需验收。
+- 当前 iOS 模板保留启动时的鼠标接口错误日志及原生构建时的空用途描述警告。
+- Android arm64 调试包已在手机模拟器验证双指输入、菜单、存档读档和后台恢复，不同真机的安全区域、性能及音频仍需验收。
 - 个别长流程剧情和原版硬件相关表现仍需要在完整流程中继续验收。
 
 ## 测试脚本使用说明
@@ -315,23 +415,27 @@ godot --path game
 
 ## 版本库与镜像
 
-- **完整历史**：本地 `main` 与 gitee（`origin`，`https://gitee.com/giteeguguji/tks_re.git`）。
-- **GitHub 镜像**：`github`，`git@github.com:xiaojigugu/tks_re.git`，只保留**最新一棵树的单提交历史**。
+- **完整历史**：本地 `main`；需要时可同步至 gitee（`https://gitee.com/giteeguguji/tks_re.git`）。
+- **GitHub 镜像**：`github`，`git@github.com:xiaojigugu/tks_re.git`。同步采用**只追加、不强推**的提交链；每次同步都会保留远端现有提交。
 
 不用普通 `git push` 的原因：完整历史里有多个超过 GitHub 100MB 单文件上限的对象
 （`game/docs/runs/full_story_20261117/actions.jsonl` 1.05GB、`tools/ghidra_12.1.4.zip` 543MB、
-`source/真三国群侠传.rar` 475MB、`source/*.JVG` 等），推上去会被 GH001 拒收。
+`source/真三国群侠传.rar` 475MB、`source/*.JVG` 等），直接推送所有本地历史可能被拒收。
+同步脚本优先保留完整本地提交链；只有历史对象超出托管平台限制时才退回为**以远端提交为父级的树快照**。
+两种模式都只进行普通快进推送，从不重写 GitHub 历史。
 
-同步 GitHub 用脚本（详见 `tools/sync_github.sh` 头部注释）：
+同步 GitHub 用脚本：
 
 ```bash
-tools/sync_github.sh                 # 提交信息自动取 HEAD 的短哈希 + 标题
-tools/sync_github.sh "自定义说明"
-DRY_RUN=1 tools/sync_github.sh       # 只预检，不推送
+tools/sync_github.sh                    # 安全同步当前已提交树
+tools/sync_github.sh "自定义说明"       # 指定同步或快照提交说明
+DRY_RUN=1 tools/sync_github.sh          # 预检，不创建提交或推送
+tools/tests/sync_github_test.sh         # 验证历史追加、恢复和分叉保护
 ```
 
-脚本行为：工作区不干净则拒绝；与上次推送的树相同则跳过；预检单文件 < 100MB、总量 < 2GB；
-造无父提交后强推 `main`，并把快照记到 `refs/github-snapshot`。
+脚本会拒绝脏工作区、检查将要推送的对象体积，并在远端分叉且无法安全衔接时停止；不会用强推覆盖远端。
+它会将已同步的 tip 记录在本地 `refs/github-snapshot`。GitHub 历史被旧的强推脚本截断时，只要本地仍保有对应提交链，
+同步会先把本地历史和远端快照衔接，再以快进方式推送。
 
 > GitHub 仓库目前是**公开**的，约 1.3GB 游戏素材已在公网。若不宜公开，需在仓库
 > Settings 里改成 Private（不影响本地与 gitee）。
@@ -356,6 +460,8 @@ sanguo/
 ```text
 game/
 ├── project.godot             Godot 4.7 项目配置：autoload、640×480 逻辑视口、GL Compatibility
+├── export_presets.cfg        Android arm64 与 iOS Xcode 工程导出预设
+├── export/raw_assets/        原始素材打包插件，并在 iOS 导出时替换系统字体资源
 │
 ├── app/                      应用层：组合根与调试入口
 │   ├── main/                 Main.tscn / Main.gd —— 唯一组合根，负责挂载地图、UI 与场景切换
@@ -392,6 +498,7 @@ game/
 │   │
 │   └── ui/                   界面层
 │       ├── *.tscn / *.gd    标题、对话框、主菜单、商店、小游戏、结尾、淡入淡出、指针、浮字
+│       ├── TouchControls.tscn / .gd  移动端双指输入、列表滑动、安全区域与前后台状态管理
 │       ├── menu/            菜单各页面场景：状态、技能、物品、装备、队伍、存档、系统
 │       ├── shop/            商店行与分类按钮
 │       ├── minigames/       各小游戏棋盘场景（Type1–Type7、EmptyBoard）
@@ -400,7 +507,7 @@ game/
 ├── art/                      重制版美术
 │   ├── hd/                   高清地图背景 000.webp … 213.webp，共 206 张
 │   ├── ui/                   标题用水墨图与菜单按钮的常态/悬停态
-│   ├── font/                 位图字体（战斗 16/24px、属性、描述等 PNG + JSON 度量）
+│   ├── font/                 位图字体（PNG + JSON 度量）、iOS Noto Sans SC 与字体许可
 │   └── title_bg.png          标题背景
 │
 ├── assets/                   原版游戏资源（运行时按需读取，均为已解析格式）
@@ -432,6 +539,6 @@ game/
 ## 开发优先级
 
 1. 完成技能特效重置，逐项对照原版 JVG 帧和战斗表现。
-2. 完成 iOS 触摸、窗口、音频、存档和导出适配。
-3. 完成 Android 触摸、性能、存储、音频和导出适配。
+2. 完成 iOS 真机验收，验证签名、性能、音频和完整剧情流程。
+3. 在 Android 真机验收性能、音频、安全区域和完整剧情流程。
 4. 持续运行完整剧情路线，补齐剩余原版行为差异。

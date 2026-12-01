@@ -508,13 +508,10 @@ func _log_entity_budget() -> void:
 
 func _load_hd_background(id: int) -> Texture2D:
 	for ext in ["png", "webp"]:
-		var path := ProjectSettings.globalize_path("res://art/hd/%03d.%s" % [id, ext])
-		if not FileAccess.file_exists(path):
+		var path := "res://art/hd/%03d.%s" % [id, ext]
+		if not ResourceLoader.exists(path):
 			continue
-		var image := Image.load_from_file(path)
-		if image == null:
-			continue
-		return ImageTexture.create_from_image(image)
+		return load(path) as Texture2D
 	return null
 
 func _is_outdoor() -> bool:

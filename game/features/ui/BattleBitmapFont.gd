@@ -114,7 +114,8 @@ static func _build(definition: Dictionary, ascii_advance: int) -> Font:
 	var size := int(definition["size"])
 	var base := String(definition["base"])
 	var metrics := _read_metrics(base)
-	var image := Image.load_from_file(ProjectSettings.globalize_path(base + ".png"))
+	var texture := load(base + ".png") as Texture2D
+	var image := texture.get_image() if texture != null else null
 	if metrics.is_empty() or image == null:
 		# 图集缺失（例如未先跑 bake 脚本）时退回系统字体，绝不让界面空白。
 		push_warning("BattleBitmapFont: %s 图集缺失，回退系统字体" % base)

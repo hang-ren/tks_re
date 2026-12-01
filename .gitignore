@@ -28,7 +28,9 @@ game/assets/video/TKObj.avi
 
 # Godot 编辑器缓存/导入产物（自动生成，不入库）
 /game/.godot/
+/build/
 *.translation
+/game/docs/**/*.import
 
 # Python 缓存
 __pycache__/

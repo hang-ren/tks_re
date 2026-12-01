@@ -41,6 +41,9 @@ static func is_local_debugger(args, debugger_flag: String = "") -> bool:
 	return false
 
 func _ready() -> void:
+	if OS.has_feature("android") or OS.has_feature("ios"):
+		set_process(false)
+		return
 	# Ensure MCP server keeps processing even when game is paused
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_init_key_map()

@@ -1,0 +1,247 @@
+{
+  "date": "2026-12-01",
+  "timezone": "Asia/Shanghai",
+  "source_commit": "c7b6eac0b7409bd850f12a3598dcff6c08f8c134",
+  "godot_version": "4.7.2.stable.official.ed1daf0bf",
+  "map_coverage": {
+    "valid": 206,
+    "scene_files": 206,
+    "hd_files": 206,
+    "placeholders": 8
+  },
+  "script_command_mapping": {
+    "used": 58,
+    "mapped": 58,
+    "missing": [],
+    "commands": [
+      "AddFlag",
+      "Attribute",
+      "BlackTalk",
+      "BuyMenu",
+      "ChangeScene",
+      "CheckFlag",
+      "CheckItem",
+      "CheckMember",
+      "CheckResult",
+      "CheckTeam",
+      "Disable",
+      "DoTalkB",
+      "Enable",
+      "End",
+      "FadeIn",
+      "FadeOut",
+      "GetItem",
+      "MenuTalk",
+      "MiniGame",
+      "Nop",
+      "Note",
+      "PlayMusic",
+      "PlaySound",
+      "PlayerAct",
+      "Random",
+      "Redraw",
+      "SetAni",
+      "SetBlock",
+      "SetCamera",
+      "SetChaPic",
+      "SetCursor",
+      "SetEnabled",
+      "SetFlag",
+      "SetFlagVar",
+      "SetMusic",
+      "SetNowDef",
+      "SetPlayer",
+      "SetPos",
+      "SetSwitch",
+      "SetTalkB",
+      "SetTick",
+      "SetView",
+      "SetVisible",
+      "SetWait",
+      "SetWalk",
+      "SetWeather",
+      "ShowMenu",
+      "SlideTo",
+      "StopSound",
+      "StopWalk",
+      "Switch",
+      "SysTalk",
+      "TalkA",
+      "TalkB",
+      "TeamMember",
+      "TheEnd",
+      "WaitWalk",
+      "War"
+    ],
+    "meaning": "静态词表映射，逐条语义与流程另行验收"
+  },
+  "data": {
+    "entities": 2477,
+    "defines": 1539,
+    "items": 600,
+    "skills": 350,
+    "warpc_templates": 143,
+    "battle_records": 219,
+    "action_records": 650,
+    "text_records": 14438
+  },
+  "counts": {
+    "jvg_png_frames": 34265,
+    "probe_scripts": 227,
+    "probe_scenes": 225,
+    "minigame_scene_types": 7
+  },
+  "historical_story": {
+    "commit": "3fd7124c1",
+    "path": "game/docs/FULL_STORY_TASKS.md",
+    "date": "2026-11-24",
+    "tasks": 58,
+    "task_ids": "T01–T58",
+    "endings": [
+      0,
+      1,
+      2
+    ],
+    "validation": "历史清单与当前相关代码复核，本轮完整剧情未重跑",
+    "assistance": "历史验收使用过倍速和奖励倍率，默认倍率体验待回归"
+  },
+  "capture": {
+    "date": "2026-12-01",
+    "runtime": "macOS / Godot 4.7.2 / GL Compatibility",
+    "pair_method": "暂停真实 Main 场景后，仅切换背景纹理与对应缩放、过滤方式",
+    "left": "原版 GRP 底图在当前 Godot 运行时中的实机画面",
+    "right": "高清 WebP 底图在同一 Godot 运行时中的实机画面",
+    "scenes": [
+      2,
+      0
+    ],
+    "raw_pixel_size": [
+      2626,
+      1970
+    ],
+    "android_image_date": "2026-11-30"
+  },
+  "probes": [
+    {
+      "name": "scene_architecture_check",
+      "passed": true,
+      "exit_code": 0,
+      "summary": [
+        "SCENE_ARCH PASS"
+      ],
+      "environment_messages": [
+        "   at: get_system_ca_certificates (platform/macos/os_macos.mm:1035)",
+        "ERROR: McpInteractionServer: Failed to listen on port 9090, error: 22"
+      ]
+    },
+    {
+      "name": "map_scenes_check",
+      "passed": true,
+      "exit_code": 0,
+      "summary": [
+        "[maps] manifest ids=206",
+        "[maps] script ChangeScene targets=141 portals ok",
+        "[maps] OK: all map scenes consistent with original data"
+      ],
+      "environment_messages": [
+        "   at: get_system_ca_certificates (platform/macos/os_macos.mm:1035)",
+        "ERROR: McpInteractionServer: Failed to listen on port 9090, error: 22"
+      ]
+    },
+    {
+      "name": "map_glint_probe",
+      "passed": true,
+      "exit_code": 0,
+      "summary": [
+        "MAP_GLINT PASS checks=81 errors=0 rows=5"
+      ],
+      "environment_messages": [
+        "   at: get_system_ca_certificates (platform/macos/os_macos.mm:1035)",
+        "ERROR: McpInteractionServer: Failed to listen on port 9090, error: 22"
+      ]
+    },
+    {
+      "name": "map_portal_hint_probe",
+      "passed": true,
+      "exit_code": 0,
+      "summary": [
+        "MAP_PORTAL_HINT PASS checks=29 errors=0"
+      ],
+      "environment_messages": [
+        "   at: get_system_ca_certificates (platform/macos/os_macos.mm:1035)",
+        "ERROR: McpInteractionServer: Failed to listen on port 9090, error: 22"
+      ]
+    },
+    {
+      "name": "battle_behavior_probe",
+      "passed": true,
+      "exit_code": 0,
+      "summary": [
+        "BATTLE_PROBE PASS"
+      ],
+      "environment_messages": [
+        "   at: get_system_ca_certificates (platform/macos/os_macos.mm:1035)",
+        "ERROR: McpInteractionServer: Failed to listen on port 9090, error: 22"
+      ]
+    },
+    {
+      "name": "mobile_input_probe",
+      "passed": true,
+      "exit_code": 0,
+      "summary": [
+        "MOBILE_INPUT PASS checks=63 errors=0"
+      ],
+      "environment_messages": [
+        "   at: get_system_ca_certificates (platform/macos/os_macos.mm:1035)",
+        "ERROR: McpInteractionServer: Failed to listen on port 9090, error: 22"
+      ]
+    },
+    {
+      "name": "menu_scroll_input_probe",
+      "passed": true,
+      "exit_code": 0,
+      "summary": [
+        "MENU_SCROLL_INPUT PASS checks=27 errors=0"
+      ],
+      "environment_messages": [
+        "   at: get_system_ca_certificates (platform/macos/os_macos.mm:1035)",
+        "ERROR: McpInteractionServer: Failed to listen on port 9090, error: 22"
+      ]
+    },
+    {
+      "name": "main_ending_probe",
+      "passed": true,
+      "exit_code": 0,
+      "summary": [
+        "MAIN_ENDING_PROBE PASS checks=244 errors=0"
+      ],
+      "environment_messages": [
+        "   at: get_system_ca_certificates (platform/macos/os_macos.mm:1035)",
+        "ERROR: McpInteractionServer: Failed to listen on port 9090, error: 22"
+      ]
+    },
+    {
+      "name": "original_logic_probe",
+      "passed": true,
+      "exit_code": 0,
+      "summary": [
+        "ORIGINAL_LOGIC PASS assertions=935"
+      ],
+      "environment_messages": [
+        "   at: get_system_ca_certificates (platform/macos/os_macos.mm:1035)",
+        "ERROR: McpInteractionServer: Failed to listen on port 9090, error: 22"
+      ]
+    }
+  ],
+  "source_sha256": {
+    "game/assets/data/tkmat.json": "b03113696c1ada5a8082d9ff529dfe9a993ea862547079642a980ec86349514a",
+    "game/assets/text/tkd_defines_sc.json": "0b9ae02bd6663b9b23676c39e0d667830424bc80f00fffccae58531e1d102f67",
+    "game/assets/data/tkitem.json": "fc6b9987e72b2be1bad0688d0c0adc3c41c21c895488cc0cd3552b4aa838806d",
+    "game/assets/data/tkskill.json": "e9fcbc1fb0123ac8d7c0cf68801317a53e75cf8fa2a3f7df6210eabab1c1ffc1",
+    "game/assets/data/warpc.json": "bd5ae005924f8d1f0d2ed294c9a7efb027c08b099ee7b27b3ade7d97eed81d79",
+    "game/assets/data/wardata.json": "12ea3a90ee08c449697fc130b9cc084de4f3b6a28ac7fc46ddf2c8b96bebf97e",
+    "game/assets/data/tkact.json": "cbdae49b855518aa34f38d2bff7bb5f138b2dcf351901f4f9d40145dc03f0d43",
+    "game/assets/text/tkt_sc.json": "06a90ded8a0f621a2184d8b04386477326c5e962e23aad9177b829ab5b56b996"
+  },
+  "environment_note": "headless 探针在受限环境运行，保留系统证书及本地调试端口的启动日志。各探针均输出通过标记并以 0 退出。"
+}

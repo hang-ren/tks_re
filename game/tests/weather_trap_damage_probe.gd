@@ -42,7 +42,7 @@ func _run() -> void:
 			"cell": unit["cell"], "kind": int(case["kind"]),
 			"skill_id": int(case["skill"]), "ally": true,
 		}]
-		_battle._check_trap(unit, unit["cell"])
+		await _battle._check_trap(unit, unit["cell"], false)
 		var dealt := 1000 - int(unit["hp"])
 		_expect("skill %d/%s：实得 %d，期望 %d" % [int(case["skill"]), case["why"], dealt, int(case["expected"])],
 			dealt == int(case["expected"]))
@@ -54,7 +54,7 @@ func _run() -> void:
 	Weather.set_fixed_weather(1)   # 布置时烈陽
 	_battle._trap_cells = [{"cell": unit["cell"], "kind": 4, "skill_id": 7, "ally": true}]
 	Weather.set_fixed_weather(2)   # 触发时暴雨（火 -20%）
-	_battle._check_trap(unit, unit["cell"])
+	await _battle._check_trap(unit, unit["cell"], false)
 	_expect("天气按触发时生效（火/暴雨 120→96）", 1000 - int(unit["hp"]) == 96)
 
 	# 旧式记录没有 skill_id：kind+3 还原。
@@ -62,7 +62,7 @@ func _run() -> void:
 	_battle.units = [legacy]
 	Weather.set_fixed_weather(1)
 	_battle._trap_cells = [{"cell": legacy["cell"], "kind": 4, "ally": true}]
-	_battle._check_trap(legacy, legacy["cell"])
+	await _battle._check_trap(legacy, legacy["cell"], false)
 	_expect("旧式陷阱按 kind 还原 skill_id（火/烈陽 144）", 1000 - int(legacy["hp"]) == 144)
 
 	# 同一次触发只结算一次；同格第二个陷阱不会被本次连带触发。
@@ -73,13 +73,25 @@ func _run() -> void:
 		{"cell": twice["cell"], "kind": 1, "skill_id": 4, "ally": true},
 		{"cell": twice["cell"], "kind": 1, "skill_id": 4, "ally": true},
 	]
-	_battle._check_trap(twice, twice["cell"])
+	await _battle._check_trap(twice, twice["cell"], false)
 	_expect("一次触发只结算一个陷阱（30 而非 60）", 1000 - int(twice["hp"]) == 30)
 	_expect("另一个陷阱仍留在格上", _battle._trap_cells.size() == 1)
 
 	# 无元素伤害入口不得被元素乘区污染：物理普攻在暴雨下仍按旧公式。
 	Weather.set_fixed_weather(2)
 	_expect("无元素技能不进入元素乘区", is_equal_approx(_battle._weather_damage_scale(99), 1.0))
+
+	# 原版陷阱动作 552–557：type4 Af 层必须进入渲染结果，节拍为 60ms/帧。
+	for kind in range(1, 7):
+		var action: Dictionary = _battle._trap_action({"kind": kind})
+		_expect("kind %d 使用 TKAct %d" % [kind, 551 + kind],
+			int(action.get("tkact", -1)) == 551 + kind)
+		var visuals: Array = _battle._action_visuals(action, 0, 0)
+		_expect("kind %d 有可见 Af 特效层" % kind, not visuals.is_empty())
+		var frame_times: Array[float] = _battle._action_frame_times(action)
+		_expect("kind %d 按 %d 帧 × 60ms 播放" % [kind, int(action.get("total_frames", 0))],
+			is_equal_approx(float(frame_times[-1]),
+				float(int(action.get("total_frames", 0))) * 60.0))
 
 	Weather.set_fixed_weather(0)
 	for error in _errors:

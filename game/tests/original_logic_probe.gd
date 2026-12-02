@@ -1059,14 +1059,14 @@ func _test_battle_treasure_skills(battle: BattleScene) -> void:
 			character["passives"] = []
 			character["skill_slots"] = [-1, -1, -1, -1, -1, -1]
 			character.erase("reaction_skill")
-			battle._settle_movement(mover, path, 1)
+			await battle._settle_movement(mover, path, 1, false)
 			_check("move_treasure_does_not_trigger_without_skill",
 				[battle._treasure_cells.size(), GameState.item_count(item_id)],
 				[1, item_count_before])
 
 			character["passives"] = [336, 321]
 			character["skill_slots"] = [-1, -1, -1, -1, 336, 321]
-			battle._settle_movement(mover, path, 1)
+			await battle._settle_movement(mover, path, 1, false)
 			_check("move_treasure_skill_collects_path_item",
 				[battle._treasure_cells.size(), GameState.item_count(item_id)],
 				[0, item_count_before + int(treasure.get("count", 0))])
@@ -1081,7 +1081,7 @@ func _test_battle_treasure_skills(battle: BattleScene) -> void:
 		_report("battle_treasure_restore_fixture", false, "cannot restore battle 101")
 	else:
 		_test_random_battlefield_effects(battle)
-		_test_battlefield_effect_limits(battle)
+		await _test_battlefield_effect_limits(battle)
 
 func _test_random_battlefield_effects(battle: BattleScene) -> void:
 	var saved_traps := battle._trap_cells.duplicate(true)
@@ -1272,7 +1272,7 @@ func _test_battlefield_effect_limits(battle: BattleScene) -> void:
 		"effect_type": "status",
 		"status_bit": 20,
 	})
-	battle._check_trap(unit, unit["cell"])
+	await battle._check_trap(unit, unit["cell"], false)
 	_check("status_trap_applies_debuff",
 		BattleRules.has_status(unit, 20) and int(unit["hp"]) == 1000, true)
 
@@ -1290,7 +1290,7 @@ func _test_battlefield_effect_limits(battle: BattleScene) -> void:
 			"neutral": true,
 			"effect_type": "damage",
 		})
-		battle._check_trap(unit, unit["cell"])
+		await battle._check_trap(unit, unit["cell"], false)
 	_check("trap_trigger_limit_is_three",
 		[int(unit.get("battlefield_trap_triggers", 0)), battle._trap_cells.size(),
 		int(unit["hp"])], [3, 1, 910])
@@ -2961,7 +2961,7 @@ func _test_movement_skills(battle: BattleScene) -> void:
 	battle._trap_cells.append({
 		"cell": ally["cell"], "kind": 1, "skill_id": 4, "ally": false,
 	})
-	battle._check_trap(ally, ally["cell"])
+	await battle._check_trap(ally, ally["cell"], false)
 	var ally_id := int(ally["id"])
 	_check("explore_trap_awards_personal_experience",
 		[int(ally["hp"]), int(battle._rewards.personal_exp.get(ally_id, 0))],

@@ -173,8 +173,9 @@ func _ready() -> void:
 	_battle._trap_cells = [{"cell": trap_destination, "ally": false, "kind": 1}]
 	await _click(_cell_point(trap_destination))
 	await _wait_state("menu")
-	_check(int(unit.hp) == 29 and _battle._trap_cells.size() == 1,
-		"movement preview leaves trap damage and consumption uncommitted")
+	_check(unit.cell == trap_destination and int(unit.hp) == 29 \
+			and _battle._trap_cells.size() == 1,
+		"trap does not interrupt the movement path; it resolves after arrival")
 	await _click(Vector2(200, 200), MOUSE_BUTTON_RIGHT)
 	_check(unit.cell == trap_origin and int(unit.hp) == 29
 		and _battle._trap_cells.size() == 1,

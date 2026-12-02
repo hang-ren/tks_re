@@ -33,6 +33,7 @@ const SUMMON_BY_SKILL := {
 
 const DIRS := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
 const ACTION_TICK_SECONDS := 0.06
+const TRAP_TKACT_BASE := 0x227
 const CAMERA_SCROLL_STEP := 16.0
 const CAMERA_SCROLL_SHIFT_STEP := 24.0
 const RANDOM_BATTLE_EFFECT_DENSITY_MIN_PERCENT := 1
@@ -1230,7 +1231,9 @@ func _action_visuals(action: Dictionary, group: int, action_frame: int) -> Array
 			continue
 		var layer: Dictionary = lookup[slot]
 		var layer_type := int(layer.get("type", 0))
-		if layer_type != 1 and layer_type != 2 and layer_type != 3:
+		var render_effect_layers := bool(action.get("render_effect_layers_4_5", false))
+		if layer_type != 1 and layer_type != 2 and layer_type != 3 \
+				and not (render_effect_layers and (layer_type == 4 or layer_type == 5)):
 			continue
 		var start_delay := maxi(0, int(layer.get("start_delay", 0)))
 		var tick_interval := maxi(1, int(layer.get("tick_interval", 1)))
@@ -1337,7 +1340,11 @@ func _action_visuals(action: Dictionary, group: int, action_frame: int) -> Array
 			blend_value += blend_step * maxi(0, local_frame - int(layer.get("first_frame", 0)))
 		blend_value = clampi(blend_value, 0, 255)
 		var modulate := Color.WHITE
-		if blend_mode == 1 or blend_mode == 4:
+		if blend_mode == 4 and layer_type >= 4:
+			# TKAct 552–557 的 type4 陷阱层 blend_param 为 0；原版走
+			# 459168 的亮度绘制分支，不是“透明度=0”。陷阱动作按原图绘制。
+			modulate = Color.WHITE
+		elif blend_mode == 1 or blend_mode == 4:
 			# mode=1 是普通 alpha；mode=4 是原版亮度 alpha，先保留
 			# alpha 语义，避免误用乘法导致特效整体变暗。
 			modulate.a = float(blend_value) / 255.0
@@ -1622,7 +1629,7 @@ func _player_turn(unit: Dictionary) -> void:
 	await _wait_for_unit_turn(turn_signal_serial, generation)
 	if generation != _battle_generation:
 		return
-	_commit_player_movement(unit)
+	await _commit_player_movement(unit)
 	# 原版 4355C4:73-82：飘击/移动射击施放后附加一次移动；移动技能 335 飙行同样多一次移动
 	if (_extra_move_pending or BattleRules.has_passive(unit, "extra_move")) and bool(unit["alive"]):
 		_extra_move_pending = false
@@ -1642,7 +1649,7 @@ func _player_turn(unit: Dictionary) -> void:
 		await _wait_for_unit_turn(turn_signal_serial, generation)
 		if generation != _battle_generation:
 			return
-		_commit_player_movement(unit)
+		await _commit_player_movement(unit)
 		_extra_move_only = false
 
 func _wait_for_unit_turn(previous_serial: int, generation: int) -> void:
@@ -4270,7 +4277,11 @@ func _reveal_treasures() -> void:
 ## skill_id 是布置时保存的稳定 ID；kind=skill_id-3（1..6），skill 9=kind 6。
 ## 随机陷阱可改为诅咒、燃烧或中毒状态，状态陷阱不再追加 HP 伤害。
 ## 移动技能 334 飘浮免疫陷阱，337 解除陷阱会直接拆除。
-func _check_trap(unit: Dictionary, cell: Vector2i = Vector2i(-1, -1)) -> void:
+## 原版 434D7C：移动路径全部走完后按路径顺序结算陷阱；命中后播放
+## TKAct 552–557 的 Af 特效，再继续下一个陷阱。播放不占用移动路径。
+func _check_trap(unit: Dictionary, cell: Vector2i = Vector2i(-1, -1),
+		play_animation: bool = true) -> void:
+	var generation := _battle_generation
 	if cell.x < 0:
 		cell = unit["cell"]
 	for i in range(_trap_cells.size() - 1, -1, -1):
@@ -4298,29 +4309,67 @@ func _check_trap(unit: Dictionary, cell: Vector2i = Vector2i(-1, -1)) -> void:
 			continue
 		var trap_skill_id := int(trap.get("skill_id", int(trap["kind"]) + 3))
 		var effect_type := String(trap.get("effect_type", "damage"))
-		if effect_type == "status":
-			var status_bit := int(trap.get("status_bit", 20))
-			var applied := BattleRules.apply_skill_status(
-				unit, 1 << status_bit, _rng, -1, -1, 100)
-			if applied != 0:
-				_popup(unit, BattleRules.status_label(applied), Color(0.78, 0.55, 0.95))
-				_log_battle("  %s 触发%s陷阱" % [
-					String(unit["name"]), BattleRules.status_label(applied)])
+		var applied := false
+		var apply_effect := func() -> void:
+			if applied:
+				return
+			applied = true
+			if effect_type == "status":
+				var status_bit := int(trap.get("status_bit", 20))
+				var status_applied := BattleRules.apply_skill_status(
+					unit, 1 << status_bit, _rng, -1, -1, 100)
+				if status_applied != 0:
+					_popup(unit, BattleRules.status_label(status_applied), Color(0.78, 0.55, 0.95))
+					_log_battle("  %s 触发%s陷阱" % [
+						String(unit["name"]), BattleRules.status_label(status_applied)])
+				else:
+					_log_battle("  %s 抵抗了状态陷阱" % String(unit["name"]))
 			else:
-				_log_battle("  %s 抵抗了状态陷阱" % String(unit["name"]))
+				var damage := maxi(1, 30 * int(trap["kind"]))
+				var scale := _weather_damage_scale(trap_skill_id)
+				if not is_equal_approx(scale, 1.0):
+					damage = maxi(1, int(round(float(damage) * scale)))
+				_apply_damage(unit, damage)
+				_popup(unit, "陷阱 %d" % damage, Color(0.9, 0.5, 0.4))
+				_log_battle("  %s 触发伤害陷阱 %d" % [String(unit["name"]), damage])
+			_record_battlefield_effect_trigger(unit, "trap")
+			_award_exploration_reward(unit)
+
+		if play_animation:
+			var action := _trap_action(trap)
+			if action.is_empty():
+				apply_effect.call()
+			else:
+				var event_frames := GameData.action_event_frames(action)
+				var trigger_frame := int(event_frames[0]) if not event_frames.is_empty() else 0
+				var events := [{
+					"trigger_frame": trigger_frame,
+					"callable": apply_effect,
+					"fired": false,
+				}]
+				await _play_attack_anim(unit, unit, -1, Callable(), events, action)
+				if generation != _battle_generation:
+					return
 		else:
-			var damage := maxi(1, 30 * int(trap["kind"]))
-			var scale := _weather_damage_scale(trap_skill_id)
-			if not is_equal_approx(scale, 1.0):
-				damage = maxi(1, int(round(float(damage) * scale)))
-			_apply_damage(unit, damage)
-			_popup(unit, "陷阱 %d" % damage, Color(0.9, 0.5, 0.4))
-			_log_battle("  %s 触发伤害陷阱 %d" % [String(unit["name"]), damage])
-		_record_battlefield_effect_trigger(unit, "trap")
-		_award_exploration_reward(unit)
+			apply_effect.call()
 		_trap_cells.remove_at(i)
 		_redraw_board()
 		return
+
+## 原版陷阱动作按 0x227 + 陷阱类型选取，即 1..6 → TKAct 552..557。
+## 这些记录的可见层是 type4 Af 层；普通技能动作只渲染 1/2/3，因此给该
+## 动作副本加标记，仅陷阱路径允许绘制 4/5 层。
+func _trap_action(trap: Dictionary) -> Dictionary:
+	var kind := int(trap.get("kind", 1))
+	if kind < 1 or kind > 6:
+		var skill_id := int(trap.get("skill_id", -1))
+		kind = skill_id - 3 if skill_id >= 4 and skill_id <= 9 else 1
+	var action := GameData.tkact_action(TRAP_TKACT_BASE + kind)
+	if action.is_empty():
+		return {}
+	action = action.duplicate(true)
+	action["render_effect_layers_4_5"] = true
+	return action
 
 func _award_exploration_reward(unit: Dictionary) -> void:
 	if not bool(unit.get("ally", false)) or unit.get("character", {}).is_empty():
@@ -4652,13 +4701,14 @@ func _commit_player_movement(unit: Dictionary) -> void:
 		return
 	# 435240 先按净位移结算回复，再由 434D7C 检查沿途陷阱。
 	var destination: Vector2i = unit["cell"]
-	_settle_movement(unit, preview.path, _grid_dist(preview.cell, destination))
+	await _settle_movement(unit, preview.path, _grid_dist(preview.cell, destination))
 	_refresh_all_ui()
 
-func _settle_movement(unit: Dictionary, path: Array, distance: int) -> void:
+func _settle_movement(unit: Dictionary, path: Array, distance: int,
+		play_trap_animation: bool = true) -> void:
 	_apply_move_regen(unit, distance)
 	for cell: Vector2i in path.slice(1):
-		_check_trap(unit, cell)
+		await _check_trap(unit, cell, play_trap_animation)
 		if not bool(unit.get("alive", false)):
 			break
 		_collect_battle_treasure(unit, cell)
@@ -4729,7 +4779,7 @@ func _move_unit_along(unit: Dictionary, path: Array, preview_only: bool = false)
 		# 逐格跟随行动者，避免长距离移动把行动者带出 640×480 视野。
 		_focus_camera_on(unit)
 	if not preview_only and bool(unit["alive"]):
-		_settle_movement(unit, path, _grid_dist(path[0], unit["cell"]))
+		await _settle_movement(unit, path, _grid_dist(path[0], unit["cell"]))
 	_set_anim(unit, "idle")
 
 func _set_anim(unit: Dictionary, kind: String) -> void:

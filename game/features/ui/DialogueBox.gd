@@ -152,6 +152,7 @@ func show_choice(text: String, options: Array) -> int:
 		var button := CHOICE_BUTTON_SCENE.instantiate() as Button
 		button.text = "%d．%s" % [i + 1, String(options[i])]
 		button.pressed.connect(_choose.bind(i))
+		button.focus_entered.connect(_on_choice_focused.bind(i))
 		_choice_list.add_child(button)
 		_choice_buttons.append(button)
 	_choice_index = clampi(_choice_index, 0, maxi(0, _choice_buttons.size() - 1))
@@ -171,10 +172,22 @@ func _focus_choice() -> void:
 		_choice_buttons[_choice_index].grab_focus()
 		_choice_scroll.ensure_control_visible(_choice_buttons[_choice_index])
 
+func _on_choice_focused(index: int) -> void:
+	if not _choice_active or index == _choice_index:
+		return
+	_choice_index = index
+	for i in _choice_buttons.size():
+		_choice_buttons[i].modulate = Color(1, 1, 1) if i == index \
+			else Color(0.78, 0.78, 0.78)
+	if index >= 0 and index < _choice_buttons.size():
+		_choice_scroll.ensure_control_visible(_choice_buttons[index])
+
 func _choose(index: int) -> void:
 	if not _choice_active or index < 0 or index >= _choice_buttons.size():
 		return
 	_choice_active = false
+	if is_inside_tree():
+		get_viewport().gui_release_focus()
 	choice_selected.emit(index)
 
 func _move_choice(step: int) -> void:
@@ -187,6 +200,8 @@ func cancel_choice() -> void:
 	if not _choice_active:
 		return
 	_choice_active = false
+	if is_inside_tree():
+		get_viewport().gui_release_focus()
 	choice_selected.emit(-1)
 
 func _process(delta: float) -> void:

@@ -18,6 +18,9 @@ var _sprites := GameMenuSprites.new()
 var _pending_action_id := -1
 var _pending_member_id := -1
 var _return_to_title_on_load_cancel := false
+var _system_row := 0
+var _save_row := 0
+var _save_focus := 0
 
 var _page: int:
 	get: return _state.page
@@ -160,7 +163,12 @@ func open(page: String = "") -> void:
 		_party_index = 0
 	else:
 		_party_index = clampi(_party_index, 0, GameState.party.size() - 1)
-	_skill_focus = -1
+	_skill_focus = 0 if _page == 1 else -1
+	if _page == 1:
+		_skill_category = 0
+	_system_row = 0
+	_save_row = 0
+	_save_focus = 0
 	_click_row = -1
 	_detail_held = false
 	_detail_item = -1
@@ -171,6 +179,12 @@ func open(page: String = "") -> void:
 	Audio.play_bgm(0)
 	_sync_audio_state()
 	_refresh_pages()
+	if _save_mode > 0:
+		_sync_save_hover()
+		_refresh_pages()
+	elif _page == 5:
+		_sync_system_hover()
+		_refresh_pages()
 
 ## 原版 sub_411624 在初始化时写入系统页的状态初值（0x41193e..0x411965）：
 ##   0x755c78=1 / 0x755c7a=2 → 第一行（y=100）= BGM，开、音量 2
@@ -422,6 +436,14 @@ func _unhandled_input(event: InputEvent) -> void:
 				_move_vertical(-1)
 			KEY_DOWN:
 				_move_vertical(1)
+			KEY_PAGEUP:
+				_switch_page(-1)
+			KEY_PAGEDOWN:
+				_switch_page(1)
+			KEY_BACKSPACE:
+				_secondary_action()
+			KEY_QUOTELEFT:
+				_toggle_focused_detail()
 			KEY_ENTER, KEY_KP_ENTER:
 				_activate()
 			_:
@@ -629,44 +651,63 @@ func _scroll(delta: int) -> void:
 
 func _move_horizontal(delta: int) -> void:
 	if _travel_view.visible:
+		_move_travel_choice(delta)
 		return
 	if _save_mode > 0:
+		_save_focus = clampi(_save_focus + delta, 0, 1)
+		_sync_save_hover()
+		_refresh_pages()
 		return
-	if _page == 1 and _skill_focus >= 4:
-		var focus := clampi(_skill_focus + delta, 4, 9)
+	if _confirmation_view.visible:
+		_state.confirmation_choice = 1 - _state.confirmation_choice
+		_confirmation_view.queue_redraw()
+		return
+	if _page == 1:
+		# 0..3 = 四个分类页签，4..9 = 右侧六个技能槽。连续移动可以跨过两组。
+		var focus := clampi(_skill_focus + delta, 0, 9)
 		if focus != _skill_focus:
 			_skill_focus = focus
-			_skill_row = 0
-			_skill_scroll = 0
-	elif _page == 1 and _skill_focus >= 0:
-		var focus := clampi(_skill_focus + delta, 0, 3)
-		if focus != _skill_focus:
-			_skill_focus = focus
-			_skill_category = focus
+			if focus < 4:
+				_skill_category = focus
 			_skill_row = 0
 			_skill_scroll = 0
 	elif _page == 4 and _team_tab == 0:
 		_party_index = clampi(_party_index + delta, 0, maxi(0, GameState.party.size() - 1))
+	elif _page == 3:
+		var slot := clampi(_equip_slot + delta, 0, 3)
+		if slot != _equip_slot:
+			_equip_slot = slot
+			_equip_row = 0
+			_equip_scroll = 0
+			_detail_item = -1
+	elif _page == 5 and _system_row < 2:
+		var value := clampi(GameState.get_var(_system_row + 1) + delta, 1, 5)
+		GameState.set_var(_system_row + 1, value)
+		_apply_volume(_system_row)
+		_sync_system_hover()
 	_refresh_pages()
 
 func _move_vertical(delta: int) -> void:
 	if _travel_view.visible:
+		_move_travel_choice(delta)
 		return
 	if _save_mode > 0:
+		_save_row = clampi(_save_row + delta, 0, 2)
+		_sync_save_hover()
+		_refresh_pages()
+		return
+	if _confirmation_view.visible:
+		_state.confirmation_choice = 1 - _state.confirmation_choice
+		_confirmation_view.queue_redraw()
 		return
 	match _page:
 		0:
 			_party_index = clampi(_party_index + delta, 0, maxi(0, GameState.party.size() - 1))
 		1:
-			if _skill_focus >= 4:
-				var focus := clampi(_skill_focus + delta, 4, 9)
-				if focus != _skill_focus:
-					_skill_focus = focus
-					_skill_row = 0
-					_skill_scroll = 0
-			else:
-				_skill_row = clampi(_skill_row + delta, 0, maxi(0,
-					_learnable_skills(_skill_category, _skill_focus).size() - 1))
+			# 左/右负责分类页签与右侧技能槽，上下始终滚动当前技能列表；
+			# 这样手柄可以「先选槽，再选技能」完成精确装配。
+			_skill_row = clampi(_skill_row + delta, 0, maxi(0,
+				_learnable_skills(_skill_category, _skill_focus).size() - 1))
 		2:
 			_item_row = clampi(_item_row + delta, 0, maxi(0,
 				_inventory_rows(_item_category).size() - 1))
@@ -675,6 +716,111 @@ func _move_vertical(delta: int) -> void:
 				_equip_candidates([2, 3, 4, 4][clampi(_equip_slot, 0, 3)]).size() - 1))
 		4:
 			_party_index = clampi(_party_index + delta, 0, maxi(0, GameState.party.size() - 1))
+		5:
+			_system_row = clampi(_system_row + delta, 0, 4)
+			_sync_system_hover()
+	_refresh_pages()
+
+func _move_travel_choice(delta: int) -> void:
+	var choice := int(_state.travel_choice)
+	if choice < 1 or choice > GameMenuTravelPage.DESTINATIONS.size():
+		choice = 1
+	else:
+		choice = posmod(choice - 1 + delta, GameMenuTravelPage.DESTINATIONS.size()) + 1
+	_state.travel_choice = choice
+	_refresh_pages()
+
+func _switch_page(delta: int) -> void:
+	if _confirmation_view.visible or _travel_view.visible:
+		return
+	if _save_mode > 0:
+		_save_page = clampi(_save_page + delta, 0, 2)
+		_save_row = 0
+		_sync_save_hover()
+		_refresh_pages()
+		return
+	_page = posmod(_page + delta, PAGE_KEYS.size())
+	_skill_focus = 0 if _page == 1 else -1
+	if _page == 1:
+		_skill_category = 0
+	_skill_row = 0
+	_skill_scroll = 0
+	_item_row = 0
+	_item_scroll = 0
+	_equip_row = 0
+	_equip_scroll = 0
+	_system_row = 0
+	_detail_item = -1
+	_detail_held = false
+	if _page == 5:
+		_sync_system_hover()
+	Audio.play_menu_sfx()
+	_refresh_pages()
+
+func _sync_system_hover() -> void:
+	_system_row = clampi(_system_row, 0, 4)
+	if _system_row < 2:
+		var top: float = SYSTEM_ROW_Y[_system_row]
+		var on_rect := Rect2(SYSTEM_ON_RECT.position + Vector2(0, top), SYSTEM_ON_RECT.size)
+		var off_rect := Rect2(SYSTEM_OFF_RECT.position + Vector2(0, top), SYSTEM_OFF_RECT.size)
+		_state.hover = (on_rect if GameState.get_switch(_system_row + 1) != 0 else off_rect).get_center()
+	else:
+		_state.hover = (SYSTEM_OPTION_ROWS[_system_row - 2] as Rect2).get_center()
+
+func _sync_save_hover() -> void:
+	if _save_mode <= 0:
+		return
+	_save_row = clampi(_save_row, 0, 2)
+	var rect: Rect2
+	if _save_focus == 0:
+		rect = GameMenuSavePage.action_rect(_save_row)
+	else:
+		rect = GameMenuSavePage.cancel_rect(_save_row)
+	_state.hover = rect.get_center()
+
+func _secondary_action() -> void:
+	if _save_mode > 0 or _travel_view.visible or _confirmation_view.visible:
+		return
+	if _page == 2:
+		_item_category = posmod(_item_category + 1, 6)
+		_item_row = 0
+		_item_scroll = 0
+		_detail_item = -1
+		_detail_held = false
+		Audio.play_menu_sfx()
+		_refresh_pages()
+		return
+	if _page == 4:
+		_team_tab = posmod(_team_tab + 1, 4)
+		_journal_page = 0
+		_state.journal_scroll = 0
+		Audio.play_menu_sfx()
+		_refresh_pages()
+		return
+	if _page == 1 and _skill_focus >= 4:
+		var slot := _skill_focus - 4
+		var slots: Array = _character().get("skill_slots", [])
+		if slot < slots.size() and int(slots[slot]) >= 0 and GameState.user_skill_slot(slot):
+			GameState.clear_skill_slot(_member_id(), slot)
+			Audio.play_sfx(EQUIP_CONFIRM_SFX)
+			_refresh_pages()
+	elif _page == 3:
+		var equipment: Array = _character().get("equipment", [])
+		if _equip_slot >= 0 and _equip_slot < equipment.size() \
+				and int(equipment[_equip_slot]) >= 0:
+			if GameState.unequip_item(_member_id(), _equip_slot):
+				Audio.play_sfx(EQUIP_CONFIRM_SFX)
+				_refresh_pages()
+
+func _toggle_focused_detail() -> void:
+	if _save_mode > 0 or _travel_view.visible or _confirmation_view.visible \
+			or _page not in [2, 3]:
+		return
+	var item_id := _row_item(_item_row if _page == 2 else _equip_row)
+	if item_id < 0:
+		return
+	_detail_held = false
+	_detail_item = -1 if _detail_item == item_id else item_id
 	_refresh_pages()
 
 func _on_click(pos: Vector2) -> void:
@@ -687,7 +833,14 @@ func _on_click(pos: Vector2) -> void:
 	var tab := _tab_at(pos)
 	if tab >= 0:
 		_page = tab
-		_skill_focus = -1
+		_skill_focus = 0 if _page == 1 else -1
+		if _page == 1:
+			_skill_category = 0
+		_system_row = 0
+		_detail_item = -1
+		_detail_held = false
+		if _page == 5:
+			_sync_system_hover()
 		Audio.play_menu_sfx()
 		_refresh_pages()
 		return
@@ -998,10 +1151,18 @@ func _on_system_click(pos: Vector2) -> void:
 	if SYSTEM_OPTION_ROWS[0].has_point(pos):
 		_save_mode = 2
 		_save_page = 0
+		_save_row = 0
+		_save_focus = 0
+		_sync_save_hover()
+		_refresh_pages()
 		Audio.play_menu_sfx()
 	elif SYSTEM_OPTION_ROWS[1].has_point(pos):
 		_save_mode = 1
 		_save_page = 0
+		_save_row = 0
+		_save_focus = 0
+		_sync_save_hover()
+		_refresh_pages()
 		Audio.play_menu_sfx()
 	elif SYSTEM_OPTION_ROWS[2].has_point(pos):
 		close()
@@ -1056,6 +1217,8 @@ func _activate() -> void:
 		_confirm_travel(_state.travel_choice)
 		return
 	if _save_mode > 0:
+		_sync_save_hover()
+		_on_save_click(_state.hover)
 		return
 	if _page == 1:
 		_on_skill_click(Vector2(310, 31 * (_skill_row - _skill_scroll) + 145))
@@ -1063,4 +1226,7 @@ func _activate() -> void:
 		_on_item_click(Vector2(285, 31 * (_item_row - _item_scroll) + 105))
 	elif _page == 3:
 		_on_equip_click(Vector2(265, 31 * (_equip_row - _equip_scroll) + 85))
+	elif _page == 5:
+		_sync_system_hover()
+		_on_system_click(_state.hover)
 	_refresh_pages()

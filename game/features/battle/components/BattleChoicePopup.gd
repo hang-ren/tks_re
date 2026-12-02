@@ -68,6 +68,7 @@ func add_entry(entry_id: int, text: String, disabled: bool = false,
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	button.mouse_filter = Control.MOUSE_FILTER_PASS
 	button.disabled = disabled
+	button.focus_mode = Control.FOCUS_NONE if disabled else Control.FOCUS_ALL
 	if disabled:
 		# 439750 未选中行：439B69/439B85 的 `44B028(0x01)` = 0 基调色板 1 →
 		# FCOLOR2 0x8410 = (132,130,132) 灰；tscn 里的近似色比原版偏暖偏暗。
@@ -78,9 +79,15 @@ func add_entry(entry_id: int, text: String, disabled: bool = false,
 	button.get_node("RowBackground").texture = Assets.load_texture("jvg/wm/b008/f0004.png")
 	button.mouse_entered.connect(_on_entry_hovered.bind(button, true))
 	button.mouse_exited.connect(_on_entry_hovered.bind(button, false))
+	button.focus_entered.connect(_on_entry_hovered.bind(button, true))
+	button.focus_exited.connect(_on_entry_hovered.bind(button, false))
+	button.focus_entered.connect(_scroll.ensure_control_visible.bind(button))
 	button.pressed.connect(_on_entry_pressed.bind(entry_id))
 	_list.add_child(button)
 	_resize_to_rows()
+	_wire_focus_neighbors()
+	if not disabled and get_viewport().gui_get_focus_owner() == null:
+		button.grab_focus()
 
 func clear() -> void:
 	for child in _list.get_children():
@@ -90,6 +97,20 @@ func clear() -> void:
 	_icon.texture = null
 	_place_count(-1)
 
+func _wire_focus_neighbors() -> void:
+	var enabled: Array[Button] = []
+	for child in _list.get_children():
+		var button := child as Button
+		if button != null and not button.disabled:
+			enabled.append(button)
+	if enabled.is_empty():
+		return
+	for i in enabled.size():
+		var previous := enabled[(i - 1 + enabled.size()) % enabled.size()]
+		var next := enabled[(i + 1) % enabled.size()]
+		enabled[i].focus_neighbor_top = previous.get_path()
+		enabled[i].focus_neighbor_bottom = next.get_path()
+
 func _resize_to_rows() -> void:
 	var visible_rows := clampi(_list.get_child_count(), 1, MAX_VISIBLE_ROWS)
 	size = Vector2(MENU_WIDTH, ROW_HEIGHT * visible_rows)
@@ -98,6 +119,8 @@ func _resize_to_rows() -> void:
 	_backdrop.update_layout(visible_rows, -1, not _title.text.is_empty())
 
 func _on_entry_hovered(button: Button, hovered: bool) -> void:
+	if not hovered and button.has_focus():
+		return
 	var background: TextureRect = button.get_node("RowBackground")
 	background.texture = Assets.load_texture(
 		"jvg/wm/b008/f0006.png" if hovered else "jvg/wm/b008/f0004.png")

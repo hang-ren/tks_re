@@ -1257,7 +1257,7 @@ func _handle_player_movement(delta: float) -> void:
 		return
 	_move_tick_accum = fmod(_move_tick_accum, tick)
 
-	var input_vec := Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	var input_vec := Input.get_vector("move_left", "move_right", "move_up", "move_down", 0.35)
 	if input_vec.length_squared() > 0.001:
 		move_target_active = false
 		pending_click_entity = -1
@@ -1395,6 +1395,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if input_locked or not player_act or ui_modal_open():
 		return
+	if event.is_action_pressed("ui_accept"):
+		# 手柄 A / 键盘 Enter 在地图上作为「面前交互」：与鼠标点击走同一套
+		# 交给实体脚本的流程，只是目标由面朝方向决定。
+		_interact_front()
+		get_viewport().set_input_as_handled()
+		return
 	if event is InputEventMouseButton:
 		var mouse := event as InputEventMouseButton
 		if mouse.pressed and mouse.button_index == MOUSE_BUTTON_LEFT:
@@ -1403,6 +1409,73 @@ func _unhandled_input(event: InputEvent) -> void:
 			# 仍返回旧位置，导致门指针已经切换但点击落到旧格。
 			handle_world_click(_screen_to_world(mouse.position))
 			get_viewport().set_input_as_handled()
+
+## 手柄/键盘确认键的地图交互：取面朝半平面内最近的实体，进入交互距离就直接触发，
+## 否则复用点击行走接近。传送门保持「走上去」的原版语义，不做原地传送。
+const INTERACT_SCAN_RANGE := 96.0
+
+func _interact_front() -> void:
+	if player.record == null or player.record.busy:
+		return
+	var facing := _direction_unit(player.direction)
+	var best: EntityRoot = null
+	var best_score := INF
+	for entity: EntityRoot in entities.values():
+		if entity == null or not is_instance_valid(entity) or entity == player:
+			continue
+		if not entity.enabled_state or not entity.visible_state:
+			continue
+		if entity.entity_type == 110 and entity.pickup_taken:
+			continue
+		if not _entity_accepts_front_interaction(entity):
+			continue
+		var delta: Vector2 = entity.position - player.position
+		var distance := delta.length()
+		if distance < 0.001 or distance > INTERACT_SCAN_RANGE:
+			continue
+		var forward := delta.normalized().dot(facing)
+		if forward < 0.1:
+			continue
+		var score := distance + (1.0 - forward) * 18.0
+		if score < best_score:
+			best_score = score
+			best = entity
+	if best == null:
+		return
+	move_target_active = false
+	pending_click_entity = -1
+	if _is_clickable_portal(best):
+		trigger_armed[best.entity_id] = true
+		pending_click_entity = best.entity_id
+		_begin_click_walk(best.position)
+		return
+	if within_interact_range(best):
+		player.set_manual_motion(Vector2.ZERO)
+		player.set_direction_value(dir_from_vector(Vector2(best.position) - Vector2(player.position)))
+		_interact_with(best)
+		return
+	pending_click_entity = best.entity_id
+	_begin_click_walk(best.position)
+
+func _entity_accepts_front_interaction(entity: EntityRoot) -> bool:
+	if entity.entity_type == 10:
+		return _is_clickable_portal(entity)
+	if entity.entity_type in [110, 200]:
+		return true
+	return int(interaction_script_for(entity.entity_id).get("define_id", -1)) > 0
+
+## 原版方向值：1=上 2=右上 3=右 4=右下 5=下 6=左下 7=左 8=左上。
+func _direction_unit(dir: int) -> Vector2:
+	match dir:
+		1: return Vector2(0.0, -1.0)
+		2: return Vector2(1.0, -1.0).normalized()
+		3: return Vector2(1.0, 0.0)
+		4: return Vector2(1.0, 1.0).normalized()
+		5: return Vector2(0.0, 1.0)
+		6: return Vector2(-1.0, 1.0).normalized()
+		7: return Vector2(-1.0, 0.0)
+		8: return Vector2(-1.0, -1.0).normalized()
+	return Vector2(0.0, 1.0)
 
 func handle_world_click(click_world: Vector2) -> void:
 	if player == null:

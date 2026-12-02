@@ -310,6 +310,13 @@ func _unhandled_input(event: InputEvent) -> void:
 			_change_page(1)
 		KEY_BACKSPACE:
 			_cancel_order()
+		# GamepadControls 把 LT / RT / R3 映射成 [ / ] / ;，用于数量快捷。
+		KEY_BRACKETLEFT:
+			_add_quantity(_selected_item, 1)
+		KEY_BRACKETRIGHT:
+			_add_quantity(_selected_item, 5)
+		KEY_SEMICOLON:
+			_add_quantity(_selected_item, 99)
 		KEY_ENTER, KEY_KP_ENTER:
 			_execute_action()
 		KEY_QUOTELEFT:

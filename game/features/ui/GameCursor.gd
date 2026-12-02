@@ -76,9 +76,11 @@ func set_shown(on: bool) -> void:
 
 func set_override_screen(pos: Vector2) -> void:
 	_override_screen = pos
+	_apply_mouse_mode()
 
 func clear_override_screen() -> void:
 	_override_screen = Vector2(-1, -1)
+	_apply_mouse_mode()
 
 func mouse_position() -> Vector2:
 	if _override_screen.x >= 0.0:
@@ -88,7 +90,7 @@ func mouse_position() -> Vector2:
 ## 显示自制指针时必须收起系统指针，否则两个箭头叠在一起。原版同样是
 ## ShowCursor(0) 收起 Windows 指针、全部画面都用 Cur.JVG 绘制（sub_411D18）。
 func _apply_mouse_mode() -> void:
-	if TouchControls.is_touch_enabled():
+	if TouchControls.is_touch_enabled() and _override_screen.x < 0.0:
 		return
 	var want := Input.MOUSE_MODE_HIDDEN if (active and shown) else Input.MOUSE_MODE_VISIBLE
 	if Input.get_mouse_mode() != want:
@@ -104,7 +106,8 @@ func _process(delta: float) -> void:
 		block = DEFAULT_BLOCK
 		frame = 0
 		_tick = 0.0
-	if not active or not shown or TouchControls.is_touch_enabled():
+	if not active or not shown \
+			or (TouchControls.is_touch_enabled() and _override_screen.x < 0.0):
 		if _sprite.visible:
 			_sprite.visible = false
 		_apply_mouse_mode()

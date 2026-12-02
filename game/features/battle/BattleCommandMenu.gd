@@ -52,6 +52,13 @@ func show_commands(commands: Array) -> void:
 			description = GameData.skill_description(99 if command == &"item" else 98)
 		_add_command(String(commands[row][1]), row,
 			_on_command_selected.bind(command), description, disabled)
+	_wire_focus_neighbors()
+	for child in _commands.get_children():
+		var button := child as Button
+		if button != null and not button.disabled:
+			button.grab_focus()
+			_set_hover_row(button.get_index())
+			break
 
 func clear() -> void:
 	_panel.visible = false
@@ -109,11 +116,33 @@ func _add_command(text: String, row: int, callback: Callable, description: Strin
 		labels.append(label)
 	if not disabled:
 		button.mouse_entered.connect(_set_command_label_color.bind(labels, LABEL_HOVER))
-		button.mouse_exited.connect(_set_command_label_color.bind(labels, LABEL_NORMAL))
 		button.mouse_entered.connect(_set_hover_row.bind(row))
-		button.mouse_exited.connect(_set_hover_row.bind(-1))
+		button.mouse_exited.connect(_on_command_mouse_exited.bind(button, labels, row))
+		button.focus_entered.connect(_set_command_label_color.bind(labels, LABEL_HOVER))
+		button.focus_exited.connect(_set_command_label_color.bind(labels, LABEL_NORMAL))
+		button.focus_entered.connect(_set_hover_row.bind(row))
 		button.pressed.connect(callback)
 	_commands.add_child(button)
+
+func _on_command_mouse_exited(button: Button, labels: Array[Label], row: int) -> void:
+	if button.has_focus():
+		return
+	_set_command_label_color(labels, LABEL_NORMAL)
+	_set_hover_row(-1)
+
+func _wire_focus_neighbors() -> void:
+	var enabled: Array[Button] = []
+	for child in _commands.get_children():
+		var button := child as Button
+		if button != null and not button.disabled:
+			enabled.append(button)
+	if enabled.is_empty():
+		return
+	for i in enabled.size():
+		var previous := enabled[(i - 1 + enabled.size()) % enabled.size()]
+		var next := enabled[(i + 1) % enabled.size()]
+		enabled[i].focus_neighbor_top = previous.get_path()
+		enabled[i].focus_neighbor_bottom = next.get_path()
 
 func _set_command_label_color(labels: Array[Label], color: Color) -> void:
 	for label in labels:

@@ -14,6 +14,7 @@ const GameCursorScript := preload("res://features/ui/GameCursor.gd")
 @onready var map_host: Node2D = %MapHost
 @onready var ui_layer: CanvasLayer = %UILayer
 @onready var game_cursor: GameCursorScript = %GameCursor
+@onready var gamepad_controls: Node = %GamepadControls
 @onready var dialogue: DialogueScript = %Dialogue
 @onready var float_text: FloatTextScript = %FloatText
 @onready var fader: FaderScript = %Fader
@@ -51,6 +52,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	battle_ui.finished.connect(_on_battle_finished)
 	_setup_input()
+	gamepad_controls.configure(self)
 	if touch_controls != null:
 		touch_controls.configure(self)
 	diagnostics.configure(dialogue, fader, game_menu, shop_ui, battle_ui, minigame_ui, ending_ui, float_text, game_cursor)
@@ -246,20 +248,40 @@ func _return_to_title() -> void:
 	_show_title()
 
 func _setup_input() -> void:
-	_add_action("move_up", [KEY_W, KEY_UP])
-	_add_action("move_down", [KEY_S, KEY_DOWN])
-	_add_action("move_left", [KEY_A, KEY_LEFT])
-	_add_action("move_right", [KEY_D, KEY_RIGHT])
-	_add_action("skip_cutscene", [KEY_ESCAPE])
-	_add_action("open_menu", [KEY_TAB])
+	# 方向动作用手柄原生轴/十字键驱动 Input.get_vector，保证摇杆推住时能连续走；
+	# 其余界面统一走 GamepadControls 的按键桥。
+	_add_action("move_up", [KEY_W, KEY_UP], [JOY_BUTTON_DPAD_UP], [[JOY_AXIS_LEFT_Y, -1.0]])
+	_add_action("move_down", [KEY_S, KEY_DOWN], [JOY_BUTTON_DPAD_DOWN], [[JOY_AXIS_LEFT_Y, 1.0]])
+	_add_action("move_left", [KEY_A, KEY_LEFT], [JOY_BUTTON_DPAD_LEFT], [[JOY_AXIS_LEFT_X, -1.0]])
+	_add_action("move_right", [KEY_D, KEY_RIGHT], [JOY_BUTTON_DPAD_RIGHT], [[JOY_AXIS_LEFT_X, 1.0]])
+	# B 同时是取消；剧情播放时才轮询 skip_cutscene，对话框/菜单打开时不会误触。
+	_add_action("skip_cutscene", [KEY_ESCAPE], [JOY_BUTTON_B], [])
+	_add_action("open_menu", [KEY_TAB], [JOY_BUTTON_START], [])
 
-func _add_action(action: StringName, keys: Array) -> void:
+func _add_action(action: StringName, keys: Array, buttons: Array = [], axes: Array = []) -> void:
 	if not InputMap.has_action(action):
 		InputMap.add_action(action)
 	for key in keys:
 		var event := InputEventKey.new()
 		event.physical_keycode = key
-		InputMap.action_add_event(action, event)
+		_add_action_event(action, event)
+	for button in buttons:
+		var event := InputEventJoypadButton.new()
+		event.button_index = button
+		_add_action_event(action, event)
+	for axis in axes:
+		var event := InputEventJoypadMotion.new()
+		event.axis = int(axis[0])
+		event.axis_value = float(axis[1])
+		_add_action_event(action, event)
+	if action.begins_with("move_"):
+		InputMap.action_set_deadzone(action, 0.35)
+
+func _add_action_event(action: StringName, candidate: InputEvent) -> void:
+	for event in InputMap.action_get_events(action):
+		if event.is_match(candidate, true):
+			return
+	InputMap.action_add_event(action, candidate)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:

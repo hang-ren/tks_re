@@ -39,4 +39,8 @@ func _draw_system() -> void:
 		var y: int = OPTION_ROWS[i]
 		_panel(85, 240, y, 10)
 		_panel(87, 240, y, 15)
+		# 手柄/键盘光标：系统页原本只有鼠标悬停时的 ON/OFF 选中块，
+		# 这里给可操作的三个选项行补同一帧 86 的高亮。
+		if i >= 2 and Rect2(240, y, 66, 35).has_point(_state.hover):
+			_panel(86, 240, y + 3, 10)
 		_blit(94 + i, 240, y)

@@ -121,6 +121,10 @@ var _movement_preview: Dictionary = {}
 var _extra_move_only := false
 var _input_revision := 0
 var _moved := false
+## 手柄/键盘的棋盘光标：方向键移动格，A 确认，B 取消。
+## 鼠标一旦移动或点击就交还鼠标悬停。
+var _pad_cell := Vector2i(-1, -1)
+var _pad_cursor_active := false
 var _fleeing := false
 var _negotiated_victory := false
 var _objective_result := 0
@@ -938,13 +942,15 @@ func pan_camera(relative: Vector2) -> void:
 	_update_battle_hover(get_viewport().get_mouse_position())
 
 func _update_battle_hover(mouse_pos: Vector2) -> void:
-	var cell := cell_from_screen(mouse_pos)
+	var pad_active := _pad_cursor_active and _pad_cell.x >= 0 and _pad_cell.y >= 0
+	var cell := _pad_cell if pad_active else cell_from_screen(mouse_pos)
+	var inside_board := pad_active or BOARD_AREA.has_point(mouse_pos)
 	# 原版 `4371DC` 在战斗主循环**每帧**对状态 2/3、10/11、14/15、22/23、40~43
 	# 调 `449F84(鼠标悬停格 0x82432C/0x824330)`，由它单独推进 `9D6F56` 指向单位的
 	# 朝向。重制版原来只在出手瞬间与移动每步改朝向，所以鼠标扫过时角色不转身。
 	# 这里在「选移动格/选目标」阶段对当前行动单位逐帧跟随悬停格转向。
 	var show_hover := _state in ["select_move", "select_target", "select_cell"] \
-		and BOARD_AREA.has_point(mouse_pos)
+		and inside_board
 	# 只在**真人操作**时跟随：自动/托管模式（SANGUO_AUTO、SANGUO_BATTLE_AUTO、
 	# SANGUO_BATTLE_AUTOPLAY）没有真实鼠标，若也逐帧改朝向，会把 `facing` 写进
 	# 单位的快照哈希，令 tests/baseline 的 TURN trace 整体失配
@@ -955,7 +961,7 @@ func _update_battle_hover(mouse_pos: Vector2) -> void:
 		if hover_cell.x >= 0 and hover_cell.y >= 0:
 			_face_unit(active, _dir_group(hover_cell - Vector2i(active["cell"])))
 	var hovered := _unit_at(cell) if _state in ["inspect", "menu", "select_move", "select_target", "select_cell"] \
-		and BOARD_AREA.has_point(mouse_pos) else {}
+		and inside_board else {}
 	var status_unit: Dictionary = active if hovered.is_empty() else hovered
 	var status_node := status_unit.get("node") as Node2D
 	var status_node_id := status_node.get_instance_id() if status_node != null else -1
@@ -975,6 +981,8 @@ func _update_battle_hover(mouse_pos: Vector2) -> void:
 		_redraw_board()
 
 func _on_mouse_exited() -> void:
+	if _pad_cursor_active:
+		return
 	overlay.hover = Vector2i(-1, -1)
 	overlay.show_hover = false
 	if not active.is_empty():
@@ -1008,7 +1016,8 @@ func _process(delta: float) -> void:
 	if units.is_empty() or _state == "":
 		return
 	var mouse_pos := get_local_mouse_position()
-	_advance_battle_camera(delta, mouse_pos)
+	if not _pad_cursor_active:
+		_advance_battle_camera(delta, mouse_pos)
 	_update_battle_hover(mouse_pos)
 	_anim_accum += delta
 	while _anim_accum >= ACTION_TICK_SECONDS:
@@ -1608,6 +1617,7 @@ func _player_turn(unit: Dictionary) -> void:
 		_extra_move_pending = false
 		_extra_move_only = true
 		_moved = false
+		_clear_pad_cursor()
 		_state = "select_move"
 		_reachable = _compute_reachable(unit)
 		overlay.reachable = _reachable.keys()
@@ -1673,6 +1683,7 @@ func _build_move_commands(unit: Dictionary) -> void:
 
 func _open_action_menu(unit: Dictionary) -> void:
 	_input_revision += 1
+	_clear_pad_cursor()
 	_state = "menu"
 	_pending_item = -1
 	_pending_skill = {}
@@ -1753,6 +1764,7 @@ func _on_move_pressed() -> void:
 	if _state != "menu" and _state != "select_move":
 		return
 	_input_revision += 1
+	_clear_pad_cursor()
 	_state = "select_move"
 	_reachable = _compute_reachable(active)
 	overlay.reachable = _reachable.keys()
@@ -1776,6 +1788,7 @@ func _on_attack_pressed() -> void:
 	var unit := active
 	if unit.is_empty():
 		return
+	_clear_pad_cursor()
 	# BUG-080：射程取自 WarPC[525] → TKKon.exec_mode，而不是固定 1。
 	var attack_range := _attack_range(unit)
 	_targets = _foes_in_range(unit, attack_range)
@@ -1841,6 +1854,7 @@ func _resources_available_for(unit: Dictionary, skill_id: int, cost: Dictionary 
 ## -1 表示不限类别（兼容"技 能"总入口）。
 func _open_skill_menu(category_head: int = -1) -> void:
 	_input_revision += 1
+	_clear_pad_cursor()
 	_state = "menu"
 	_pending_skill = {}
 	_pending_item = -1
@@ -1965,6 +1979,7 @@ func _choose_skill(skill_id: int) -> void:
 			hint_label.text = "武功范围内没有可选位置"
 			_open_action_menu(active)
 			return
+		_clear_pad_cursor()
 		_state = "select_cell"
 		overlay.targets = cells
 		overlay.reachable = []
@@ -1991,6 +2006,7 @@ func _choose_skill(skill_id: int) -> void:
 	else:
 		targets = _foes_in_range(active, range_value)
 	_targets = targets
+	_clear_pad_cursor()
 	_state = "select_target"
 	overlay.targets = _target_cells(targets) + target_cells
 	overlay.reachable = []
@@ -2017,6 +2033,7 @@ func _skill_cost_for(skill_id: int) -> Dictionary:
 func _on_item_pressed() -> void:
 	if _state != "menu" and _state != "select_move":
 		return
+	_clear_pad_cursor()
 	var entries: Array = []
 	for item_id in GameState.items.keys():
 		if GameState.item_count(int(item_id)) <= 0:
@@ -2106,6 +2123,7 @@ func _choose_battle_item(item_id: int) -> void:
 		hint_label.text = "没有可选目标"
 		_restore_command_selection()
 		return
+	_clear_pad_cursor()
 	_state = "select_target"
 	_targets = targets
 	_close_popup_panel()
@@ -2128,6 +2146,7 @@ func _restore_command_selection() -> void:
 func _use_battle_item(item_id: int) -> void:
 	if GameState.item_count(item_id) <= 0:
 		return
+	_clear_pad_cursor()
 	var generation := _battle_generation
 	_state = "busy"
 	_clear_commands()
@@ -2298,6 +2317,7 @@ func _on_flee_pressed() -> void:
 func _end_player_turn() -> void:
 	if _state == "busy":
 		return
+	_clear_pad_cursor()
 	_state = "busy"
 	_clear_commands()
 	_close_popup_panel()
@@ -2310,6 +2330,11 @@ func _end_player_turn() -> void:
 
 func _close_popup_panel() -> void:
 	popup_panel.visible = false
+	# 列表按钮隐藏后若仍保留焦点，手柄的 A/方向键会先被隐藏弹窗吃掉，
+	# 表现成「刚选完技能，棋盘光标不动」。离开弹窗时主动交还焦点。
+	var viewport := get_viewport()
+	if viewport != null:
+		viewport.gui_release_focus()
 	if _state == "menu" or _state == "select_move":
 		pass
 
@@ -2364,7 +2389,105 @@ func _on_board_click(cell: Vector2i) -> void:
 			else:
 				await _execute_skill(target)
 
+func _clear_pad_cursor() -> void:
+	_pad_cursor_active = false
+	_pad_cell = Vector2i(-1, -1)
+
+## 第一次按方向/确认时把光标放到当前状态的默认格：
+## 移动从行动者脚下开始，目标选择从第一个可选目标开始。
+func _pad_begin_cursor() -> void:
+	if _pad_cursor_active:
+		return
+	_pad_cursor_active = true
+	var start: Vector2i = active.get("cell", Vector2i(-1, -1))
+	if _state in ["select_target", "select_cell"]:
+		if not _targets.is_empty():
+			start = _targets[0].get("cell", start)
+		elif not overlay.targets.is_empty():
+			start = overlay.targets[0]
+	if start.x < 0:
+		start = Vector2i(10, 15)
+	_pad_cell = start
+	_sync_pad_cursor()
+
+func _pad_move_cursor(direction: Vector2i) -> void:
+	_pad_begin_cursor()
+	# 等距投影下屏幕方向对应地格轴的对角：
+	# 上=(-1,-1)、下=(+1,+1)、左=(-1,+1)、右=(+1,-1)。
+	var delta := Vector2i.ZERO
+	if direction == Vector2i.UP:
+		delta = Vector2i(-1, -1)
+	elif direction == Vector2i.DOWN:
+		delta = Vector2i(1, 1)
+	elif direction == Vector2i.LEFT:
+		delta = Vector2i(-1, 1)
+	elif direction == Vector2i.RIGHT:
+		delta = Vector2i(1, -1)
+	_pad_cell = Vector2i(
+		clampi(_pad_cell.x + delta.x, 2, 29),
+		clampi(_pad_cell.y + delta.y, 2, 29))
+	_sync_pad_cursor()
+
+func _sync_pad_cursor() -> void:
+	if _pad_cell.x < 0:
+		return
+	overlay.hover = _pad_cell
+	overlay.show_hover = true
+	_focus_camera_on_cells([_pad_cell])
+	_update_battle_hover(get_local_mouse_position())
+	_redraw_board()
+
+func _handle_pad_board_input(event: InputEvent) -> bool:
+	if not event is InputEventKey:
+		return false
+	var key := event as InputEventKey
+	if not key.pressed or key.echo:
+		return false
+	if _state == "inspect":
+		if key.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
+			if _ui_hidden:
+				_set_battle_ui_hidden(false)
+			else:
+				_open_action_menu(active)
+			return true
+		return false
+	if _state not in ["select_move", "select_target", "select_cell"]:
+		return false
+	var direction := Vector2i.ZERO
+	match key.keycode:
+		KEY_UP, KEY_W:
+			direction = Vector2i.UP
+		KEY_DOWN, KEY_S:
+			direction = Vector2i.DOWN
+		KEY_LEFT, KEY_A:
+			direction = Vector2i.LEFT
+		KEY_RIGHT, KEY_D:
+			direction = Vector2i.RIGHT
+	if direction != Vector2i.ZERO:
+		_pad_move_cursor(direction)
+		return true
+	if key.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
+		_pad_begin_cursor()
+		_on_board_click(_pad_cell)
+		return true
+	return false
+
+func _handle_pad_ui_toggle(event: InputEvent) -> bool:
+	if not event is InputEventKey:
+		return false
+	var key := event as InputEventKey
+	if not key.pressed or key.echo or key.keycode != KEY_QUOTELEFT:
+		return false
+	if popup_panel.visible or _state in ["select_move", "select_target", "select_cell", "menu"]:
+		return true
+	if _ui_hidden:
+		_set_battle_ui_hidden(false)
+	else:
+		_set_battle_ui_hidden(true)
+	return true
+
 func _execute_selected_item(target: Dictionary) -> void:
+	_clear_pad_cursor()
 	var item_id := _pending_item
 	# 新动作开始：原版 4400DC 会清空尚未飘完的伤害数字。
 	_clear_damage_numbers()
@@ -2387,6 +2510,7 @@ func _execute_selected_item(target: Dictionary) -> void:
 		_emit_unit_turn_done(generation)
 
 func _execute_attack(target: Dictionary) -> void:
+	_clear_pad_cursor()
 	var generation := _battle_generation
 	_pending_skill = {}
 	_pending_item = -1
@@ -2409,6 +2533,7 @@ func _execute_attack(target: Dictionary) -> void:
 	_emit_unit_turn_done(generation)
 
 func _execute_skill(target: Dictionary) -> void:
+	_clear_pad_cursor()
 	var generation := _battle_generation
 	# 新动作开始：原版 4400DC 会清空尚未飘完的伤害数字。
 	_clear_damage_numbers()
@@ -5040,6 +5165,7 @@ func _gui_input(event: InputEvent) -> void:
 			accept_event()
 		return
 	if event is InputEventMouseMotion:
+		_pad_cursor_active = false
 		# 只读诊断：悬停不消耗行动，用它就能拿到 _gui_input 真正收到的
 		# event.position，与遥控端 push 进去的坐标直接对比。
 		last_mouse_input_position = event.position
@@ -5048,6 +5174,8 @@ func _gui_input(event: InputEvent) -> void:
 		return
 	if event is InputEventMouseButton:
 		var mouse := event as InputEventMouseButton
+		if mouse.pressed:
+			_pad_cursor_active = false
 		if mouse.button_index == MOUSE_BUTTON_RIGHT and mouse.pressed:
 			# 原版战斗右键的优先级（用户 2026-11-26 实测）：
 			#   1) 界面已隐藏 → 恢复界面；
@@ -5106,6 +5234,12 @@ func _unhandled_input(event: InputEvent) -> void:
 			result_root.confirmed = true
 			get_viewport().set_input_as_handled()
 		return
+	if _handle_pad_board_input(event):
+		get_viewport().set_input_as_handled()
+		return
+	if _handle_pad_ui_toggle(event):
+		get_viewport().set_input_as_handled()
+		return
 	if event.is_action_pressed("ui_cancel") or (event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE):
 		if _ui_hidden:
 			_set_battle_ui_hidden(false)
@@ -5114,6 +5248,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 func _on_cancel() -> void:
+	_clear_pad_cursor()
 	if _state in ["select_target", "select_cell"]:
 		if int(_pending_skill.get("id", -1)) == 196 and _pending_skill.has("swap_first"):
 			_targets.append(_pending_skill["swap_first"])
@@ -5231,6 +5366,7 @@ func _cleanup() -> void:
 	_occupied.clear()
 	_reachable.clear()
 	_targets.clear()
+	_clear_pad_cursor()
 	_pending_skill = {}
 	_pending_item = -1
 	_skill_menu_category = -1

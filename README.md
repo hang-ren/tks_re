@@ -4,9 +4,9 @@
 
 > 当前项目定位是可运行的单机重制工程。原版资源、逆向数据和复刻代码分别保存在 `extracted/` 与 `game/` 中。
 
-## 社区进展 · 2026 年 12 月 1 日
+## 社区进展 · 2026 年 12 月 2 日
 
-探索、剧情、回合制战斗、角色成长、菜单、商店、小游戏与存读档均已接入。当前开发重点为技能特效对照、长流程回归和 Android / iOS 真机验收。
+探索、剧情、回合制战斗、角色成长、菜单、商店、小游戏与存读档均已接入。2026-12-02 新增统一手柄输入，覆盖地图、对话、菜单、商店、存档、战斗和小游戏；键盘、鼠标与触屏路径保持不变。当前开发重点为技能特效对照、长流程回归以及 Android / iOS / 手柄真机验收。
 
 | 可量化指标 | 当前结果 | 口径 |
 | --- | --- | --- |
@@ -14,6 +14,7 @@
 | 高清地图文件 | **206 / 206 · 100%** | 每个有效地图均有对应高清背景 |
 | 剧情指令词映射 | **58 / 58 · 100%** | 当前语料使用的调用名称均进入 VM 指令长度表 |
 | 小游戏场景接入 | **7 / 7 · 100%** | 七种小游戏均有入口与场景映射 |
+| 手柄输入覆盖 | **7 / 7 模块** | 地图、对话、菜单、商店、存档、战斗、小游戏 |
 | 历史剧情任务覆盖 | **58 / 58 项** | 2026-11-24 留存清单 T01–T58 的通过记录 |
 | 历史结局覆盖 | **3 / 3 种** | TheEnd(0)、TheEnd(1)、TheEnd(2) 的历史验收 |
 
@@ -66,6 +67,60 @@ godot --path game
 ```
 
 游戏主场景为 `game/app/main/Main.tscn`。正常启动后进入标题界面，选择“新的旅程”即可进入初始地图开始游玩。
+
+## 输入与操作
+
+游戏同时支持键盘鼠标、手柄和触屏。三套输入最终汇入同一套 InputMap 动作与界面事件，切换输入设备不会改变游戏逻辑。
+
+### 键鼠操作
+
+| 操作 | 键鼠方式 |
+| --- | --- |
+| 地图行走 | `W` `A` `S` `D` 或方向键 |
+| 点击行走、交互、确认 | 鼠标左键 |
+| 打开地图菜单、取消层级、隐藏战斗界面 | 鼠标右键 |
+| 查看物品或装备说明 | 在列表行上按住鼠标右键并移动指针 |
+| 对话、气泡继续和确认 | `Enter` / `Space` |
+| 取消、返回、跳过剧情 | `Esc` |
+| 打开或关闭地图菜单 | `Tab` |
+| 菜单、商店和结算翻页 | `PageUp` / `PageDown`、鼠标滚轮 |
+
+地图、菜单、战斗和小游戏使用原版 `Cur.JVG` 自制指针；标题界面交还系统指针。
+
+### 手柄操作
+
+手柄通过 `game/features/input/GamepadControls.gd` 统一映射到现有键鼠输入，Xbox、PlayStation 和 Switch Pro 等常见布局按物理按键位置识别：下方按键为 A、右侧为 B、左侧为 X、上方为 Y。
+
+| 手柄输入 | 游戏内行为 |
+| --- | --- |
+| 左摇杆、十字键 | 地图行走；菜单/对话选项逐项移动；战斗选格时光标移动 |
+| A | 确认；对话与气泡继续；地图上面朝目标交互；战斗中选择/打开指令 |
+| B | 取消、返回；剧情播放中跳过演出；战斗中取消菜单、选格或撤回移动 |
+| X | 卸下当前技能/装备；物品页切换分类；队伍页切换日志页；商店撤销订单 |
+| Y | 战斗隐藏/恢复界面；商店切换买/卖；菜单物品页切换说明 |
+| Start | 打开或关闭地图菜单 |
+| Back | 取消（等价 Esc） |
+| LB / RB | 菜单页切换；商店与战斗结算翻页 |
+| LT / RT / R3（商店） | 购买或出售数量 +1 / +5 / +99 |
+| 左/右摇杆（小游戏） | 虚拟指针；A 左键、B 右键、LB/RB 滚轮 |
+
+- 地图移动：左摇杆和十字键直接写入 `move_*` InputMap 动作，推杆可以连续行走。
+- 菜单导航：摇杆和十字键转成方向键事件，复用各页面现有的键盘导航逻辑。
+- 战斗操作：A 确认、B 取消，方向键驱动棋盘光标，Y 隐藏或恢复战斗界面。
+- 小游戏：只有检测到手柄输入时才接管虚拟指针，移动鼠标会立即交还鼠标控制。
+
+摇杆方向键带按住重复，手柄支持运行中热插拔。回归探针覆盖 InputMap 手柄绑定、地图移动向量、菜单/商店/对话选项导航、商店数量快捷键、存档与系统页导航、战斗指令焦点、棋盘光标和小游戏虚拟指针。
+
+```bash
+SANGUO_SAVE_ROOT=/tmp/sanguo_gamepad_probe \
+  godot --headless --path game tests/gamepad_input_probe.tscn
+```
+
+通过输出为：
+
+```text
+GAMEPAD_INPUT PASS checks=53 errors=0
+```
 
 ## 移动端
 
@@ -164,38 +219,6 @@ iOS 模拟器界面测试另有 6 项通过，字体导出检查通过。
 
 桌面预览触屏工具条可使用 `SANGUO_TOUCH=1 godot --path game`。
 
-## 手柄
-
-手柄通过 `GamepadControls` 统一映射到现有键鼠输入，Xbox、PlayStation 和 Switch Pro 等常见布局按物理按键位置识别：下方按键为 A、右侧为 B、左侧为 X、上方为 Y。
-
-| 手柄输入 | 游戏内行为 |
-| --- | --- |
-| 左摇杆、十字键 | 地图行走；菜单/对话选项逐项移动；战斗选格时光标移动 |
-| A | 确认；对话与气泡继续；地图上面朝目标交互；战斗中选择/打开指令 |
-| B | 取消、返回；剧情播放中跳过演出；战斗中取消菜单、选格或撤回移动 |
-| X | 卸下当前技能/装备；物品页切换分类；队伍页切换日志页；商店撤销订单 |
-| Y | 战斗隐藏/恢复界面；商店切换买/卖；菜单物品页切换说明 |
-| Start | 打开或关闭地图菜单 |
-| Back | 取消（等价 Esc） |
-| LB / RB | 菜单页切换；商店与战斗结算翻页 |
-| LT / RT / R3（商店） | 购买或出售数量 +1 / +5 / +99 |
-| 左/右摇杆（小游戏） | 虚拟指针；A 左键、B 右键、LB/RB 滚轮 |
-
-摇杆方向键带按住重复；小游戏只在检测到手柄输入时接管虚拟指针，移动鼠标会立即交还鼠标控制。手柄支持运行中热插拔。
-
-手柄回归：
-
-```bash
-SANGUO_SAVE_ROOT=/tmp/sanguo_gamepad_probe \
-  godot --headless --path game tests/gamepad_input_probe.tscn
-```
-
-探针覆盖 InputMap 手柄绑定、地图移动向量、菜单/商店/对话选项导航、商店数量快捷键、存档与系统页导航、战斗指令焦点、棋盘光标和小游戏虚拟指针。通过输出为：
-
-```text
-GAMEPAD_INPUT PASS checks=53 errors=0
-```
-
 ## 已实现功能
 
 ### 探索与地图
@@ -248,7 +271,7 @@ GAMEPAD_INPUT PASS checks=53 errors=0
 
 - 标题界面、主菜单、状态页、技能页、装备页、物品页、商店和小游戏界面。
 - 菜单位图字体、战斗字体、光标、悬停态和选中态资源。
-- 键鼠、触屏和手柄输入；手柄覆盖地图、对话、菜单、商店、战斗和小游戏。
+- 键鼠、触屏和手柄输入；手柄覆盖地图、对话、菜单、商店、存档、战斗和小游戏，包含战斗棋盘光标与商店数量快捷。
 - 原版地图场景的高清化背景。
 
 ## 高清化对比
@@ -337,6 +360,22 @@ godot --headless --path game tests/map_portal_hint_probe.tscn
 SCENE_ARCH PASS
 MAP_GLINT PASS checks=81 errors=0
 MAP_PORTAL_HINT PASS checks=29 errors=0
+```
+
+### 输入测试
+
+```bash
+SANGUO_SAVE_ROOT=/tmp/sanguo_gamepad_probe \
+  godot --headless --path game tests/gamepad_input_probe.tscn
+SANGUO_SAVE_ROOT=/tmp/sanguo_mobile_probe \
+  godot --headless --path game tests/mobile_input_probe.tscn
+```
+
+`gamepad_input_probe` 覆盖手柄映射、地图移动向量、菜单/商店/对话导航、战斗光标和小游戏指针；`mobile_input_probe` 覆盖单指、双指、滑动、拖动、返回和前后台恢复。典型输出：
+
+```text
+GAMEPAD_INPUT PASS checks=53 errors=0
+MOBILE_INPUT PASS checks=63 errors=0
 ```
 
 ### 场景结构检查
@@ -551,6 +590,8 @@ game/
 │   │   │                    BattleHud、BattleCommandMenu、BattleResultPanel、BattleDamageText（飘字）
 │   │   └── components/      单位、HUD、指令按钮、浮字、情报面板、选择弹窗等可复用组件场景
 │   │
+│   ├── input/                GamepadControls.gd：手柄按键桥、摇杆导航、小游戏虚拟指针
+│   │
 │   ├── story/script_runtime/ ScriptVM.tscn：原版脚本指令解释器，驱动剧情、传送、奖励与旗标
 │   │
 │   └── ui/                   界面层
@@ -584,18 +625,20 @@ game/
 │   └── data/                 原版 .dat 原始字节副本，供测试与字段核对使用
 │
 └── tests/                    回归测试
-    ├── *.gd / *.tscn         227 个探针脚本、225 个测试场景，覆盖地图、实体、战斗、存档、UI
+    ├── *.gd / *.tscn         228 个探针脚本、226 个测试场景，覆盖地图、实体、战斗、存档、UI 与输入
     ├── fixtures/             基准数据（UI 快照哈希、字体度量等）
     └── baseline/             基线输出
 ```
 
 阅读顺序建议：先看 `app/main/Main.gd` 了解组合根如何挂载场景，再看
 `features/world/map/MapScene.gd` 与 `features/battle/BattleScene.gd` 两条主玩法线，
-数据来源统一在 `core/data/GameData.gd` 与 `core/state/GameState.gd`。
+数据来源统一在 `core/data/GameData.gd` 与 `core/state/GameState.gd`。输入桥接分别看
+`features/input/GamepadControls.gd`（手柄）与 `features/ui/TouchControls.gd`（触屏）。
 
 ## 开发优先级
 
 1. 完成技能特效重置，逐项对照原版 JVG 帧和战斗表现。
 2. 完成 iOS 真机验收，验证签名、性能、音频和完整剧情流程。
 3. 在 Android 真机验收性能、音频、安全区域和完整剧情流程。
-4. 持续运行完整剧情路线，补齐剩余原版行为差异。
+4. 完成 Xbox / PlayStation / Switch Pro 手柄真机验收，确认摇杆死区、扳机和小游戏指针手感。
+5. 持续运行完整剧情路线，补齐剩余原版行为差异。

@@ -192,6 +192,10 @@ func _set_curtain_visible(showing: bool) -> void:
 ## 页面的所有元素在 43B7FC 里是**一次画完**的，没有逐行淡入，故这里也不淡入。
 func enter_page(rows: Array, money: int, drops: Array) -> void:
 	var generation := _wait_generation
+	# 43BFE8 在进入 43B7FC 前已经把标题阶段的那次确认消费掉；结算页必须重新
+	# 等待自己的确认，不能沿用标题阶段的 confirmed。
+	confirmed = false
+	waiting = true
 	_set_curtain_visible(false)
 	title_row.visible = false
 	background.visible = true
@@ -226,7 +230,9 @@ func begin_result() -> void:
 func show_lines(_block: int, _experience: Array, _drops: Array, _lines: Array) -> void:
 	begin_result()
 
-func wait_for_confirmation(wait_limit: float = -1.0) -> void:
+## hide_on_finish=false 用于 43BFE8 的标题阶段：确认后仍保留标题/幕布，
+## 让调用方进入 43B7FC 结算页；结算页自己的等待仍使用默认隐藏。
+func wait_for_confirmation(wait_limit: float = -1.0, hide_on_finish: bool = true) -> void:
 	var generation := _wait_generation
 	var waited := 0.0
 	while generation == _wait_generation and not confirmed:
@@ -236,8 +242,9 @@ func wait_for_confirmation(wait_limit: float = -1.0) -> void:
 		waited += get_process_delta_time()
 	if generation != _wait_generation:
 		return
-	waiting = false
-	visible = false
+	if hide_on_finish:
+		waiting = false
+		visible = false
 
 func cancel_wait() -> void:
 	_wait_generation += 1

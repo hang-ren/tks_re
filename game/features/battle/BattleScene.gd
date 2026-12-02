@@ -36,6 +36,8 @@ const ACTION_TICK_SECONDS := 0.06
 const TRAP_TKACT_BASE := 0x227
 const CAMERA_SCROLL_STEP := 16.0
 const CAMERA_SCROLL_SHIFT_STEP := 24.0
+const ACTOR_CAMERA_SAFE_AREA := Rect2(120, 110, 400, 260)
+const CAMERA_FOLLOW_SECONDS := 0.26
 const RANDOM_BATTLE_EFFECT_DENSITY_MIN_PERCENT := 1
 const RANDOM_BATTLE_EFFECT_DENSITY_MAX_PERCENT := 10
 const MAX_BATTLEFIELD_TRIGGERS_PER_UNIT := 3
@@ -109,6 +111,7 @@ var _font: Font = BATTLE_FONT
 var _state := "idle"
 var _camera_offset := Vector2.ZERO
 var _camera_tick_accum := 0.0
+var _camera_follow_tween: Tween = null
 var _hovered_status_node_id := -1
 var _turn_serial := 0
 var _round := 1
@@ -826,6 +829,7 @@ func _update_occupied() -> void:
 func _layout_board() -> void:
 	# The original draws WSC pixels into a clipped 640x480 viewport. Unit
 	# spacing and sprite frames therefore keep their source pixel dimensions.
+	_cancel_camera_follow()
 	stage.scale = Vector2.ONE
 	_camera_offset.x = clampf(_camera_offset.x, 0.0, maxf(0.0, float(map_width) - BOARD_AREA.size.x))
 	_camera_offset.y = clampf(_camera_offset.y, 0.0, maxf(0.0, float(map_height) - BOARD_AREA.size.y))
@@ -847,6 +851,7 @@ func _focus_camera_on(unit: Dictionary) -> void:
 ## 把相机移到能同时看见给定格子的位置（取其像素包围盒的中心）。
 ## 受地图边界 clamp 约束；只滚到让包围盒尽量落在视口内的程度。
 func _focus_camera_on_cells(cells: Array) -> void:
+	_cancel_camera_follow()
 	var min_px := Vector2(INF, INF)
 	var max_px := Vector2(-INF, -INF)
 	var any := false
@@ -867,6 +872,43 @@ func _focus_camera_on_cells(cells: Array) -> void:
 		maxf(0.0, float(map_height) - BOARD_AREA.size.y))
 	stage.position = -_camera_offset
 	_redraw_board()
+
+## 行动者移动时只在越过安全区后平滑跟随，避免每格强制居中造成镜头抖动。
+func _follow_camera_actor(unit: Dictionary, duration: float = CAMERA_FOLLOW_SECONDS) -> void:
+	if unit.is_empty():
+		return
+	var cell: Vector2i = unit.get("cell", Vector2i(-1, -1))
+	if cell.x < 0 or cell.y < 0:
+		return
+	var actor_px := cell_to_px(cell.x, cell.y)
+	if ACTOR_CAMERA_SAFE_AREA.has_point(actor_px - _camera_offset):
+		return
+	var target := actor_px - BOARD_AREA.size * 0.5
+	target.x = clampf(target.x, 0.0,
+		maxf(0.0, float(map_width) - BOARD_AREA.size.x))
+	target.y = clampf(target.y, 0.0,
+		maxf(0.0, float(map_height) - BOARD_AREA.size.y))
+	_tween_camera_offset(target, duration)
+
+func _tween_camera_offset(target: Vector2, duration: float) -> void:
+	_cancel_camera_follow()
+	if target.is_equal_approx(_camera_offset):
+		return
+	_camera_follow_tween = create_tween()
+	# 每个移动步的时长一致；线性补间可以跨格保持同一速度，避免每格重新
+	# Ease-out 造成“走一下、停一下”的节奏。
+	_camera_follow_tween.set_trans(Tween.TRANS_LINEAR)
+	_camera_follow_tween.tween_method(_apply_camera_offset, _camera_offset, target,
+		maxf(0.01, duration))
+
+func _apply_camera_offset(value: Vector2) -> void:
+	_camera_offset = value
+	stage.position = -_camera_offset
+
+func _cancel_camera_follow() -> void:
+	if _camera_follow_tween != null and _camera_follow_tween.is_valid():
+		_camera_follow_tween.kill()
+	_camera_follow_tween = null
 
 func cell_from_screen(pos: Vector2) -> Vector2i:
 	# InputEvent positions are local to BattleScene. Convert to map pixels,
@@ -920,6 +962,7 @@ func _advance_battle_camera(delta: float, mouse_pos: Vector2) -> bool:
 	if direction == Vector2.ZERO:
 		_camera_tick_accum = 0.0
 		return false
+	_cancel_camera_follow()
 	_camera_tick_accum += delta
 	var moved := false
 	while _camera_tick_accum >= ACTION_TICK_SECONDS:
@@ -941,6 +984,7 @@ func _advance_battle_camera(delta: float, mouse_pos: Vector2) -> bool:
 func pan_camera(relative: Vector2) -> void:
 	if not visible or result_root.waiting:
 		return
+	_cancel_camera_follow()
 	_camera_offset.x = clampf(_camera_offset.x - relative.x,
 		0.0, maxf(0.0, float(map_width) - BOARD_AREA.size.x))
 	_camera_offset.y = clampf(_camera_offset.y - relative.y,
@@ -955,8 +999,9 @@ func _update_battle_hover(mouse_pos: Vector2) -> void:
 	# 原版 `4371DC` 在战斗主循环**每帧**对状态 2/3、10/11、14/15、22/23、40~43
 	# 调 `449F84(鼠标悬停格 0x82432C/0x824330)`，由它单独推进 `9D6F56` 指向单位的
 	# 朝向。重制版原来只在出手瞬间与移动每步改朝向，所以鼠标扫过时角色不转身。
-	# 这里在「选移动格/选目标」阶段对当前行动单位逐帧跟随悬停格转向。
-	var show_hover := _state in ["select_move", "select_target", "select_cell"] \
+	# 这里在查看/菜单/选格阶段对当前行动单位逐帧跟随悬停格转向，并保持
+	# 鼠标格框；菜单打开时也应在战场上看到指针矩形。
+	var show_hover := _state in ["inspect", "menu", "select_move", "select_target", "select_cell"] \
 		and inside_board
 	# 只在**真人操作**时跟随：自动/托管模式（SANGUO_AUTO、SANGUO_BATTLE_AUTO、
 	# SANGUO_BATTLE_AUTOPLAY）没有真实鼠标，若也逐帧改朝向，会把 `facing` 写进
@@ -1643,7 +1688,7 @@ func _player_turn(unit: Dictionary) -> void:
 		overlay.active_cell = Vector2i(-1, -1)
 		_redraw_board()
 		_clear_commands()
-		_show_action_name("飄 行")
+		_show_action_name("飙 行")
 		hint_label.text = "可再移动一次"
 		turn_signal_serial = _turn_signal_serial
 		await _wait_for_unit_turn(turn_signal_serial, generation)
@@ -1651,6 +1696,7 @@ func _player_turn(unit: Dictionary) -> void:
 			return
 		await _commit_player_movement(unit)
 		_extra_move_only = false
+		_show_action_name("")
 
 func _wait_for_unit_turn(previous_serial: int, generation: int) -> void:
 	while generation == _battle_generation and previous_serial == _turn_signal_serial:
@@ -3767,9 +3813,13 @@ func _ai_extra_movement(unit: Dictionary, generation: int) -> void:
 	var path := BattleAI.movement_path(reachable, field)
 	if path.size() <= 1:
 		return
+	_show_action_name("飙 行")
+	hint_label.text = "可再移动一次"
 	await _move_unit_along(unit, path)
 	if generation != _battle_generation:
 		return
+	_show_action_name("")
+	hint_label.text = ""
 
 ## sub_4458B0 / 43E980 中按技能索引硬编码的独特机制。
 ## 返回 true 表示该技能已完全处理，不再走通用伤害流程。
@@ -4688,7 +4738,7 @@ func _undo_player_movement() -> void:
 	active["moved_steps"] = int(preview.moved_steps)
 	_face_unit(active, int(preview.facing))
 	_move_unit_to_cell(active, preview.cell)
-	_focus_camera_on(active)
+	_follow_camera_actor(active, 0.18)
 	_moved = false
 	_on_move_pressed()
 
@@ -4776,8 +4826,8 @@ func _move_unit_along(unit: Dictionary, path: Array, preview_only: bool = false)
 		_update_occupied()
 		if unit == active:
 			overlay.active_cell = next
-		# 逐格跟随行动者，避免长距离移动把行动者带出 640×480 视野。
-		_focus_camera_on(unit)
+		# 越过镜头的安全区后才平滑跟随，避免逐格硬居中造成晃动和错位感。
+		_follow_camera_actor(unit)
 	if not preview_only and bool(unit["alive"]):
 		await _settle_movement(unit, path, _grid_dist(path[0], unit["cell"]))
 	_set_anim(unit, "idle")
@@ -5162,6 +5212,15 @@ func _show_result(result: int) -> void:
 	var rows: Array = []
 	var drops: Array = []
 	var money := 0
+	# 43BFE8 的标题/幕布在 11 帧滑入后进入按键循环，直到收到确认键
+	# （`DAT_0078e24e` 为 1/7）才返回；胜利时再进入 43B7FC，结算页本身
+	# 仍要再等一次确认。这里保留同一语义：标题阶段和结算页分别等待。
+	# headless/自动托管没有真人输入，继续使用有界等待。
+	var human_can_click := result != 0 and DisplayServer.get_name() != "headless" \
+		and not _auto_mode and not _debug_auto and not _debug_autoplay
+	var wait_limit := -1.0 if human_can_click else 1.2
+	if OS.get_environment("SANGUO_BATTLE_HOLD_RESULT") == "1":
+		wait_limit = 60.0 if human_can_click else 1.2
 	if result == 1:
 		result_sprite = 12
 		var living := _living_allies()
@@ -5175,6 +5234,10 @@ func _show_result(result: int) -> void:
 	_clear_commands()
 	_battle_hud_visible(false)
 	await result_root.play_title_intro(result_sprite)
+	# 43BFE8 的标题阶段不能直接 `enter_page`：原版会停在「获胜/战败」标题
+	# 和幕布上，等待玩家按键/点击后才继续。旧的实现让胜利标题只显示
+	# 0.66 秒就切到结算页，视觉上就是「提示停留太短」。
+	await result_root.wait_for_confirmation(wait_limit, false)
 	if generation != _battle_generation:
 		return
 	if result == 1:
@@ -5197,18 +5260,12 @@ func _show_result(result: int) -> void:
 		var image := get_viewport().get_texture().get_image()
 		var shot_err := image.save_png(result_shot)
 		print("[battle] result shot=", result_shot, " err=", shot_err)
-	# 真人模式：**无限等待点击**（原版「按键/点击继续」；用户要求结算页不自动消失）。
-	# 无真实输入的场景必须给有界等待，否则战斗永远不返回：
-	#   · 自动/托管（SANGUO_AUTO / SANGUO_BATTLE_AUTO / SANGUO_BATTLE_AUTOPLAY）
-	#   · headless 回归探针（`--headless` 下没有人能点结算页）
-	# story_pilot 的 `while battle.visible and ticks < deadline`（8~15 秒）
-	# 就是被「headless 也无限等待」卡住的。
-	var human_can_click := result != 0 and DisplayServer.get_name() != "headless" \
-		and not _auto_mode and not _debug_auto and not _debug_autoplay
-	var wait_limit := -1.0 if human_can_click else 1.2
-	if OS.get_environment("SANGUO_BATTLE_HOLD_RESULT") == "1":
-		wait_limit = 60.0 if human_can_click else 1.2
-	await result_root.wait_for_confirmation(wait_limit)
+	if result == 1:
+		# 43B7FC 的 lm.gxp 结算页仍由玩家按键/点击关闭。
+		await result_root.wait_for_confirmation(wait_limit)
+	else:
+		# 失败/逃跑没有结算页；标题阶段已确认，直接收起。
+		result_root.cancel_wait()
 
 ## 43B2D4 的结算行：行号用原版单位数组下标（= 队伍槽位），不压缩空位。
 ## 原版把「存活单位」逐个画在 y=79+42*i，阵亡/空槽位留空。
@@ -5419,6 +5476,7 @@ func _restore_scene_bgm() -> void:
 
 func _cleanup() -> void:
 	_battle_generation += 1
+	_cancel_camera_follow()
 	BATTLE_STATUS_FLOAT.clear(hud_root)
 	for unit in units:
 		var node: Node = unit.get("node")

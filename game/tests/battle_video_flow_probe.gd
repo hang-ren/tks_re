@@ -274,6 +274,9 @@ func _ready() -> void:
 	await _wait_state("select_move")
 	_check(_battle._extra_move_only and not _battle.cmd_root.get_node("Panel").visible,
 		"extra movement has a dedicated movement-only phase")
+	_check(_battle._selection_action_name == "飙 行"
+		and _battle.battle_hud.action_frame.visible,
+		"extra movement shows 飙行 in the top-left action frame")
 	var before := _turns_done
 	var extra_destination: Vector2i = unit.cell
 	for cell: Vector2i in _battle._reachable:

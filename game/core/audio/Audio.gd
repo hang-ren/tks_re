@@ -29,9 +29,16 @@ var _bgm_muted := false
 var _sfx_volume := 4
 var _bgm_volume := 5
 var _shutdown_requested := false
+var _background_suspended := false
+var _master_mute_before_suspend := false
+var _suspended_players: Array[AudioStreamPlayer] = []
+var _suspended_videos: Array[VideoStreamPlayer] = []
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
 
 func _exit_tree() -> void:
-	_release_audio()
+	_stop_all_audio()
 
 func _release_audio() -> void:
 	# The polyphonic playback is held both by the player and this service.
@@ -48,8 +55,90 @@ func _release_audio() -> void:
 func shutdown() -> void:
 	## 调用者 await 后再退出；autoload 由 SceneTree 正常销毁。
 	_shutdown_requested = true
-	_release_audio()
+	_stop_all_audio()
 	await get_tree().create_timer(SHUTDOWN_DRAIN_SECONDS, true, false, true).timeout
+
+func _notification(what: int) -> void:
+	match what:
+		NOTIFICATION_APPLICATION_PAUSED:
+			suspend_audio()
+		NOTIFICATION_APPLICATION_RESUMED:
+			resume_audio()
+		NOTIFICATION_WM_CLOSE_REQUEST:
+			_stop_all_audio()
+
+## 切后台时暂停所有音频和视频，避免 iOS/Android 在后台继续出声。
+func suspend_audio() -> void:
+	if _shutdown_requested or _background_suspended:
+		return
+	_background_suspended = true
+	_suspended_players.clear()
+	_suspended_videos.clear()
+	for node in _audio_nodes():
+		var player := node as AudioStreamPlayer
+		if player == null or not player.playing or player.stream_paused:
+			continue
+		player.stream_paused = true
+		_suspended_players.append(player)
+	for node in _video_nodes():
+		var video := node as VideoStreamPlayer
+		if video == null or video.stream == null or video.paused:
+			continue
+		video.paused = true
+		_suspended_videos.append(video)
+	var master := AudioServer.get_bus_index("Master")
+	if master >= 0:
+		_master_mute_before_suspend = AudioServer.is_bus_mute(master)
+		AudioServer.set_bus_mute(master, true)
+
+func resume_audio() -> void:
+	if not _background_suspended or _shutdown_requested:
+		return
+	_background_suspended = false
+	for player in _suspended_players:
+		if is_instance_valid(player):
+			player.stream_paused = false
+	for video in _suspended_videos:
+		if is_instance_valid(video):
+			video.paused = false
+	_suspended_players.clear()
+	_suspended_videos.clear()
+	var master := AudioServer.get_bus_index("Master")
+	if master >= 0:
+		AudioServer.set_bus_mute(master, _master_mute_before_suspend)
+
+## 退出时停止场景树内所有音频源，包括对白配音和片尾视频，
+## 不再只依赖 Audio 自己的两个播放器。
+func _stop_all_audio() -> void:
+	_background_suspended = false
+	_suspended_players.clear()
+	_suspended_videos.clear()
+	var master := AudioServer.get_bus_index("Master")
+	if master >= 0:
+		AudioServer.set_bus_mute(master, true)
+	_release_audio()
+	for node in _audio_nodes():
+		var player := node as AudioStreamPlayer
+		if player == null:
+			continue
+		player.stop()
+		player.stream = null
+	for node in _video_nodes():
+		var video := node as VideoStreamPlayer
+		if video == null:
+			continue
+		video.stop()
+		video.stream = null
+
+func _audio_nodes() -> Array:
+	if get_tree() == null:
+		return []
+	return get_tree().root.find_children("*", "AudioStreamPlayer", true, false)
+
+func _video_nodes() -> Array:
+	if get_tree() == null:
+		return []
+	return get_tree().root.find_children("*", "VideoStreamPlayer", true, false)
 
 
 ## 菜单点击音：原版所有菜单交互都用 SSF 轨 0。

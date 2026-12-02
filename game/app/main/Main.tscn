@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://bugxria22y8m6"]
 
+[ext_resource type="Script" uid="uid://dsmw7rj1l6thf" path="res://features/input/GamepadControls.gd" id="1_gamepad"]
 [ext_resource type="Script" uid="uid://dx1i8cmh4qwtv" path="res://app/main/Main.gd" id="1_main"]
-[ext_resource type="Script" path="res://features/input/GamepadControls.gd" id="1_gamepad"]
 [ext_resource type="PackedScene" path="res://features/battle/BattleScene.tscn" id="scene_Battle"]
 [ext_resource type="PackedScene" path="res://app/diagnostics/MainDiagnostics.tscn" id="scene_Diagnostics"]
 [ext_resource type="PackedScene" path="res://features/ui/DialogueBox.tscn" id="scene_Dialogue"]
@@ -25,7 +25,7 @@ unique_name_in_owner = true
 [node name="GameCursor" parent="." unique_id=1469251741 instance=ExtResource("scene_GameCursor")]
 unique_name_in_owner = true
 
-[node name="GamepadControls" type="Node" parent="."]
+[node name="GamepadControls" type="Node" parent="." unique_id=63968025]
 unique_name_in_owner = true
 process_mode = 3
 script = ExtResource("1_gamepad")
@@ -76,7 +76,7 @@ grow_vertical = 2
 [node name="Diagnostics" parent="." unique_id=800732942 instance=ExtResource("scene_Diagnostics")]
 unique_name_in_owner = true
 
-[node name="TouchControls" parent="." instance=ExtResource("scene_Touch")]
+[node name="TouchControls" parent="." unique_id=566440650 instance=ExtResource("scene_Touch")]
 unique_name_in_owner = true
 
 [connection signal="load_cancelled" from="UILayer/GameMenu" to="." method="_on_title_load_cancelled"]

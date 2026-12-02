@@ -131,6 +131,8 @@ func _run() -> void:
 			break
 	_check(found_empty_hover, "visible empty hover fixture exists")
 	battle._update_battle_hover(empty_hover_point)
+	_check(battle.overlay.show_hover,
+		"hover frame still follows the pointer while the action menu is open")
 	_check(battle.battle_hud.name_label.text == String(battle.active.name),
 		"empty-cell hover falls back to the acting unit")
 

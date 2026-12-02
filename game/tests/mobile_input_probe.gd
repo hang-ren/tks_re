@@ -38,6 +38,7 @@ func _ready() -> void:
 	await _test_battle_camera()
 	await _test_background()
 	_test_save()
+	await _test_exit_audio_cleanup()
 	for error in _errors:
 		push_error(error)
 	print("MOBILE_INPUT ", "PASS" if _errors.is_empty() else "FAIL",
@@ -240,6 +241,23 @@ func _test_battle_camera() -> void:
 	battle.hide()
 
 func _test_background() -> void:
+	var audio_probe := AudioStreamPlayer.new()
+	audio_probe.stream = Assets.load_wav("audio/wav/SSF/000.wav")
+	add_child(audio_probe)
+	audio_probe.play()
+	await get_tree().process_frame
+	var master := AudioServer.get_bus_index("Master")
+	var master_was_muted := AudioServer.is_bus_mute(master)
+	Audio.notification(NOTIFICATION_APPLICATION_PAUSED)
+	_check(audio_probe.stream_paused and AudioServer.is_bus_mute(master),
+		"backgrounding pauses every audio player and mutes the master bus")
+	Audio.notification(NOTIFICATION_APPLICATION_RESUMED)
+	_check(not audio_probe.stream_paused \
+			and AudioServer.is_bus_mute(master) == master_was_muted,
+		"foregrounding resumes audio and restores the master mute state")
+	audio_probe.stop()
+	audio_probe.queue_free()
+
 	await _screen_touch(Vector2(300, 300), true)
 	await _screen_touch(Vector2(380, 300), true, 1)
 	var was_paused := get_tree().paused
@@ -268,6 +286,20 @@ func _test_save() -> void:
 	GameState.money = 9
 	_check(GameState.load_game(8) and GameState.money == 12345,
 		"loading from the mobile user directory restores game state")
+
+func _test_exit_audio_cleanup() -> void:
+	var audio_probe := AudioStreamPlayer.new()
+	audio_probe.stream = Assets.load_wav("audio/wav/SSF/000.wav")
+	add_child(audio_probe)
+	audio_probe.play()
+	await get_tree().process_frame
+	Audio._stop_all_audio()
+	var master := AudioServer.get_bus_index("Master")
+	_check(not audio_probe.playing and audio_probe.stream == null,
+		"exit cleanup stops external audio players")
+	_check(AudioServer.is_bus_mute(master),
+		"exit cleanup mutes the master bus before process termination")
+	audio_probe.queue_free()
 
 func _tap(position: Vector2) -> void:
 	await _screen_touch(position, true)

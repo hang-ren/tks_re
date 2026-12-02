@@ -86,15 +86,20 @@ func _run() -> void:
 
 func _check_movement_camera_follow() -> void:
 	var unit: Dictionary = _battle.allies[0]
+	var saved_mov := int(unit.mov)
+	unit["mov"] = 10
 	var paths := _battle._compute_reachable(unit)
-	var path: Array = []
+	var short_path: Array = []
+	var long_path: Array = []
 	for target in paths:
 		var candidate: Array = paths[target]
-		if candidate.size() >= 2:
-			path = [candidate[0], candidate[1]]
-			break
-	if path.is_empty():
-		_check(false, "a one-step movement path exists for the camera-follow fixture")
+		if short_path.is_empty() and candidate.size() >= 2:
+			short_path = [candidate[0], candidate[1]]
+		if candidate.size() > long_path.size():
+			long_path = candidate
+	if short_path.is_empty() or long_path.size() < 5:
+		_check(false, "movement-camera fixture has short and long paths")
+		unit["mov"] = saved_mov
 		return
 	var origin: Vector2i = unit.cell
 	var saved := {
@@ -108,11 +113,36 @@ func _check_movement_camera_follow() -> void:
 		"moved_steps": int(unit.get("moved_steps", 0)),
 	}
 	_battle.active = unit
-	await _battle._move_unit_along(unit, path, true)
-	_check(unit.cell == Vector2i(path[1])
-			and _battle._camera_offset.distance_to(_expected_offset(unit.cell)) < 0.01,
-		"movement keeps the camera centered on the actor after each step")
+	_battle._focus_camera_on(unit)
+	var centered_offset := _battle._camera_offset
+	await _battle._move_unit_along(unit, short_path, true)
+	_check(_battle._camera_offset.is_equal_approx(centered_offset),
+		"a nearby step stays inside the camera safe area and does not shake")
+
 	_battle._move_unit_to_cell(unit, origin)
+	_battle._focus_camera_on(unit)
+	var done := [false]
+	_run_camera_movement(unit, long_path, done)
+	var max_frame_delta := 0.0
+	var previous_offset := _battle._camera_offset
+	while not bool(done[0]):
+		await get_tree().process_frame
+		max_frame_delta = maxf(max_frame_delta,
+			previous_offset.distance_to(_battle._camera_offset))
+		previous_offset = _battle._camera_offset
+	await get_tree().create_timer(0.4).timeout
+	var actor_screen := _battle.cell_to_px(unit.cell.x, unit.cell.y) - _battle._camera_offset
+	_check(unit.cell == Vector2i(long_path.back()),
+		"long movement still reaches its destination")
+	_check(_battle.BOARD_AREA.has_point(actor_screen),
+		"long movement keeps the actor inside the viewport")
+	_check(not _battle._camera_offset.is_equal_approx(centered_offset),
+		"long movement pans the camera after crossing the safe area")
+	_check(max_frame_delta < 32.0,
+		"camera follow is interpolated instead of snapping once per cell (max %.1f px)"
+			% max_frame_delta)
+	_battle._move_unit_to_cell(unit, origin)
+	unit["mov"] = saved_mov
 	unit["facing"] = saved["facing"]
 	unit["anim_group"] = saved["anim_group"]
 	unit["anim_kind"] = saved["anim_kind"]
@@ -122,6 +152,10 @@ func _check_movement_camera_follow() -> void:
 	unit["moved_steps"] = saved["moved_steps"]
 	_battle._set_unit_frame(unit, true)
 	_battle._focus_camera_on(unit)
+
+func _run_camera_movement(unit: Dictionary, path: Array, done: Array) -> void:
+	await _battle._move_unit_along(unit, path, true)
+	done[0] = true
 
 func _run_battle_loop() -> void:
 	_loop_result = await _battle._battle_loop()

@@ -91,7 +91,9 @@ func _process(delta: float) -> void:
 	if not _waiting_for_result():
 		return
 	_result_elapsed += delta
-	var settle_delay: float = 4.0 if not OS.get_environment("SANGUO_RESULT_SHOT").is_empty() else 2.2
+	# 43BFE8 标题阶段和 43B7FC 结算页现在各等待一次确认；无头模式下
+	# 两次有界等待合计约 3.1 秒。这里在面板仍可见时采样，不能等到 4 秒。
+	var settle_delay: float = 2.5
 	if _result_elapsed < settle_delay:
 		return
 	_done = true

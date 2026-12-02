@@ -45,7 +45,7 @@ func _ready() -> void:
 	battle.grid.resize(1024)
 	battle.grid.fill(255)
 	for cell in [Vector2i(2, 2), Vector2i(3, 2), Vector2i(4, 2), Vector2i(9, 9)]:
-		battle.grid[cell.y * 32 + cell.x] = 0
+		battle.grid[cell.y * 32 + cell.x] = 1
 	battle._init_effect_terrain()
 	battle._obstacle_cells.clear()
 	battle._occupied = {Vector2i(3, 2): true}

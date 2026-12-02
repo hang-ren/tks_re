@@ -41,17 +41,26 @@ func _ready() -> void:
 	add_child(main)
 	await _frames(8)
 	main.current_map.set_process(false)
+	GameState.money = 1800
+	_check(GameState.save_game(8), "the isolated slot-eight fixture saves")
+	var title = main.title_screen
+	title.open()
+	await _frames()
+	_check(not title._continue_button.disabled and title._latest_slot() == 8,
+		"the title detects a save in any of the nine slots")
 	for slot in range(1, 5):
 		GameState.money = 1000 + slot * 100
 		GameState.flags[2099] = slot
 		_check(GameState.save_game(slot) and GameState.save_native(slot),
 			"the isolated slot fixture saves in both formats")
-	var title = main.title_screen
 	var pilot = main.diagnostics.get_node("StoryPilot")
 	var game_menu = main.game_menu
 
 	title.open()
 	await _frames()
+	var new_art: TextureRect = title._new_button.get_node("Art")
+	_check(new_art.texture == title._new_button.get_meta("idle"),
+		"the focused start button keeps its idle art until it is hovered")
 	var title_state: Dictionary = pilot.snapshot(true).title_ui
 	var continue_entry: Dictionary = {}
 	for entry: Dictionary in title_state.get("menu", []):

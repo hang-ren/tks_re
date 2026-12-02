@@ -35,7 +35,8 @@ const DIRS := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
 const ACTION_TICK_SECONDS := 0.06
 const CAMERA_SCROLL_STEP := 16.0
 const CAMERA_SCROLL_SHIFT_STEP := 24.0
-const RANDOM_BATTLE_EFFECT_DENSITY_MAX_PERCENT := 30
+const RANDOM_BATTLE_EFFECT_DENSITY_MIN_PERCENT := 1
+const RANDOM_BATTLE_EFFECT_DENSITY_MAX_PERCENT := 10
 const MAX_BATTLEFIELD_TRIGGERS_PER_UNIT := 3
 const RANDOM_BATTLE_TREASURE_ITEMS := [101, 102, 103, 107, 108, 109, 110, 115, 116, 117, 118]
 const RANDOM_BATTLE_TREASURE_BUFF_BITS := [5, 6, 7, 8, 9, 12]
@@ -147,6 +148,7 @@ var weather_stage: Node = null
 ## 陷阱格（skill 4-9）、障碍格（skill 197）、已揭示的宝物格（skill 240）
 var _trap_cells: Array = []
 var _obstacle_cells: Array = []
+var _obstacle_base_cells: Dictionary = {}
 var _treasure_cells: Array[Dictionary] = []
 var _intelligence_flags := 0
 var _intelligence_turns := [0, 0, 0]
@@ -304,7 +306,7 @@ func _setup_battle(id: int) -> bool:
 	if grid.size() < 1024:
 		grid = []
 		for i in 1024:
-			grid.append(0)
+			grid.append(1)
 		for y in 32:
 			for x in 32:
 				if x < 2 or y < 2 or x > 29 or y > 29:
@@ -314,6 +316,7 @@ func _setup_battle(id: int) -> bool:
 	_rewards.reset()
 	_trap_cells.clear()
 	_obstacle_cells.clear()
+	_obstacle_base_cells.clear()
 	_treasure_cells.clear()
 	_intelligence_flags = 0
 	_intelligence_turns = [0, 0, 0]
@@ -773,8 +776,7 @@ func _compute_auto_anchors() -> void:
 	var max_v := Vector2(-INF, -INF)
 	for y in 32:
 		for x in 32:
-			var index := y * 32 + x
-			if index >= grid.size() or (int(grid[index]) & 0xff) >= 128:
+			if not _cell_walkable(Vector2i(x, y)):
 				continue
 			var p := cell_to_px(x, y)
 			min_v = Vector2(minf(min_v.x, p.x), minf(min_v.y, p.y))
@@ -794,7 +796,11 @@ func _cell_walkable(cell: Vector2i) -> bool:
 	if _obstacle_cells.has(cell):
 		return false
 	var index := cell.y * 32 + cell.x
-	return index >= 0 and index < grid.size() and (int(grid[index]) & 0xff) < 128
+	if index < 0 or index >= grid.size():
+		return false
+	# sub_431428 将 WarWay 的 0/255 转为阻挡，仅把 1..5 的战场区域转为可走。
+	var terrain := int(grid[index]) & 0xff
+	return terrain > 0 and terrain < 128
 
 func _cell_occupied(cell: Vector2i) -> bool:
 	return _occupied.has(cell)
@@ -1541,6 +1547,8 @@ func _set_obstacle(cell: Vector2i, level: int) -> void:
 	var low_byte := level & 0xff
 	var signed_level := low_byte if low_byte < 128 else low_byte - 256
 	var value := (-12 - signed_level) & 0xff
+	if not _obstacle_cells.has(cell):
+		_obstacle_base_cells[cell] = int(grid[cell.y * 32 + cell.x])
 	grid[cell.y * 32 + cell.x] = value
 	_effect_terrain[cell.y * 32 + cell.x] = value if value < 128 else value - 256
 	_obstacle_cells.erase(cell)
@@ -1552,9 +1560,12 @@ func _age_obstacles() -> void:
 		var index := cell.y * 32 + cell.x
 		var value := int(grid[index])
 		if value == 254:
-			grid[index] = 0
-			_effect_terrain[index] = 0
+			var base_value := int(_obstacle_base_cells.get(cell, 0))
+			grid[index] = base_value
+			_effect_terrain[index] = -1 if base_value == 0 \
+				else (0 if base_value < 128 else base_value - 256)
 			_obstacle_cells.erase(cell)
+			_obstacle_base_cells.erase(cell)
 		else:
 			grid[index] = value + 1
 			_effect_terrain[index] = value + 1 - 256
@@ -3691,7 +3702,8 @@ func _ai_turn(unit: Dictionary) -> void:
 			await _ai_extra_movement(unit, generation)
 			if generation != _battle_generation:
 				return
-			_end_ai_turn(generation)
+			# _execute_skill 已经在其正常/特殊/召唤分支发出一次回合完成
+			# 信号；这里不能再调用 _end_ai_turn，否则 AI 施法会完成两次。
 			return
 		_add_action_time(unit, 80)
 		unit["last_skill"] = -1
@@ -4165,8 +4177,9 @@ func _initialize_random_battle_effects() -> void:
 		return
 
 	var trap_density := _battlefield_rng.randi_range(
-		0, RANDOM_BATTLE_EFFECT_DENSITY_MAX_PERCENT)
-	var trap_count := int(floor(float(base_count * trap_density) / 100.0))
+		RANDOM_BATTLE_EFFECT_DENSITY_MIN_PERCENT,
+		RANDOM_BATTLE_EFFECT_DENSITY_MAX_PERCENT)
+	var trap_count := _random_battle_effect_count(base_count, trap_density)
 	for _index in trap_count:
 		if candidates.is_empty():
 			break
@@ -4176,8 +4189,9 @@ func _initialize_random_battle_effects() -> void:
 		_trap_cells.append(_random_battle_trap(trap_cell))
 
 	var treasure_density := _battlefield_rng.randi_range(
-		0, RANDOM_BATTLE_EFFECT_DENSITY_MAX_PERCENT)
-	var treasure_count := int(floor(float(base_count * treasure_density) / 100.0))
+		RANDOM_BATTLE_EFFECT_DENSITY_MIN_PERCENT,
+		RANDOM_BATTLE_EFFECT_DENSITY_MAX_PERCENT)
+	var treasure_count := _random_battle_effect_count(base_count, treasure_density)
 	for _index in treasure_count:
 		if candidates.is_empty():
 			break
@@ -4185,6 +4199,11 @@ func _initialize_random_battle_effects() -> void:
 		var treasure_cell: Vector2i = candidates[treasure_index]
 		candidates.remove_at(treasure_index)
 		_treasure_cells.append(_random_battle_treasure(treasure_cell))
+
+func _random_battle_effect_count(base_count: int, density_percent: int) -> int:
+	if base_count <= 0 or density_percent <= 0:
+		return 0
+	return clampi(int(floor(float(base_count * density_percent) / 100.0)), 1, base_count)
 
 func _random_battle_effect_candidates() -> Array:
 	var candidates: Array = _place_candidates()
@@ -4620,6 +4639,7 @@ func _undo_player_movement() -> void:
 	active["moved_steps"] = int(preview.moved_steps)
 	_face_unit(active, int(preview.facing))
 	_move_unit_to_cell(active, preview.cell)
+	_focus_camera_on(active)
 	_moved = false
 	_on_move_pressed()
 
@@ -4706,7 +4726,8 @@ func _move_unit_along(unit: Dictionary, path: Array, preview_only: bool = false)
 		_update_occupied()
 		if unit == active:
 			overlay.active_cell = next
-			_redraw_board()
+		# 逐格跟随行动者，避免长距离移动把行动者带出 640×480 视野。
+		_focus_camera_on(unit)
 	if not preview_only and bool(unit["alive"]):
 		_settle_movement(unit, path, _grid_dist(path[0], unit["cell"]))
 	_set_anim(unit, "idle")
@@ -5358,6 +5379,7 @@ func _cleanup() -> void:
 	enemies.clear()
 	_trap_cells.clear()
 	_obstacle_cells.clear()
+	_obstacle_base_cells.clear()
 	_treasure_cells.clear()
 	_treasure_revealed = false
 	_battle_slots.clear()

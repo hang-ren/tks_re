@@ -61,6 +61,11 @@ func _wait_state(state: String) -> void:
 		await get_tree().process_frame
 	_check(_battle._state == state, "flow reaches state " + state)
 
+func _wait_turn_done() -> void:
+	var deadline := Time.get_ticks_msec() + 6000
+	while not _turn_finished and Time.get_ticks_msec() < deadline:
+		await get_tree().process_frame
+
 func _run_player_turn(unit: Dictionary) -> void:
 	_turn_finished = false
 	await _battle._player_turn(unit)
@@ -148,7 +153,7 @@ func _ready() -> void:
 	await _click(_cell_point(destination))
 	await _wait_state("menu")
 	await _command(&"defend")
-	await _frames()
+	await _wait_turn_done()
 	_check(_turn_finished and _turns_done == 1,
 		"confirmed movement completes exactly one action")
 	_check(int(unit.hp) == 10 and int(unit.mp) == 2,
@@ -177,7 +182,7 @@ func _ready() -> void:
 	await _click(_cell_point(trap_destination))
 	await _wait_state("menu")
 	await _command(&"defend")
-	await _frames()
+	await _wait_turn_done()
 	_check(_turn_finished and bool(unit.alive) and int(unit.hp) == 1
 		and _battle._trap_cells.is_empty() and unit.cell == trap_destination,
 		"movement confirmation recovers before resolving its traversed trap")

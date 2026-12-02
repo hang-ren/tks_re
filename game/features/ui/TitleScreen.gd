@@ -55,7 +55,9 @@ func _update_brush(button: Button) -> void:
 	var art: TextureRect = button.get_meta("art", null)
 	if art == null:
 		return
-	var lit: bool = not button.disabled and (button.has_focus() or button.is_hovered())
+	# 焦点仍用于键盘/手柄确认，但菜单笔锋只在鼠标实际悬停时点亮；
+	# 否则 open() 给「开始游戏」抓焦点后，它会一直像被选中。
+	var lit: bool = not button.disabled and button.is_hovered()
 	art.texture = button.get_meta("hover") if lit else button.get_meta("idle")
 	# 1:1 摆放，不经缩放重采样，原版笔锋才不会被糊掉
 	art.size = Vector2(art.texture.get_width(), art.texture.get_height())
@@ -98,7 +100,8 @@ func open() -> void:
 func _latest_slot() -> int:
 	var best := -1
 	var best_time := -1
-	for slot in range(1, 5):
+	# 读档页共 3 页 × 3 行 = 9 个槽；首页检测也必须覆盖全部槽位。
+	for slot in range(1, 10):
 		if not GameState.has_save(slot):
 			continue
 		var path := GameState.save_path(slot)

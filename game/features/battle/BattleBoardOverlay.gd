@@ -53,12 +53,8 @@ func _draw() -> void:
 		_cell_sprite(active_cell, 24)
 	if show_hover and hover.x >= 0:
 		_cell_sprite(hover, 24)
-	for center in _traps:
-		draw_circle(center, 9.0, Color(0.9, 0.55, 0.3, 0.75))
 	for cell in _obstacles:
 		_cell_sprite(cell, 22)
-	for center in _treasures:
-		draw_circle(center, 5.0, Color(1.0, 0.85, 0.4, 0.9))
 
 func _cell_sprite(cell: Vector2i, frame: int) -> void:
 	if frame < 0 or frame >= _frames.size():

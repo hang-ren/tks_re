@@ -60,9 +60,11 @@ func _walkable(cell: Vector2i) -> bool:
 	if cell.x < 2 or cell.y < 2 or cell.x > 29 or cell.y > 29 or _source_obstacles.has(cell):
 		return false
 	var index := cell.y * SIZE + cell.x
-	# WarWay uses 0 for ordinary floor, 1..5 for placement regions, and
-	# 128..255 for blocked cells or transient obstacles.
-	return index < _source_grid.size() and (int(_source_grid[index]) & 0xff) < 128
+	# WarWay 的 0 与 255 都是场外阻挡；只有 1..5 投放区域是可走战场。
+	if index < 0 or index >= _source_grid.size():
+		return false
+	var terrain := int(_source_grid[index]) & 0xff
+	return terrain > 0 and terrain < 128
 
 func _distances(astar: AStarGrid2D, origin: Vector2i, budget: int = -1) -> Dictionary:
 	var distances := {origin: 0}

@@ -155,10 +155,8 @@ func _test_talk_b() -> void:
 	var bubbles: MapSpeechBubbles = _main.current_map.speech_bubbles
 	bubbles._talk_b_waiting = true
 	_touch._update_toolbar()
-	_check(_touch._back_button.text == "继续", "blocking speech bubbles show a continue button")
-	await _tap(_touch._back_button.get_global_rect().get_center())
-	_check(not bubbles.is_waiting_for_talk_b(), "the toolbar confirms a blocking speech bubble")
-	bubbles._talk_b_waiting = true
+	_check(not _touch._toolbar.visible and not _touch._back_button.is_visible_in_tree(),
+		"blocking speech bubbles hide the redundant toolbar continue action")
 	await _tap(Vector2(300, 300))
 	_check(not bubbles.is_waiting_for_talk_b(), "tapping the scene confirms a blocking speech bubble")
 	bubbles._talk_b_waiting = false

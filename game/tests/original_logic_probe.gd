@@ -1106,11 +1106,12 @@ func _test_random_battlefield_effects(battle: BattleScene) -> void:
 	for treasure: Dictionary in fixed_treasures:
 		battle._treasure_cells.append(treasure.duplicate(true))
 	var candidate_count := battle._random_battle_effect_candidates().size()
-	var max_random_count := int(floor(float(candidate_count) * 30.0 / 100.0))
+	var max_random_count := maxi(1, int(floor(float(candidate_count) * 10.0 / 100.0)))
 	var both_spawned := false
 	var spawned_trap: Dictionary = {}
 	var spawned_treasure: Dictionary = {}
 	var counts_in_range := true
+	var counts_are_positive := true
 	var cells_are_valid := true
 	var effect_types_are_exclusive := true
 	var saw_damage_trap := false
@@ -1172,6 +1173,8 @@ func _test_random_battlefield_effects(battle: BattleScene) -> void:
 		if random_trap_count > max_random_count \
 				or random_treasure_count > max_random_count:
 			counts_in_range = false
+		if random_trap_count < 1 or random_treasure_count < 1:
+			counts_are_positive = false
 		if random_trap_count > 0 and random_treasure_count > 0:
 			both_spawned = true
 			if spawned_trap.is_empty():
@@ -1184,8 +1187,10 @@ func _test_random_battlefield_effects(battle: BattleScene) -> void:
 					if String(treasure.get("source", "")) == "random":
 						spawned_treasure = treasure
 						break
-	_check("random_battle_effect_counts_within_30_percent",
+	_check("random_battle_effect_counts_within_10_percent",
 		counts_in_range, true)
+	_check("random_battle_effect_counts_at_least_one_percent",
+		counts_are_positive, true)
 	_check("random_battle_can_spawn_trap_and_treasure", both_spawned, true)
 	_check("random_battle_effect_cells_are_valid", cells_are_valid, true)
 	_check("random_battle_effect_types_are_exclusive",
@@ -1943,7 +1948,7 @@ func _test_filtered_party_placement(battle: BattleScene) -> void:
 	battle._cleanup()
 	battle.grid = []
 	battle.grid.resize(1024)
-	battle.grid.fill(0)
+	battle.grid.fill(1)
 	battle.battle_data = {
 		"must_chars": [1, 0, 0, 0, 0, 0],
 		"ally_xy": [5, 5, 9, 9, 10, 10],
@@ -1959,7 +1964,7 @@ func _test_enemy_slot_hole(battle: BattleScene) -> void:
 	battle._cleanup()
 	battle.grid = []
 	battle.grid.resize(1024)
-	battle.grid.fill(0)
+	battle.grid.fill(1)
 	battle.battle_data = {
 		"must_chars": [1, 0, 0, 0, 0, 0],
 		"ally_xy": [5, 5],
@@ -1981,7 +1986,7 @@ func _test_battle_placement_safety(battle: BattleScene) -> void:
 	battle.grid.fill(255)
 	for y in range(2, 30):
 		for x in range(2, 30):
-			battle.grid[y * 32 + x] = 0
+			battle.grid[y * 32 + x] = 1
 	var blocked := Vector2i(8, 8)
 	battle.grid[blocked.y * 32 + blocked.x] = 255
 	battle.battle_data = {
@@ -2935,7 +2940,7 @@ func _test_movement_skills(battle: BattleScene) -> void:
 	enemy["battle_record"]["passive2"] = 335
 	enemy["mov"] = 1
 	battle.grid.resize(1024)
-	battle.grid.fill(0)
+	battle.grid.fill(1)
 	battle._obstacle_cells.clear()
 	battle._trap_cells.clear()
 	battle._move_unit_to_cell(enemy, Vector2i(10, 10))
@@ -3201,7 +3206,7 @@ func _test_obstacle_selection(battle: BattleScene) -> void:
 	var index := cell.y * 32 + cell.x
 	var original_grid: Array = GameData.warway(battle.map_id).grid
 	var original_value := int(original_grid[index])
-	battle.grid[index] = 255
+	battle.grid[index] = original_value
 	battle._set_obstacle(cell, 2)
 	_check("a09_obstacle_encoded_level", int(battle.grid[index]), 242)
 	_check("a09_obstacle_grid_is_battle_copy", int(original_grid[index]), original_value)
@@ -3211,7 +3216,7 @@ func _test_obstacle_selection(battle: BattleScene) -> void:
 		battle._age_obstacles()
 	_check("a09_obstacle_penultimate_tick", [int(battle.grid[index]), battle._cell_walkable(cell)], [254, false])
 	battle._age_obstacles()
-	_check("a09_obstacle_expires_to_ground", [int(battle.grid[index]), battle._cell_walkable(cell)], [0, true])
+	_check("a09_obstacle_expires_to_ground", battle._cell_walkable(cell), true)
 	_check("a09_obstacle_expiry_refreshes_navigation", battle._distance_field(Vector2i(14, 10)).has(cell), true)
 	battle._set_obstacle(cell, 2)
 	battle._age_obstacles()
@@ -3292,7 +3297,7 @@ func _test_debate_reinforcement(battle: BattleScene) -> void:
 	battle._encounter_level_basis = 0
 	battle.grid.fill(255)
 	for x in 32:
-		battle.grid[2 * 32 + x] = 0
+		battle.grid[2 * 32 + x] = 1
 	var before := battle.enemies.size()
 	battle._random_encounter = true
 	caster.level = 500
@@ -3415,7 +3420,7 @@ func _test_dynamic_battle_slots(battle: BattleScene) -> void:
 	var reinforcement_slot := initial + 2
 	fixture.enemy_ids[reinforcement_slot] = 5
 	battle.battle_data = fixture
-	battle.grid.fill(0)
+	battle.grid.fill(1)
 	_check("dynamic_slots_first_reinforcement", battle._add_reinforcement(), true)
 	var first: Dictionary = battle.units.back()
 	_check("dynamic_slots_reinforcement_reserves_summons", int(first.battle_slot), reinforcement_slot)
@@ -3470,7 +3475,7 @@ func _test_dynamic_battle_slots(battle: BattleScene) -> void:
 	fixture.enemy_ids[original_enemy_slot] = 0
 	fixture.enemy_ids[initial] = 5
 	battle.battle_data = fixture
-	battle.grid.fill(0)
+	battle.grid.fill(1)
 	_check("dynamic_slots_next_battle_reinforcement", battle._add_reinforcement(), true)
 	_check("dynamic_slots_next_battle_empty_source_speed_zero", int(battle.units.back().next_time), 310)
 	battle._cleanup()

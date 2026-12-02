@@ -67,6 +67,8 @@ func _run() -> void:
 	_battle.show()
 	_battle.set_process(false)
 	_battle.black_fade.hide()
+	await _check_movement_camera_follow()
+	Engine.time_scale = 20.0
 	_battle._state = "busy"
 	# 只自动点击，不改分支：盟友仍走 _player_turn，敌方仍走 _ai_turn。
 	_battle._debug_autoplay = true
@@ -78,8 +80,48 @@ func _run() -> void:
 	_run_battle_loop()
 	await _sample_turns()
 	_battle._cleanup()
+	Engine.time_scale = 1.0
 	_battle.hide()
 	_finish()
+
+func _check_movement_camera_follow() -> void:
+	var unit: Dictionary = _battle.allies[0]
+	var paths := _battle._compute_reachable(unit)
+	var path: Array = []
+	for target in paths:
+		var candidate: Array = paths[target]
+		if candidate.size() >= 2:
+			path = [candidate[0], candidate[1]]
+			break
+	if path.is_empty():
+		_check(false, "a one-step movement path exists for the camera-follow fixture")
+		return
+	var origin: Vector2i = unit.cell
+	var saved := {
+		"cell": origin,
+		"facing": int(unit.facing),
+		"anim_group": int(unit.anim_group),
+		"anim_kind": String(unit.anim_kind),
+		"anim_frame": int(unit.anim_frame),
+		"anim_timer": float(unit.anim_timer),
+		"action_time": int(unit.get("action_time", 0)),
+		"moved_steps": int(unit.get("moved_steps", 0)),
+	}
+	_battle.active = unit
+	await _battle._move_unit_along(unit, path, true)
+	_check(unit.cell == Vector2i(path[1])
+			and _battle._camera_offset.distance_to(_expected_offset(unit.cell)) < 0.01,
+		"movement keeps the camera centered on the actor after each step")
+	_battle._move_unit_to_cell(unit, origin)
+	unit["facing"] = saved["facing"]
+	unit["anim_group"] = saved["anim_group"]
+	unit["anim_kind"] = saved["anim_kind"]
+	unit["anim_frame"] = saved["anim_frame"]
+	unit["anim_timer"] = saved["anim_timer"]
+	unit["action_time"] = saved["action_time"]
+	unit["moved_steps"] = saved["moved_steps"]
+	_battle._set_unit_frame(unit, true)
+	_battle._focus_camera_on(unit)
 
 func _run_battle_loop() -> void:
 	_loop_result = await _battle._battle_loop()
@@ -93,6 +135,10 @@ func _sample_turns() -> void:
 	var shot_ai := false
 	while Time.get_ticks_msec() < deadline and not _loop_done:
 		await get_tree().process_frame
+		# BattleScene is intentionally not processing in this probe (to keep
+		# idle random draws out of the trace), but action waits still use its
+		# 60ms clock. Advance only that clock so camera sampling stays fast.
+		_battle._action_clock += BattleScene.ACTION_TICK_SECONDS * 1000.0
 		if _loop_done:
 			break
 		if _battle._turn_serial == last_serial or _battle.active.is_empty():

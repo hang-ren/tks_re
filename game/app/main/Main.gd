@@ -24,7 +24,7 @@ const GameCursorScript := preload("res://features/ui/GameCursor.gd")
 @onready var ending_ui: EndingScreenScript = %Ending
 @onready var title_screen: TitleScreenScript = %Title
 @onready var diagnostics: MainDiagnostics = %Diagnostics
-@onready var touch_controls: TouchControls = %TouchControls
+@onready var touch_controls: TouchControls = get_node_or_null("%TouchControls")
 var play_driver: PlayScript:
 	get: return diagnostics.play_driver
 var current_map: MapScene:
@@ -51,7 +51,8 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	battle_ui.finished.connect(_on_battle_finished)
 	_setup_input()
-	touch_controls.configure(self)
+	if touch_controls != null:
+		touch_controls.configure(self)
 	diagnostics.configure(dialogue, fader, game_menu, shop_ui, battle_ui, minigame_ui, ending_ui, float_text, game_cursor)
 	diagnostics.parse_environment()
 	_setup_window()

@@ -85,10 +85,22 @@ func _run() -> void:
 	var items_src := FileAccess.get_file_as_string(
 		"res://features/ui/menu/GameMenuItemsPage.gd")
 	_check("items_use_shared_detail", items_src.contains("_draw_item_description(_state.detail_item"))
-	_check("extra_attribute_panel_removed", not items_src.contains("_draw_item_extra"))
 	var page_src := FileAccess.get_file_as_string("res://features/ui/menu/GameMenuPage.gd")
 	_check("shared_detail_uses_frame_158", page_src.contains("_blit(158, 252"))
 	_check("shared_detail_wraps_at_16", page_src.contains("350, 16, MenuFont.palette(16)"))
+	_check("shared_detail_draws_extra_panel",
+		page_src.contains("_draw_item_extra(item_id, box_y)"))
+	_check("extra_panel_uses_mu_158", page_src.contains("_mu(158)"))
+	_check("extra_panel_keeps_bottom_border", page_src.contains("StyleBoxTexture"))
+	var extra_item := 0
+	for item in GameData.item_by_index:
+		var item_id := int(item.get("item_id", -1))
+		if item_id > 0 and not GameData.item_extra_description(item_id).strip_edges().is_empty():
+			extra_item = item_id
+			break
+	_check("hidden_attribute_item_exists", extra_item > 0)
+	_check("hidden_attribute_text_nonempty",
+		GameData.item_extra_description(extra_item).strip_edges() != "")
 	var equip_src := FileAccess.get_file_as_string(
 		"res://features/ui/menu/GameMenuEquipmentPage.gd")
 	_check("equipment_use_shared_detail", equip_src.contains("_draw_item_description(_state.detail_item"))

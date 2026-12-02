@@ -170,6 +170,15 @@ func _run() -> void:
 	_check(category_button.get_node("LeftText").text == "武术"
 		and category_button.get_node("RightText").text == "技能",
 		"four-character categories split evenly across the original text columns")
+	battle.cmd_root.show_commands([[&"move", "移 動", true]])
+	var disabled_move := battle.cmd_root.get_node("Commands").get_child(0) as Button
+	var hidden_text_states := true
+	for color_name in ["font_color", "font_hover_color", "font_hover_pressed_color",
+			"font_pressed_color", "font_focus_color", "font_disabled_color"]:
+		if disabled_move.get_theme_color(color_name).a != 0.0:
+			hidden_text_states = false
+	_check(disabled_move.disabled and hidden_text_states,
+		"command rows hide the Button text layer in every state")
 	cursor.set_active(true)
 	cursor.set_shown(true)
 	var cursor_before := cursor.current_state()

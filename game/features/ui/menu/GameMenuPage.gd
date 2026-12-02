@@ -91,6 +91,31 @@ func _draw_item_description(item_id: int, visible_row: int, list_top: float) -> 
 	_blit(158, 252, box_y)
 	MenuFont.draw_wrapped(self, GameData.item_description(item_id), 262, box_y + 8,
 		350, 16, MenuFont.palette(16), box_y + 111)
+	_draw_item_extra(item_id, box_y)
+
+func _draw_item_extra(item_id: int, box_y: float) -> void:
+	var extra := GameData.item_extra_description(item_id)
+	if extra.strip_edges().is_empty():
+		return
+	var text_h := MenuFont.wrapped_line_count([{"text": extra}], 350, 16) * 16
+	var panel_h := mini(113.0, 16.0 + text_h + 16.0)
+	var panel_y := box_y + 113.0
+	if panel_y + panel_h > 452.0:
+		panel_y = maxf(38.0, box_y - panel_h)
+	var texture := _mu(158)
+	if texture != null:
+		var offset := _mu_offset(158)
+		var style := StyleBoxTexture.new()
+		style.texture = texture
+		style.texture_margin_left = 10
+		style.texture_margin_right = 10
+		style.texture_margin_top = 20
+		style.texture_margin_bottom = 16
+		draw_style_box(style,
+			Rect2(252 + offset.x, panel_y + offset.y, texture.get_width(), panel_h))
+	MenuFont.draw(self, "附加属性", 262, panel_y + 3, 16, MenuFont.palette(19))
+	MenuFont.draw_wrapped(self, extra, 262, panel_y + 19, 350, 16,
+		MenuFont.palette(16), panel_y + 19 + text_h + 4)
 
 func _mu(frame: int) -> Texture2D:
 	return _sprites.frame_texture(frame)

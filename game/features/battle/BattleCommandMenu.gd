@@ -87,7 +87,10 @@ func _add_command(text: String, row: int, callback: Callable, description: Strin
 	var transparent_text := Color(0, 0, 0, 0)
 	button.add_theme_color_override("font_color", transparent_text)
 	button.add_theme_color_override("font_hover_color", transparent_text)
+	button.add_theme_color_override("font_hover_pressed_color", transparent_text)
 	button.add_theme_color_override("font_pressed_color", transparent_text)
+	button.add_theme_color_override("font_focus_color", transparent_text)
+	button.add_theme_color_override("font_disabled_color", transparent_text)
 	var compact_text := text.replace(" ", "")
 	var left_count := (compact_text.length() + 1) / 2
 	var labels: Array[Label] = []

@@ -14,6 +14,8 @@ const NAV_REPEAT_DELAY := 0.38
 const NAV_REPEAT_INTERVAL := 0.09
 const POINTER_SPEED := 260.0
 const POINTER_DEADZONE := 0.35
+## 合成键盘事件带此标记，供只接受手柄、但不改写原键盘语义的页面识别。
+const GAMEPAD_EVENT_META := &"from_gamepad"
 
 ## 手柄按键 → 键盘按键。十字键不在这里，由 _process 的方向重复统一处理；
 ## 左右扳机在 _update_triggers 中映射为商店数量快捷键 [ / ]。
@@ -137,6 +139,7 @@ func _pulse_key(key: Key) -> void:
 		event.keycode = key
 		event.physical_keycode = key
 		event.pressed = pressed
+		event.set_meta(GAMEPAD_EVENT_META, true)
 		get_viewport().push_input(event, true)
 
 func _pulse_nav(direction: Vector2i) -> void:

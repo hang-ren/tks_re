@@ -12,6 +12,8 @@ const ENDING_PAGES := {
 }
 ## 片尾视频基名：仓库只保留转码后的 .ogv（AVI 不受 Godot 支持且体积过大）。
 const ENDING_VIDEO_BASE := "res://assets/video/TKObj"
+## GamepadControls 合成的键盘事件标记；结局页只让手柄 A 翻页，不动原键盘语义。
+const GAMEPAD_EVENT_META := &"from_gamepad"
 
 @onready var _bg: TextureRect = %Bg
 @onready var _video: VideoStreamPlayer = %Video
@@ -21,6 +23,7 @@ var _waiting_video := false
 var _page_index := 0
 var _line_index := 0
 var _text_id := 0
+var _active_touch_index := -1
 
 func _ready() -> void:
 	hide()
@@ -34,6 +37,7 @@ func show_ending(ending_id: int) -> void:
 	_page_index = 0
 	_line_index = 0
 	_text_id = 0
+	_active_touch_index = -1
 	_bg.texture = null
 	modulate.a = 1.0
 	queue_redraw()
@@ -124,10 +128,27 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
 		var mouse := event as InputEventMouseButton
 		get_viewport().set_input_as_handled()
-		if mouse.pressed and mouse.button_index == MOUSE_BUTTON_LEFT \
-				and not _waiting_video and _text_id > 0:
+		if mouse.pressed and mouse.button_index == MOUSE_BUTTON_LEFT and _can_advance():
 			_advance()
-	if event is InputEventKey:
+	elif event is InputEventScreenTouch:
+		var touch := event as InputEventScreenTouch
+		if touch.pressed:
+			if _active_touch_index < 0:
+				_active_touch_index = touch.index
+				if not touch.canceled and _can_advance():
+					_advance()
+		elif touch.index == _active_touch_index:
+			_active_touch_index = -1
+		get_viewport().set_input_as_handled()
+	elif event is InputEventKey:
 		var key := event as InputEventKey
 		if key.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE, KEY_ESCAPE]:
+			if key.pressed and not key.echo \
+					and key.has_meta(GAMEPAD_EVENT_META) \
+					and key.keycode in [KEY_ENTER, KEY_KP_ENTER] \
+					and _can_advance():
+				_advance()
 			get_viewport().set_input_as_handled()
+
+func _can_advance() -> bool:
+	return not _closing and not _waiting_video and _text_id > 0

@@ -1,5 +1,5 @@
 extends Node
-## 记事/功绩翻页输入：原版只认 sub_417F0C 的左右箭头，滚轮不改页码。
+## 记事/功绩翻页输入：左右箭头与滚轮都应翻页；历史页滚轮滚动正文。
 ## 运行：godot --headless --path game tests/menu_journal_probe.tscn（需 SANGUO_SAVE_ROOT）
 
 const MENU_SCENE := preload("res://features/ui/GameMenu.tscn")

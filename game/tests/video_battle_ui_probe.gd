@@ -47,10 +47,16 @@ func _ready() -> void:
 		and hud.mp_bar_fill.position == Vector2(144, 77)
 		and hud.hp_bar_fill.size.y == 20, "resource bars use original 20-pixel tiles")
 	hud.set_selection("攻 擊", actor)
+	await get_tree().process_frame
 	_check(not hud.info_panel_root.visible and hud.action_frame.visible
 		and hud.get_node("ActionPortrait").position == Vector2(6, 6)
 		and hud.action_frame.position == Vector2(82, 6),
 		"selection shows top actor portrait and original action title")
+	var action_face: TextureRect = hud.get_node("ActionPortrait/Face")
+	_check(action_face.size == Vector2(70, 70)
+		and action_face.expand_mode == TextureRect.EXPAND_IGNORE_SIZE
+		and action_face.stretch_mode == TextureRect.STRETCH_KEEP_ASPECT_CENTERED,
+		"4x battle portrait is fitted into the original 70x70 action square")
 	await _capture("selection_actor")
 	hud.set_selection("攻 擊", actor, enemy)
 	_check(hud.info_panel_root.visible and hud.name_label.text == String(enemy.name)

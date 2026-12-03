@@ -18,6 +18,7 @@ func _ready() -> void:
 	_menu = main.game_menu
 	await _test_skills()
 	await _test_items()
+	await _test_equipment()
 	await _test_journals()
 	await _test_close()
 	for error in _errors:
@@ -85,6 +86,34 @@ func _test_items() -> void:
 	_check(_menu._detail_item == -1 and not _menu._detail_held, "releasing right-click hides item details")
 	await _button(Vector2(610, 455), MOUSE_BUTTON_RIGHT)
 	_check(not _menu.visible, "right-clicking inventory's blank area closes the menu")
+
+func _test_equipment() -> void:
+	var picked := 0
+	for item_id in GameData.item_records:
+		var id := int(item_id)
+		if int(GameData.item(id).get("tab_code", -1)) != 2:
+			continue
+		if not GameState.can_equip_item(0, id):
+			continue
+		GameState.add_item(id, 1)
+		picked += 1
+		if picked >= 15:
+			break
+	_menu.open("equip")
+	_menu._equip_slot = 0
+	_menu._equip_row = 0
+	_menu._equip_scroll = 0
+	_menu._refresh_pages()
+	await get_tree().process_frame
+	_check(_menu._equip_candidates(2).size() > 12,
+		"the weapon fixture exceeds one visible equipment page")
+	await _button(Vector2(300, 250), MOUSE_BUTTON_WHEEL_DOWN)
+	_check(_menu._equip_scroll == 1,
+		"one real wheel event scrolls equipment exactly once")
+	await _button(Vector2(300, 250), MOUSE_BUTTON_WHEEL_UP)
+	_check(_menu._equip_scroll == 0, "the equipment wheel scrolls back to its first row")
+	_menu.close()
+	await get_tree().process_frame
 
 func _test_journals() -> void:
 	GameState.notes.clear()

@@ -11,6 +11,7 @@ signal travel_denied
 
 const PAGE_KEYS := ["status", "skills", "items", "equip", "party", "system"]
 const CONFIRMATION_PAGE := preload("res://features/ui/menu/GameMenuConfirmationPage.gd")
+const PAN_SCROLL_STEP := 0.35
 
 var _state := GameMenuState.new()
 var _data := GameMenuData.new(_state)
@@ -281,6 +282,7 @@ func _native_save_index(slot: int) -> Dictionary:
 ## 旧实现按“点一下常驻”做了持久化，桌面鼠标 press/release 一次就留下说明框，
 ## 与用户实际看到的原版行为相反。
 var _detail_held := false
+var _pan_scroll_accum := 0.0
 
 ## 原版「操作成功」确认音 SSF 5：换装/装技能成功时播放，普通点击仍是 SSF 0。
 ## 证据（tests/menu_equip_sfx_probe.gd 里有复现参数）：录像 4 处独立观测——换武器
@@ -324,12 +326,6 @@ func _on_canvas_input(event: InputEvent) -> void:
 		if mouse.button_index == MOUSE_BUTTON_RIGHT and mouse.pressed:
 			_handle_right_click(mouse.position)
 			accept_event()
-		elif mouse.button_index == MOUSE_BUTTON_WHEEL_UP and mouse.pressed:
-			_scroll(-1)
-			accept_event()
-		elif mouse.button_index == MOUSE_BUTTON_WHEEL_DOWN and mouse.pressed:
-			_scroll(1)
-			accept_event()
 		elif mouse.button_index == MOUSE_BUTTON_LEFT and mouse.pressed:
 			# 左键是"离开说明"的清除点：点行/点页签/点关闭都先收起说明框。
 			var had_detail := _detail_item >= 0 or _detail_held
@@ -344,6 +340,25 @@ func _on_canvas_input(event: InputEvent) -> void:
 			if _detail_item >= 0:
 				_detail_item = -1
 				_refresh_pages()
+
+## 菜单打开时由顶层先接收滚轮/触控板手势，避免被页面 Control 或子控件吞掉。
+## 滚轮每格正好翻一步；触控板 PanGesture 累积到阈值后翻一步，并限制每次事件最多一步。
+func _input(event: InputEvent) -> void:
+	if not visible:
+		return
+	if event is InputEventMouseButton:
+		var mouse := event as InputEventMouseButton
+		if mouse.pressed and mouse.button_index in [
+				MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+			_scroll(-1 if mouse.button_index == MOUSE_BUTTON_WHEEL_UP else 1)
+			_pan_scroll_accum = 0.0
+			get_viewport().set_input_as_handled()
+	elif event is InputEventPanGesture:
+		_pan_scroll_accum += (event as InputEventPanGesture).delta.y
+		if absf(_pan_scroll_accum) >= PAN_SCROLL_STEP:
+			_scroll(1 if _pan_scroll_accum > 0.0 else -1)
+			_pan_scroll_accum = 0.0
+		get_viewport().set_input_as_handled()
 
 func _handle_right_click(pos: Vector2) -> void:
 	if _confirmation_view.visible or _save_mode > 0 or _travel_view.visible:
@@ -401,11 +416,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		var local := _canvas.get_global_transform_with_canvas().affine_inverse() * mouse.position
 		if mouse.button_index == MOUSE_BUTTON_RIGHT and mouse.pressed:
 			_handle_right_click(local)
-			get_viewport().set_input_as_handled()
-			return
-		if mouse.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] \
-				and mouse.pressed:
-			_scroll(-1 if mouse.button_index == MOUSE_BUTTON_WHEEL_UP else 1)
 			get_viewport().set_input_as_handled()
 			return
 	if event is InputEventKey:

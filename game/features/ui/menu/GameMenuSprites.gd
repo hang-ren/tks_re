@@ -19,6 +19,14 @@ const HD_FRAME_PATHS := {
 	64: "hd/equipment/armor.webp",
 	66: "hd/equipment/accessory.webp",
 }
+## 队伍子页签与解散按钮的 8× 重建文字；逻辑尺寸仍由原版 manifest 决定。
+const HD_TEXT_FRAME_PATHS := {
+	50: "hd/menu_text/party_team.webp",
+	51: "hd/menu_text/party_notes.webp",
+	52: "hd/menu_text/party_feats.webp",
+	53: "hd/menu_text/party_history.webp",
+	54: "hd/menu_text/dismiss.webp",
+}
 
 func load_sprites() -> void:
 	var manifest = Assets.load_json("jvg/Mu/manifest.json")
@@ -37,6 +45,11 @@ func frame_texture(frame: int) -> Texture2D:
 	if PAINTED_FRAME_PATHS.has(frame):
 		return Assets.load_texture(PAINTED_FRAME_PATHS[frame])
 	return GameData.mu_frame_texture(frame)
+
+func text_frame_texture(frame: int) -> Texture2D:
+	if not HD_TEXT_FRAME_PATHS.has(frame):
+		return null
+	return Assets.load_texture(HD_TEXT_FRAME_PATHS[frame])
 
 func frame_size(frame: int) -> Vector2:
 	if frame < 0 or frame >= _mu_meta.size():

@@ -265,6 +265,8 @@ offset_right = 70.0
 offset_bottom = 70.0
 mouse_filter = 2
 texture_filter = 1
+expand_mode = 1
+stretch_mode = 5
 
 [node name="Frame" type="TextureRect" parent="ActionPortrait"]
 offset_right = 72.0

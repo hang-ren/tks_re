@@ -146,6 +146,19 @@ func _ensure_portrait_layer():
 func _portrait_begin() -> void:
 	_ensure_portrait_layer().clear_entries()
 
+## 原版位图文字的高清字模同样走独立线性过滤层，按 manifest 的逻辑矩形绘制。
+func _text_frame_blit(frame: int, x: float, y: float, alpha: float = 1.0) -> void:
+	var texture := _sprites.text_frame_texture(frame)
+	if texture == null:
+		return
+	var size := _sprites.frame_size(frame)
+	if size == Vector2.ZERO:
+		size = texture.get_size()
+	var offset := _mu_offset(frame)
+	_ensure_portrait_layer().add_entry(texture,
+		Rect2(x + offset.x, y + offset.y, size.x, size.y),
+		Color(1, 1, 1, alpha))
+
 ## 头像走独立 CanvasItem：纹理保持 4×，但按原版 70×70 逻辑矩形绘制，
 ## 并单独启用线性过滤；其余菜单像素图仍使用原来的最近邻过滤。
 func _portrait_blit(frame: int, x: float, y: float, alpha: float = 1.0) -> void:

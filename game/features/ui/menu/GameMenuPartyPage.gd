@@ -7,6 +7,7 @@ func _draw() -> void:
 	_draw_party()
 
 func _draw_party() -> void:
+	_portrait_begin()
 	if _state.team_tab == 0:
 		_panel(42, 365, 210, 15)
 		_panel(39, 210, 55, 15)
@@ -14,7 +15,7 @@ func _draw_party() -> void:
 		_panel(41, 430, 97, 15)
 		_blit(49, 215, 56, 10.0 / 32.0)
 		for i in 4:
-			_blit(50 + i, 60 * i + 215, 56)
+			_text_frame_blit(50 + i, 60 * i + 215, 56)
 
 		var members := _team_members()
 		for i in 5:
@@ -24,7 +25,7 @@ func _draw_party() -> void:
 				_text(GameData.character_name(member_id), 425, 35 * i + 273, 16)
 				_text("%3d" % int(GameState.character(member_id).get("level", 1)), 522, 35 * i + 273, 16)
 			_blit(44, 560, 35 * i + 270, 15.0 / 32.0)
-			_blit(54, 560, 35 * i + 270)
+			_text_frame_blit(54, 560, 35 * i + 270)
 
 		var wins := GameState.get_counter(GameState.COUNTER_WINS)
 		var losses := GameState.get_counter(GameState.COUNTER_LOSSES)
@@ -63,7 +64,7 @@ func _draw_party() -> void:
 	for i in 4:
 		if _state.team_tab == i:
 			_blit(49, 60 * i + 215, 56, 10.0 / 32.0)
-		_blit(50 + i, 60 * i + 215, 56)
+		_text_frame_blit(50 + i, 60 * i + 215, 56)
 
 	if _state.team_tab == 3:
 		var record := GameData.warpc(_member_id())

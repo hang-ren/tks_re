@@ -35,12 +35,13 @@ var _status_icons: Array[TextureRect] = []
 var _status_icon_paths: Array[String] = []
 var _effect_labels: Array[Label] = []
 var _display_unit: Dictionary = {}
-var _small_portraits: Array = []
 
 func configure(font: Font, wm_texture: Callable, portrait_texture: Callable) -> void:
 	_font = font
 	_portrait_texture = portrait_texture
 	_wm_texture = wm_texture
+	portrait.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_action_portrait.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	# 旧动态 Label 在应用字体之前缓存默认主题的最小高度。
 	# 场景反序列化顺序不同，恢复该下限，避免行高随迁移改变。
 	var minimum_height: float = $DefaultLabelMetrics.get_combined_minimum_size().y
@@ -108,9 +109,6 @@ func configure(font: Font, wm_texture: Callable, portrait_texture: Callable) -> 
 	$ActionPortrait/Frame.texture = wm_texture.call(6, 0)
 	$ActionPortrait/Shadow.texture = wm_texture.call(6, 1)
 	$QueueBackground.texture = wm_texture.call(9, 0)
-	var faces: Variant = Assets.load_json("jvg/Fa/manifest.json")
-	if faces is Dictionary:
-		_small_portraits = faces.get("blocks", [])
 	# 原版战场没有底部操作提示条，仅调试时显示。
 	hint_label.visible = OS.get_environment("SANGUO_BATTLE_HINT") == "1"
 
@@ -172,12 +170,7 @@ func refresh_party(active: Dictionary, units: Array) -> void:
 		var border := 3 if faction < 10 else (5 if faction < 20 else (7 if faction < 100 else 1))
 		var selected := unit == active
 		var portrait_id := int(unit.get("portrait", -1))
-		var texture: Texture2D = null
-		var block := portrait_id * 2 + 1
-		if portrait_id >= 0 and block < _small_portraits.size():
-			var frames: Array = _small_portraits[block].get("frames", [])
-			if not frames.is_empty():
-				texture = Assets.load_texture("jvg/Fa/" + String(frames[0].get("png", "")))
+		var texture := GameData.portrait_texture(portrait_id, GameData.PORTRAIT_FA_SMALL)
 		frame.configure(texture, _wm_texture.call(9, border + (1 if selected else 0)),
 			index + 1 if selected else 0, _font)
 	$QueueBackground.visible = not queue.is_empty()

@@ -27,6 +27,7 @@ func configure(face: Texture2D, border: Texture2D, rank: int, _font: Font) -> vo
 	texture = border
 	size = border.get_size() if border != null else Vector2(42, 37)
 	_face.texture = face
+	_face.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	# font 参数保留为旧接口（系统字体回退），实际绘制走原版位图字。
 	# 步进 12 = 原版 half=1 的 ASCII 步进（44B04C 的 `size >> ctx+0x41`）。
 	BATTLE_FONT.apply(_marker, &"digit24", BATTLE_FONT.palette(31), 12)

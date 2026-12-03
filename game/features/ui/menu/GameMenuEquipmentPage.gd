@@ -7,6 +7,7 @@ func _draw() -> void:
 	_draw_equip()
 
 func _draw_equip() -> void:
+	_portrait_begin()
 	var character := _character()
 	_panel(38, 465, 64, 15)
 	_blit(34, 215, 48)
@@ -17,7 +18,7 @@ func _draw_equip() -> void:
 		var frame: int = 2 * [0, 1, 2, 2][i] + 62
 		if _state.equip_slot == i:
 			_blit(83, 480, 39 * i + 58, 15.0 / 32.0)
-		_blit(frame, 483, 39 * i + 60)
+		_portrait_blit(frame, 483, 39 * i + 60)
 		var item_id := int(equipment[i]) if i < equipment.size() else -1
 		_text("空" if item_id <= 0 else GameData.item_name(item_id), 512, 39 * i + 60, 1 if item_id <= 0 else 16)
 

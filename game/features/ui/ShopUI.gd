@@ -33,6 +33,7 @@ var _active := false
 var _revision := 0
 
 func _ready() -> void:
+	super._ready()
 	_sprites = GameMenuSprites.new()
 	_sprites.load_sprites()
 	hide()
@@ -389,6 +390,7 @@ func _member_can_use(member_id: int) -> bool:
 	return (allowed & int(GameData.item(_selected_item).get("equip_type", 0))) != 0
 
 func _draw_roster() -> void:
+	_portrait_begin()
 	for row in mini(GameState.party.size(), 6):
 		var member_id := int(GameState.party[row])
 		var member := GameState.character(member_id)
@@ -407,7 +409,7 @@ func _draw_roster() -> void:
 		_text(str(mp), 128, y + 50, _hpmp_color(mp, int(member.get("max_mp", 1))), 24, enabled)
 		if not enabled:
 			_blit(0, 3, y + 7, 10.0 / 32.0)
-		_blit(_portrait_frame(member_id), 7 if enabled else 3, y + (4 if enabled else 8),
+		_portrait_blit(_portrait_frame(member_id), 7 if enabled else 3, y + (4 if enabled else 8),
 			1.0 if enabled else 15.0 / 32.0)
 
 func inspect_state(detail: bool) -> Dictionary:

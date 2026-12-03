@@ -8,17 +8,23 @@ const STAT_LABELS := [
 ]
 const STAT_KEYS := ["atk", "def", "hit", "eva", "spd", "luk", "wis", "mov"]
 const SKILL_SLOT_ICONS := [58, 58, 59, 59, 60, 61]
+const PORTRAIT_LAYER_SCENE := preload("res://features/ui/menu/GameMenuPortraitLayer.tscn")
 
 var _state: GameMenuState
 var _data: GameMenuData
 var _sprites: GameMenuSprites
+var _portrait_layer: Variant
 
 const MENU_TEXT_SCALE := 0.8
+
+func _ready() -> void:
+	_ensure_portrait_layer()
 
 func configure(state: GameMenuState, data: GameMenuData, sprites: GameMenuSprites) -> void:
 	_state = state
 	_data = data
 	_sprites = sprites
+	_ensure_portrait_layer()
 	queue_redraw()
 
 ## 分类页签几何：每格 56x24、水平间距 61（x 起点由调用方给）。
@@ -129,6 +135,43 @@ func _blit(frame: int, x: float, y: float, alpha: float = 1.0) -> void:
 		return
 	var rect := Rect2(x + _mu_offset(frame).x, y + _mu_offset(frame).y, texture.get_width(), texture.get_height())
 	self.draw_texture_rect(texture, rect, false, Color(1, 1, 1, alpha))
+
+func _ensure_portrait_layer():
+	if _portrait_layer == null:
+		_portrait_layer = PORTRAIT_LAYER_SCENE.instantiate()
+		_portrait_layer.name = "PortraitLayer"
+		add_child(_portrait_layer)
+	return _portrait_layer
+
+func _portrait_begin() -> void:
+	_ensure_portrait_layer().clear_entries()
+
+## 头像走独立 CanvasItem：纹理保持 4×，但按原版 70×70 逻辑矩形绘制，
+## 并单独启用线性过滤；其余菜单像素图仍使用原来的最近邻过滤。
+func _portrait_blit(frame: int, x: float, y: float, alpha: float = 1.0) -> void:
+	var texture := _mu(frame)
+	if texture == null:
+		return
+	var size := _sprites.frame_size(frame)
+	if size == Vector2.ZERO:
+		size = texture.get_size()
+	var offset := _mu_offset(frame)
+	_ensure_portrait_layer().add_entry(texture,
+		Rect2(x + offset.x, y + offset.y, size.x, size.y),
+		Color(1, 1, 1, alpha))
+
+## 存档页头像与等级文字有局部重叠，必须留在父 CanvasItem 的原绘制顺序里。
+func _portrait_blit_inline(frame: int, x: float, y: float,
+		alpha: float = 1.0) -> void:
+	var texture := _mu(frame)
+	if texture == null:
+		return
+	var size := _sprites.frame_size(frame)
+	if size == Vector2.ZERO:
+		size = texture.get_size()
+	var offset := _mu_offset(frame)
+	draw_texture_rect(texture, Rect2(x + offset.x, y + offset.y, size.x, size.y),
+		false, Color(1, 1, 1, alpha))
 
 func _panel(frame: int, x: float, y: float, alpha32: int = 32) -> void:
 	_blit(frame, x, y, alpha32 / 32.0)

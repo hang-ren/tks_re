@@ -1,0 +1,43 @@
+{
+  "scale": 16,
+  "content_scale": 0.85,
+  "source": "Mu frames 58-61; smooth vector redraw",
+  "slots": [
+    58,
+    58,
+    59,
+    59,
+    60,
+    61
+  ],
+  "icons": {
+    "type0_silver": {
+      "frame": 58,
+      "size": [
+        592,
+        576
+      ]
+    },
+    "type1_blue": {
+      "frame": 59,
+      "size": [
+        592,
+        576
+      ]
+    },
+    "type2_gold": {
+      "frame": 60,
+      "size": [
+        592,
+        576
+      ]
+    },
+    "type3_green": {
+      "frame": 61,
+      "size": [
+        592,
+        576
+      ]
+    }
+  }
+}

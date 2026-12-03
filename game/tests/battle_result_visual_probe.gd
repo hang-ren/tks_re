@@ -185,9 +185,11 @@ func _check_page_layout(battle: BattleScene) -> void:
 		and panel.money_label.get_global_rect().position.y == 311.0,
 		"money at right edge 571 / y 311, got %s" % str(panel.money_label.get_global_rect()))
 	var portrait0: TextureRect = row0.get_node("Portrait")
-	_check(portrait0.texture != null and portrait0.texture.get_width() == 35
-		and portrait0.texture.get_height() == 35,
-		"row0 portrait = Fa 35x35 small face")
+	_check(portrait0.texture != null
+		and portrait0.texture == GameData.portrait_texture(0, GameData.PORTRAIT_FA_SMALL)
+		and portrait0.texture.get_width() >= 35 and portrait0.texture.get_height() >= 35
+		and portrait0.size == Vector2(35, 35),
+		"row0 portrait keeps 35x35 layout with the HD small face")
 	_check(portrait0.get_global_rect().position == Vector2(88, 79),
 		"portrait frame origin = (88,79), got %s" % str(portrait0.get_global_rect().position))
 	var lvup0: TextureRect = row0.get_node("LvUp")

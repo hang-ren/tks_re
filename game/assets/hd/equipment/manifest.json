@@ -1,0 +1,26 @@
+{
+  "scale": 8,
+  "source": "jvg/Mu frames 62, 64, 66",
+  "output": "transparent lossless WebP",
+  "icons": {
+    "weapon": {
+      "source_frame": 62,
+      "source_size": [27, 27],
+      "size": [216, 216],
+      "label": "武"
+    },
+    "armor": {
+      "source_frame": 64,
+      "source_size": [25, 26],
+      "size": [200, 208],
+      "label": "防"
+    },
+    "accessory": {
+      "source_frame": 66,
+      "source_size": [26, 26],
+      "size": [208, 208],
+      "label": "飾",
+      "note": "equipment slots 3 and 4 intentionally share this icon"
+    }
+  }
+}

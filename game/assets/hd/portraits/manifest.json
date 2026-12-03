@@ -1,0 +1,26 @@
+{
+  "scale": 4,
+  "pipeline": "RealCUGAN models-se, scale=4, conservative, color match 1.0; lossless WebP",
+  "source": "jvg/Fa and jvg/Mu",
+  "variants": {
+    "fa_large": {
+      "count": 90,
+      "size": [280, 280],
+      "source": "Fa even blocks (portrait_id * 2)",
+      "use": "dialogue and battle large portrait"
+    },
+    "fa_small": {
+      "count": 90,
+      "size": [140, 140],
+      "source": "Fa odd blocks (portrait_id * 2 + 1)",
+      "use": "battle queue and result small portrait"
+    },
+    "mu": {
+      "count": 31,
+      "size": [280, 280],
+      "exception": "019.webp is 280x276 because the source frame is 70x69",
+      "source": "Mu frames 211-241",
+      "use": "menu, shop and save roster portrait"
+    }
+  }
+}

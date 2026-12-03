@@ -14,6 +14,12 @@ var ani_manifest: Dictionary = {}
 var item_records: Dictionary = {}
 var item_by_index: Array = []
 var mu_icon_frames: Array = []
+const PORTRAIT_FA_LARGE := "fa_large"
+const PORTRAIT_FA_SMALL := "fa_small"
+const PORTRAIT_MENU := "mu"
+const PORTRAIT_MENU_FRAME_BASE := 211
+const PORTRAIT_MENU_COUNT := 31
+const PORTRAIT_HD_ROOT := "hd/portraits"
 ## 技能域持有战斗记录；以下属性保留旧接口并直接返回同一份容器。
 var skill_catalog: GameSkillCatalog = GameSkillCatalog.new()
 
@@ -465,7 +471,54 @@ func item_icon_texture(icon_value: int) -> Texture2D:
 func status_icon_texture(status_id: int) -> Texture2D:
 	return mu_frame_texture(status_id + 242)
 
+## 头像统一入口：优先读取 4× 无损 WebP，缺失时回退到原版 JVG 帧。
+## Fa 大头像/小头像是两套独立裁切，不能把 70×70 直接缩成 35×35。
+func portrait_texture(portrait_id: int, kind: String = PORTRAIT_FA_LARGE) -> Texture2D:
+	if portrait_id < 0:
+		return null
+	var hd := _portrait_hd_texture(kind, portrait_id)
+	if hd != null:
+		return hd
+	match kind:
+		PORTRAIT_FA_LARGE:
+			return _fa_portrait_texture(portrait_id, false)
+		PORTRAIT_FA_SMALL:
+			return _fa_portrait_texture(portrait_id, true)
+		PORTRAIT_MENU:
+			return _mu_source_texture(PORTRAIT_MENU_FRAME_BASE + portrait_id)
+	return null
+
+func _portrait_hd_texture(kind: String, portrait_id: int) -> Texture2D:
+	var rel := "%s/%s/%03d.webp" % [PORTRAIT_HD_ROOT, kind, portrait_id]
+	if not Assets.exists(rel):
+		return null
+	return Assets.load_texture(rel)
+
+func _fa_portrait_texture(portrait_id: int, small: bool) -> Texture2D:
+	var block := portrait_id * 2 + (1 if small else 0)
+	var manifest: Variant = Assets.load_json("jvg/Fa/manifest.json")
+	if manifest == null:
+		return null
+	var blocks: Array = manifest.get("blocks", [])
+	if block < 0 or block >= blocks.size():
+		return null
+	var frames: Array = blocks[block].get("frames", [])
+	if frames.is_empty():
+		return null
+	var png := String(frames[0].get("png", ""))
+	if png.is_empty():
+		return null
+	return Assets.load_texture("jvg/Fa/" + png)
+
 func mu_frame_texture(index: int) -> Texture2D:
+	if index >= PORTRAIT_MENU_FRAME_BASE \
+			and index < PORTRAIT_MENU_FRAME_BASE + PORTRAIT_MENU_COUNT:
+		var hd := _portrait_hd_texture(PORTRAIT_MENU, index - PORTRAIT_MENU_FRAME_BASE)
+		if hd != null:
+			return hd
+	return _mu_source_texture(index)
+
+func _mu_source_texture(index: int) -> Texture2D:
 	if mu_icon_frames.is_empty():
 		var manifest = Assets.load_json("jvg/Mu/manifest.json")
 		if manifest == null:

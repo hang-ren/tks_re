@@ -5029,21 +5029,10 @@ func _refresh_all_ui() -> void:
 
 func _portrait_texture(portrait_id: int) -> Texture2D:
 	# 原版 Fa.JVG 每角色两块：2*id = 70×70 大头像、2*id+1 = 35×35 小头像。
-	# portrait_id=0 是主角，对应 Fa 块0，不能当作「无头像」跳过。
+	# portrait_id=0 是主角；GameData 优先返回 4× HD，缺失时回退原版帧。
 	if portrait_id < 0:
 		return null
-	var manifest := _manifest("Fa")
-	var blocks: Array = manifest.get("blocks", [])
-	var block := portrait_id * 2
-	if block < 0 or block >= blocks.size():
-		return null
-	var frames: Array = blocks[block].get("frames", [])
-	if frames.is_empty():
-		return null
-	var png := String(frames[0].get("png", ""))
-	if png.is_empty():
-		return null
-	return Assets.load_texture("jvg/Fa/" + png)
+	return GameData.portrait_texture(portrait_id, GameData.PORTRAIT_FA_LARGE)
 
 func _popup(
 		unit: Dictionary,

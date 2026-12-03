@@ -66,7 +66,7 @@ func _draw_save_page() -> void:
 					break
 				var frame := _portrait_frame(member_id)
 				if frame >= 0:
-					_blit(frame, 71 * v + 16, y + 46)
+					_portrait_blit_inline(frame, 71 * v + 16, y + 46)
 				var levels: Array = data.get("levels", [])
 				var level := int(levels[v]) if v < levels.size() else 1
 				_text("Lv%2d" % level, 71 * v + 16, y + 110, 20)

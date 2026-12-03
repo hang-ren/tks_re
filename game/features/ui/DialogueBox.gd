@@ -72,19 +72,14 @@ func _portrait_for_entity(entity_id: int) -> Texture2D:
 	if character_id >= 0:
 		var portrait_id := int(GameData.warpc(character_id).get("portrait", 0))
 		if portrait_id > 0:
-			var manifest = Assets.load_json("jvg/Fa/manifest.json")
-			if manifest != null:
-				var blocks: Array = manifest.get("blocks", [])
-				var block := portrait_id * 2
-				if block > 0 and block < blocks.size():
-					var frames: Array = blocks[block].get("frames", [])
-					if not frames.is_empty():
-						return Assets.load_texture("jvg/Fa/" + String(frames[0].get("png", "")))
+			return GameData.portrait_texture(portrait_id, GameData.PORTRAIT_FA_LARGE)
 	return null
 
 func _set_portrait(entity_id: int) -> void:
 	var texture := _portrait_for_entity(entity_id)
 	_portrait.texture = texture
+	_portrait.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR \
+		if texture != null else CanvasItem.TEXTURE_FILTER_NEAREST
 	_portrait_frame.visible = texture != null
 	if texture != null:
 		_text_label.position = Vector2(118, 12)

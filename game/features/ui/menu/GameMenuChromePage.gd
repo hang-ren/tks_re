@@ -22,6 +22,7 @@ func _draw_tabs() -> void:
 			rect.position.y + 5, 16)
 
 func _draw_roster() -> void:
+	_portrait_begin()
 	var party := GameState.party
 	for row in mini(party.size(), 6):
 		var member_id := int(party[row])
@@ -43,7 +44,7 @@ func _draw_roster() -> void:
 			_text("内力", 80, y + 50, 21, 24, true)
 			_text(str(hp), 128, y + 27, hp_color, 24, true)
 			_text(str(mp), 128, y + 50, mp_color, 24, true)
-			_blit(portrait, 7, y + 4)
+			_portrait_blit(portrait, 7, y + 4)
 		else:
 			_text(name, 76, y + 8, 16)
 			_text("生命", 80, y + 27, 16)
@@ -51,4 +52,4 @@ func _draw_roster() -> void:
 			_text(str(hp), 128, y + 27, hp_color)
 			_text(str(mp), 128, y + 50, mp_color)
 			_blit(0, 3, y + 7, 10.0 / 32.0)
-			_blit(portrait, 3, y + 8, 15.0 / 32.0)
+			_portrait_blit(portrait, 3, y + 8, 15.0 / 32.0)

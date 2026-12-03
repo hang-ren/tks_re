@@ -7,6 +7,7 @@ func _draw() -> void:
 	_draw_status()
 
 func _draw_status() -> void:
+	_portrait_begin()
 	var character := _character()
 	_panel(10, 460, 61, 15)
 	_panel(8, 209, 45, 10)
@@ -15,14 +16,14 @@ func _draw_status() -> void:
 
 	var equipment: Array = character.get("equipment", [])
 	for i in 4:
-		_blit([62, 64, 66, 66][i], 450, 80 + 35 * i)
+		_portrait_blit([62, 64, 66, 66][i], 450, 80 + 35 * i)
 		var item_id := int(equipment[i]) if i < equipment.size() else -1
 		if item_id > 0:
 			_text(GameData.item_name(item_id), 480, 80 + 35 * i, 16)
 
 	var slots: Array = character.get("skill_slots", [])
 	for i in 6:
-		_blit(SKILL_SLOT_ICONS[i], 450, 240 + 36 * i)
+		_portrait_blit(SKILL_SLOT_ICONS[i], 450, 240 + 36 * i)
 		var skill_id := int(slots[i]) if i < slots.size() else -1
 		if skill_id >= 0:
 			_text(GameData.skill_name(skill_id), 490, 36 * i + 247, 16)

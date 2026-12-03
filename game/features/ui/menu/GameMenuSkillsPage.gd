@@ -20,6 +20,7 @@ func _draw() -> void:
 	_draw_skills()
 
 func _draw_skills() -> void:
+	_portrait_begin()
 	var character := _character()
 	var rows := _learnable_skills(_state.skill_category, _state.skill_focus)
 	_state.skill_row = clampi(_state.skill_row, 0, maxi(0, rows.size() - 1))
@@ -39,16 +40,16 @@ func _draw_skills() -> void:
 	for i in 4:
 		if _state.skill_focus == i:
 			_blit(20, 42 * i + 219, 98)
-			_blit(58 + i, 42 * i + 220, 99)
+			_portrait_blit(58 + i, 42 * i + 220, 99)
 		else:
-			_blit(58 + i, 42 * i + 220, 99)
-			_blit(17, 42 * i + 220, 99, 15.0 / 32.0)
+			_portrait_blit(58 + i, 42 * i + 220, 99)
+			_portrait_blit(17, 42 * i + 220, 99, 15.0 / 32.0)
 
 	var slots: Array = character.get("skill_slots", [])
 	for i in 6:
 		if _state.skill_focus == i + 4:
 			_blit(20, 443, 35 * i + 65)
-		_blit(SKILL_SLOT_ICONS[i], 445, 35 * i + 65)
+		_portrait_blit(SKILL_SLOT_ICONS[i], 445, 35 * i + 65)
 		var skill_id := int(slots[i]) if i < slots.size() else -1
 		if skill_id >= 0:
 			var slot_skill_type := int(GameData.skill(skill_id).get("type", 0))

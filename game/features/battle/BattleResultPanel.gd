@@ -341,18 +341,7 @@ func _show_rows(rows: Array) -> void:
 func _face_texture(portrait: int) -> Texture2D:
 	if portrait < 0:
 		return null
-	var manifest: Dictionary = Assets.load_json("jvg/Fa/manifest.json")
-	var blocks: Array = manifest.get("blocks", [])
-	var block := portrait * 2 + 1
-	if block < 0 or block >= blocks.size():
-		return null
-	var frames: Array = blocks[block].get("frames", [])
-	if frames.is_empty():
-		return null
-	var png := String(frames[0].get("png", ""))
-	if png.is_empty():
-		return null
-	return Assets.load_texture("jvg/Fa/" + png)
+	return GameData.portrait_texture(portrait, GameData.PORTRAIT_FA_SMALL)
 
 func _refresh_items() -> void:
 	for index in ITEM_ROWS:

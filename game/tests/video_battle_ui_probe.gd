@@ -88,10 +88,14 @@ func _ready() -> void:
 		and int(hud.party_strip.get_child(2).get_meta("unit_id")) == 1001,
 		"queue excludes dead units and follows the battle scheduler tie rules")
 	var selected: TextureRect = hud.party_strip.get_child(2)
+	var selected_face: TextureRect = selected.get_node("Face")
 	_check(selected.position.y == 74 and selected.get_node("Marker").text == "3"
 		and selected.texture == battle._wm_texture(9, 2)
-		and selected.get_node("Face").texture.get_size() == Vector2(35, 35),
-		"queue uses 37-pixel rows, faction frame, actual rank and small portrait")
+		and selected_face.texture == GameData.portrait_texture(
+			int(slow.get("portrait", -1)), GameData.PORTRAIT_FA_SMALL)
+		and selected_face.texture.get_width() >= 35
+		and selected_face.size == Vector2(35, 35),
+		"queue uses 37-pixel rows, faction frame, actual rank and HD small portrait")
 	var equal := fast.duplicate()
 	equal.id = 1005
 	hud.refresh_party(fast, [equal, fast])

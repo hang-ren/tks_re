@@ -283,10 +283,13 @@ iOS 模拟器界面测试另有 6 项通过，字体导出检查通过。
 - 菜单位图字体、战斗字体、光标、悬停态和选中态资源。
 - 键鼠、触屏和手柄输入；手柄覆盖地图、对话、菜单、商店、存档、战斗、小游戏和结局页，包含战斗棋盘光标与商店数量快捷。
 - 原版地图场景的高清化背景。
+- 角色头像 4× 高清化：对话、战斗行动头像、战斗队列、结算、菜单、商店和存档页统一接入。
+- 装备栏四格图标重绘：武器、防具与两格饰品使用高分辨率文字和透明母版。
+- 技能槽四类图标重绘：银、蓝、金、绿四套技能类型图标，状态页与技能页统一使用 16× 母版。
 
 ## 高清化对比
 
-项目对原版地图进行了高清化重绘，同时保留原始尺寸地图作为数据来源。下面分别是**大地图**和**桃源乡**的对比效果，左侧为原版地图，右侧为重制版高清背景。
+项目对原版地图和角色头像进行了高清化处理，同时保留原始尺寸素材作为数据来源和回退。地图对比中左侧为原版，右侧为重制版高清背景。
 
 ### 大地图
 
@@ -295,6 +298,28 @@ iOS 模拟器界面测试另有 6 项通过，字体导出检查通过。
 ### 桃源乡
 
 ![桃源乡高清化对比](sources/map_comparison_peach.jpg)
+
+### 角色头像
+
+原版头像为 70×70 和 35×35；本次对 90 张 `Fa` 大头像、90 张 `Fa` 小头像和
+31 张 `Mu` 菜单头像做 4× 保真超分，并用独立加载入口保留原图回退。
+
+![角色头像 4× 实际尺寸对比](game/docs/runs/portrait_hd_20261203/actual_size_compare.jpg)
+
+### 装备栏图标
+
+状态页和装备页的四个槽位图标已重绘为 8× 透明母版，文字清晰度不再依赖
+原版 27px 像素字。
+
+![装备栏图标原版/重绘对比](game/docs/runs/equipment_icons_hd_20261203/equipment_icons_compare.jpg)
+
+### 技能栏图标
+
+状态页和技能页的六个技能槽使用四类原版技能图标，本次按原图形状重绘为
+平滑矢量轮廓的 16× 透明母版，并将图形缩到槽位的 85%；前两格、中间两格
+继续按原版共用同一图标。
+
+![技能栏图标原版/重绘对比](game/docs/runs/skill_icons_hd_20261203/skill_icons_compare.jpg)
 
 ## 实机演示
 
@@ -482,6 +507,7 @@ WEATHER_SHOTS PASS shots=30 failures=0
 godot --headless --path game tests/battle_behavior_probe.tscn
 godot --headless --path game tests/battle_result_visual_probe.tscn
 godot --headless --path game tests/menu_scene_probe.tscn
+godot --headless --path game tests/portrait_hd_probe.tscn
 godot --headless --path game tests/tkact_action_probe.tscn
 godot --headless --path game tests/battle_fidelity_round2_probe.tscn
 godot --headless --path game tests/menu_journal_probe.tscn
@@ -638,6 +664,9 @@ game/
 ├── assets/                   原版游戏资源（运行时按需读取，均为已解析格式）
 │   ├── jvg/                  动画帧：Cha（角色）、Ani（特效）、Aa/Af/Awk/Awt（技能与场景）、
 │   │                         wm（界面与标题字形）、Fa（头像）、Mu/Mu2（图标与状态）、MG_*（小游戏）
+│   ├── hd/portraits/         4× 头像 WebP：Fa 大/小头像与 Mu 菜单头像
+│   ├── hd/equipment/         8× 装备栏图标：武器、防具、饰品
+│   ├── hd/skills/            16× 技能槽图标：银、蓝、金、绿四类
 │   ├── grp/                  地图底图与 L1 遮挡 / L2 行走层：sc/（场景）、wsc/（世界地图）
 │   ├── gxp/                  界面底图（结算页 lm.png、菜单、存档页等）
 │   ├── audio/                bgm/、wav/、voice/ 三类音频

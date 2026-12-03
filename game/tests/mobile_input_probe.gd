@@ -210,6 +210,9 @@ func _test_battle_camera() -> void:
 	battle.show()
 	battle.black_fade.hide()
 	battle.set_process(false)
+	_touch._update_toolbar()
+	_check(not _touch._toolbar.visible and not _touch._back_button.is_visible_in_tree(),
+		"the touch toolbar is hidden during battle")
 	battle._state = "inspect"
 	battle._camera_offset = Vector2(100, 100)
 	battle.stage.position = -battle._camera_offset
@@ -226,6 +229,14 @@ func _test_battle_camera() -> void:
 	_touch._go_back()
 	await get_tree().process_frame
 	_check(not battle._ui_hidden, "the back action restores a hidden battle interface")
+	battle._set_battle_ui_hidden(true)
+	var right_presses := _right_presses
+	await _screen_touch(Vector2(210, 200), true)
+	await _screen_touch(Vector2(250, 200), true, 1)
+	await _screen_touch(Vector2(250, 200), false, 1)
+	await _screen_touch(Vector2(210, 200), false)
+	_check(not battle._ui_hidden and _right_presses == right_presses + 1,
+		"two-finger right click restores a hidden battle interface")
 	battle.popup_panel.begin("武功")
 	battle.popup_panel.add_entry(33, "测试", false, "双指返回")
 	await get_tree().process_frame

@@ -54,9 +54,10 @@ func _update_toolbar() -> void:
 		and not _main.current_map.vm_scripts.is_empty()
 	var confirming := _awaiting_confirmation()
 	# 对白/气泡等待确认时，点屏幕任意位置已经能继续，左上角按钮只会重复
-	# 同一操作；确认阶段直接收起工具栏。
+	# 同一操作；战斗界面则用双指右击完成取消/返回。两种情况都收起工具栏，
+	# 避免按钮遮挡战斗 HUD。
 	_toolbar.visible = playing and not _suspended and not _main.game_menu.visible \
-		and not confirming
+		and not confirming and not _main.battle_ui.visible
 	_back_button.text = "返回" if modal else "菜单"
 	_back_button.disabled = _main.changing or (map_busy and not modal and not confirming)
 

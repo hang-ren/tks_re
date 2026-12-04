@@ -135,7 +135,7 @@ func _ready() -> void:
 	await get_tree().process_frame
 	_check(popup.get_node("Title").text == "使用物品"
 		and popup.get_node("Title").position == Vector2(8, -43)
-		and popup.get_node("Description").position == Vector2(-398, 231)
+		and popup.get_node("Description").position == BattleChoicePopup.ITEM_DESC_POS
 		and popup.get_node("ItemCount").text == "6"
 		and popup.get_node("ItemIcon").texture == icon,
 		"item hover immediately shows original title, description, icon and stock")
@@ -147,7 +147,7 @@ func _ready() -> void:
 	center = popup._list.get_child(0).get_global_rect().get_center()
 	await pilot._execute({"op": "mousemove", "x": center.x, "y": center.y})
 	await get_tree().process_frame
-	_check(popup.get_node("Description").position == Vector2(-418, -33)
+	_check(popup.get_node("Description").position == BattleChoicePopup.SKILL_DESC_POS
 		and popup.get_node("ItemCount").text.is_empty()
 		and popup.get_node("ItemIcon").texture == null,
 		"skill descriptions use the original upper-left position")

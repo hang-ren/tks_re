@@ -30,10 +30,10 @@ offset_top = -43.0
 offset_right = 136.0
 offset_bottom = -11.0
 mouse_filter = 1
-theme_override_font_sizes/font_size = 24
-theme_override_colors/font_color = Color(1, 0.95, 0.1, 1)
-theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
-theme_override_constants/outline_size = 2
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(0.17, 0.13, 0.09, 1)
+theme_override_constants/outline_size = 0
+vertical_alignment = 1
 
 [node name="Scroll" type="ScrollContainer" parent="."]
 unique_name_in_owner = true
@@ -56,27 +56,26 @@ offset_top = -33.0
 offset_right = -38.0
 offset_bottom = 39.0
 mouse_filter = 2
-theme_override_font_sizes/font_size = 16
-theme_override_colors/font_color = Color(0.95, 0.94, 0.83, 1)
-theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
-theme_override_constants/outline_size = 2
+theme_override_font_sizes/font_size = 11
+theme_override_colors/font_color = Color(0.36, 0.29, 0.2, 1)
+theme_override_constants/outline_size = 0
+theme_override_constants/line_spacing = 2
 autowrap_mode = 3
 
 [node name="ItemIcon" type="TextureRect" parent="."]
-offset_left = -428.0
-offset_top = 231.0
-offset_right = -398.0
+offset_left = -414.0
+offset_top = 229.0
+offset_right = -382.0
 offset_bottom = 261.0
 mouse_filter = 2
 texture_filter = 1
 
 [node name="ItemCount" type="Label" parent="."]
-offset_left = -426.0
-offset_top = 261.0
-offset_right = -396.0
-offset_bottom = 281.0
+offset_left = -414.0
+offset_top = 265.0
+offset_right = -384.0
+offset_bottom = 283.0
 mouse_filter = 2
-theme_override_font_sizes/font_size = 16
-theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
-theme_override_constants/outline_size = 2
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.62, 0.24, 0.18, 1)
+theme_override_constants/outline_size = 0

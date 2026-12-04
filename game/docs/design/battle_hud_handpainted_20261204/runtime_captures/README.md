@@ -7,8 +7,8 @@
 - `selection_actor.png`：当前角色的手绘角色纸、顶部行动横卷与左下行动名牌。
 - `selection_enemy.png`：悬停敌人时的目标纸条、等级、气血与物抗/法防；左上仍保持当前角色。
 - `command_menu.png`：手绘指令木牌与原有指令行。
-- `item_popup.png`：战斗物品列表。
-- `skill_popup.png`：战斗技能列表。
+- `item_popup.png`：战斗物品列表，含木牌底板、纸签标题、朱砂悬停条、物品说明与数量；说明卡随文本自适应宽高。
+- `skill_popup.png`：战斗技能列表，含木牌底板、纸签标题、朱砂悬停条与自适应技能说明纸卡。
 - `battle_hud_runtime.png`：以上状态的拼图（640×480 单图）。
 
 ## 验证
@@ -20,7 +20,7 @@
 - `BATTLE_HUD_EFFECTS PASS checks=42 errors=0`
 - `BATTLE_CHOICE_POPUP_INPUT PASS checks=14 errors=0`
 - `BATTLE_VIEWPORT_INTERACTION PASS checks=61 errors=0`
-
-`menu_art_probe` 对物品列表底板仍有一条断言未通过；该探针同时记录原有指令/队列几何，战斗 HUD 本轮未改该弹出列表代码与这些坐标。
+- `MENU_ART PASS checks=26 errors=0`
+- `WORLD_BATTLE_SCENE PASS groups=22 properties=2710`
 
 目标纸条中的“畏火”按概念稿专属信息处理：原版 `WarPC`、`WarData`、`TKDefUnit`、`TKKon` 没有元素弱点字段；实机改显示真实物抗/法防。

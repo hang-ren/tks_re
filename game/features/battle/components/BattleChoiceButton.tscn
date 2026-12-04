@@ -27,4 +27,4 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 show_behind_parent = true
-modulate = Color(1, 1, 1, 0.6875)
+modulate = Color(1, 1, 1, 0)

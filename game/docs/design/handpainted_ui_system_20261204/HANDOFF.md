@@ -41,6 +41,7 @@
 - 实机截图与概念稿对照见 `runtime_captures/`；菜单六页拼图见 `menu_pages_handpainted.png`，弹层拼图见 `menu_overlays_handpainted.png`。
 - 战斗 HUD 已接入手绘皮肤：`game/features/battle/BattleHudSkin.gd` 绘制当前角色纸、气血/内力条、顶部行动次序横卷、目标纸条和行动名牌；原 `PartyStrip` 槽位继续提供次序、头像和选中态。旧行动头像节点保留给既有契约，但可见图层隐藏，避免压住横卷。
 - `BattleCommandMenu` 使用手绘指令木牌、朱砂干笔选中条和干笔图标。原有 `(434,129,136,28n)` 命中几何、指令文本、战斗状态机和数据逻辑保持不变。
+- 战斗二级物品/技能列表也已接入手绘木牌、纸签标题、朱砂悬停条和说明纸卡；旧底板纹理保留为回归契约，但不再显示。
 - 字体角色已切换到仓库内字库：页标题用 `MaShanZheng-Regular.ttf`（马善政毛笔行楷），正文与物品名用 `LXGWWenKai-Regular.ttf`（霞鹜文楷 1.530），数字用 `NotoSerif-Variable.ttf` 的衬线字形；数字角色中的中文由楷体回退，缺字再回退 Noto Sans SC。三份字库均为 OFL，许可文件在 `game/art/font/`。
 - 正文小字采用“字号 + 2px”行距校准，物品说明、技能说明、队伍记事与商店说明均按 640×480 可读性复核。
 

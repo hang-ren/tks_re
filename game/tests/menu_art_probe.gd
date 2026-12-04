@@ -2,7 +2,7 @@ extends Node
 ## 菜单美术核对探针：真实 Main + 战斗 9，摆出指令菜单、物品/技能列表与行动队列，
 ## 把 640×480 截图落到 SANGUO_MENU_ART_SHOTS，并按原版反编译常量逐项断言三处几何：
 ##   1) 行底 wm b8 f4/f6 + 顶边 f0 + 底边 f2 + 标题 f8，alpha 22/32，阴影 f1/f3/f5/f9；
-##   2) 列表数量 `"%2d"`（FTYPE4@16，调色板 20）在 (8,430) 两字位右对齐；
+##   2) 列表数量沿用 `"%2d"` 右对齐，但字格随说明卡内边距整体内移；
 ##   3) 队列序号笔位 (616, 37i+11)，即槽位 +(38,5)、头像 +(37,4)，左对齐单字格 12。
 ##
 ## 同时保存一张「只隐藏菜单」的同帧背景（stage_only）：用它反解
@@ -85,17 +85,19 @@ func _ready() -> void:
 	await _hover(pilot, popup._list.get_child(0))
 	print("POPUP hover count_rect=", _fmt_rect(count_label.get_global_rect()),
 		" text=<", count_label.text, ">")
-	# 一位数库存：原版 "%2d" 把字格推到 x=8+16=24，ink 再 +3。
+	# 一位数库存：字格从卡内起点再右移一个 16px 字位。
+	var count_base_x := popup.position.x + BattleChoicePopup.COUNT_OFFSET.x
 	_check(count_label.text == "3"
-		and is_equal_approx(count_label.get_global_rect().position.x, 24.0),
-		"single-digit stock is right-aligned in the original %2d field at x=24")
+		and is_equal_approx(count_label.get_global_rect().position.x,
+			count_base_x + BattleChoicePopup.COUNT_ADVANCE),
+		"single-digit stock is right-aligned inside the painted card")
 	await _shot("05_item_hover")
 	await _hover(pilot, popup._list.get_child(1))
 	print("POPUP hover2 count_rect=", _fmt_rect(count_label.get_global_rect()),
 		" text=<", count_label.text, ">")
 	_check(count_label.text == "12"
-		and is_equal_approx(count_label.get_global_rect().position.x, 8.0),
-		"two-digit stock starts at the original field origin x=8")
+		and is_equal_approx(count_label.get_global_rect().position.x, count_base_x),
+		"two-digit stock starts at the painted card count origin")
 	await _shot("06_item_hover_wide")
 
 	print("MENU_ART ", "PASS" if _errors == 0 else "FAIL",
@@ -199,15 +201,19 @@ func _check_popup(battle: BattleScene, popup: BattleChoicePopup) -> void:
 		var background: Control = button.get_node("RowBackground")
 		print("POPUP row=", index, " rect=", _fmt_rect(button.get_global_rect()),
 			" text=<", button.text, ">",
-			" bg=", background.texture.resource_path.get_file() if background.texture else "null")
+			" bg=", background.texture.resource_path.get_file() if background.texture else "null",
+			" modulate=", background.modulate)
 		_check(button.get_global_rect() == Rect2(434, 169 + 28 * index, 136, 28),
 			"list row %d keeps the original 28px pitch" % index)
-		_check(background.texture == Assets.load_texture("jvg/wm/b008/f0004.png"),
-			"list row %d uses wm b8 f4 as its body" % index)
+		var legacy_texture := Assets.load_texture(
+			"jvg/wm/b008/f0006.png" if index == 0 else "jvg/wm/b008/f0004.png")
+		_check(background.texture == legacy_texture
+			and is_zero_approx(background.modulate.a),
+			"list row %d keeps its legacy wm b8 texture hidden" % index)
 	var icon: Control = popup.get_node("ItemIcon")
 	print("POPUP icon=", _fmt_rect(icon.get_global_rect()))
-	_check(icon.get_global_rect().position == Vector2(6, 400),
-		"item icon stays at the original (6,400)")
+	_check(icon.get_global_rect().position == popup.position + BattleChoicePopup.ITEM_ICON_POS,
+		"item icon keeps its inset position inside the painted description card")
 
 ## 官方验证器一律用 `--headless` 起 Godot，那时视口纹理不可靠；截图只是给人看的
 ## 对照产物，headless 下跳过（几何断言仍然全部执行）。

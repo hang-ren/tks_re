@@ -124,8 +124,10 @@ func _ready() -> void:
 	battle.cmd_root.clear()
 	var popup: BattleChoicePopup = battle.popup_panel
 	popup.begin("使用物品")
-	var icon := GameData.item_icon_texture(int(GameData.item(101).get("icon", -1)))
-	popup.add_entry(1, "九重黄", false, "药效：解除中毒状态。", icon, 6)
+	var item_id := 101
+	var icon := GameData.item_icon_texture(int(GameData.item(item_id).get("icon", -1)))
+	popup.add_entry(item_id, GameData.item_name(item_id), false,
+		GameData.item_description(item_id), icon, 6)
 	var button: Button = popup._list.get_child(0)
 	for frame in 2:
 		await get_tree().process_frame

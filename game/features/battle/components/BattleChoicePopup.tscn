@@ -64,18 +64,19 @@ autowrap_mode = 3
 
 [node name="ItemIcon" type="TextureRect" parent="."]
 offset_left = -414.0
-offset_top = 229.0
+offset_top = 227.0
 offset_right = -382.0
-offset_bottom = 261.0
+offset_bottom = 259.0
 mouse_filter = 2
 texture_filter = 1
 
 [node name="ItemCount" type="Label" parent="."]
 offset_left = -414.0
-offset_top = 265.0
-offset_right = -384.0
-offset_bottom = 283.0
+offset_top = 269.0
+offset_right = -382.0
+offset_bottom = 287.0
 mouse_filter = 2
 theme_override_font_sizes/font_size = 12
 theme_override_colors/font_color = Color(0.62, 0.24, 0.18, 1)
 theme_override_constants/outline_size = 0
+horizontal_alignment = 1

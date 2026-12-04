@@ -12,21 +12,13 @@ const MENU_POSITION := Vector2(434, 169)
 const MENU_WIDTH := 136.0
 const ROW_HEIGHT := 28.0
 const MAX_VISIBLE_ROWS := 10
-## 439A3F 的数量是 `"%2d"`（FTYPE4@16，half=0 → ASCII 步进 16，调色板 20 绿），
-## 原版落点 (8,430) 是**两字位字段**：一位数的字格起点在 x=8+16=24，两位数在 x=8。
-## 录像 frames_2fps/0673.jpg（t≈336.5s，选中「九韮黃」×1）的绿「1」ink 起于
-## x_game≈27 = 24 + 字库 ink 偏移 3，正是 %2d 的右对齐结果；重制版原先左对齐画在
-## x=8，比原版偏左 16px。
-const COUNT_ORIGIN := Vector2(8, 430)
-const COUNT_ADVANCE := 16.0
-## ItemCount 在 tscn 里用「相对 popup 左上角的负偏移」表达绝对坐标 (8,430)，
-## 这里保持同一约定，只按位数补 x。
+## 数量标签与 32px 图标同宽，水平居中对齐到同一中心线。
 const ITEM_DESC_POS := Vector2(-368, 233)
 const ITEM_DESC_SIZE := Vector2(280, 72)
 const ITEM_CARD_POS := Vector2(-426, 199)
 const ITEM_TITLE_POS := Vector2(-368, 220)
-const ITEM_ICON_POS := Vector2(-414, 229)
-const COUNT_OFFSET := Vector2(-414, 265)
+const ITEM_ICON_POS := Vector2(-414, 227)
+const COUNT_OFFSET := Vector2(-414, 269)
 const SKILL_DESC_POS := Vector2(-408, -23)
 const SKILL_DESC_SIZE := Vector2(300, 132)
 const SKILL_CARD_POS := Vector2(-422, -65)
@@ -63,6 +55,7 @@ func configure(font: Font) -> void:
 	_count.add_theme_font_size_override("font_size", 12)
 	_count.add_theme_color_override("font_color", HandpaintedUI.CINNABAR)
 	_count.add_theme_constant_override("outline_size", 0)
+	_count.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	queue_redraw()
 
 func begin(title: String = "") -> void:
@@ -177,17 +170,13 @@ func _on_entry_hovered(button: Button, hovered: bool) -> void:
 	_place_count(count if item else -1)
 	queue_redraw()
 
-## 按原版 `"%2d"` 的两字位右对齐摆放数量：一位数补 16px 到 x=8+16=24，
-## 两位数/更多不补（原版 %2d 不截断，超宽也是从 x=8 起画）。
 func _place_count(count: int) -> void:
 	if count < 0:
 		_count.text = ""
 		_count.position = COUNT_OFFSET
 		return
-	var text := str(count)
-	_count.text = text
-	var pad := clampi(2 - text.length(), 0, 2)
-	_count.position = COUNT_OFFSET + Vector2(COUNT_ADVANCE * float(pad), 0.0)
+	_count.text = str(count)
+	_count.position = COUNT_OFFSET
 	queue_redraw()
 
 func _draw() -> void:
@@ -215,9 +204,10 @@ func _draw() -> void:
 		return
 	if _description_is_item:
 		var item_text_width := ITEM_DESC_SIZE.x
+		var body_step := _body_line_step()
 		var item_lines := maxi(1,
 			_painted.wrapped_lines(_description.text, item_text_width, 11).size())
-		var item_height := clampf(46.0 + 13.0 * item_lines, 88.0, 112.0)
+		var item_height := clampf(52.0 + body_step * item_lines, 98.0, 128.0)
 		var item_title_width := _painted.font("heading").get_string_size(
 			_hovered_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
 		var item_width := clampf(72.0 + maxf(item_title_width,
@@ -231,14 +221,15 @@ func _draw() -> void:
 			HandpaintedUI.INK, "heading", true)
 		if not _count.text.is_empty():
 			_painted.draw_asset(self, "brush_underline",
-				Rect2(ITEM_ICON_POS.x, COUNT_OFFSET.y - 5, 52, 4),
+				Rect2(ITEM_ICON_POS.x + 4, COUNT_OFFSET.y - 6, 24, 3),
 				Color(1, 1, 1, 0.68))
 	else:
 		var skill_text_width := SKILL_DESC_SIZE.x
+		var body_step := _body_line_step()
 		var skill_lines := maxi(1,
 			_painted.wrapped_lines(_description.text, skill_text_width, 11).size())
-		var skill_height := clampf(31.0 + 13.0 * skill_lines + 12.0,
-			70.0, 180.0)
+		var skill_height := clampf(44.0 + body_step * skill_lines,
+			70.0, 190.0)
 		var skill_title_width := _painted.font("heading").get_string_size(
 			_hovered_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
 		var skill_width := clampf(28.0 + maxf(skill_title_width,
@@ -256,6 +247,9 @@ func _max_line_width(text_value: String, max_width: float, size: int) -> float:
 		widest = maxf(widest,
 			font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x)
 	return widest
+
+func _body_line_step() -> float:
+	return _painted.font("body").get_height(11) + 2.0
 
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:

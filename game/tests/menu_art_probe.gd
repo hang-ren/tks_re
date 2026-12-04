@@ -85,19 +85,19 @@ func _ready() -> void:
 	await _hover(pilot, popup._list.get_child(0))
 	print("POPUP hover count_rect=", _fmt_rect(count_label.get_global_rect()),
 		" text=<", count_label.text, ">")
-	# 一位数库存：字格从卡内起点再右移一个 16px 字位。
 	var count_base_x := popup.position.x + BattleChoicePopup.COUNT_OFFSET.x
 	_check(count_label.text == "3"
-		and is_equal_approx(count_label.get_global_rect().position.x,
-			count_base_x + BattleChoicePopup.COUNT_ADVANCE),
-		"single-digit stock is right-aligned inside the painted card")
+		and is_equal_approx(count_label.get_global_rect().position.x, count_base_x)
+		and count_label.horizontal_alignment == HORIZONTAL_ALIGNMENT_CENTER,
+		"single-digit stock is centered under the item icon")
 	await _shot("05_item_hover")
 	await _hover(pilot, popup._list.get_child(1))
 	print("POPUP hover2 count_rect=", _fmt_rect(count_label.get_global_rect()),
 		" text=<", count_label.text, ">")
 	_check(count_label.text == "12"
-		and is_equal_approx(count_label.get_global_rect().position.x, count_base_x),
-		"two-digit stock starts at the painted card count origin")
+		and is_equal_approx(count_label.get_global_rect().position.x, count_base_x)
+		and count_label.horizontal_alignment == HORIZONTAL_ALIGNMENT_CENTER,
+		"two-digit stock is centered under the item icon")
 	await _shot("06_item_hover_wide")
 
 	print("MENU_ART ", "PASS" if _errors == 0 else "FAIL",

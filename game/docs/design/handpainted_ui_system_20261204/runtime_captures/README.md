@@ -28,9 +28,16 @@
 - `party_journal_handpainted.png`、`party_journal_page_2_handpainted.png`、`party_history_handpainted.png`：记事翻页与人物历史。
 - `skills_confirmation_handpainted.png`、`skills_confirmation_cancel_handpainted.png`：学习确认两种选择态。
 - `travel_handpainted.png`：传送目的地选择。
-- `save_populated_handpainted.png`、`save_empty_page_3_handpainted.png`：存档页有效槽位与空页。
+- `save_populated_handpainted.png`：覆盖写入后的有效槽位、头像/等级/时间/银两与其余空槽。
+- `save_confirm_hover_handpainted.png`：已占用槽位上的“存档”按钮悬停态，展示覆盖目标。
+- `save_page_2_handpainted.png`：实际点击下翻页箭头后的第二页，含已存与空槽。
+- `save_empty_page_3_handpainted.png`：实际翻到第三页后的全空槽状态。
+- `load_confirm_hover_handpainted.png`：读档模式下已占用槽位的“读档”按钮悬停态。
+- `save_cancel_hover_handpainted.png`：存档模式下“取消”按钮悬停态。
 - `menu_pages_handpainted.png`：六页菜单拼图。
 - `menu_overlays_handpainted.png`：确认、传送、存档、记事与历史拼图。
+
+存档/读档原流程是按钮动作直接写入/读取，没有二次确认弹层；“保存确认/读取确认”截图展示的是实际动作按钮的聚焦态，并由 `save_page_visual_probe.tscn` 点击后验证覆盖写入及读档结果。
 
 ## 验证
 
@@ -43,4 +50,6 @@
 - `shop_video_flow_probe.tscn`：`SHOP_VIDEO_FLOW PASS checks=87 errors=0`，包含新商店分类、翻页、买卖模式、数量章、确认和取消的真实点击。
 - `gamepad_input_probe.tscn`：`GAMEPAD_INPUT PASS checks=53 errors=0`。
 - `menu_scene_probe.tscn` 完成截图后仍因旧语义快照不一致以退出码 4 结束；差异与本轮绘制无关，探针未作基准改写。
+- `save_page_visual_probe.tscn`：开窗真实 `GameMenu` 截图为 640×480；`SAVE_PAGE_VISUAL_PROBE PASS checks=24 errors=0 captures=6`，覆盖覆盖存档、翻页、空槽、读档按钮、取消与原命中区。
+- 存档页专项回归记录见 `../SAVE_PAGE_VERIFICATION_20261204.md`。
 - 字体映射使用仓库内 OFL 字库，非 macOS 目标不再依赖系统楷体/宋体。

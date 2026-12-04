@@ -96,56 +96,143 @@ func _draw_save_page_handpainted() -> void:
 	_portrait_begin()
 	_paint_nine("menu_sheet", Rect2(0, 0, 640, 480), 54)
 	_paint_text("存 档" if _state.save_mode == 2 else "读 档",
-		Vector2(30, 34), 20, HandpaintedUI.INK, "title", true)
-	_paint_text("第%d页 共3页" % (_state.save_page + 1),
-		Vector2(520, 34), 10, HandpaintedUI.INK_SOFT, "body")
+		Vector2(30, 34), 21, HandpaintedUI.INK, "heading", true)
+	_paint_divider(Vector2(119, 35), 118, 0.76)
+	_paint_text("行旅手记", Vector2(184, 33), 11,
+		HandpaintedUI.INK_SOFT, "body")
+	_draw_page_tabs()
 	for row in 3:
 		var slot := 3 * _state.save_page + row + 1
 		var top := 52.0 + 150.0 * row
-		_paint_card(Rect2(24, top, 592, 126))
-		_paint_text("第%d格" % slot, Vector2(40, top + 23), 10,
-			HandpaintedUI.INK_SOFT, "body")
+		var card_rect := Rect2(24, top, 588, 126)
+		_paint_card(card_rect)
+		_draw_slot_header(slot, top)
+		draw_line(Vector2(38, top + 27), Vector2(598, top + 27),
+			Color("#755D3E", 0.28), 1.0)
 		if GameState.has_save(slot):
-			var data := _save_index(slot)
-			var summary := GameState.save_summary(slot)
-			var party: Array = data.get("party", [])
-			var levels: Array = data.get("levels", [])
-			for v in mini(6, party.size()):
-				var member_id := int(party[v])
-				if member_id < 0:
-					break
-				_paint_portrait(_portrait_frame(member_id),
-					Rect2(54 + 70 * v, top + 38, 52, 52))
-				var level := int(levels[v]) if v < levels.size() else 1
-				_paint_text("Lv%d" % level,
-					Vector2(54 + 70 * v, top + 104), 10,
-					HandpaintedUI.INK_SOFT, "number")
-			var stamp := int(data.get("time", 0))
-			var datetime := Time.get_datetime_dict_from_unix_time(stamp)
-			_paint_text("%02d年%02d月%02d日" % [
-				datetime.get("year", 0) % 100,
-				datetime.get("month", 1), datetime.get("day", 1)],
-				Vector2(430, top + 40), 10, HandpaintedUI.INK_SOFT, "body")
-			_paint_text("%02d:%02d:%02d" % [
-				datetime.get("hour", 0), datetime.get("minute", 0),
-				datetime.get("second", 0)],
-				Vector2(430, top + 58), 10, HandpaintedUI.INK_SOFT, "number")
-			_paint_text("银两 %d" % int(data.get("gold", 0)),
-				Vector2(390, top + 82), 10, HandpaintedUI.CINNABAR, "number")
-			_paint_text(String(summary.get("scene", "")),
-				Vector2(54, top + 125), 10, HandpaintedUI.INK_SOFT, "body")
+			_draw_populated_slot(slot, top)
 		else:
-			_paint_text("尚无记录", Vector2(54, top + 78), 13,
-				Color("#A58C70"), "title")
-
+			_draw_empty_slot(top)
 		var action_active := action_rect(row).has_point(_state.hover)
 		var cancel_active := cancel_rect(row).has_point(_state.hover)
-		_paint_paper_button(action_rect(row),
+		_draw_slot_button(action_rect(row),
 			"存档" if _state.save_mode == 2 else "读档",
-			action_active, 10)
-		_paint_paper_button(cancel_rect(row), "取消", cancel_active, 10)
+			"seal_confirm", action_active)
+		_draw_slot_button(cancel_rect(row), "取消", "seal_cancel",
+			cancel_active)
 
-	_paint_asset("shop_button_light", Rect2(608, 188, 24, 28))
-	_paint_asset("shop_button_light", Rect2(608, 239, 24, 28))
-	_paint_arrow(Vector2(620, 202), -1, _state.save_page > 0)
-	_paint_arrow(Vector2(620, 253), 1, _state.save_page < 2)
+	_paint_asset("shop_button_light", Rect2(608, 190, 26, 28))
+	_paint_asset("shop_button_light", Rect2(608, 241, 26, 28))
+	_paint_arrow(ARROW_UP_RECT.get_center(), -1, _state.save_page > 0)
+	_paint_arrow(ARROW_DOWN_RECT.get_center(), 1, _state.save_page < 2)
+
+func _draw_page_tabs() -> void:
+	for page in 3:
+		var tab_rect := Rect2(478 + page * 29, 15, 26, 19)
+		_paint_asset("tab_selected" if page == _state.save_page else "tab_0",
+			tab_rect)
+		_paint_centered_text(str(page + 1), tab_rect.position + tab_rect.size * 0.5,
+			10, HandpaintedUI.CINNABAR if page == _state.save_page
+			else HandpaintedUI.INK_SOFT, "number")
+	_paint_text("页", Vector2(570, 29), 10, HandpaintedUI.INK_SOFT, "body")
+
+func _draw_slot_header(slot: int, top: float) -> void:
+	_paint_asset("tab_0", Rect2(35, top + 5, 55, 20))
+	_paint_centered_text("第%02d格" % slot, Vector2(62.5, top + 15),
+		10, HandpaintedUI.INK, "body")
+	if GameState.has_save(slot):
+		_paint_asset("seal_confirm", Rect2(557, top + 7, 15, 15))
+		_paint_text("已存", Vector2(578, top + 19), 10,
+			HandpaintedUI.CINNABAR, "body")
+	else:
+		_paint_text("空槽", Vector2(573, top + 19), 10,
+			HandpaintedUI.INK_SOFT, "body")
+
+func _draw_populated_slot(slot: int, top: float) -> void:
+	var data := _save_index(slot)
+	var summary := GameState.save_summary(slot)
+	var party: Array = data.get("party", [])
+	var levels: Array = data.get("levels", [])
+	var saved_names: Array = summary.get("party", [])
+	var member_count := mini(6, party.size())
+	var member_step := 46.0
+	if member_count > 1:
+		member_step = minf(98.0,
+			(270.0 - 42.0 * member_count) / (member_count - 1) + 42.0)
+	for member_index in member_count:
+		var member_id := int(party[member_index])
+		if member_id < 0:
+			break
+		var portrait_rect := Rect2(40 + member_step * member_index,
+			top + 31, 30, 30)
+		draw_rect(Rect2(portrait_rect.position - Vector2.ONE,
+			portrait_rect.size + Vector2.ONE * 2), Color("#8B7351", 0.48), false, 1.0)
+		_paint_portrait(_portrait_frame(member_id), portrait_rect)
+		var member_name := String(saved_names[member_index]) \
+			if member_index < saved_names.size() else GameData.character_name(member_id)
+		var level := int(levels[member_index]) if member_index < levels.size() else 1
+		var member_center_x := portrait_rect.position.x + portrait_rect.size.x * 0.5
+		_paint_centered_text(member_name,
+			Vector2(member_center_x, top + 67), 10,
+			HandpaintedUI.INK_SOFT, "body")
+		_paint_centered_text("Lv%d" % level,
+			Vector2(member_center_x, top + 78), 10,
+			HandpaintedUI.CINNABAR, "number")
+
+	draw_line(Vector2(322, top + 32), Vector2(322, top + 72),
+		Color("#755D3E", 0.32), 1.0)
+	var scene_name := String(summary.get("scene", "未知地点"))
+	if scene_name.is_empty():
+		scene_name = "未知地点"
+	_paint_text(scene_name, Vector2(336, top + 41), 12,
+		HandpaintedUI.INK, "heading")
+	var stamp := int(data.get("time", 0))
+	var datetime := Time.get_datetime_dict_from_unix_time(stamp)
+	_paint_text("%02d年%02d月%02d日" % [
+		datetime.get("year", 0) % 100,
+		datetime.get("month", 1), datetime.get("day", 1)],
+		Vector2(336, top + 56), 10, HandpaintedUI.INK_SOFT, "body")
+	_paint_text("%02d:%02d:%02d" % [
+		datetime.get("hour", 0), datetime.get("minute", 0),
+		datetime.get("second", 0)],
+		Vector2(336, top + 68), 10, HandpaintedUI.INK_SOFT, "number")
+	_paint_asset("coin", Rect2(336, top + 73, 14, 14))
+	_paint_text(str(int(data.get("gold", 0))),
+		Vector2(354, top + 84), 10, HandpaintedUI.CINNABAR, "number")
+
+func _draw_empty_slot(top: float) -> void:
+	var emblem_center := Vector2(58, top + 51)
+	draw_circle(emblem_center, 15, Color("#D9C7A3", 0.75))
+	draw_arc(emblem_center, 14, 0.0, TAU, 32,
+		Color("#8F7958", 0.6), 1.0)
+	draw_line(emblem_center + Vector2(-5, 0), emblem_center + Vector2(5, 0),
+		Color("#8F7958", 0.72), 1.5)
+	draw_line(emblem_center + Vector2(0, -5), emblem_center + Vector2(0, 5),
+		Color("#8F7958", 0.72), 1.5)
+	_paint_text("尚无记录", Vector2(84, top + 48), 13,
+		Color("#8F7958"), "heading")
+	var hint := "选“存档”写入新旅程" if _state.save_mode == 2 \
+		else "此槽暂无可读取记录"
+	_paint_text(hint, Vector2(84, top + 67), 10,
+		HandpaintedUI.INK_SOFT, "body")
+	draw_line(Vector2(322, top + 32), Vector2(322, top + 72),
+		Color("#755D3E", 0.32), 1.0)
+	_paint_text("等待落笔", Vector2(336, top + 46), 12,
+		HandpaintedUI.INK, "heading")
+	var empty_hint := "空白书签 · 可供新记录" if _state.save_mode == 2 \
+		else "空白书签 · 暂无可读记录"
+	_paint_text(empty_hint, Vector2(336, top + 66), 10,
+		HandpaintedUI.INK_SOFT, "body")
+
+func _draw_slot_button(rect: Rect2, label: String, seal: String,
+		active: bool) -> void:
+	var button_size := Vector2(60, 23)
+	var button_rect := Rect2(rect.position + (rect.size - button_size) * 0.5,
+		button_size)
+	_paint_asset("shop_button_dark" if active else "shop_button_light",
+		button_rect)
+	_paint_asset(seal, Rect2(button_rect.position + Vector2(5, 4), Vector2(15, 15)))
+	_paint_centered_text(label,
+		Vector2(button_rect.position.x + 41, button_rect.position.y + 11.5),
+		10, HandpaintedUI.GOLD_BRIGHT if active else HandpaintedUI.INK,
+		"body")

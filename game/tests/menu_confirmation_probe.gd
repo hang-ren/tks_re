@@ -112,13 +112,13 @@ func _item_cases() -> void:
 	_menu._item_row = 0
 	_menu._item_scroll = 0
 	_menu._refresh_pages()
-	await _click(Vector2(310, 110))
+	await _click(Vector2(310, 146))
 	_check(_menu._confirmation_view.visible and int(member.hp) == 1
 		and GameState.item_count(102) == 3, "item selection waits for use confirmation")
 	await _click(Vector2(350, 205), MOUSE_BUTTON_RIGHT)
 	_check(_menu.visible and not _menu._confirmation_view.visible
 		and GameState.item_count(102) == 3, "right cancellation keeps the item")
-	await _click(Vector2(310, 110))
+	await _click(Vector2(310, 146))
 	await _click(Vector2(350, 205))
 	_check(int(member.hp) > 1 and GameState.item_count(102) == 2,
 		"confirmed medicine heals the selected character and consumes one item")
@@ -126,7 +126,7 @@ func _item_cases() -> void:
 	_menu._item_row = 0
 	_menu._item_scroll = 0
 	_menu._refresh_pages()
-	await _click(Vector2(310, 110))
+	await _click(Vector2(310, 146))
 	_check(_menu._confirmation_view.visible and not _menu._travel_view.visible,
 		"travel items first show use confirmation")
 	await _click(Vector2(350, 205))
@@ -140,7 +140,7 @@ func _item_cases() -> void:
 	_menu._item_scroll = 0
 	_menu._refresh_pages()
 	var equipment: Array = member.equipment.duplicate()
-	await _click(Vector2(310, 110))
+	await _click(Vector2(310, 146))
 	_check(not _menu._confirmation_view.visible and member.equipment == equipment
 		and GameState.item_count(8044) == 1,
 		"the inventory weapon category only inspects equipment")
@@ -163,6 +163,12 @@ func _equipment_cases() -> void:
 	await _click(Vector2(500, 91), MOUSE_BUTTON_RIGHT)
 	_check(int(member.equipment[0]) == 8044 and GameState.item_count(8044) == 0,
 		"right click in the gap between equipment slots keeps the weapon")
+	if not _menu.visible:
+		_menu.open("equip")
+		_menu._equip_slot = 0
+		_menu._equip_row = 0
+		_menu._equip_scroll = 0
+		_menu._refresh_pages()
 	await _click(Vector2(500, 70), MOUSE_BUTTON_RIGHT)
 	_check(int(member.equipment[0]) == -1 and GameState.item_count(8044) == 1,
 		"right click on the equipped slot removes the weapon")

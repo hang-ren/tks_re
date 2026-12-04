@@ -24,6 +24,9 @@ static func choice_at(pos: Vector2) -> int:
 func _draw() -> void:
 	if _state == null:
 		return
+	if _sprites != null and _sprites.handpainted != null:
+		_draw_handpainted()
+		return
 	_blit(158, 230, 180)
 	var choice := _state.travel_choice
 	if choice >= 1 and choice <= 4:
@@ -32,3 +35,15 @@ func _draw() -> void:
 	_text("傳送到哪一個都市？", 250, 190)
 	_text("    鄴城       成都", 280, 220)
 	_text("    建業      桃源鄉", 280, 250)
+
+func _draw_handpainted() -> void:
+	_paint_nine("menu_detail_note", Rect2(230, 170, 260, 150), 38)
+	_paint_text("传 送", Vector2(250, 193), 16, HandpaintedUI.INK,
+		"title", true)
+	_paint_text("选择目的地", Vector2(250, 209), 10,
+		HandpaintedUI.INK_SOFT, "body")
+	var labels := ["邺 城", "成 都", "建 业", "桃源乡"]
+	for index in CHOICE_ORIGINS.size():
+		var origin: Vector2 = CHOICE_ORIGINS[index]
+		_paint_paper_button(Rect2(origin, Vector2(72, 32)), labels[index],
+			_state.travel_choice == index + 1, 10)

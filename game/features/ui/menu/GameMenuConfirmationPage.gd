@@ -15,9 +15,31 @@ static func choice_at(pos: Vector2) -> int:
 func _draw() -> void:
 	if _state == null or _state.confirmation_kind == 0:
 		return
+	if _sprites != null and _sprites.handpainted != null:
+		_draw_handpainted()
+		return
 	var base_frame := 123 if _state.confirmation_kind == 1 else 126
 	_blit(base_frame, 300, 180)
 	if _state.confirmation_choice == 0:
 		_blit(base_frame + 1, 310, 188)
 	else:
 		_blit(125, 349, 232)
+
+func _draw_handpainted() -> void:
+	_paint_nine("menu_detail_note", Rect2(245, 158, 220, 132), 38)
+	var title := "确认操作"
+	var detail := "继续？"
+	if _state.confirmation_kind == 1:
+		title = "学习技能"
+		detail = "继续？"
+	elif _state.confirmation_kind == 2:
+		title = "使用物品"
+		detail = "继续？"
+	_paint_text(title, Vector2(264, 184), 16, HandpaintedUI.INK,
+		"title", true)
+	_paint_text(detail, Vector2(264, 201), 10,
+		HandpaintedUI.INK_SOFT, "body")
+	_paint_paper_button(Rect2(310, 187, 99, 43), "确 定",
+		_state.confirmation_choice == 0, 12)
+	_paint_paper_button(Rect2(349, 231, 99, 43), "取 消",
+		_state.confirmation_choice == 1, 12)

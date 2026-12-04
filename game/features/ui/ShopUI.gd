@@ -13,6 +13,23 @@ const BUY_RECT := Rect2(400, 9, 110, 26)
 const SELL_RECT := Rect2(520, 9, 110, 26)
 const CONFIRM_RECT := Rect2(500, 384, 53, 27)
 const CANCEL_RECT := Rect2(557, 384, 48, 27)
+const PAINTED_BUY_RECT := Rect2(457, 57, 74, 29)
+const PAINTED_SELL_RECT := Rect2(537, 57, 74, 29)
+const PAINTED_CONFIRM_RECT := Rect2(494, 379, 58, 28)
+const PAINTED_CANCEL_RECT := Rect2(555, 379, 58, 28)
+const PAINTED_TAB_RECT_0 := Rect2(153, 96, 53, 20)
+const PAINTED_TAB_RECT_1 := Rect2(206, 96, 53, 20)
+const PAINTED_TAB_PREVIOUS_RECT := Rect2(267, 96, 16, 20)
+const PAINTED_TAB_NEXT_RECT := Rect2(288, 96, 16, 20)
+const PAINTED_PAGE_PREVIOUS_RECT := Rect2(309, 96, 16, 20)
+const PAINTED_PAGE_NEXT_RECT := Rect2(329, 96, 16, 20)
+const PAINTED_ROW_TOP := 135.0
+const PAINTED_ROW_STEP := 27.0
+const PAINTED_ROW_LEFT := 150.0
+const PAINTED_ROW_RIGHT := 457.0
+const PAINTED_QUANTITY_X := [387.0, 411.0, 435.0]
+const SHOP_TITLES := ["百 草 堂", "杂 货 铺", "兵 器 铺", "商 铺", "饰 品 铺"]
+const SHOP_TAB_LABELS := ["药 品", "杂 物", "武 器", "防 具", "饰 品"]
 
 var _mode := 0
 var _category := 0
@@ -229,6 +246,11 @@ func _close() -> void:
 	closed.emit()
 
 func _row_at(point: Vector2) -> int:
+	if point.x >= PAINTED_ROW_LEFT and point.x <= PAINTED_ROW_RIGHT \
+			and point.y >= PAINTED_ROW_TOP \
+			and point.y < PAINTED_ROW_TOP + PAINTED_ROW_STEP * ROWS_PER_PAGE:
+		var painted_row := int((point.y - PAINTED_ROW_TOP) / PAINTED_ROW_STEP)
+		return painted_row if painted_row < _visible_items().size() else -1
 	if point.x < 230 or point.x > 612 or point.y < 102:
 		return -1
 	var row := int((point.y - 102) / 31)
@@ -271,25 +293,39 @@ func _gui_input(event: InputEvent) -> void:
 		accept_event()
 
 func _left_click(point: Vector2, row: int) -> void:
-	if BUY_RECT.has_point(point):
+	if BUY_RECT.has_point(point) or PAINTED_BUY_RECT.has_point(point):
 		_set_mode(0)
-	elif SELL_RECT.has_point(point):
+	elif SELL_RECT.has_point(point) or PAINTED_SELL_RECT.has_point(point):
 		_set_mode(1)
-	elif Rect2(229, 54, 56, 23).has_point(point):
+	elif PAINTED_TAB_RECT_0.has_point(point) \
+			or Rect2(229, 54, 56, 23).has_point(point):
 		_select_tab(0)
-	elif Rect2(290, 54, 56, 23).has_point(point):
+	elif PAINTED_TAB_RECT_1.has_point(point) \
+			or Rect2(290, 54, 56, 23).has_point(point):
 		_select_tab(1)
-	elif Rect2(360, 54, 20, 23).has_point(point):
+	elif PAINTED_TAB_PREVIOUS_RECT.has_point(point):
+		_select_tab(0)
+	elif PAINTED_TAB_NEXT_RECT.has_point(point):
+		_select_tab(1)
+	elif Rect2(360, 54, 20, 23).has_point(point) \
+			or PAINTED_PAGE_PREVIOUS_RECT.has_point(point):
 		_change_page(-1)
-	elif Rect2(380, 54, 20, 23).has_point(point):
+	elif Rect2(380, 54, 20, 23).has_point(point) \
+			or PAINTED_PAGE_NEXT_RECT.has_point(point):
 		_change_page(1)
-	elif CONFIRM_RECT.has_point(point):
+	elif CONFIRM_RECT.has_point(point) or PAINTED_CONFIRM_RECT.has_point(point):
 		_execute_action()
-	elif CANCEL_RECT.has_point(point):
+	elif CANCEL_RECT.has_point(point) or PAINTED_CANCEL_RECT.has_point(point):
 		_cancel_order()
-	elif row >= 0 and point.y >= 111 + 31 * row and point.y <= 125 + 31 * row:
+	elif row >= 0 and (
+			(point.y >= 111 + 31 * row and point.y <= 125 + 31 * row)
+			or (point.y >= PAINTED_ROW_TOP + 2 + PAINTED_ROW_STEP * row
+			and point.y < PAINTED_ROW_TOP + 24 + PAINTED_ROW_STEP * row)):
 		for index in QUANTITIES.size():
-			if Rect2(575 + 12 * index, 111 + 31 * row, 12, 15).has_point(point):
+			var old_rect := Rect2(575 + 12 * index, 111 + 31 * row, 12, 15)
+			var painted_rect := Rect2(PAINTED_QUANTITY_X[index],
+				PAINTED_ROW_TOP + 2 + PAINTED_ROW_STEP * row, 22, 22)
+			if old_rect.has_point(point) or painted_rect.has_point(point):
 				_add_quantity(_selected_item, QUANTITIES[index])
 				return
 
@@ -329,6 +365,12 @@ func _unhandled_input(event: InputEvent) -> void:
 func _draw() -> void:
 	if _sprites == null:
 		return
+	if _sprites.handpainted != null:
+		_draw_handpainted()
+		return
+	_draw_legacy()
+
+func _draw_legacy() -> void:
 	if _sprites.background != null:
 		draw_texture(_sprites.background, Vector2.ZERO)
 	_blit(103 if _mode == 0 else 101, 400, 10)
@@ -356,6 +398,138 @@ func _draw() -> void:
 		_blit(158, 252, box_y)
 		MenuFont.draw_wrapped(self, GameData.item_description(_detail_item),
 			262, box_y + 8, 350, 16, MenuFont.palette(16), box_y + 111)
+
+func _draw_handpainted() -> void:
+	if _sprites.background != null:
+		draw_texture(_sprites.background, Vector2.ZERO)
+	_draw_handpainted_shop_roster()
+
+	_paint_nine("shop_sheet", Rect2(128, 52, 510, 410), 56)
+	_paint_nine("shop_title_plaque", Rect2(142, 48, 167, 36), 28)
+	_paint_text(SHOP_TITLES[clampi(_category, 0, SHOP_TITLES.size() - 1)],
+		Vector2(164, 73), 16,
+		HandpaintedUI.GOLD_BRIGHT, "heading", true)
+	_paint_center("seal_shop", Vector2(286, 66), 0.29)
+	_paint_asset("shop_mode_selected" if _mode == 0 else "shop_mode_idle",
+		Rect2(457, 57, 74, 29))
+	_paint_asset("shop_mode_selected" if _mode == 1 else "shop_mode_idle",
+		Rect2(537, 57, 74, 29))
+	_paint_text("购 买", Vector2(469, 76), 12,
+		HandpaintedUI.GOLD_BRIGHT if _mode == 0 else HandpaintedUI.INK,
+		"title")
+	_paint_text("贩 卖", Vector2(549, 76), 12,
+		HandpaintedUI.GOLD_BRIGHT if _mode == 1 else HandpaintedUI.INK,
+		"title")
+	_paint_center("seal_buy" if _mode == 0 else "seal_sell",
+		Vector2(522 if _mode == 0 else 602, 69), 0.30)
+
+	for index in _tabs.size():
+		var tab_code := int(_tabs[index])
+		var selected := index == _tab
+		var rect := Rect2(153 + index * 53.0, 96, 53, 20)
+		_paint_asset("cat_tab_selected" if selected else "cat_tab_%d" % tab_code,
+			rect)
+		var label: String = SHOP_TAB_LABELS[clampi(tab_code, 0,
+			SHOP_TAB_LABELS.size() - 1)]
+		_paint_centered_text(label, rect.position + rect.size * 0.5, 10,
+			HandpaintedUI.GOLD_BRIGHT if selected else HandpaintedUI.INK,
+			"body")
+	if _tabs.size() > 1:
+		_paint_arrow(Vector2(275, 106), -1, _tab > 0)
+		_paint_arrow(Vector2(296, 106), 1, _tab + 1 < _tabs.size())
+
+	_paint_text("货 品", Vector2(159, 127), 10, HandpaintedUI.INK_SOFT, "body")
+	_paint_text("单 价", Vector2(328, 127), 10, HandpaintedUI.INK_SOFT, "body")
+	_paint_text("库 存", Vector2(378, 127), 10, HandpaintedUI.INK_SOFT, "body")
+	_paint_text("数 量", Vector2(414, 127), 10, HandpaintedUI.INK_SOFT, "body")
+	_draw_handpainted_rows()
+	_draw_handpainted_shop_note()
+
+	_paint_divider(Vector2(361, 352), 226, 0.7)
+	var selected_name := ""
+	if _selected_item >= 0:
+		selected_name = GameData.item_name(_selected_item)
+	var pending_count := int(_pending.get(_selected_item, 0))
+	_paint_text("已选  %s × %d" % [selected_name, pending_count],
+		Vector2(159, 371), 10, HandpaintedUI.INK_SOFT, "body")
+	_paint_text("合计  %d 文" % _total, Vector2(159, 396), 16,
+		HandpaintedUI.CINNABAR, "title")
+	_paint_center("coin", Vector2(310, 393), 0.2)
+	_paint_text("银两  %d" % GameState.money, Vector2(326, 396), 10,
+		HandpaintedUI.INK, "number")
+	_paint_asset("shop_button_dark", Rect2(494, 379, 58, 28))
+	_paint_text("确 认", Vector2(502, 397), 10, HandpaintedUI.GOLD_BRIGHT,
+		"title")
+	_paint_center("seal_confirm", Vector2(550, 393), 0.30)
+	_paint_asset("shop_button_light", Rect2(555, 379, 58, 28))
+	_paint_text("离 开", Vector2(563, 397), 10, HandpaintedUI.INK, "title")
+	_paint_center("seal_cancel", Vector2(611, 393), 0.30)
+
+func _draw_handpainted_rows() -> void:
+	var rows := _visible_items()
+	for row in rows.size():
+		var item_id := rows[row]
+		var row_y := PAINTED_ROW_TOP + PAINTED_ROW_STEP * row
+		var selected := row == _selected_index
+		if selected:
+			_paint_asset("brush_selected_row",
+				Rect2(151, row_y - 7, 294, 22), Color(1, 1, 1, 0.82))
+		var icon := int(GameData.item(item_id).get("icon", -1))
+		if icon >= 0:
+			_paint_mu_icon(icon + 130, Rect2(159, row_y - 6, 18, 18))
+		var color := HandpaintedUI.CINNABAR if selected else HandpaintedUI.INK
+		_paint_text(GameData.item_name(item_id), Vector2(184, row_y + 4),
+			12, color, "title", selected)
+		_paint_text("%d" % _unit_price(item_id), Vector2(328, row_y + 4),
+			10, HandpaintedUI.INK_SOFT, "number")
+		var count := maxi(0, 99 - GameState.item_count(item_id)
+			- int(_pending.get(item_id, 0))) if _mode == 0 else maxi(
+			0, GameState.item_count(item_id) - int(_pending.get(item_id, 0)))
+		_paint_text("%d" % count,
+			Vector2(378, row_y + 4), 10, HandpaintedUI.INK_SOFT, "number")
+		for index in QUANTITIES.size():
+			_paint_asset(["qty_1", "qty_5", "qty_all"][index],
+				Rect2(PAINTED_QUANTITY_X[index], row_y + 2, 22, 22),
+				Color(1, 1, 1, 0.95))
+	if _page > 0:
+		_paint_arrow(Vector2(317, 106), -1)
+	if (_page + 1) * ROWS_PER_PAGE < _current_items().size():
+		_paint_arrow(Vector2(337, 106), 1)
+
+func _draw_handpainted_shop_note() -> void:
+	_paint_nine("shop_detail_note", Rect2(461, 120, 143, 220), 38)
+	var item_id := _detail_item
+	if item_id < 0:
+		_paint_text("按住右键", Vector2(472, 145), 13,
+			HandpaintedUI.INK_SOFT, "title")
+		_paint_text("查看货品说明", Vector2(472, 163), 10,
+			HandpaintedUI.INK_SOFT, "body")
+		return
+	_paint_text(GameData.item_name(item_id), Vector2(472, 145), 14,
+		HandpaintedUI.INK, "title", true)
+	var tab_code := int(_tabs[_tab])
+	_paint_text("%s  ·  %s" % [
+			SHOP_TAB_LABELS[clampi(tab_code, 0, SHOP_TAB_LABELS.size() - 1)],
+			"购入" if _mode == 0 else "贩卖"],
+		Vector2(472, 160), 10, HandpaintedUI.CINNABAR, "body")
+	var icon := int(GameData.item(item_id).get("icon", -1))
+	if icon >= 0:
+		_paint_mu_icon(icon + 130, Rect2(472, 171, 34, 34))
+	_paint_wrapped(GameData.item_description(item_id), Vector2(472, 220),
+		118, 11, HandpaintedUI.INK_SOFT, "body", 5)
+	_paint_text("单价  %d 文" % _unit_price(item_id), Vector2(472, 286),
+		10, HandpaintedUI.CINNABAR, "number")
+	_paint_divider(Vector2(532, 300), 108, 0.7)
+	_paint_text("点数量章加入清单", Vector2(472, 326), 10,
+		HandpaintedUI.CINNABAR, "title")
+
+func _draw_handpainted_shop_roster() -> void:
+	var selected_member := -1
+	for index in GameState.party.size():
+		if _member_can_use(int(GameState.party[index])):
+			selected_member = index
+			break
+	_draw_handpainted_roster(selected_member, Callable(self, "_member_can_use"))
 
 func _draw_rows() -> void:
 	var rows := _visible_items()

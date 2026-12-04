@@ -16,6 +16,7 @@ var _sprites: GameMenuSprites
 var _portrait_layer: Variant
 
 const MENU_TEXT_SCALE := 0.8
+const PAINTED_PAGE_RECT := Rect2(133, 55, 500, 403)
 
 func _ready() -> void:
 	_ensure_portrait_layer()
@@ -128,6 +129,184 @@ func _mu(frame: int) -> Texture2D:
 
 func _mu_offset(frame: int) -> Vector2:
 	return _sprites.frame_offset(frame)
+
+func _paint_asset(asset_name: String, rect: Rect2,
+		modulate: Color = Color.WHITE) -> void:
+	if _sprites == null or _sprites.handpainted == null:
+		return
+	_sprites.handpainted.draw_asset(self, asset_name, rect, modulate)
+
+func _paint_center(asset_name: String, center: Vector2,
+		scale: float = HandpaintedUI.ART_SCALE,
+		modulate: Color = Color.WHITE) -> void:
+	if _sprites == null or _sprites.handpainted == null:
+		return
+	_sprites.handpainted.draw_center(self, asset_name, center, scale, modulate)
+
+func _paint_nine(asset_name: String, rect: Rect2,
+		margin_source: int = 42) -> void:
+	if _sprites == null or _sprites.handpainted == null:
+		return
+	_sprites.handpainted.draw_nine_patch(self, asset_name, rect,
+		margin_source)
+
+func _paint_text(text_value: String, position: Vector2, size: int,
+		color: Color = HandpaintedUI.INK, role: String = "body",
+		shadow: bool = false) -> void:
+	if _sprites == null or _sprites.handpainted == null:
+		return
+	_sprites.handpainted.draw_text(self, text_value, position, size,
+		color, role, shadow)
+
+func _paint_centered_text(text_value: String, center: Vector2, size: int,
+		color: Color = HandpaintedUI.INK, role: String = "body") -> void:
+	if _sprites == null or _sprites.handpainted == null:
+		return
+	_sprites.handpainted.draw_centered_text(self, text_value, center, size,
+		color, role)
+
+func _paint_wrapped(text_value: String, position: Vector2, max_width: float,
+		size: int, color: Color = HandpaintedUI.INK_SOFT,
+		role: String = "body", max_lines: int = 8) -> void:
+	if _sprites == null or _sprites.handpainted == null:
+		return
+	_sprites.handpainted.draw_wrapped(self, text_value, position, max_width,
+		size, color, role, max_lines)
+
+func _paint_wrapped_window(text_value: String, position: Vector2,
+		max_width: float, size: int, color: Color,
+		first_line: int, visible_lines: int) -> int:
+	if _sprites == null or _sprites.handpainted == null:
+		return 0
+	return _sprites.handpainted.draw_wrapped_window(self, text_value,
+		position, max_width, size, color, first_line, visible_lines)
+
+func _wrapped_lines(text_value: String, max_width: float,
+		size: int) -> Array[String]:
+	if _sprites == null or _sprites.handpainted == null:
+		return []
+	return _sprites.handpainted.wrapped_lines(text_value, max_width, size)
+
+func _paint_divider(center: Vector2, width: float, alpha: float = 0.82) -> void:
+	if _sprites == null or _sprites.handpainted == null:
+		return
+	_sprites.handpainted.draw_divider(self, center, width, alpha)
+
+func _paint_arrow(center: Vector2, direction: int, enabled: bool = true) -> void:
+	if _sprites == null or _sprites.handpainted == null:
+		return
+	_sprites.handpainted.draw_arrow(self, center, direction, enabled)
+
+func _paint_meter(rect: Rect2, ratio: float,
+		fill: Color = HandpaintedUI.JADE) -> void:
+	if _sprites == null or _sprites.handpainted == null:
+		return
+	_sprites.handpainted.draw_meter(self, rect, ratio, fill)
+
+func _paint_page(title: String, subtitle: String,
+		seal_asset: String = "seal_inventory") -> void:
+	_paint_nine("menu_sheet", PAINTED_PAGE_RECT, 54)
+	_paint_text(title, Vector2(153, 88), 21, HandpaintedUI.INK,
+		"heading", true)
+	_paint_divider(Vector2(190, 95), 70, 0.9)
+	_paint_text(subtitle, Vector2(153, 107), 10,
+		HandpaintedUI.INK_SOFT, "body")
+	_paint_center(seal_asset, Vector2(603, 79), 0.24)
+
+func _paint_card(rect: Rect2) -> void:
+	_paint_nine("menu_detail_note", rect, 38)
+
+func _paint_section_label(label: String, position: Vector2,
+		width: float = 80.0) -> void:
+	_paint_text(label, position, 14, HandpaintedUI.INK, "heading")
+	_paint_divider(position + Vector2(width * 0.5, 5), width, 0.7)
+
+func _paint_paper_button(rect: Rect2, label: String, active: bool = false,
+		font_size: int = 12) -> void:
+	_paint_asset("shop_mode_selected" if active else "shop_mode_idle", rect)
+	_paint_centered_text(label, rect.position + rect.size * 0.5, font_size,
+		HandpaintedUI.GOLD_BRIGHT if active else HandpaintedUI.INK, "title")
+
+func _paint_item_note(item_id: int, rect: Rect2,
+		context: String = "") -> void:
+	_paint_nine("menu_detail_note", rect, 38)
+	if item_id < 0:
+		_paint_text("按住右键", rect.position + Vector2(12, 28), 13,
+			HandpaintedUI.INK_SOFT, "title")
+		_paint_text("查看物品说明", rect.position + Vector2(12, 45), 10,
+			HandpaintedUI.INK_SOFT, "body")
+		return
+	_paint_text(GameData.item_name(item_id), rect.position + Vector2(12, 26),
+		15, HandpaintedUI.INK, "title", true)
+	var category := context
+	if category.is_empty():
+		category = "物品"
+	_paint_text("%s  ·  持有 %d" % [category, GameState.item_count(item_id)],
+		rect.position + Vector2(12, 43), 10, HandpaintedUI.CINNABAR, "body")
+	var icon := int(GameData.item(item_id).get("icon", -1))
+	if icon >= 0:
+		_paint_mu_icon(icon + 130,
+			Rect2(rect.position + Vector2(12, 58), Vector2(32, 32)))
+	_paint_wrapped(GameData.item_description(item_id),
+		rect.position + Vector2(12, 112), rect.size.x - 24, 11,
+		HandpaintedUI.INK_SOFT, "body", 5)
+	var extra := GameData.item_extra_description(item_id)
+	if not extra.strip_edges().is_empty():
+		_paint_text(extra, rect.position + Vector2(12, rect.size.y - 22),
+			10, HandpaintedUI.CINNABAR, "body")
+
+func _paint_portrait(frame: int, rect: Rect2,
+		modulate: Color = Color.WHITE) -> void:
+	var image := _mu(frame)
+	if image == null:
+		return
+	draw_texture_rect(image, rect, false, modulate)
+
+func _draw_handpainted_roster(selected_index: int,
+		allowed: Callable = Callable()) -> void:
+	_paint_nine("roster_board", Rect2(8, 53, 119, 387), 80)
+	_paint_text("同 行", Vector2(18, 78), 18, HandpaintedUI.GOLD_BRIGHT,
+		"title", true)
+	_paint_center("seal_party", Vector2(102, 75), 0.28)
+	_paint_divider(Vector2(66, 91), 92, 0.68)
+	for row in mini(GameState.party.size(), 6):
+		var member_id := int(GameState.party[row])
+		var member := GameState.character(member_id)
+		var enabled := true
+		if allowed.is_valid():
+			enabled = bool(allowed.call(member_id))
+		var selected := enabled and row == selected_index
+		var row_y := 103.0 + row * 57.0
+		var portrait_frame := _portrait_frame(member_id)
+		var portrait_size := 40.0 if selected else 34.0
+		var portrait_pos := Vector2(12, row_y - 8 if selected else row_y - 5)
+		var tint := Color.WHITE if enabled else Color(0.55, 0.50, 0.42, 0.8)
+		_paint_portrait(portrait_frame,
+			Rect2(portrait_pos, Vector2.ONE * portrait_size), tint)
+		if selected:
+			_paint_asset("brush_underline",
+				Rect2(13, row_y + 32, 64, 4), Color(1, 1, 1, 0.9))
+		var name_color := HandpaintedUI.GOLD_BRIGHT \
+			if selected else (HandpaintedUI.PAPER if enabled else Color("#8F8067"))
+		var role_color := HandpaintedUI.CINNABAR if selected else Color("#BFA779")
+		var name_x := 55.0
+		_paint_text(GameData.character_name(member_id), Vector2(name_x, row_y + 2),
+			14 if selected else 12, name_color, "title", selected)
+		_paint_text("主角" if row == 0 else "同伴",
+			Vector2(name_x, row_y + 16), 10, role_color, "body")
+		var hp := int(member.get("hp", 0))
+		var mp := int(member.get("mp", 0))
+		_paint_text("生 %d" % hp, Vector2(name_x, row_y + 28), 10,
+			HandpaintedUI.JADE if enabled else Color("#7F7969"), "number")
+		_paint_text("内 %d" % mp, Vector2(name_x + 38, row_y + 28), 10,
+			Color("#8CA6A8") if enabled else Color("#7F7969"), "number")
+
+func _paint_mu_icon(frame: int, rect: Rect2,
+		modulate: Color = Color.WHITE) -> void:
+	var texture := _mu(frame)
+	if texture == null:
+		return
+	draw_texture_rect(texture, rect, false, modulate)
 
 func _blit(frame: int, x: float, y: float, alpha: float = 1.0) -> void:
 	var texture := _mu(frame)

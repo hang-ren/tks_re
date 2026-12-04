@@ -52,6 +52,7 @@ func _ready() -> void:
 	await _float_text_merge_cases()
 	await _stale_save_mode_cases()
 	await _equip_chain_cases()
+	await _painted_item_hit_cases()
 	await _cursor_cases()
 	_main.queue_free()
 	await get_tree().process_frame
@@ -369,6 +370,35 @@ func _equip_chain_cases() -> void:
 	await get_tree().process_frame
 	_check("equip_click_equips", int(member.equipment[0]), target)
 	_menu.close()
+	await get_tree().process_frame
+
+func _painted_item_hit_cases() -> void:
+	GameState.add_item(101, 1)
+	_menu.open("status")
+	await get_tree().process_frame
+	_push_click(Vector2(209 + 72 * 2 + 35, 19))
+	await get_tree().process_frame
+	_check("painted_top_tab_opens_items", _menu._page, 2)
+	_push_click(Vector2(180, 120))
+	await get_tree().process_frame
+	_check("painted_category_tab_selects_medicine", _menu._item_category, 0)
+	_check("painted_item_row_hit", _menu._row_at(Vector2(200, 146)), 0)
+	_push_motion(Vector2(200, 146))
+	await get_tree().process_frame
+	_check("painted_item_row_hover_selects", _menu._item_row, 0)
+	var right_button := InputEventMouseButton.new()
+	right_button.position = Vector2(200, 146)
+	right_button.button_index = MOUSE_BUTTON_RIGHT
+	right_button.pressed = true
+	_menu._on_canvas_input(right_button)
+	await get_tree().process_frame
+	_check("painted_item_right_hold_opens_detail", _menu._detail_item, 101)
+	right_button.pressed = false
+	_menu._on_canvas_input(right_button)
+	await get_tree().process_frame
+	_check("painted_item_right_release_closes_detail", _menu._detail_item, -1)
+	_menu.close()
+	GameState.add_item(101, -1)
 	await get_tree().process_frame
 
 

@@ -24,6 +24,7 @@ const BATTLE_FONT := preload("res://features/ui/BattleBitmapFont.gd")
 @onready var party_strip: Control = %PartyStrip
 @onready var _action_portrait_root: Control = $ActionPortrait
 @onready var _action_portrait: TextureRect = $ActionPortrait/Face
+@onready var _skin: BattleHudSkin = $HandpaintedLayer
 
 var _font: Font
 var _portrait_texture: Callable
@@ -35,6 +36,8 @@ var _status_icons: Array[TextureRect] = []
 var _status_icon_paths: Array[String] = []
 var _effect_labels: Array[Label] = []
 var _display_unit: Dictionary = {}
+var _actor_unit: Dictionary = {}
+var selection_hovered: Dictionary = {}
 
 func configure(font: Font, wm_texture: Callable, portrait_texture: Callable) -> void:
 	_font = font
@@ -106,14 +109,35 @@ func configure(font: Font, wm_texture: Callable, portrait_texture: Callable) -> 
 	mp_bar_fill.configure(wm_texture, true)
 	action_frame.texture = wm_texture.call(8, 8)
 	$ActionFrame/Shadow.texture = wm_texture.call(8, 9)
+	action_frame.self_modulate = Color(1, 1, 1, 0)
+	$ActionFrame/Shadow.self_modulate = Color(1, 1, 1, 0)
 	$ActionPortrait/Frame.texture = wm_texture.call(6, 0)
 	$ActionPortrait/Shadow.texture = wm_texture.call(6, 1)
+	# 手绘层负责行动名牌与角色纸；旧头像/文字只保留节点和纹理契约，
+	# 避免 70px 原版头像压住顶部行动横卷。
+	for child in $ActionPortrait.get_children():
+		if child is CanvasItem:
+			child.visible = false
+	action_label.visible = false
 	$QueueBackground.texture = wm_texture.call(9, 0)
+	# The original textures remain assigned for the legacy texture probes, but
+	# the hand-painted layer is the visible backing now.
+	$InfoPanel/Sheet.visible = false
+	$InfoPanel/Bars.visible = false
+	for child in $InfoPanel.get_children():
+		if child is CanvasItem:
+			child.visible = false
+	hp_bar_fill.visible = false
+	mp_bar_fill.visible = false
+	$QueueBackground.visible = false
+	party_strip.visible = false
 	# 原版战场没有底部操作提示条，仅调试时显示。
 	hint_label.visible = OS.get_environment("SANGUO_BATTLE_HINT") == "1"
+	_queue_skin_redraw()
 
 func refresh(active: Dictionary, units: Array) -> void:
 	refresh_party(active, units)
+	_actor_unit = active
 	refresh_active(active)
 
 ## 右键隐藏战场界面时的滑出方向（原版是 translate 过渡，不是淡出）：
@@ -132,9 +156,12 @@ func show_action_name(text: String) -> void:
 	set_selection(text, _display_unit)
 
 func set_selection(action_name: String, actor: Dictionary, hovered: Dictionary = {}) -> void:
+	selection_hovered = hovered.duplicate()
 	refresh_active(hovered if not hovered.is_empty() else actor)
+	_actor_unit = actor
 	_display_unit = actor
 	if action_name.is_empty() or actor.is_empty():
+		_queue_skin_redraw()
 		return
 	var target_visible := not hovered.is_empty()
 	info_panel_root.visible = target_visible
@@ -144,6 +171,7 @@ func set_selection(action_name: String, actor: Dictionary, hovered: Dictionary =
 	action_frame.position = Vector2(82, 427 if target_visible else 6)
 	action_frame.visible = true
 	action_label.text = action_name
+	_queue_skin_redraw()
 
 func refresh_party(active: Dictionary, units: Array) -> void:
 	if party_strip == null:
@@ -173,10 +201,14 @@ func refresh_party(active: Dictionary, units: Array) -> void:
 		var texture := GameData.portrait_texture(portrait_id, GameData.PORTRAIT_FA_SMALL)
 		frame.configure(texture, _wm_texture.call(9, border + (1 if selected else 0)),
 			index + 1 if selected else 0, _font)
-	$QueueBackground.visible = not queue.is_empty()
+	$QueueBackground.visible = false
+	_queue_skin_redraw()
 
 func refresh_active(active: Dictionary) -> void:
 	_display_unit = active
+	if active.is_empty():
+		selection_hovered.clear()
+		_actor_unit.clear()
 	action_frame.visible = false
 	_action_portrait_root.visible = false
 	action_label.text = ""
@@ -207,6 +239,7 @@ func refresh_active(active: Dictionary) -> void:
 			hp_bar_fill.set_value(0, 1)
 		if mp_bar_fill != null:
 			mp_bar_fill.set_value(0, 1)
+		_queue_skin_redraw()
 		return
 	var faction := ((int(active.get("battle_faction", 0)) + 128) & 0xff) - 128
 	var own := faction == 100
@@ -275,6 +308,7 @@ func refresh_active(active: Dictionary) -> void:
 	# 的分支里画；情报位 DAT_0095294e 不参与。
 	if own:
 		_refresh_effect_names(active)
+	_queue_skin_redraw()
 
 func _refresh_status_icons(active: Dictionary) -> void:
 	var index := 0
@@ -311,7 +345,9 @@ func _refresh_effect_names(active: Dictionary) -> void:
 
 func clear() -> void:
 	refresh_active({})
+	_actor_unit.clear()
 	$QueueBackground.hide()
+	selection_hovered.clear()
 	hint_label.text = ""
 	for child in party_strip.get_children():
 		party_strip.remove_child(child)
@@ -328,3 +364,8 @@ func clear() -> void:
 	level_value.text = ""
 	hp_text.text = ""
 	mp_text.text = ""
+	_queue_skin_redraw()
+
+func _queue_skin_redraw() -> void:
+	if is_instance_valid(_skin):
+		_skin.queue_redraw()

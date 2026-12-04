@@ -1,11 +1,34 @@
 class_name GameMenuChromePage
 extends GameMenuPage
 
+const TAB_X := 209.0
+const TAB_Y := 6.0
+const TAB_STEP := 72.0
+const TAB_WIDTH := 68.0
+const TAB_HEIGHT := 32.0
+
 func _draw() -> void:
 	if _state == null:
 		return
-	_draw_tabs()
-	_draw_roster()
+	if _sprites != null and _sprites.handpainted != null:
+		_draw_handpainted_tabs()
+		_draw_handpainted_roster(_state.party_index)
+	else:
+		_draw_tabs()
+		_draw_roster()
+
+func _draw_handpainted_tabs() -> void:
+	var labels := ["状 态", "技 能", "物 品", "装 备", "队 伍", "系 统"]
+	for index in labels.size():
+		var selected := _state.page == index
+		var rect := Rect2(TAB_X + TAB_STEP * index, TAB_Y,
+			TAB_WIDTH, TAB_HEIGHT)
+		_paint_nine("tab_selected" if selected else "tab_%d" % index,
+			rect, 18)
+		_paint_centered_text(labels[index],
+			rect.position + Vector2(rect.size.x * 0.5, 17),
+			12, HandpaintedUI.GOLD_BRIGHT if selected else HandpaintedUI.INK,
+			"title")
 
 func _draw_tabs() -> void:
 	var labels := ["狀態", "技能", "物品", "裝備", "隊伍", "系統"]

@@ -566,6 +566,9 @@ const EQUIP_LIST_RIGHT := 465
 
 func _row_at(pos: Vector2) -> int:
 	if _page == 2:
+		if pos.x >= 150 and pos.x <= 455 and pos.y >= 133 \
+				and pos.y < 133 + 27 * 10:
+			return int((pos.y - 133) / 27)
 		if pos.x < 230 or pos.x > 630 or pos.y < 103 or pos.y > 103 + 31 * 10:
 			return -1
 		return int((pos.y - 103) / 31)
@@ -958,8 +961,11 @@ func _assign_slot_for(skill_id: int, prefer_slot: int) -> int:
 	return -1
 
 func _on_item_click(pos: Vector2) -> void:
-	if pos.y >= 48 and pos.y <= 88:
+	if (pos.y >= 108 and pos.y <= 132 and pos.x >= 153 and pos.x <= 471) \
+			or (pos.y >= 48 and pos.y <= 88):
 		var category := int((pos.x - 229) / 61)
+		if pos.y >= 108:
+			category = int((pos.x - 153) / 53)
 		if category >= 0 and category < 6:
 			_item_category = category
 			_item_row = 0

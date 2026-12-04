@@ -5,6 +5,7 @@ extends RefCounted
 var _mu_meta: Array = []
 var background: Texture2D
 var save_background: Texture2D
+var handpainted: HandpaintedUI
 
 const PAINTED_FRAME_PATHS := {
 	130: "ui/icons/mu_frame_130_painted.png",
@@ -29,6 +30,7 @@ const HD_TEXT_FRAME_PATHS := {
 }
 
 func load_sprites() -> void:
+	handpainted = HandpaintedUI.new()
 	var manifest = Assets.load_json("jvg/Mu/manifest.json")
 	if manifest != null:
 		for block in manifest.get("blocks", []):

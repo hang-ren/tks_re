@@ -57,6 +57,23 @@ func _ready() -> void:
 	for page in ["status", "skills", "items", "equip", "party", "system"]:
 		menu.open(page)
 		await capture("menu_" + page)
+		if page == "items" and not _shot_dir.is_empty():
+			var detail_press := InputEventMouseButton.new()
+			detail_press.position = Vector2(200, 146)
+			detail_press.button_index = MOUSE_BUTTON_RIGHT
+			detail_press.pressed = true
+			menu._on_canvas_input(detail_press)
+			await capture("menu_items_right_hold")
+			detail_press.pressed = false
+			menu._on_canvas_input(detail_press)
+			await capture("menu_items_right_release")
+			var travel_view: GameMenuTravelPage = menu._travel_view
+			travel_view.configure(menu._state, menu._data, menu._sprites)
+			menu._state.travel_choice = 1
+			travel_view.show()
+			travel_view.queue_redraw()
+			await capture("travel_page")
+			travel_view.hide()
 		menu.close()
 	menu.open("skills")
 	for category in 4:
@@ -75,6 +92,11 @@ func _ready() -> void:
 			menu._refresh_pages()
 			menu._on_skill_click(Vector2(310, 157))
 			await capture("skills_learning_confirmation")
+			menu._state.confirmation_choice = 1
+			menu._confirmation_view.queue_redraw()
+			await capture("skills_learning_confirmation_cancel")
+			menu._state.confirmation_choice = 0
+			menu._confirmation_view.queue_redraw()
 			menu._on_click(Vector2(350, 205))
 			await capture("skills_learned")
 	menu.close()
@@ -110,7 +132,7 @@ func _ready() -> void:
 	menu.close()
 	menu.open("party")
 	for tab in 4:
-		menu._on_click(Vector2(216 + 60 * tab, 60))
+		menu._on_click(Vector2(215 + 60 * tab + 30, 70))
 		await capture("party_tab_%d" % tab)
 		if tab == 1:
 			menu._scroll(1)
@@ -141,11 +163,43 @@ func _ready() -> void:
 			results.append(["stock", category, tab, shop._current_items().duplicate()])
 		shop._close()
 	shop.open(1, 0)
+	if not _shot_dir.is_empty():
+		var saved_stock := _shop_stock_copy(shop)
+		var scroll_stock: Array[int] = []
+		for record in GameData.item_by_index:
+			var item_id := int(record.get("item_id", -1))
+			if int(record.get("tab_code", -1)) == 0 and int(record.get("price", 0)) > 0:
+				scroll_stock.append(item_id)
+		if scroll_stock.size() > ShopUI.ROWS_PER_PAGE:
+			shop._stock_items.assign(scroll_stock)
+			shop._rebuild()
+			shop._change_page(1)
+			await capture("shop_scrolled_page_2")
+			shop._change_page(-1)
+			shop._stock_items.assign(saved_stock)
+			shop._rebuild()
+		var detail_press := InputEventMouseButton.new()
+		detail_press.position = Vector2(200, ShopUI.PAINTED_ROW_TOP + 11)
+		detail_press.button_index = MOUSE_BUTTON_RIGHT
+		detail_press.pressed = true
+		shop._gui_input(detail_press)
+		await capture("shop_right_hold")
+		detail_press.pressed = false
+		shop._gui_input(detail_press)
+		await capture("shop_right_release")
+		shop._add_quantity(shop._selected_item, 1)
+		await capture("shop_cancel_pending")
+		shop._cancel_order()
+		await capture("shop_cancelled")
 	for quantity in 3:
 		shop._add_quantity(shop._selected_item, [1, 5, 99][quantity])
+		if not _shot_dir.is_empty():
+			await capture("shop_buy_quantity_%d" % [1, 5, 99][quantity])
 		results.append(["buy", quantity, shop._selected_item,
 			GameState.item_count(shop._selected_item), GameState.money,
 			shop._total, shop._pending.duplicate()])
+	if not _shot_dir.is_empty():
+		await capture("shop_buy_confirm")
 	var bought_item: int = shop._selected_item
 	shop._execute_action()
 	results.append(["buy_commit", bought_item, GameState.item_count(bought_item),
@@ -155,8 +209,12 @@ func _ready() -> void:
 	var sold_item: int = shop._selected_item
 	for quantity in 3:
 		shop._add_quantity(sold_item, [1, 5, 99][quantity])
+		if not _shot_dir.is_empty() and quantity == 2:
+			await capture("shop_sell_order")
 		results.append(["sell", quantity, sold_item, GameState.item_count(sold_item),
 			GameState.money, shop._total, shop._pending.duplicate()])
+	if not _shot_dir.is_empty():
+		await capture("shop_sell_confirm")
 	shop._execute_action()
 	results.append(["sell_commit", sold_item, GameState.item_count(sold_item),
 		GameState.money, shop._total, shop._pending.duplicate()])
@@ -201,6 +259,11 @@ func _ready() -> void:
 	Audio.set("_sfx_playback", null)
 	await get_tree().create_timer(0.1).timeout
 	get_tree().quit()
+
+func _shop_stock_copy(shop_ui: ShopUI) -> Array[int]:
+	var stock: Array[int] = []
+	stock.assign(shop_ui._stock_items)
+	return stock
 
 func _serialize(snapshots: Array) -> String:
 	var lines: PackedStringArray = []

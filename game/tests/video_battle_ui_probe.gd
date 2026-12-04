@@ -4,6 +4,7 @@ extends Node
 const MAIN := preload("res://app/main/Main.tscn")
 var _checks := 0
 var _errors := 0
+var _main: Node
 
 func _check(good: bool, description: String) -> void:
 	_checks += 1
@@ -22,6 +23,7 @@ func _ready() -> void:
 	GameState.reset_new_game()
 	GameState.add_team_member(1)
 	var main := MAIN.instantiate()
+	_main = main
 	add_child(main)
 	for frame in 8:
 		await get_tree().process_frame
@@ -160,8 +162,13 @@ func _capture(name: String) -> void:
 	if directory.is_empty() or DisplayServer.get_name() == "headless":
 		return
 	DirAccess.make_dir_recursive_absolute(directory)
+	var cursor: CanvasLayer = _main.get("game_cursor") if _main != null else null
+	if cursor != null:
+		cursor.visible = false
 	await get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	var path := directory.path_join(name + ".png")
 	_check(get_viewport().get_texture().get_image().save_png(path) == OK,
 		"window screenshot " + name)
+	if cursor != null:
+		cursor.visible = true

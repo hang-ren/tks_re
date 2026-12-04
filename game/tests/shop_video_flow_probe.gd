@@ -141,6 +141,7 @@ func _ready() -> void:
 		_check(not _shop.visible, "right blank exits category %d" % category)
 	await _transaction_boundaries()
 	await _stock_rules()
+	await _painted_hit_cases()
 	_main.queue_free()
 	await _frames()
 	await Audio.shutdown()
@@ -235,4 +236,51 @@ func _stock_rules() -> void:
 		ordered = ordered and index > prior_index
 		prior_index = index
 	_check(ordered, "stock preserves original TKShop record order")
+	_shop._close()
+
+func _painted_hit_cases() -> void:
+	await _fixture(2)
+	await _click(Vector2(296, 106))
+	_check(_shop._tab == 1 and int(_shop._tabs[_shop._tab]) == 3,
+		"painted second category tab selects armor")
+	_shop._close()
+
+	await _fixture(0)
+	await _click(Vector2(337, 106))
+	_check(_shop._page == 1, "painted next-page arrow advances the ledger")
+	await _click(Vector2(317, 106))
+	_check(_shop._page == 0, "painted previous-page arrow restores the ledger")
+	var item := int(_shop._selected_item)
+	var price := _shop._unit_price(item)
+	GameState.money = 30000
+	GameState.items[item] = 0
+	await _click(Vector2(574, 70))
+	_check(_shop._mode == 1, "painted sell plaque switches transaction mode")
+	await _click(Vector2(494, 70))
+	_check(_shop._mode == 0, "painted buy plaque restores transaction mode")
+	await _click(Vector2(398, 148))
+	_check(_shop._pending.get(item, 0) == 1, "painted one-unit seal adds one")
+	await _click(Vector2(422, 148))
+	_check(_shop._pending.get(item, 0) == 6, "painted five-unit seal adds five")
+	await _click(Vector2(446, 148))
+	_check(_shop._pending.get(item, 0) == 99, "painted all seal respects item capacity")
+	await _click(Vector2(584, 393))
+	_check(_shop._pending.is_empty() and _shop._total == 0
+		and GameState.item_count(item) == 0, "painted cancel button clears the cart")
+	await _click(Vector2(446, 148))
+	await _click(Vector2(523, 393))
+	_check(GameState.item_count(item) == 99
+		and GameState.money == 30000 - price * 99,
+		"painted confirm button commits the purchase")
+	await _click(Vector2(574, 70))
+	await _click(Vector2(446, 148))
+	_check(_shop._pending.get(item, 0) == 99, "painted all seal prepares a full sale")
+	await _click(Vector2(584, 393))
+	_check(_shop._pending.is_empty() and GameState.item_count(item) == 99,
+		"painted cancel button leaves inventory untouched")
+	await _click(Vector2(446, 148))
+	await _click(Vector2(523, 393))
+	_check(GameState.item_count(item) == 0
+		and GameState.money == 30000 - price * 99 + (price / 2) * 99,
+		"painted confirm button commits the sale")
 	_shop._close()

@@ -17,7 +17,10 @@ const WEATHER_ELEMENT_COLORS: Dictionary = {
 func _draw() -> void:
 	if _state == null:
 		return
-	_draw_skills()
+	if _sprites != null and _sprites.handpainted != null:
+		_draw_skills_handpainted()
+	else:
+		_draw_skills()
 
 func _draw_skills() -> void:
 	_portrait_begin()
@@ -111,6 +114,111 @@ func _draw_weather_marker(element: String, center: Vector2) -> void:
 	var element_color: Color = WEATHER_ELEMENT_COLORS.get(element, Color("#b8d9cb"))
 	draw_circle(center, 4.0, Color("#e8d9b8"))
 	draw_circle(center, 2.5, element_color)
+
+func _draw_skills_handpainted() -> void:
+	_portrait_begin()
+	var character := _character()
+	var rows := _learnable_skills(_state.skill_category, _state.skill_focus)
+	_state.skill_row = clampi(_state.skill_row, 0, maxi(0, rows.size() - 1))
+	_state.skill_scroll = clampi(_state.skill_scroll, 0,
+		maxi(0, rows.size() - 10))
+	_state.skill_scroll = mini(_state.skill_scroll, _state.skill_row)
+	if _state.skill_row >= _state.skill_scroll + 10:
+		_state.skill_scroll = _state.skill_row - 9
+
+	_paint_page("技 能", "技能 · %s" % GameData.character_name(_member_id()),
+		"seal_party")
+	_paint_text("技能点", Vector2(360, 83), 10,
+		HandpaintedUI.INK_SOFT, "body")
+	_paint_text("%d" % int(character.get("jp", 0)), Vector2(410, 83),
+		13, HandpaintedUI.CINNABAR, "number")
+
+	for i in 4:
+		var rect := Rect2(219 + 42 * i, 98, 42, 42)
+		_paint_asset("cat_tab_selected" if _state.skill_focus == i
+			else "cat_tab_%d" % i, rect)
+		_paint_mu_icon(58 + i, Rect2(rect.position + Vector2(8, 8),
+			Vector2(26, 26)))
+
+	_paint_card(Rect2(151, 142, 280, 306))
+	var visible_rows := mini(10, maxi(0, rows.size() - _state.skill_scroll))
+	for row in visible_rows:
+		var entry: Array = rows[_state.skill_scroll + row]
+		var skill_id := int(entry[0])
+		var state := int(entry[1])
+		var selected := _state.skill_scroll + row == _state.skill_row
+		var row_y := 157.0 + 31.0 * row
+		if selected:
+			_paint_asset("brush_selected_row",
+				Rect2(152, row_y - 13, 268, 26), Color(1, 1, 1, 0.82))
+		var disabled := state == 30
+		if _state.skill_focus < 4:
+			disabled = int(character.get("jp", 0)) \
+				< GameState.learn_skill_cost(_member_id(), skill_id)
+		var color := HandpaintedUI.CINNABAR if selected else HandpaintedUI.INK
+		if int(GameData.skill(skill_id).get("sub_count", -1)) > 0:
+			color = HandpaintedUI.CINNABAR
+		if disabled:
+			color = Color("#A58C70")
+		if SKILL_ELEMENTS.has_weather_damage(skill_id):
+			_draw_weather_marker(SKILL_ELEMENTS.element(skill_id),
+				Vector2(166, row_y - 4))
+		else:
+			draw_circle(Vector2(166, row_y - 4), 2.3,
+				Color("#8E7658") if not disabled else Color("#B8A88B"))
+		var name := GameData.skill_display_name(skill_id)
+		_paint_text(name, Vector2(181, row_y + 4), 12, color, "title",
+			selected)
+		if _state.skill_focus < 4:
+			_paint_text("%d" % GameState.learn_skill_cost(_member_id(), skill_id),
+				Vector2(398, row_y + 4), 11, color, "number")
+
+	if _state.skill_scroll > 0:
+		_paint_arrow(Vector2(416, 153), -1)
+	if _state.skill_scroll + 10 < rows.size():
+		_paint_arrow(Vector2(416, 434), 1)
+
+	_paint_card(Rect2(438, 58, 188, 244))
+	_paint_section_label("技能槽", Vector2(451, 76), 70)
+	var slots: Array = character.get("skill_slots", [])
+	for i in 6:
+		var row_y := 82.0 + 35.0 * i
+		if _state.skill_focus == i + 4:
+			_paint_asset("brush_selected_row",
+				Rect2(445, row_y - 14, 173, 27), Color(1, 1, 1, 0.72))
+		_paint_mu_icon(SKILL_SLOT_ICONS[i], Rect2(446, row_y - 12, 20, 20))
+		var skill_id := int(slots[i]) if i < slots.size() else -1
+		if skill_id >= 0:
+			var slot_skill_type := int(GameData.skill(skill_id).get("type", 0))
+			var color := HandpaintedUI.INK_SOFT \
+				if slot_skill_type == GameState.skill_slot_type(i) \
+				else HandpaintedUI.CINNABAR
+			_paint_text(GameData.skill_name(skill_id),
+				Vector2(474, row_y + 2), 10, color, "body")
+		else:
+			_paint_text("—", Vector2(474, row_y + 2), 10,
+				Color("#B8A88B"), "body")
+
+	_paint_card(Rect2(438, 306, 188, 142))
+	var desc_id := -1
+	if _state.skill_row >= 0 and _state.skill_row < rows.size():
+		desc_id = int(rows[_state.skill_row][0])
+	if desc_id < 0:
+		_paint_text("选择技能", Vector2(451, 330), 13,
+			HandpaintedUI.INK_SOFT, "title")
+		_paint_text("查看说明与消耗", Vector2(451, 348), 10,
+			HandpaintedUI.INK_SOFT, "body")
+		return
+	var description := GameData.skill_description(desc_id)
+	if SKILL_ELEMENTS.has_weather_damage(desc_id):
+		description = "天气适性 · %s系\n%s" % [
+			SKILL_ELEMENTS.element(desc_id), description]
+	_paint_text(GameData.skill_name(desc_id), Vector2(451, 327), 13,
+		HandpaintedUI.INK, "title", true)
+	_paint_text("技能说明", Vector2(451, 344), 9,
+		HandpaintedUI.CINNABAR, "body")
+	_paint_wrapped(description, Vector2(451, 370), 163, 10,
+		HandpaintedUI.INK_SOFT, "body", 6)
 
 ## 原版 sub_418C90：`wvsprintfA("%-10.10s%4d")` —— 名字按字节补空格到 10 字节，
 ## 消耗占 4 位紧跟其后（名字全/半角不同→消耗列随字节数浮动）。这里按字符近似补齐。

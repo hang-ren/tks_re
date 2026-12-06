@@ -1,10 +1,10 @@
 class_name GameMenuChromePage
 extends GameMenuPage
 
-const TAB_X := 209.0
+const TAB_X := 192.0
 const TAB_Y := 6.0
-const TAB_STEP := 72.0
-const TAB_WIDTH := 68.0
+const TAB_STEP := 64.0
+const TAB_WIDTH := 62.0
 const TAB_HEIGHT := 32.0
 
 func _draw() -> void:
@@ -18,12 +18,12 @@ func _draw() -> void:
 		_draw_roster()
 
 func _draw_handpainted_tabs() -> void:
-	var labels := ["状 态", "技 能", "物 品", "装 备", "队 伍", "系 统"]
+	var labels := ["状 态", "技 能", "物 品", "装 备", "队 伍", "宠 物", "系 统"]
 	for index in labels.size():
 		var selected := _state.page == index
 		var rect := Rect2(TAB_X + TAB_STEP * index, TAB_Y,
 			TAB_WIDTH, TAB_HEIGHT)
-		_paint_nine("tab_selected" if selected else "tab_%d" % index,
+		_paint_nine("tab_selected" if selected else "tab_%d" % mini(index, 5),
 			rect, 18)
 		_paint_centered_text(labels[index],
 			rect.position + Vector2(rect.size.x * 0.5, 17),
@@ -31,11 +31,12 @@ func _draw_handpainted_tabs() -> void:
 			"title")
 
 func _draw_tabs() -> void:
-	var labels := ["狀態", "技能", "物品", "裝備", "隊伍", "系統"]
-	for j in 6:
+	var labels := ["狀態", "技能", "物品", "裝備", "隊伍", "寵物", "系統"]
+	for j in labels.size():
 		var selected := _state.page == j
-		var rect := Rect2(209 + 72 * j, 6, 68, 32)
-		var texture := _mu(74 + j if selected else 68 + j)
+		var rect := Rect2(TAB_X + TAB_STEP * j, TAB_Y, TAB_WIDTH, TAB_HEIGHT)
+		var tab_frame := mini(j, 5)
+		var texture := _mu(74 + tab_frame if selected else 68 + tab_frame)
 		if texture != null:
 			draw_texture_rect_region(texture, rect, Rect2(2, 2, 4, 30))
 		draw_rect(rect, Color("#7894a3") if selected else Color("#aaa9a2"), false, 1.0)

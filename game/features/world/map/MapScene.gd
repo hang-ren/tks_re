@@ -29,6 +29,7 @@ signal game_over_requested
 signal script_dispatch_ready(entity_id: int, revision: int)
 
 const EntityScene := preload("res://features/world/map/entity/MapEntity.tscn")
+const PET_FOLLOWER_SCENE: PackedScene = preload("res://features/world/map/PetFollower.tscn")
 const SCRIPT_VM_SCENE: PackedScene = preload("res://features/story/script_runtime/ScriptVM.tscn")
 const WEATHER_SCENE: PackedScene = preload("res://features/world/map/WeatherOverlay.tscn")
 ## 不显示天气的场景：片头/过场的纯脚本场景。原版 "Black" 是南华开场，
@@ -84,6 +85,7 @@ var game_cursor
 var scene_info: Dictionary = {}
 var entities: Dictionary = {}
 var player: EntityRoot
+var pet_follower: PetFollower
 var l1_texture: Texture2D
 var l2_image: Image
 var l2_bytes: PackedByteArray
@@ -200,6 +202,10 @@ static func scene_path_for(id: int) -> String:
 static func has_scene(id: int) -> bool:
 	return ResourceLoader.exists(scene_path_for(id))
 
+func _ready() -> void:
+	if not GameState.pet_roster_changed.is_connected(_sync_pet_follower):
+		GameState.pet_roster_changed.connect(_sync_pet_follower)
+
 ## Main 挂载后注入 UI 依赖（构造期注入，地图不自己去 get_node 找兄弟节点）。
 func setup(dialogue_box: Node, fade_node: Node, shop_node: Node = null,
 		battle_node: Node = null, minigame_node: Node = null, ending_node: Node = null,
@@ -229,8 +235,11 @@ func _exit_tree() -> void:
 	_redraw_scripts.clear()
 	input_locks.clear()
 	input_locked = false
+	pet_follower = null
 	if speech_bubbles != null and is_instance_valid(speech_bubbles):
 		speech_bubbles.clear()
+	if GameState.pet_roster_changed.is_connected(_sync_pet_follower):
+		GameState.pet_roster_changed.disconnect(_sync_pet_follower)
 	_exit_tree_hover_hint()
 
 static func clear_navigation_cache() -> void:
@@ -268,6 +277,7 @@ func enter(spawn_pos: Vector2i = Vector2i(-1, -1), spawn_dir: int = 0) -> void:
 	_build_entities(spawn_pos, spawn_dir)
 	if player == null:
 		return
+	_sync_pet_follower()
 
 	_debug_dump_pickups()
 	_arm_triggers()
@@ -1089,9 +1099,27 @@ func set_player_entity(entity_id: int) -> void:
 	player = entity
 	GameState.controlled_entity = entity_id
 	move_target_active = false
+	_sync_pet_follower()
 	if camera_target == null:
 		camera.global_position = player.global_position
 		camera.reset_smoothing()
+
+func _sync_pet_follower() -> void:
+	if player == null or not is_instance_valid(player):
+		return
+	var pet := GameState.pet_by_uid(GameState.active_pet_uid)
+	var hidden_by_scene := bool(scene_info.get("pet_follow_hidden", false))
+	if pet.is_empty() or hidden_by_scene:
+		if pet_follower != null and is_instance_valid(pet_follower):
+			pet_follower.queue_free()
+		pet_follower = null
+		return
+	if pet_follower == null or not is_instance_valid(pet_follower):
+		pet_follower = PET_FOLLOWER_SCENE.instantiate() as PetFollower
+		pet_follower.name = "ActivePetFollower"
+		entity_layer.add_child(pet_follower)
+	pet_follower.configure(pet, frame_sequence)
+	pet_follower.bind_player(player)
 
 ## 原版 sub_40D2A0 SetWeather(type, on)。
 ##

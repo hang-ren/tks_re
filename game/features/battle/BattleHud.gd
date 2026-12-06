@@ -187,7 +187,7 @@ func refresh_party(active: Dictionary, units: Array) -> void:
 		if before or after:
 			return before
 		return units.find(candidate) < units.find(current))
-	for index in mini(queue.size(), 6):
+	for index in mini(queue.size(), 7):
 		var unit: Dictionary = queue[index]
 		var frame: BattlePartySlot = PARTY_SLOT_SCENE.instantiate()
 		frame.position = Vector2(0, index * 37)

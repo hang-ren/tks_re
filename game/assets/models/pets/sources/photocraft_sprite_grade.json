@@ -1,0 +1,19 @@
+{
+  "steps": [
+    {
+      "command": "image.adjustments.brightnessContrast",
+      "params": {
+        "brightness": 1,
+        "contrast": 4,
+        "legacy": false
+      }
+    },
+    {
+      "command": "image.adjustments.vibrance",
+      "params": {
+        "vibrance": 9,
+        "saturation": 0
+      }
+    }
+  ]
+}

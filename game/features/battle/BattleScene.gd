@@ -10,6 +10,7 @@ signal _unit_turn_done
 
 const BATTLE_UNIT_SCENE: PackedScene = preload("res://features/battle/BattleUnit.tscn")
 const UNIT_HUD_SCENE: PackedScene = preload("res://features/battle/components/BattleUnitHud.tscn")
+const PET_EFFECT_OVERLAY_SCENE: PackedScene = preload("res://features/battle/PetEffectOverlay.tscn")
 const FLOAT_TEXT_SCENE: PackedScene = preload("res://features/battle/components/BattleFloatText.tscn")
 const BATTLE_FONT: Font = preload("res://features/battle/BattleFont.tres")
 ## 原版 FONT9696 伤害数字 / MISS 飘字层（433F04 + 433D44）。
@@ -165,6 +166,8 @@ var _speed_before_battle := 1.0
 var _battle_generation := 0
 var _turn_signal_serial := 0
 var _battlefield_rng := TksRandom.new()
+var _capture_failures: Dictionary = {}
+var _pet_rare_drop_pending := false
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -332,6 +335,7 @@ func _setup_battle(id: int) -> bool:
 	_camera_offset = Vector2.ZERO
 	_camera_tick_accum = 0.0
 	_negotiated_victory = false
+	_capture_failures.clear()
 	_objective_result = 0
 	_reinforcement_count = 0
 	_encounter_level_basis = 0
@@ -363,6 +367,7 @@ func _setup_battle(id: int) -> bool:
 	# 随机数，不能让它改变原版战斗初始站位与基线。
 	_setup_weather_stage()
 	_refresh_weather_visual()
+	_play_pet_passive_effects()
 	_state = "busy"
 	battle_hud.refresh_party(active, units)
 	battle_hud.refresh_active(active)
@@ -417,6 +422,15 @@ func _create_units() -> void:
 			allies.append(hero)
 			units.append(hero)
 			_place_unit(hero, cell, 3)
+	var active_pet := GameState.pet_by_uid(GameState.active_pet_uid)
+	if not active_pet.is_empty() and int(active_pet.get("hp", 0)) > 0:
+		var pet_slot := allies.size()
+		var pet_cell := _auto_ally_cell(pet_slot)
+		if _can_place(pet_cell):
+			var pet_unit := _make_pet_unit(active_pet)
+			allies.append(pet_unit)
+			units.append(pet_unit)
+			_place_unit(pet_unit, pet_cell, 3)
 
 	var enemy_ids: Array = battle_data.get("enemy_ids", [])
 	var enemy_factions: Array = battle_data.get("enemy_lv", [])
@@ -558,6 +572,92 @@ func _make_party_unit(character_id: int, slot: int) -> Dictionary:
 		"physical_resist": int(character.get("physical_resist", record.get("physical_resist", 0))),
 		"immunity": int(character.get("immunity", 0)),
 		"status_resistances": character.get("status_resistances", []).duplicate(),
+		"next_time": 0.0,
+		"node": null,
+		"sprite": null,
+		"hud": {},
+		"last_frame": -1,
+		"exp_reward": 0,
+		"jp_reward": 0,
+		"gold_reward": 0,
+		"drops": [],
+	}
+	unit["node"] = _make_unit_node(unit)
+	return unit
+
+func _make_pet_unit(pet_record: Dictionary) -> Dictionary:
+	var pet: Dictionary = pet_record.duplicate(true)
+	var species_id := int(pet.get("species_id", -1))
+	var species := BeastCatalog.species(species_id)
+	var warpc_id := int(species.get("warpc_id", -1))
+	var record := GameData.warpc(warpc_id)
+	var stats := PetRoster.stats(pet)
+	var block := warpc_id + 12
+	var attack_block := block
+	var anim := GameData.attack_anim(warpc_id)
+	if not anim.is_empty():
+		attack_block = int(anim.get("block", block))
+	var pet_uid := int(pet.get("pet_uid", 0))
+	var equipment: Dictionary = pet.get("equipment", {})
+	var unit := {
+		"ally": true,
+		"battle_faction": 100,
+		"battle_flags": 0,
+		"id": 100000 + pet_uid,
+		"warpc_id": warpc_id,
+		"slot": 6,
+		"name": String(pet.get("display_name", species.get("name", "灵兽"))),
+		"level": int(pet.get("level", 1)),
+		"enemy_power": 0,
+		"hp": int(pet.get("hp", stats.get("max_hp", 1))),
+		"max_hp": int(stats.get("max_hp", 1)),
+		"mp": int(pet.get("mp", stats.get("max_mp", 0))),
+		"max_mp": int(stats.get("max_mp", 0)),
+		"atk": int(stats.get("atk", 1)),
+		"def": int(stats.get("def", 1)),
+		"wis": int(record.get("wis_cur", record.get("wis_base", 0))),
+		"hit": int(stats.get("hit", 1)),
+		"eva": int(stats.get("eva", 1)),
+		"spd": int(stats.get("spd", 10)),
+		"luk": int(stats.get("luk", 1)),
+		"mov": int(stats.get("mov", 3)),
+		"atk_count": int(stats.get("atk_count", 1)),
+		"mp_reduce": int(stats.get("mp_reduce", 0)),
+		"cell": Vector2i(-1, -1),
+		"facing": 3,
+		"anim_group": 3,
+		"anim_kind": "idle",
+		"action_active": false,
+		"action_record": {},
+		"action_frame": 0,
+		"anim_frame": 0,
+		"anim_timer": 0.0,
+		"block_idle": block,
+		"block_move": block,
+		"block_attack": attack_block,
+		"alive": true,
+		"defending": false,
+		"status": 0,
+		"status_turns": {},
+		"character": {},
+		"battle_record": record.duplicate(true),
+		"reaction_group": int(stats.get("reaction_group", 0)),
+		"reaction_trigger": int(stats.get("reaction_trigger", 0)),
+		"portrait": int(record.get("portrait", 0)),
+		"skills": pet.get("learned_skills", []).duplicate(),
+		"pet_skills": pet.get("learned_skills", []).duplicate(),
+		"pet_uid": pet_uid,
+		"species_id": species_id,
+		"is_pet": true,
+		"pet_equipment": equipment.duplicate(true),
+		"bracelet_double_chance": int(stats.get("bracelet_double_chance", 0)),
+		"bracelet_reduced_damage_chance": int(stats.get("bracelet_reduced_damage_chance", 0)),
+		"lethal_guard_once": bool(stats.get("lethal_guard_once", false)),
+		"first_strike": bool(stats.get("first_strike", false)),
+		"physical_resist": int(record.get("physical_resist", 0)),
+		"magic_def": int(stats.get("magic_def", 0)),
+		"immunity": int(stats.get("immunity", 0)),
+		"status_resistances": stats.get("status_resistances", []).duplicate(),
 		"next_time": 0.0,
 		"node": null,
 		"sprite": null,
@@ -1540,6 +1640,7 @@ func _battle_loop() -> int:
 				if generation != _battle_generation:
 					return -1
 		BattleRules.tick_statuses(unit)
+		_tick_pet_effects(unit)
 		_end_turn_timing(unit)
 		battle_hud.refresh_party(active, units)
 		battle_hud.refresh_active(active)
@@ -1650,6 +1751,23 @@ func _end_turn_timing(unit: Dictionary) -> void:
 	_clear_commands()
 	_close_popup_panel()
 	hint_label.text = ""
+
+func _tick_pet_effects(unit: Dictionary) -> void:
+	for key in ["pet_attack_down_turns", "pet_defense_down_turns"]:
+		var remaining := int(unit.get(key, 0))
+		if remaining > 0:
+			unit[key] = remaining - 1
+	if int(unit.get("pet_regen_turns", 0)) <= 0:
+		return
+	var amount := int(unit.get("pet_regen_amount", 0))
+	if bool(unit.get("alive", false)) and amount > 0:
+		var restored := mini(amount, int(unit.get("max_hp", 0)) - int(unit.get("hp", 0)))
+		if restored > 0:
+			unit["hp"] = int(unit["hp"]) + restored
+			_popup(unit, "+%d" % restored, GREEN)
+	unit["pet_regen_turns"] = int(unit["pet_regen_turns"]) - 1
+	if int(unit["pet_regen_turns"]) <= 0:
+		unit.erase("pet_regen_amount")
 
 func _player_turn(unit: Dictionary) -> void:
 	var generation := _battle_generation
@@ -1783,6 +1901,14 @@ func _open_action_menu(unit: Dictionary) -> void:
 ##   · 主动槽装 type 1 技能 → 直接显示为可选项。
 ## 组头必须至少学会一个子技能才显示（否则是空菜单项）。
 func _battle_command_rows(unit: Dictionary) -> Array:
+	if bool(unit.get("is_pet", false)):
+		return [
+			[&"move", "移 動", _moved],
+			[&"attack", "攻 擊"],
+			[&"pet_skills", "万兽击", _pet_active_skill_ids(unit).is_empty()],
+			[&"defend", "防 禦"],
+			[&"wait", "休 息"],
+		]
 	var character: Dictionary = unit.get("character", {})
 	var slots: Array = character.get("skill_slots", [])
 	var owned: Dictionary = {}
@@ -1819,10 +1945,63 @@ func _battle_command_rows(unit: Dictionary) -> Array:
 					members.append(skill_id + offset)
 			if members.is_empty():
 				continue
-		rows.append([StringName("skill:%d" % skill_id), GameData.skill_display_name(skill_id)])
+		var disabled := skill_id == 344 and GameState.pets.size() >= PetRoster.MAX_PETS
+		rows.append([StringName("skill:%d" % skill_id), GameData.skill_display_name(skill_id), disabled])
 	rows.append([&"defend", "防 禦"])
 	rows.append([&"wait", "休 息"])
 	return rows
+
+func _pet_active_skill_ids(unit: Dictionary) -> Array[int]:
+	var result: Array[int] = []
+	for skill_id in unit.get("pet_skills", []):
+		var skill := PetSkills.get_skill(int(skill_id))
+		if String(skill.get("kind", "")) == "active":
+			result.append(int(skill_id))
+	return result
+
+func _play_pet_passive_effects() -> void:
+	for unit: Dictionary in allies:
+		if not bool(unit.get("is_pet", false)):
+			continue
+		for skill_id_value in unit.get("pet_skills", []):
+			var skill_id := int(skill_id_value)
+			var skill := PetSkills.get_skill(skill_id)
+			if String(skill.get("kind", "")) != "passive":
+				continue
+			_play_pet_skill_effect(skill_id, unit.get("cell", Vector2i(-1, -1)))
+
+func _pet_skill_effect_cell(skill_id: int, caster: Dictionary,
+		target: Dictionary) -> Vector2i:
+	match skill_id:
+		1001, 1002, 1102, 1104, 1106, 1108:
+			return target.get("cell", caster.get("cell", Vector2i(-1, -1)))
+		1107, 1109:
+			var foes := _living_enemies()
+			if foes.is_empty():
+				return caster.get("cell", Vector2i(-1, -1))
+			var total := Vector2.ZERO
+			for foe: Dictionary in foes:
+				total += Vector2(foe.get("cell", Vector2i.ZERO))
+			var center := total / float(foes.size())
+			return Vector2i(roundi(center.x), roundi(center.y))
+		344:
+			return target.get("cell", caster.get("cell", Vector2i(-1, -1)))
+		_:
+			return caster.get("cell", Vector2i(-1, -1))
+
+func _play_pet_skill_effect(skill_id: int, cell: Vector2i) -> void:
+	if cell.x < 0 or cell.y < 0:
+		return
+	var asset := PetSkills.effect_asset(skill_id)
+	if asset.is_empty():
+		return
+	var texture := Assets.load_texture(asset)
+	if texture == null:
+		return
+	var effect := PET_EFFECT_OVERLAY_SCENE.instantiate() as PetEffectOverlay
+	unit_layer.add_child(effect)
+	effect.configure(texture, cell_to_px(cell.x, cell.y), 0.5,
+		(cell.x + cell.y) * 10 + 35)
 
 func _on_move_pressed() -> void:
 	if _state != "menu" and _state != "select_move":
@@ -1956,6 +2135,81 @@ func _open_skill_menu(category_head: int = -1) -> void:
 		popup_panel.add_entry(int(entry.id), String(entry.name),
 			bool(entry.disabled), String(entry.description))
 
+func _open_pet_skill_menu() -> void:
+	if not bool(active.get("is_pet", false)):
+		return
+	_input_revision += 1
+	_clear_pad_cursor()
+	_state = "menu"
+	_pending_skill = {}
+	_pending_item = -1
+	_targets = []
+	overlay.targets = []
+	overlay.reachable = []
+	overlay.active_cell = active.get("cell", Vector2i(-1, -1))
+	_show_action_name("")
+	_redraw_board()
+	_clear_commands()
+	_popup_kind = &"pet_skill"
+	popup_panel.begin("万兽击")
+	for skill_id in _pet_active_skill_ids(active):
+		var skill := PetSkills.get_skill(skill_id)
+		var cost := int(skill.get("mp_cost", 0))
+		var description := String(skill.get("description", ""))
+		description += "\n内力 %d" % cost
+		popup_panel.add_entry(skill_id, String(skill.get("name", "灵兽技能")),
+			int(active.get("mp", 0)) < cost, description)
+
+func _choose_pet_skill(skill_id: int) -> void:
+	if not bool(active.get("is_pet", false)) \
+			or not _pet_active_skill_ids(active).has(skill_id):
+		return
+	var skill := PetSkills.get_skill(skill_id)
+	var cost := int(skill.get("mp_cost", 0))
+	if int(active.get("mp", 0)) < cost:
+		return
+	_pending_skill = {
+		"id": skill_id,
+		"name": String(skill.get("name", "灵兽技能")),
+		"cost": cost,
+		"pet_skill": true,
+		"pet_data": skill,
+	}
+	_pending_item = -1
+	_target_source = &"pet_skill"
+	_close_popup_panel()
+	_clear_commands()
+	_show_action_name(String(skill.get("name", "灵兽技能")))
+	overlay.active_cell = Vector2i(-1, -1)
+	if skill_id in [1105, 1107, 1109]:
+		await _execute_pet_skill(active)
+		return
+	if skill_id == 1106:
+		var cells: Array[Vector2i] = []
+		for y in range(2, 30):
+			for x in range(2, 30):
+				var cell := Vector2i(x, y)
+				if _grid_dist(active["cell"], cell) <= 10 and _cell_walkable(cell):
+					cells.append(cell)
+		_state = "select_cell"
+		_targets = []
+		overlay.targets = cells
+		overlay.reachable = []
+		_redraw_board()
+		hint_label.text = "选择天罗地网的中心位置"
+		return
+	var skill_range := 1
+	if skill_id in [1001, 1002]:
+		skill_range = _attack_range(active)
+	elif skill_id == 1108:
+		skill_range = 10
+	_targets = _foes_in_range(active, skill_range)
+	_state = "select_target"
+	overlay.targets = _target_cells(_targets)
+	overlay.reachable = []
+	_redraw_board()
+	hint_label.text = "没有可选目标" if _targets.is_empty() else "选择目标施展「%s」" % String(skill["name"])
+
 func _skill_weather_hint(skill_id: int) -> String:
 	var weather := _current_weather()
 	if weather <= 0:
@@ -1979,8 +2233,13 @@ func _on_popup_entry_selected(entry_id: int) -> void:
 		_choose_skill(entry_id)
 	elif _popup_kind == &"item":
 		_choose_battle_item(entry_id)
+	elif _popup_kind == &"pet_skill":
+		_choose_pet_skill(entry_id)
 
 func _choose_skill(skill_id: int) -> void:
+	if skill_id == 344:
+		_choose_capture_skill()
+		return
 	var record := GameData.skill(skill_id)
 	var cost := _skill_cost_for(skill_id)
 	if int(active["mp"]) < int(cost["mp"]):
@@ -1992,9 +2251,12 @@ func _choose_skill(skill_id: int) -> void:
 	var desc := GameData.skill_description(skill_id)
 	var name := GameData.skill_name(skill_id)
 	var shape := GameData.skill_kon_shape(int(active.get("warpc_id", active["id"])), skill_id)
-	var heal := int(shape.get("hp_restore", 0)) > 0 or int(shape.get("mp_restore", 0)) > 0
+	var heal := skill_id == 13 or int(shape.get("hp_restore", 0)) > 0 \
+		or int(shape.get("mp_restore", 0)) > 0
 	if shape.is_empty():
-		heal = BattleRules.desc_has_any(desc, ["恢复", "治疗", "回复"]) and not BattleRules.desc_has_any(desc, ["恢复体力", "恢复内力"])
+		heal = skill_id == 13 or (
+			BattleRules.desc_has_any(desc, ["恢复", "治疗", "回复"])
+			and not BattleRules.desc_has_any(desc, ["恢复体力", "恢复内力"]))
 	var aoe := int(shape.get("aoe_radius", 0)) > 0 or bool(shape.get("whole_field", false))
 	if shape.is_empty():
 		aoe = BattleRules.desc_has_any(desc, ["全体", "全部", "我方全员", "敌方全体"])
@@ -2052,7 +2314,18 @@ func _choose_skill(skill_id: int) -> void:
 		return
 	var targets: Array = []
 	var target_cells: Array = []
-	if skill_id == 196:
+	if skill_id == 13:
+		var revive_range := range_value
+		if not shape.is_empty():
+			revive_range = int(shape.get("range", revive_range))
+			if revive_range < 0:
+				revive_range = 32
+		for candidate: Dictionary in units:
+			if bool(candidate.get("alive", false)) or not bool(candidate.get("ally", false)):
+				continue
+			if _grid_dist(active["cell"], candidate["cell"]) <= revive_range:
+				targets.append(candidate)
+	elif skill_id == 196:
 		for unit: Dictionary in units:
 			if bool(unit.get("alive", false)) and _grid_dist(active["cell"], unit["cell"]) <= range_value:
 				targets.append(unit)
@@ -2076,6 +2349,62 @@ func _choose_skill(skill_id: int) -> void:
 	overlay.reachable = []
 	_redraw_board()
 	hint_label.text = "选择目标施展「%s」" % name
+
+func _choose_capture_skill() -> void:
+	if GameState.pets.size() >= PetRoster.MAX_PETS:
+		hint_label.text = "宠物栏已满，无法捕获"
+		return
+	if BattleRules.has_status(active, 18):
+		hint_label.text = "受禁制影响，无法使用技能"
+		return
+	_targets = _capture_targets(active)
+	if _targets.is_empty():
+		_open_action_menu(active)
+		hint_label.text = "普通攻击范围内没有可捕获的动物"
+		return
+	var attack_shape := BattleRules.basic_attack_shape(active)
+	var range_value := _attack_range(active)
+	_pending_skill = {
+		"id": 344,
+		"name": GameData.skill_name(344),
+		"cost": 0,
+		"heal": false,
+		"damage": false,
+		"aoe": false,
+		"range": range_value,
+		"status": 0,
+		"shape": {
+			"range": range_value,
+			"diamond": true,
+			"aoe_radius": 0,
+			"cell_type": 1,
+			"faction": 0,
+			"accuracy": int(attack_shape.get("accuracy", 0)),
+			"exec_flags": int(attack_shape.get("exec_flags", 4)),
+		},
+		"atk_type": 0,
+	}
+	_pending_item = -1
+	_target_source = &"skill"
+	_close_popup_panel()
+	_clear_commands()
+	_show_action_name(GameData.skill_name(344))
+	overlay.active_cell = Vector2i(-1, -1)
+	_state = "select_target"
+	overlay.targets = _target_cells(_targets)
+	overlay.reachable = []
+	_redraw_board()
+	hint_label.text = "选择目标尝试捕获"
+
+func _capture_targets(caster: Dictionary) -> Array:
+	if GameState.pets.size() >= PetRoster.MAX_PETS:
+		return []
+	var candidates := _foes_in_range(caster, _attack_range(caster))
+	var targets: Array = []
+	for target: Dictionary in candidates:
+		if PetCapture.is_eligible_target(target):
+			targets.append(target)
+	return targets
 
 func _skill_selectable_units(caster: Dictionary, shape: Dictionary) -> Array:
 	return BattleRules.skill_selectable_units(caster, shape, units)
@@ -2410,7 +2739,11 @@ func _on_board_click(cell: Vector2i) -> void:
 			if cell == active.get("cell", Vector2i(-1, -1)):
 				_open_action_menu(active)
 		"select_cell":
-			if overlay.targets.has(cell) and _unit_at(cell).is_empty():
+			if overlay.targets.has(cell) and (
+					_pending_skill.has("pet_skill") or _unit_at(cell).is_empty()):
+				if _pending_skill.has("pet_skill"):
+					await _execute_pet_skill({"cell": cell})
+					return
 				await _execute_skill({"cell": cell})
 		"select_move":
 			if _reachable.has(cell) and cell != active["cell"]:
@@ -2425,6 +2758,8 @@ func _on_board_click(cell: Vector2i) -> void:
 					_open_action_menu(active)
 		"select_target":
 			var target := _unit_at(cell)
+			if target.is_empty() and int(_pending_skill.get("id", -1)) == 13:
+				target = _unit_at_any(cell)
 			if target.is_empty():
 				if _pending_item >= 0 and overlay.targets.has(cell):
 					await _execute_selected_item({"cell": cell})
@@ -2450,6 +2785,8 @@ func _on_board_click(cell: Vector2i) -> void:
 				await _execute_selected_item(target)
 			elif _pending_skill.is_empty():
 				await _execute_attack(target)
+			elif _pending_skill.has("pet_skill"):
+				await _execute_pet_skill(target)
 			else:
 				await _execute_skill(target)
 
@@ -2596,9 +2933,251 @@ func _execute_attack(target: Dictionary) -> void:
 		return
 	_emit_unit_turn_done(generation)
 
+func _execute_pet_skill(target: Dictionary) -> void:
+	if _pending_skill.is_empty() or not _pending_skill.has("pet_skill"):
+		return
+	var generation := _battle_generation
+	var skill: Dictionary = _pending_skill.get("pet_data", {})
+	var skill_id := int(_pending_skill.get("id", -1))
+	var caster := active
+	_pending_skill = {}
+	_pending_item = -1
+	_state = "busy"
+	_clear_commands()
+	_close_popup_panel()
+	overlay.reachable = []
+	overlay.targets = []
+	_redraw_board()
+	caster["mp"] = maxi(0, int(caster.get("mp", 0)) - int(skill.get("mp_cost", 0)))
+	_add_action_time(caster, 80)
+	caster["last_skill"] = skill_id
+	_log_battle("%s 施展 %s" % [String(caster["name"]), String(skill.get("name", ""))])
+	var action := _prepare_attack_action(caster)
+	var event_frames := GameData.action_event_frames(action)
+	var action_events: Array = []
+	var animation_target := target if target.has("cell") else caster
+	var damage_targets: Array = []
+	var element := String(skill.get("element", "physical"))
+	match skill_id:
+		1001:
+			damage_targets.append({
+				"unit": target,
+				"damage": _roll_pet_skill_damage(caster, target, 1.2,
+					element, _attack_range(caster)),
+				"status": 0,
+				"turns": 0,
+			})
+		1002:
+			var roar_landed := BattleRules.normal_attack_lands(
+				caster, target, _rng, 0, _attack_range(caster),
+				_weather_hit_bonus(), 4)
+			damage_targets.append({
+				"unit": target,
+				"damage": 0 if roar_landed else -1,
+				"status": 0,
+				"turns": 0,
+				"attack_down": roar_landed,
+			})
+		1101:
+			var remaining_hp := int(target.get("hp", 0))
+			var multiplier := 1.0
+			for hit in 32:
+				if remaining_hp <= 0:
+					break
+				var damage := _roll_pet_skill_damage(
+					caster, target, multiplier, element, _attack_range(caster))
+				damage_targets.append({
+					"unit": target,
+					"damage": damage,
+					"status": 0,
+					"turns": 0,
+				})
+				if damage > 0:
+					remaining_hp = maxi(0, remaining_hp - damage)
+				if remaining_hp <= 0 or _rng.randi_range(1, 100) > 15:
+					break
+				multiplier *= 0.7
+		1102:
+			damage_targets.append({
+				"unit": target,
+				"damage": _roll_pet_skill_damage(caster, target, 1.0, element,
+					_attack_range(caster), 0.3),
+				"status": 1 << 1,
+				"turns": 2,
+			})
+		1103:
+			caster["pet_last_stand_active"] = true
+		1104:
+			_extra_move_pending = true
+			damage_targets.append({
+				"unit": target,
+				"damage": _roll_pet_skill_damage(caster, target, 1.0,
+					element, _attack_range(caster)),
+				"status": 0,
+				"turns": 0,
+			})
+		1106:
+			var center: Vector2i = target.get("cell", caster["cell"])
+			for foe: Dictionary in _living_enemies():
+				if _grid_dist(center, foe["cell"]) > 3:
+					continue
+				damage_targets.append({
+					"unit": foe,
+					"damage": _roll_pet_skill_damage(caster, foe, 0.8, element, 10),
+					"status": (1 << 4) | (1 << 27),
+					"turns": 3,
+				})
+			animation_target = _unit_at(center)
+			if animation_target.is_empty():
+				animation_target = {"cell": center}
+		1108:
+			var first_damage := _roll_pet_skill_damage(caster, target, 1.5, element, 10)
+			damage_targets.append({
+				"unit": target,
+				"damage": first_damage,
+				"status": 0,
+				"turns": 0,
+			})
+			var remaining_hp := int(target.get("hp", 0))
+			if first_damage > 0:
+				remaining_hp = maxi(0, remaining_hp - first_damage)
+			if remaining_hp > 0:
+				damage_targets.append({
+					"unit": target,
+					"damage": _roll_pet_skill_damage(caster, target, 1.5, element, 10),
+					"status": 0,
+					"turns": 0,
+				})
+		1109:
+			for foe: Dictionary in _living_enemies():
+				var damage := _roll_pet_skill_damage(caster, foe, 1.0, element, 10)
+				damage_targets.append({
+					"unit": foe,
+					"damage": damage,
+					"status": 0,
+					"turns": 0,
+					"mp_loss": int(foe.get("mp", 0)) / 10,
+				})
+	for hit_index in damage_targets.size():
+		var hit: Dictionary = damage_targets[hit_index]
+		var victim: Dictionary = hit["unit"]
+		var trigger := _hit_trigger_frame(event_frames, hit_index)
+		if int(hit.get("damage", 0)) < 0:
+			_queue_popup_event(action_events, action, victim, "MISS", DIM_TEXT, false, trigger)
+		elif int(hit.get("damage", 0)) > 0:
+			_queue_pet_skill_hit(action_events, action, caster, victim,
+				int(hit["damage"]), trigger, int(hit.get("status", 0)),
+				int(hit.get("turns", 0)), bool(hit.get("attack_down", false)),
+				int(hit.get("mp_loss", 0)))
+		elif bool(hit.get("attack_down", false)):
+			_queue_pet_attack_down(action_events, victim, trigger)
+	_play_pet_skill_effect(skill_id, _pet_skill_effect_cell(skill_id, caster, target))
+	await _play_attack_anim(caster, animation_target, -1, Callable(), action_events, action)
+	if generation != _battle_generation:
+		return
+	match skill_id:
+		1103:
+			if bool(caster.get("alive", false)) and bool(target.get("alive", false)):
+				await _death_match(caster, target, 5)
+			caster["pet_last_stand_active"] = false
+		1105:
+			_apply_pet_dew_blessing(caster)
+		1107:
+			_apply_pet_dragon_advance()
+	await _delay(0.2)
+	if generation == _battle_generation:
+		_emit_unit_turn_done(generation)
+
+func _queue_pet_skill_hit(action_events: Array, action: Dictionary, caster: Dictionary,
+		target: Dictionary, damage: int, trigger: int, status_bits: int,
+		status_turns: int, attack_down: bool, mp_loss: int = 0) -> void:
+	var callback := func() -> void:
+		if not bool(target.get("alive", false)):
+			return
+		_apply_damage(target, damage, caster, action)
+		if not bool(target.get("alive", false)):
+			return
+		if status_bits != 0:
+			BattleRules.add_status(target, status_bits, status_turns)
+		if attack_down:
+			target["pet_attack_down_turns"] = 3
+			_popup(target, "攻击降低", Color(0.82, 0.72, 0.55))
+		if mp_loss > 0:
+			var drained := mini(mp_loss, int(target.get("mp", 0)))
+			target["mp"] = maxi(0, int(target.get("mp", 0)) - drained)
+			if drained > 0:
+				_popup(target, "-%d 内力" % drained, BLUE)
+	action_events.append({
+		"trigger_frame": trigger,
+		"callable": callback,
+		"fired": false,
+	})
+
+func _queue_pet_attack_down(action_events: Array, target: Dictionary, trigger: int) -> void:
+	var callback := func() -> void:
+		if bool(target.get("alive", false)):
+			target["pet_attack_down_turns"] = 3
+			_popup(target, "攻击降低", Color(0.82, 0.72, 0.55))
+	action_events.append({
+		"trigger_frame": trigger,
+		"callable": callback,
+		"fired": false,
+	})
+
+func _apply_pet_dew_blessing(caster: Dictionary) -> void:
+	var candidates := _living_allies()
+	if candidates.is_empty():
+		return
+	var count := _rng.randi_range(1, mini(3, candidates.size()))
+	for index in count:
+		var chosen_index := _rng.randi_range(0, candidates.size() - 1)
+		var target: Dictionary = candidates.pop_at(chosen_index)
+		var base_heal := maxi(1, int(target.get("max_hp", 1)) * 30 / 100)
+		var heal := _weather_heal_amount(base_heal)
+		var restored := mini(heal, int(target.get("max_hp", 1)) - int(target.get("hp", 0)))
+		if restored > 0:
+			target["hp"] = int(target["hp"]) + restored
+			_popup(target, "+%d" % restored, GREEN)
+		target["pet_regen_turns"] = 3
+		target["pet_regen_amount"] = maxi(1,
+			_weather_heal_amount(int(target.get("max_hp", 1)) / 10))
+		_popup(target, "天水朝露", Color(0.55, 0.82, 1.0))
+
+func _apply_pet_dragon_advance() -> void:
+	for foe: Dictionary in _living_enemies():
+		foe["pet_defense_down_turns"] = 3
+		if _rng.randi_range(1, 100) <= 10:
+			BattleRules.add_status(foe, 1 << 17, 2)
+		_popup(foe, "防御降低", Color(0.95, 0.72, 0.45))
+
+func _revive_unit(unit: Dictionary, hp_ratio: float) -> void:
+	if unit.is_empty() or bool(unit.get("alive", false)):
+		return
+	unit["alive"] = true
+	unit["dying"] = false
+	unit["death_frame"] = 0
+	unit["death_accum"] = 0.0
+	unit["hp"] = maxi(1, roundi(float(unit.get("max_hp", 1)) * hp_ratio))
+	unit["status"] = 0
+	unit["status_turns"] = {}
+	unit["status_slots"] = [-1, -1, -1, -1, -1, -1, -1, -1]
+	var node: BattleUnit = unit.get("node") as BattleUnit
+	if node != null:
+		node.visible = true
+		node.modulate = Color.WHITE
+		node.clear_hit_overlay()
+		node.clear_action_visuals()
+	_update_occupied()
+	_create_unit_hud(unit)
+	_refresh_unit_huds()
+	_popup(unit, "复活", Color(0.72, 0.95, 1.0))
+
 func _execute_skill(target: Dictionary) -> void:
 	_clear_pad_cursor()
 	var generation := _battle_generation
+	if int(_pending_skill.get("id", -1)) == 344:
+		await _execute_capture(target, generation)
+		return
 	# 新动作开始：原版 4400DC 会清空尚未飘完的伤害数字。
 	_clear_damage_numbers()
 	var selected_cell := Vector2i(-1, -1)
@@ -2642,6 +3221,15 @@ func _execute_skill(target: Dictionary) -> void:
 	_add_action_time(caster, int(GameData.skill(skill_id_now).get("timing", 0)))
 	active["last_skill"] = skill_id_now
 	_apply_weather_skill(skill_id_now)
+	if skill_id_now == 13:
+		await _play_attack_anim(caster, target, skill_id_now)
+		if generation != _battle_generation:
+			return
+		_revive_unit(target, 0.2)
+		await _delay(0.2)
+		if generation == _battle_generation:
+			_emit_unit_turn_done(generation)
+		return
 	if _summon_skill_id(skill_id_now):
 		await _play_attack_anim(caster, target, skill_id_now)
 		if generation != _battle_generation:
@@ -3286,7 +3874,10 @@ func _attack(attacker: Dictionary, target: Dictionary) -> void:
 	_log_battle("%s 攻击 %s" % [String(attacker["name"]), String(target["name"])])
 	_show_action_name("攻 擊")
 	# 被动 314 先发制人：被近身攻击前抢攻一次（反应组 4）。
-	if BattleRules.has_passive(target, "first_strike") and _grid_dist(attacker["cell"], target["cell"]) <= BattleRules.passive_value(target, "first_strike", "range", 6):
+	if (BattleRules.has_passive(target, "first_strike")
+			or (bool(target.get("is_pet", false)) and bool(target.get("first_strike", false)))) \
+			and _grid_dist(attacker["cell"], target["cell"]) \
+				<= BattleRules.passive_value(target, "first_strike", "range", 6):
 		var preempt := _roll_attack_damage(target, attacker, 0.8)
 		if preempt > 0:
 			_popup(target, "先发制人", Color(1.0, 0.9, 0.55))
@@ -3393,6 +3984,12 @@ func _make_hit_callback(target: Dictionary, damage: int, attacker: Dictionary,
 		# `sub_433F04`；队列序号参与 X 偏移，所以多段数字会横向递进错开，
 		# 而不是各帧独立入队后全部叠在同一点。`_popup_damage` 已是同批入队。
 		_apply_damage(target, damage, attacker, action, true, [])
+		if bool(attacker.get("is_pet", false)) \
+				and int(attacker.get("species_id", -1)) == 129 \
+				and bool(target.get("alive", false)) \
+				and _rng.randi_range(1, 100) <= 30:
+			BattleRules.add_status(target, 1 << 1, 2)
+			_popup(target, "碎甲", Color(0.9, 0.72, 0.48))
 
 ## 天变入口：152-157。全局天气是唯一事实源，施法动作内立即切换。
 ## 152/153/156 的状态效果**不在这里手写**：它们来自 TKKon 的 remove_status/inflict
@@ -3430,6 +4027,11 @@ func _apply_damage(
 		respect_clear_immunity: bool = false
 	) -> void:
 	var hp_before := int(target["hp"])
+	if bool(target.get("is_pet", false)) and bool(target.get("lethal_guard_once", false)) \
+			and not bool(target.get("lethal_guard_used", false)) and damage >= hp_before:
+		damage = maxi(0, hp_before - 1)
+		target["lethal_guard_used"] = true
+		_popup(target, "灵甲护命", Color(0.75, 0.9, 1.0))
 	target["hp"] = maxi(0, int(target["hp"]) - damage)
 	if emit_visual:
 		_popup_damage(target, damage, action)
@@ -3613,7 +4215,161 @@ func _kill_unit(unit: Dictionary, killer: Dictionary = {}) -> void:
 	if not bool(unit["alive"]):
 		return
 	_rewards.accumulate_enemy_reward(unit, killer, _rng)
+	_award_beast_currency(unit, killer)
+	_award_pet_equipment_drop(unit, killer)
 	_remove_unit(unit)
+
+func _award_pet_equipment_drop(enemy: Dictionary, killer: Dictionary) -> void:
+	if int(killer.get("battle_faction", -1)) != 100:
+		return
+	var species := BeastCatalog.from_enemy_id(int(enemy.get("id", -1)))
+	if species.is_empty():
+		return
+	var rare := BeastCatalog.is_rare(int(species["species_id"]))
+	var first_rare_guarantee := rare \
+		and not bool(GameState.notes.get("pet_rare_drop_seen", false)) \
+		and not _pet_rare_drop_pending
+	var candidates: Array[int] = []
+	if first_rare_guarantee:
+		candidates = _unowned_pet_equipment_by_tier(3)
+	elif rare and _rng.randi_range(1, 100) <= 10:
+		candidates = _unowned_pet_equipment_by_tier(3)
+	if candidates.is_empty() and rare and _rng.randi_range(1, 100) <= 10:
+		candidates = _unowned_pet_equipment_by_tier(2)
+	if candidates.is_empty() and not rare and _rng.randi_range(1, 100) <= 10:
+		candidates = _unowned_pet_equipment_by_tier(1)
+	if candidates.is_empty() and not rare and _rng.randi_range(1, 100) <= 2:
+		candidates = _unowned_pet_equipment_by_tier(2)
+	if candidates.is_empty():
+		return
+	var item_id := candidates[_rng.randi_range(0, candidates.size() - 1)]
+	_rewards.queue_drop(item_id, 1)
+	if first_rare_guarantee and int(PetEquipment.item(item_id).get("tier", 0)) == 3:
+		_pet_rare_drop_pending = true
+	_log_battle("  获得宠物装备 %s" % PetEquipment.item(item_id).get("name", ""))
+
+func _unowned_pet_equipment_by_tier(tier: int) -> Array[int]:
+	var result: Array[int] = []
+	for item_id in PetEquipment.item_ids():
+		var record := PetEquipment.item(item_id)
+		if int(record.get("tier", 0)) != tier or _pet_equipment_owned(item_id):
+			continue
+		result.append(int(item_id))
+	return result
+
+func _pet_equipment_owned(item_id: int) -> bool:
+	if GameState.item_count(item_id) > 0:
+		return true
+	for pet in GameState.pets:
+		var equipment: Dictionary = pet.get("equipment", {})
+		for slot in PetEquipment.SLOTS:
+			if int(equipment.get(slot, -1)) == item_id:
+				return true
+	return false
+
+func _execute_capture(target: Dictionary, generation: int) -> void:
+	_pending_skill = {}
+	_pending_item = -1
+	_state = "busy"
+	_clear_commands()
+	overlay.reachable = []
+	overlay.targets = []
+	_redraw_board()
+	hint_label.text = ""
+	if GameState.pets.size() >= PetRoster.MAX_PETS \
+			or not PetCapture.is_eligible_target(target):
+		await _delay(0.15)
+		if generation == _battle_generation:
+			_emit_unit_turn_done(generation)
+		return
+	var attacker := active
+	_add_action_time(attacker, 80)
+	attacker["last_skill"] = 344
+	_log_battle("%s 使用万兽亲和" % String(attacker.get("name", "")))
+	var attack_shape := BattleRules.basic_attack_shape(attacker)
+	var action := _prepare_attack_action(attacker)
+	var landed := BattleRules.normal_attack_lands(
+		attacker,
+		target,
+		_rng,
+		int(attack_shape.get("accuracy", 0)),
+		int(attack_shape.get("range", 1)),
+		_weather_hit_bonus(),
+		int(attack_shape.get("exec_flags", 4))
+	)
+	var events: Array = []
+	_play_pet_skill_effect(344, target.get("cell", attacker.get("cell", Vector2i(-1, -1))))
+	if not landed:
+		var event_frames := GameData.action_event_frames(action)
+		_queue_popup_event(events, action, target, "MISS", DIM_TEXT, false,
+			_hit_trigger_frame(event_frames, 0))
+		_log_battle("  %s 闪避了捕获" % String(target.get("name", "目标")))
+	await _play_attack_anim(attacker, target, -1, Callable(), events, action)
+	if generation != _battle_generation:
+		return
+	if landed:
+		_resolve_capture_hit(attacker, target)
+	else:
+		_capture_miss_counter(attacker, target)
+	_refresh_all_ui()
+	await _delay(0.2)
+	if generation == _battle_generation:
+		_emit_unit_turn_done(generation)
+
+func _resolve_capture_hit(attacker: Dictionary, target: Dictionary) -> void:
+	var rate := PetCapture.capture_rate(int(target.get("hp", 0)), int(target.get("max_hp", 0)))
+	if _rng.randi_range(0, 99) < rate:
+		var species := BeastCatalog.from_enemy_id(int(target.get("id", -1)))
+		var pet := GameState.add_pet(
+			int(species.get("species_id", -1)),
+			battle_id,
+			int(target.get("level", 1))
+		)
+		if pet.is_empty():
+			_log_battle("  宠物栏已满，捕获未完成")
+			return
+		_popup(target, "捕获成功", GOLD)
+		_log_battle("  成功捕获 %s" % String(pet["display_name"]))
+		_kill_unit(target, attacker)
+		return
+	var target_key := int(target.get("slot", -1))
+	var failures := int(_capture_failures.get(target_key, 0)) + 1
+	_capture_failures[target_key] = failures
+	var escape_rate := PetCapture.escape_rate(failures)
+	if _rng.randi_range(0, 99) < escape_rate:
+		_popup(target, "逃跑", DIM_TEXT)
+		_log_battle("  %s 逃离战场" % String(target.get("name", "目标")))
+		_remove_unit(target, false, false)
+		return
+	_popup(target, "捕获失败", DIM_TEXT)
+	_log_battle("  捕获失败，目标逃跑率 %d%%" % escape_rate)
+
+func _capture_miss_counter(attacker: Dictionary, target: Dictionary) -> void:
+	var distance := _grid_dist(attacker["cell"], target["cell"])
+	if distance > 1:
+		var ranged_chance := BattleRules.passive_chance(target, "ranged_counter")
+		if ranged_chance <= 0 or _rng.randi_range(1, 100) > ranged_chance:
+			return
+		_popup(target, "远程反击", Color(1.0, 0.85, 0.4))
+		_log_battle("  %s 远程反击" % String(target["name"]))
+	else:
+		var melee_chance := BattleRules.passive_chance(target, "melee_counter")
+		if melee_chance <= 0 or _rng.randi_range(1, 100) > melee_chance:
+			return
+		_popup(target, "反击", Color(1.0, 0.85, 0.4))
+		_log_battle("  %s 近战反击" % String(target["name"]))
+	var damage := _roll_attack_damage(target, attacker, 0.8)
+	if damage > 0:
+		_apply_damage(attacker, damage, target)
+
+func _award_beast_currency(enemy: Dictionary, killer: Dictionary) -> void:
+	var species := BeastCatalog.from_enemy_id(int(enemy.get("id", -1)))
+	if species.is_empty() or int(killer.get("battle_faction", -1)) != 100:
+		return
+	var doubled := int(killer.get("last_skill", -1)) == 232
+	var reward := BeastCatalog.beast_currency_reward(int(species["species_id"]), doubled)
+	var current := GameState.get_counter(GameState.COUNTER_BEASTS)
+	GameState.counters[GameState.COUNTER_BEASTS] = clampi(current + reward, 0, 65535)
 
 ## 原版 43C988/43C734：死亡清理与杀敌计数，不负责普通攻击的奖励累积。
 ## 击败表现是 `43C340` 的 **18 帧闪动消失**（0x12 帧 × 60ms）：
@@ -3622,7 +4378,8 @@ func _kill_unit(unit: Dictionary, killer: Dictionary = {}) -> void:
 ## 旧实现直接显示金色“击破”并在 0.55s 线性淡出，既多了一个原版没有的飘字，
 ## 也不是原版的帧动画。这里保留节点、只标记 `dying`，由 `_tick_death_animations`
 ## 按 60ms 帧推进；战斗主循环在动画结束前不会结算胜负。
-func _remove_unit(unit: Dictionary) -> void:
+func _remove_unit(unit: Dictionary, count_kill: bool = true,
+		record_objective: bool = true) -> void:
 	if not bool(unit["alive"]):
 		return
 	unit["alive"] = false
@@ -3640,9 +4397,10 @@ func _remove_unit(unit: Dictionary) -> void:
 	if hud != null:
 		hud.visible = false
 	_log_battle("  %s 被击败" % String(unit["name"]))
-	if not bool(unit["ally"]):
+	if not bool(unit["ally"]) and count_kill:
 		_kills += 1
-	_record_objective_removal(unit)
+	if record_objective:
+		_record_objective_removal(unit)
 
 
 ## 43C340 的逐帧死亡表现：18 帧、60ms/帧。
@@ -4105,10 +4863,13 @@ func _can_start_death_match(caster: Dictionary, target: Dictionary) -> bool:
 		and not BattleRules.has_status(caster, 17)
 
 ## 浴血奋战(130)和死战状态：双方轮流攻击直到一方倒下。
-func _death_match(caster: Dictionary, target: Dictionary) -> void:
+func _death_match(caster: Dictionary, target: Dictionary, max_rounds: int = 0) -> void:
 	var generation := _battle_generation
 	_popup(caster, "殊死战", Color(1.0, 0.5, 0.4))
-	while generation == _battle_generation and bool(caster["alive"]) and bool(target["alive"]):
+	var round_index := 0
+	while generation == _battle_generation and bool(caster["alive"]) and bool(target["alive"]) \
+			and (max_rounds <= 0 or round_index < max_rounds):
+		round_index += 1
 		var damage := _roll_attack_damage(target, caster)
 		if damage > 0:
 			_apply_damage(caster, damage, target)
@@ -4581,6 +5342,7 @@ func _make_summon_unit(warpc_id: int, level: int) -> Dictionary:
 		"ally": true,
 		"id": -100 - warpc_id,
 		"warpc_id": warpc_id,
+		"is_summon": true,
 		# 431094：召唤物与队伍同侧，但阵营字节为20，不能生成普通奖励。
 		"battle_faction": 20,
 		"battle_flags": 0,
@@ -4846,6 +5608,12 @@ func _unit_at(cell: Vector2i) -> Dictionary:
 			return unit
 	return {}
 
+func _unit_at_any(cell: Vector2i) -> Dictionary:
+	for unit in units:
+		if unit["cell"] == cell:
+			return unit
+	return {}
+
 ## 用稳定的 cell 键确认 `unit` 是否在当前待选目标集合中。
 ## 避免 `Array.has(Dictionary)` 的引用比较在字典被复制后静默失效。
 func _is_pending_target(unit: Dictionary) -> bool:
@@ -4888,10 +5656,50 @@ func _attack_range(unit: Dictionary) -> int:
 		return 1
 	return mini(range_value, 6)
 
-func _roll_attack_damage(attacker: Dictionary, target: Dictionary, multiplier: float = 1.0) -> int:
+func _roll_attack_damage(attacker: Dictionary, target: Dictionary, multiplier: float = 1.0,
+		attack_range_override: int = -1) -> int:
 	var shape := BattleRules.basic_attack_shape(attacker)
-	return BattleRules.roll_damage(attacker, target, multiplier, _rng, _weather_hit_bonus(),
-		int(shape.get("exec_flags", 4)), int(shape.get("accuracy", 0)), int(shape.get("range", 1)))
+	var damage := BattleRules.roll_damage(
+		attacker,
+		target,
+		multiplier,
+		_rng,
+		_weather_hit_bonus(),
+		int(shape.get("exec_flags", 4)),
+		int(shape.get("accuracy", 0)),
+		int(shape.get("range", 1)) if attack_range_override < 0 else attack_range_override
+	)
+	return _apply_pet_bracelet_damage(attacker, damage)
+
+func _roll_pet_skill_damage(caster: Dictionary, target: Dictionary, multiplier: float,
+		element: String, attack_range: int, defense_reduction: float = 0.0) -> int:
+	var damage_target := target
+	if defense_reduction > 0.0:
+		damage_target = target.duplicate(true)
+		damage_target["def"] = maxi(0,
+			int(damage_target.get("def", 0)) - int(float(damage_target.get("def", 0)) * defense_reduction))
+	var damage := _roll_attack_damage(caster, damage_target, multiplier, attack_range)
+	if damage <= 0:
+		return damage
+	var weather := _current_weather()
+	if weather > 0:
+		damage = maxi(1, roundi(float(damage) * WeatherBalance.damage_scale(element, weather)))
+	return damage
+
+func _apply_pet_bracelet_damage(attacker: Dictionary, damage: int) -> int:
+	if damage <= 0 or not bool(attacker.get("is_pet", false)):
+		return damage
+	var double_chance := int(attacker.get("bracelet_double_chance", 0))
+	var reduced_chance := int(attacker.get("bracelet_reduced_damage_chance", 0))
+	if double_chance <= 0 and reduced_chance <= 0:
+		return damage
+	if double_chance > 0 and _rng.randi_range(1, 100) <= double_chance:
+		_popup(attacker, "护腕·重击", GOLD)
+		return damage * 2
+	if reduced_chance > 0 and _rng.randi_range(1, 100) <= reduced_chance:
+		_popup(attacker, "护腕·卸力", DIM_TEXT)
+		return maxi(1, damage * 80 / 100)
+	return damage
 
 func _foes_in_range(unit: Dictionary, range_value: int) -> Array:
 	var result: Array = []
@@ -5214,6 +6022,7 @@ func _show_result(result: int) -> void:
 		result_sprite = 12
 		var living := _living_allies()
 		_rewards.grant_rewards(living, _rng)
+		_commit_first_rare_pet_drop()
 		rows = _result_rows(living)
 		drops = _rewards.granted_drops
 		money = _rewards.granted_gold
@@ -5234,6 +6043,7 @@ func _show_result(result: int) -> void:
 		if generation != _battle_generation:
 			return
 	_rewards.write_back_party(allies)
+	_rewards.write_back_pets(allies)
 	if generation != _battle_generation:
 		return
 	if OS.get_environment("SANGUO_BATTLE_DEBUG") == "1":
@@ -5256,12 +6066,24 @@ func _show_result(result: int) -> void:
 		# 失败/逃跑没有结算页；标题阶段已确认，直接收起。
 		result_root.cancel_wait()
 
+func _commit_first_rare_pet_drop() -> bool:
+	if not _pet_rare_drop_pending:
+		return false
+	var granted_tier_three := _rewards.granted_drops.any(
+		func(entry: Dictionary) -> bool:
+			return int(PetEquipment.item(int(entry.get("item_id", -1))).get("tier", 0)) == 3)
+	if not granted_tier_three:
+		return false
+	GameState.notes["pet_rare_drop_seen"] = true
+	_pet_rare_drop_pending = false
+	return true
+
 ## 43B2D4 的结算行：行号用原版单位数组下标（= 队伍槽位），不压缩空位。
 ## 原版把「存活单位」逐个画在 y=79+42*i，阵亡/空槽位留空。
 func _result_rows(living: Array) -> Array:
 	var rows: Array = []
 	for unit in living:
-		if unit.get("character", {}).is_empty():
+		if bool(unit.get("is_pet", false)) or unit.get("character", {}).is_empty():
 			continue
 		var character_id := int(unit["id"])
 		rows.append({
@@ -5490,6 +6312,8 @@ func _cleanup() -> void:
 	_pending_item = -1
 	_skill_menu_category = -1
 	_target_source = &""
+	_capture_failures.clear()
+	_pet_rare_drop_pending = false
 	_movement_preview = {}
 	_extra_move_only = false
 	background.texture = null
@@ -5542,6 +6366,7 @@ func _on_command_selected(command: StringName) -> void:
 		&"move": _on_move_pressed()
 		&"attack": _on_attack_pressed()
 		&"skill": _on_skill_pressed()
+		&"pet_skills": _open_pet_skill_menu()
 		&"item": _on_item_pressed()
 		&"defend": _on_defend_pressed()
 		&"wait": _on_wait_pressed()

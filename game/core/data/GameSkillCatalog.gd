@@ -16,7 +16,21 @@ const SKILL_PAGE_BY_HEAD := {
 	241: 2, 248: 2,
 }
 
+const CAPTURE_SKILL := {
+	"index": 344,
+	"type": 0,
+	"jp_cost": 300,
+	"sub_count": 0,
+	"mp_cost": 0,
+	"atk_type": 0,
+	"timing": 0,
+	"skill_text_id": 0,
+	"skill_desc_id": 0,
+}
+
 func skill(skill_id: int) -> Dictionary:
+	if skill_id == 344:
+		return CAPTURE_SKILL
 	return skill_records.get(skill_id, {})
 
 func warpc(character_id: int) -> Dictionary:
@@ -47,6 +61,8 @@ func unit_skills(character_id: int) -> Array:
 	return result
 
 func skill_record(skill_id: int) -> Dictionary:
+	if skill_id == 344:
+		return CAPTURE_SKILL
 	return skill_records.get(skill_id, {})
 
 ## 读取一条完整 TKAct 动作记录，保留方向表、图层槽位和推进字段。

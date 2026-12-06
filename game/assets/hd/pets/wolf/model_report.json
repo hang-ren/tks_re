@@ -1,0 +1,40 @@
+{
+  "triangles": 15732,
+  "vertices": 7918,
+  "bones": 27,
+  "actions": {
+    "idle": {
+      "frames": 32,
+      "loop": true,
+      "fps": 16.666666666666668
+    },
+    "move": {
+      "frames": 12,
+      "loop": true,
+      "fps": 16.666666666666668
+    },
+    "attack": {
+      "frames": 16,
+      "loop": false,
+      "fps": 16.666666666666668
+    },
+    "hit": {
+      "frames": 8,
+      "loop": false,
+      "fps": 16.666666666666668
+    },
+    "death": {
+      "frames": 24,
+      "loop": false,
+      "fps": 16.666666666666668
+    },
+    "cast": {
+      "frames": 24,
+      "loop": false,
+      "fps": 16.666666666666668
+    }
+  },
+  "source": "/Users/tianzuoxin/Desktop/sanguo/game/assets/models/pets/sources/wolf_refined.blend",
+  "basecolor": "/Users/tianzuoxin/Desktop/sanguo/game/assets/models/pets/sources/wolf_coat_basecolor.png",
+  "beauty": "/Users/tianzuoxin/Desktop/sanguo/game/assets/hd/pets/wolf/wolf_model_beauty.png"
+}

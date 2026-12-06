@@ -323,7 +323,7 @@ theme_override_constants/outline_size = 4
 offset_left = 593.0
 offset_top = 12.0
 offset_right = 624.0
-offset_bottom = 232.0
+offset_bottom = 271.0
 mouse_filter = 2
 texture_filter = 1
 self_modulate = Color(1, 1, 1, 0.6875)
@@ -335,7 +335,7 @@ layout_mode = 0
 offset_left = 578.0
 offset_top = 6.0
 offset_right = 638.0
-offset_bottom = 222.0
+offset_bottom = 265.0
 mouse_filter = 2
 z_index = 900
 

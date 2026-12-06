@@ -194,7 +194,7 @@ static func scaled_enemy_stats(record: Dictionary, level: int, power: int = 0) -
 		derived.eva = _signed_word(
 			int(derived.eva) + int(base.eva) * float_evasion_pct / 100)
 	derived["mp_reduce"] = mp_reduce
-	derived["atk_count"] = 1 + extra_atk_count
+	derived["atk_count"] = maxi(1, int(record.get("atk_count", 1)) + extra_atk_count)
 	derived["magic_def"] = magic_def
 	derived["exp_bonus"] = exp_bonus
 	derived["jp_bonus"] = jp_bonus
@@ -686,6 +686,10 @@ static func roll_damage(attacker: Dictionary, target: Dictionary, multiplier: fl
 		power -= base * 3 / 10
 	if has_status(attacker, 24):
 		power -= base * 15 / 100
+	if int(attacker.get("pet_attack_down_turns", 0)) > 0:
+		power -= base / 5
+	if bool(attacker.get("pet_last_stand_active", false)):
+		power += power / 5
 	power = maxi(1, int(float(power) * multiplier))
 	power += attack_power_bonus
 	power -= int(target.get("physical_resist", 0)) * power / 100
@@ -809,6 +813,16 @@ static func normal_hit_chance(attacker: Dictionary, target: Dictionary, accuracy
 		attack_range: int, hit_bonus: int = 0) -> int:
 	return five_peaks_hit_chance(attacker, target, accuracy, attack_range, hit_bonus)
 
+static func normal_attack_lands(attacker: Dictionary, target: Dictionary, rng: TksRandom,
+		accuracy: int = 0, attack_range: int = 1, hit_bonus: int = 0,
+		exec_flags: int = 4) -> bool:
+	var chance := normal_hit_chance(attacker, target, accuracy, attack_range, hit_bonus) \
+		if (exec_flags & 4) != 0 else 100
+	var normal_hit := rng.randi_range(0, 99) <= chance
+	if normal_hit:
+		return true
+	return rng.randi_range(0, 99) < 35
+
 static func five_peaks_damage(caster: Dictionary, target: Dictionary, accuracy: int, attack_range: int, rng: TksRandom) -> int:
 	return physical_percentage_damage(caster, target, 1200, accuracy, attack_range, rng)
 
@@ -877,6 +891,10 @@ static func rainbow_damage(caster: Dictionary, target: Dictionary, skill_id: int
 static func _physical_defense_damage(target: Dictionary, power: int, normal_hit: bool, rng: TksRandom) -> int:
 	var defense_base := int(target.get("def", 0))
 	var defense := defense_base
+	if int(target.get("pet_defense_down_turns", 0)) > 0:
+		defense -= defense_base / 10
+	if bool(target.get("pet_last_stand_active", false)):
+		defense += defense_base / 5
 	if bool(target.get("defending", false)):
 		defense += defense_base * 6 / 10
 	if has_status(target, 6):
@@ -1407,6 +1425,8 @@ static func stat(unit: Dictionary, key: String) -> int:
 				value += base * 3 / 10       # 蓄力 +30%
 			if status & (1 << 24):
 				value -= base * 15 / 100     # 虚弱 -15%
+			if int(unit.get("pet_attack_down_turns", 0)) > 0:
+				value -= base / 5
 		"def":
 			if status & (1 << 1):
 				value = int(value * 0.7)     # 碎甲 -30%

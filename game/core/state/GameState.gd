@@ -2,6 +2,8 @@ extends Node
 ## 运行时状态与事务入口：保留原有存档及脚本 API。
 ## 角色属性与技能规则分别由 CharacterStats / CharacterSkills 执行，容器仍由此处持有。
 
+signal pet_roster_changed
+
 var flags: Dictionary = {}
 var variables: Dictionary = {}
 var switches: Dictionary = {}
@@ -13,6 +15,9 @@ var items: Dictionary = {}
 var money: int = 0
 var party: Array[int] = []
 var characters: Dictionary = {}
+var pets: Array[Dictionary] = []
+var active_pet_uid: int = -1
+var next_pet_uid: int = 1
 var player_name: String = "天翔"
 var current_scene: int = 2
 ## 原版 dword_755B5C：当前受控的 TKMat 实体（sub_40C7CC SetPlayer 写入，41103C 读档据此定位）。
@@ -55,6 +60,7 @@ const MONEY_CAP := 1000000
 
 var _character_skills: CharacterSkills
 var _character_stats: CharacterStats
+var _pet_full_restore_pending := false
 
 func reset_new_game() -> void:
 	flags.clear()
@@ -63,6 +69,11 @@ func reset_new_game() -> void:
 	notes.clear()
 	items.clear()
 	characters.clear()
+	pets.clear()
+	active_pet_uid = -1
+	next_pet_uid = 1
+	_pet_full_restore_pending = false
+	pet_roster_changed.emit()
 	entity_overrides.clear()
 	counters.clear()
 	scene_music.clear()
@@ -79,6 +90,7 @@ func reset_new_game() -> void:
 	play_seconds = 0.0
 	_active_map = null
 	add_character(0)
+	_ensure_capture_skill_available()
 	items[8037] = 3
 	items[8038] = 2
 	# 原版开局（DEFINE 2818048「招唤法术」）主角尚未被召唤出来：
@@ -115,6 +127,8 @@ func add_character_skill(character: Dictionary, skill_id: int) -> void:
 	_character_skills.add_character_skill(character, skill_id)
 
 func learn_skill_cost(character_id: int, skill_id: int) -> int:
+	if skill_id == 344:
+		return 300 if character_id == 0 else 0
 	if GameData.skill(skill_id).is_empty():
 		return 0
 	_ensure_character_rules()
@@ -123,6 +137,16 @@ func learn_skill_cost(character_id: int, skill_id: int) -> int:
 func learn_skill(character_id: int, skill_id: int) -> bool:
 	_ensure_character_rules()
 	var member := character(character_id)
+	if skill_id == 344:
+		if character_id != 0:
+			return false
+		var state := int(member.get("skill_states", {}).get(344, 0))
+		if state < 10 or state >= 20 or int(member.get("jp", 0)) < 300:
+			return false
+		member.jp = int(member.jp) - 300
+		member.skill_states[344] = 20
+		_character_skills.add_character_skill(member, 344)
+		return true
 	if not _character_skills.learn_skill(member, skill_id):
 		return false
 	_apply_equipment_stats(member)
@@ -398,6 +422,33 @@ func use_item_on(character_id: int, item_id: int) -> bool:
 	add_item(item_id, -1)
 	return true
 
+func pet_item_usable(item_id: int) -> bool:
+	if item_count(item_id) <= 0 or GameData.item_is_equipment(item_id):
+		return false
+	var record := GameData.item(item_id)
+	return not record.is_empty() \
+		and (int(record.get("hp_heal", 0)) > 0 or int(record.get("mp_heal", 0)) > 0)
+
+func use_item_on_pet(pet_uid: int, item_id: int) -> bool:
+	if not pet_item_usable(item_id):
+		return false
+	var pet := pet_by_uid(pet_uid)
+	if pet.is_empty():
+		return false
+	var stats := PetRoster.stats(pet)
+	if stats.is_empty():
+		return false
+	var record := GameData.item(item_id)
+	var max_hp := int(stats.get("max_hp", 1))
+	var max_mp := int(stats.get("max_mp", 0))
+	var hp_heal := _item_amount(int(record.get("hp_heal", 0)), max_hp)
+	var mp_heal := _item_amount(int(record.get("mp_heal", 0)), max_mp)
+	pet["hp"] = mini(max_hp, int(pet.get("hp", 0)) + maxi(0, hp_heal))
+	pet["mp"] = mini(max_mp, int(pet.get("mp", 0)) + maxi(0, mp_heal))
+	add_item(item_id, -1)
+	pet_roster_changed.emit()
+	return true
+
 func item_usable(item_id: int) -> bool:
 	if GameData.item_is_equipment(item_id):
 		return false
@@ -441,6 +492,181 @@ func party_members() -> Array:
 		result.append(character(int(character_id)))
 	return result
 
+func add_pet(species_id: int, battle_id: int, level: int = 1, display_name: String = "") -> Dictionary:
+	var pet := PetRoster.create(pets, next_pet_uid, species_id, battle_id, level, display_name)
+	if pet.is_empty():
+		return {}
+	pets.append(pet)
+	next_pet_uid += 1
+	pet_roster_changed.emit()
+	return pet
+
+func pet_by_uid(pet_uid: int) -> Dictionary:
+	return PetRoster.active_pet(pets, pet_uid)
+
+func set_active_pet(pet_uid: int) -> bool:
+	if pet_uid != -1 and PetRoster.find_index(pets, pet_uid) < 0:
+		return false
+	active_pet_uid = pet_uid
+	pet_roster_changed.emit()
+	return true
+
+func release_pet(pet_uid: int) -> Dictionary:
+	var result := PetRoster.release(pets, pet_uid, active_pet_uid)
+	if bool(result.get("released", false)):
+		active_pet_uid = int(result["active_pet_uid"])
+		var equipment: Dictionary = result["pet"].get("equipment", {})
+		for slot in PetEquipment.SLOTS:
+			var item_id := int(equipment.get(slot, -1))
+			if item_id > 0:
+				add_item(item_id, 1)
+		pet_roster_changed.emit()
+	return result
+
+func pet_stats(pet_uid: int) -> Dictionary:
+	var pet := pet_by_uid(pet_uid)
+	return PetRoster.stats(pet)
+
+func pet_upgrade_cost(pet_uid: int) -> int:
+	var pet := pet_by_uid(pet_uid)
+	var level := int(pet.get("level", 0))
+	if pet.is_empty() or level >= PetRoster.MAX_LEVEL:
+		return -1
+	return 3 + level / 5
+
+func upgrade_pet(pet_uid: int) -> bool:
+	var result := PetRoster.upgrade(pets, pet_uid, get_counter(COUNTER_BEASTS))
+	if result.is_empty():
+		return false
+	add_counter(COUNTER_BEASTS, -int(result["cost"]))
+	return true
+
+func pet_skill_learn_cost(pet_uid: int, skill_id: int) -> int:
+	var pet := pet_by_uid(pet_uid)
+	if pet.is_empty():
+		return -1
+	return PetSkills.learn_cost(
+		pet.get("learned_skills", []),
+		int(pet["species_id"]),
+		skill_id
+	)
+
+func learn_pet_skill(pet_uid: int, skill_id: int) -> bool:
+	var result := PetRoster.learn_skill(
+		pets,
+		pet_uid,
+		skill_id,
+		get_counter(COUNTER_BEASTS)
+	)
+	if result.is_empty():
+		return false
+	add_counter(COUNTER_BEASTS, -int(result["cost"]))
+	return true
+
+func equip_pet_item(pet_uid: int, item_id: int) -> bool:
+	var pet := pet_by_uid(pet_uid)
+	var item_record := PetEquipment.item(item_id)
+	if pet.is_empty() or item_record.is_empty() or item_count(item_id) <= 0:
+		return false
+	var slot := String(item_record["slot"])
+	var equipment: Dictionary = pet.get("equipment", {})
+	var previous_id := int(equipment.get(slot, -1))
+	if previous_id == item_id:
+		return true
+	if previous_id > 0 and item_count(previous_id) >= 99:
+		return false
+	var before := PetRoster.stats(pet)
+	var hp_ratio := float(int(pet.get("hp", 0))) / float(maxi(1, int(before.get("max_hp", 1))))
+	var mp_ratio := float(int(pet.get("mp", 0))) / float(maxi(1, int(before.get("max_mp", 1))))
+	add_item(item_id, -1)
+	if previous_id > 0:
+		add_item(previous_id, 1)
+	equipment[slot] = item_id
+	pet["equipment"] = equipment
+	var after := PetRoster.stats(pet)
+	pet["hp"] = 0 if int(pet.get("hp", 0)) <= 0 else maxi(1, roundi(float(after["max_hp"]) * hp_ratio))
+	pet["mp"] = clampi(roundi(float(after["max_mp"]) * mp_ratio), 0, int(after["max_mp"]))
+	return true
+
+func unequip_pet_item(pet_uid: int, slot: String) -> bool:
+	if not PetEquipment.SLOTS.has(slot):
+		return false
+	var pet := pet_by_uid(pet_uid)
+	if pet.is_empty():
+		return false
+	var equipment: Dictionary = pet.get("equipment", {})
+	var item_id := int(equipment.get(slot, -1))
+	if item_id <= 0 or item_count(item_id) >= 99:
+		return false
+	var before := PetRoster.stats(pet)
+	var hp_ratio := float(int(pet.get("hp", 0))) / float(maxi(1, int(before.get("max_hp", 1))))
+	var mp_ratio := float(int(pet.get("mp", 0))) / float(maxi(1, int(before.get("max_mp", 1))))
+	add_item(item_id, 1)
+	equipment[slot] = -1
+	pet["equipment"] = equipment
+	var after := PetRoster.stats(pet)
+	pet["hp"] = 0 if int(pet.get("hp", 0)) <= 0 else maxi(1, roundi(float(after["max_hp"]) * hp_ratio))
+	pet["mp"] = clampi(roundi(float(after["max_mp"]) * mp_ratio), 0, int(after["max_mp"]))
+	return true
+
+func buy_or_equip_pet_item(pet_uid: int, slot: String) -> bool:
+	if not PetEquipment.SLOTS.has(slot):
+		return false
+	var pet := pet_by_uid(pet_uid)
+	if pet.is_empty():
+		return false
+	var equipment: Dictionary = pet.get("equipment", {})
+	var current_id := int(equipment.get(slot, -1))
+	var current_tier := int(PetEquipment.item(current_id).get("tier", 0))
+	var owned_upgrade := -1
+	var owned_tier := current_tier
+	for item_id in PetEquipment.item_ids():
+		var item_record := PetEquipment.item(item_id)
+		var tier := int(item_record.get("tier", 0))
+		if String(item_record.get("slot", "")) != slot or tier <= current_tier:
+			continue
+		if item_count(item_id) > 0 and tier > owned_tier:
+			owned_upgrade = item_id
+			owned_tier = tier
+	if owned_upgrade > 0:
+		return equip_pet_item(pet_uid, owned_upgrade)
+	if current_tier >= 2:
+		return false
+	var purchase_id := PetEquipment.item_for_slot_tier(slot, maxi(1, current_tier + 1))
+	var purchase_record := PetEquipment.item(purchase_id)
+	var cost := int(purchase_record.get("cost", 0))
+	if purchase_id <= 0 or cost <= 0 or money < cost or item_count(purchase_id) >= 99:
+		return false
+	if current_id > 0 and item_count(current_id) >= 99:
+		return false
+	add_money(-cost)
+	add_item(purchase_id, 1)
+	if equip_pet_item(pet_uid, purchase_id):
+		return true
+	add_item(purchase_id, -1)
+	add_money(cost)
+	return false
+
+func restore_pets() -> void:
+	for pet in pets:
+		var stats := PetRoster.stats(pet)
+		pet["hp"] = int(stats.get("max_hp", 1))
+		pet["mp"] = int(stats.get("max_mp", 0))
+
+func normalize_pet_state(raw_pets: Variant, raw_active_uid: Variant = -1,
+		raw_next_uid: Variant = 1) -> void:
+	var normalized := PetRoster.normalize(raw_pets, raw_active_uid, raw_next_uid)
+	pets = normalized["pets"]
+	active_pet_uid = int(normalized["active_pet_uid"])
+	next_pet_uid = int(normalized["next_pet_uid"])
+	pet_roster_changed.emit()
+
+func _ensure_capture_skill_available() -> void:
+	var hero := character(0)
+	var states: Dictionary = hero.get("skill_states", {})
+	if int(states.get(344, 0)) == 0:
+		states[344] = 10
+
 func save_game(slot: int) -> bool:
 	capture_active_map_runtime()
 	var data := {
@@ -453,6 +679,9 @@ func save_game(slot: int) -> bool:
 		"money": money,
 		"party": party,
 		"characters": characters,
+		"pets": pets,
+		"active_pet_uid": active_pet_uid,
+		"next_pet_uid": next_pet_uid,
 		"player_name": player_name,
 		"current_scene": current_scene,
 		"controlled_entity": controlled_entity,
@@ -789,6 +1018,9 @@ func load_native(slot: int) -> bool:
 		_normalize_character(characters[character_id])
 		_sync_passives(characters[character_id])
 		_apply_equipment_stats(characters[character_id])
+	pets.clear()
+	active_pet_uid = -1
+	next_pet_uid = 1
 	current_scene = int(state["current_scene"])
 	controlled_entity = int(state.get("current_char", 0))
 	counters = _int_keys(state["counters"])
@@ -808,6 +1040,7 @@ func load_native(slot: int) -> bool:
 		set_entity_state(i, "cha_pic", cha)
 	if party.is_empty():
 		add_character(0)
+	_ensure_capture_skill_available()
 	# 读档后把天气轴切到这个槽，并重新计时（离线不补算）。
 	if Weather != null:
 		Weather.use_slot(slot)
@@ -918,6 +1151,11 @@ func load_game(slot: int) -> bool:
 		_normalize_character(characters[character_id])
 		_sync_passives(characters[character_id])
 		_apply_equipment_stats(characters[character_id])
+	normalize_pet_state(
+		parsed.get("pets", []),
+		parsed.get("active_pet_uid", -1),
+		parsed.get("next_pet_uid", 1)
+	)
 	player_name = String(parsed.get("player_name", "天翔"))
 	current_scene = int(parsed.get("current_scene", 2))
 	controlled_entity = int(parsed.get("controlled_entity", 0))
@@ -944,6 +1182,7 @@ func load_game(slot: int) -> bool:
 	intro_stage = int(parsed.get("intro_stage", 2))
 	if party.is_empty():
 		add_character(0)
+	_ensure_capture_skill_available()
 	# 读档后把天气轴切到这个槽，并重新计时（离线不补算）。
 	if Weather != null:
 		Weather.use_slot(slot)
@@ -1215,11 +1454,19 @@ func apply_attribute(target: int, stat: int, delta: int) -> void:
 		5, 6:
 			var ids: Array = party.duplicate() if target < 0 else [target]
 			for character_id in ids:
+				if int(character_id) < 0:
+					continue
 				var member := character(int(character_id))
 				if stat == 5:
 					member.hp = clampi(int(member.hp) + delta, 0, int(member.max_hp))
 				else:
 					member.mp = clampi(int(member.mp) + delta, 0, int(member.max_mp))
+			if target < 0 and stat == 5:
+				_pet_full_restore_pending = _party_resource_is_full("hp")
+			elif target < 0 and stat == 6:
+				if _pet_full_restore_pending and _party_resource_is_full("mp"):
+					restore_pets()
+				_pet_full_restore_pending = false
 			return
 	var ids2: Array = party.duplicate() if target < 0 else [target]
 	for character_id in ids2:
@@ -1233,6 +1480,16 @@ func apply_attribute(target: int, stat: int, delta: int) -> void:
 				member.courage = maxi(0, int(member.get("courage", 50)) + delta)
 			4:
 				member.medicine = maxi(0, int(member.get("medicine", 25)) + delta)
+
+func _party_resource_is_full(resource: String) -> bool:
+	var maximum := "max_" + resource
+	for character_id in party:
+		if int(character_id) < 0:
+			continue
+		var member := character(int(character_id))
+		if int(member.get(resource, 0)) < int(member.get(maximum, 0)):
+			return false
+	return true
 
 func character_attribute(character_id: int, stat: int) -> int:
 	var member := character(character_id)

@@ -35,6 +35,13 @@ func _draw_handpainted() -> void:
 	elif _state.confirmation_kind == 2:
 		title = "使用物品"
 		detail = "继续？"
+	elif _state.confirmation_kind == 6:
+		title = "治疗宠物"
+		var pet := GameState.pet_by_uid(_state.pet_item_target_uid)
+		detail = "%s · 消耗 1 件药品" % String(pet.get("display_name", "灵兽"))
+	elif _state.confirmation_kind == 5:
+		title = "放生宠物"
+		detail = "装备返还，培养消耗不返还。"
 	_paint_text(title, Vector2(264, 184), 16, HandpaintedUI.INK,
 		"title", true)
 	_paint_text(detail, Vector2(264, 201), 10,

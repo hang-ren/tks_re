@@ -150,7 +150,9 @@ func note_drop(item_id: int, count: int) -> void:
 
 func grant_rewards(living: Array, rng: TksRandom) -> void:
 	# 43B7FC 结算的是存活队员；召唤单位没有队员 WarPC，不参与分配。
-	living = living.filter(func(unit: Dictionary) -> bool: return not unit.get("character", {}).is_empty())
+	living = living.filter(func(unit: Dictionary) -> bool:
+		return not bool(unit.get("is_pet", false)) \
+			and not unit.get("character", {}).is_empty())
 	if living.is_empty():
 		return
 	# Explicit story-run acceleration applies after the original reward calculation.
@@ -261,6 +263,8 @@ func _signed_word(value: int) -> int:
 
 func write_back_party(allies: Array) -> void:
 	for unit in allies:
+		if bool(unit.get("is_pet", false)):
+			continue
 		var character: Dictionary = unit["character"]
 		if character.is_empty():
 			continue
@@ -268,3 +272,13 @@ func write_back_party(allies: Array) -> void:
 		character.mp = maxi(0, int(unit["mp"]))
 		if bool(unit.get("battle_character_copy", false)):
 			GameState.character(int(unit["id"])).merge(character, true)
+
+func write_back_pets(allies: Array) -> void:
+	for unit in allies:
+		if not bool(unit.get("is_pet", false)):
+			continue
+		var pet := GameState.pet_by_uid(int(unit.get("pet_uid", -1)))
+		if pet.is_empty():
+			continue
+		pet["hp"] = 1 if int(unit.get("hp", 0)) <= 0 else int(unit["hp"])
+		pet["mp"] = clampi(int(unit.get("mp", 0)), 0, int(unit.get("max_mp", 0)))

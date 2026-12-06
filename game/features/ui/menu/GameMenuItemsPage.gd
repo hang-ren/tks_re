@@ -16,6 +16,11 @@ func _draw_items_legacy() -> void:
 	_blit(206, 450, 430)
 	_draw_category_tabs(["藥品", "道具", "武器", "防具", "飾品", "特殊"],
 		_state.item_category, 229, 53)
+	if _state.pet_item_target_uid >= 0:
+		var target_pet := GameState.pet_by_uid(_state.pet_item_target_uid)
+		if not target_pet.is_empty():
+			_text("治療對象：%s" % String(target_pet.get("display_name", "靈獸")),
+				478, 88, 2)
 
 	var rows := _inventory_rows(_state.item_category)
 	_state.item_row = clampi(_state.item_row, 0, maxi(0, rows.size() - 1))
@@ -117,6 +122,16 @@ func _draw_items_handpainted() -> void:
 func _draw_handpainted_item_note(item_id: int) -> void:
 	_paint_nine("menu_detail_note", Rect2(479, 117, 147, 257), 38)
 	if item_id < 0:
+		if _state.pet_item_target_uid >= 0:
+			var target_pet := GameState.pet_by_uid(_state.pet_item_target_uid)
+			if not target_pet.is_empty():
+				_paint_text("治疗对象", Vector2(491, 145), 13,
+					HandpaintedUI.CINNABAR, "title")
+				_paint_text(String(target_pet.get("display_name", "灵兽")),
+					Vector2(491, 164), 11, HandpaintedUI.INK, "body")
+				_paint_text("选择治疗物品", Vector2(491, 185), 10,
+					HandpaintedUI.INK_SOFT, "body")
+				return
 		_paint_text("按住右键", Vector2(491, 145), 13, HandpaintedUI.INK_SOFT,
 			"title")
 		_paint_text("查看物品说明", Vector2(491, 163), 10,

@@ -38,10 +38,16 @@ func learnable_skills(category: int, focus: int = -1) -> Array:
 		if int(record.get("type", 0)) != skill_type:
 			continue
 		rows.append([skill_id, state])
+	if member_id() == 0 and skill_type == 0:
+		var capture_state := int(states.get(344, 0))
+		if capture_state >= minimum_state and capture_state < maximum_state:
+			rows.append([344, capture_state])
 	rows.sort_custom(func(a, b): return int(a[0]) < int(b[0]))
 	return rows
 
 func inventory_item_disabled(item_id: int) -> bool:
+	if _state.pet_item_target_uid >= 0:
+		return not GameState.pet_item_usable(item_id)
 	var record := GameData.item(item_id)
 	if int(record.get("tab_code", -1)) != 1:
 		return false

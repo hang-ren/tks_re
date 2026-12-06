@@ -214,7 +214,7 @@ func _set_hover_row(row: int) -> void:
 
 func _icon_kind(command: StringName) -> String:
 	var value := String(command)
-	if value.begins_with("skill:"):
+	if value.begins_with("skill:") or value == "pet_skills":
 		return "skill"
 	if value == "item":
 		return "item"

@@ -406,6 +406,8 @@ func display_text_raw(text_id: int) -> String:
 	return GameTextParser.display_text_raw(texts, text_id)
 
 func skill_display_name(skill_id: int) -> String:
+	if skill_id == 344:
+		return "万兽亲和"
 	var record := skill(skill_id)
 	if record.is_empty():
 		return "未知技能"
@@ -696,6 +698,8 @@ func skill(skill_id: int) -> Dictionary:
 	return skill_catalog.skill(skill_id)
 
 func skill_name(skill_id: int) -> String:
+	if skill_id == 344:
+		return "万兽亲和"
 	var record := skill(skill_id)
 	if record.is_empty():
 		return "未知技能"
@@ -736,6 +740,8 @@ const SKILL_DESCRIPTION_OVERRIDES := {
 }
 
 func skill_description(skill_id: int) -> String:
+	if skill_id == 344:
+		return "《万兽亲和》独立指令\n固定学习费用：300 技能点\n命中动物目标后尝试捕获，不造成伤害。"
 	var record := skill(skill_id)
 	if record.is_empty():
 		return ""

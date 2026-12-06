@@ -1972,22 +1972,15 @@ func _play_pet_passive_effects() -> void:
 
 func _pet_skill_effect_cell(skill_id: int, caster: Dictionary,
 		target: Dictionary) -> Vector2i:
-	match skill_id:
-		1001, 1002, 1102, 1104, 1106, 1108:
-			return target.get("cell", caster.get("cell", Vector2i(-1, -1)))
-		1107, 1109:
-			var foes := _living_enemies()
-			if foes.is_empty():
-				return caster.get("cell", Vector2i(-1, -1))
-			var total := Vector2.ZERO
-			for foe: Dictionary in foes:
-				total += Vector2(foe.get("cell", Vector2i.ZERO))
-			var center := total / float(foes.size())
-			return Vector2i(roundi(center.x), roundi(center.y))
-		344:
-			return target.get("cell", caster.get("cell", Vector2i(-1, -1)))
-		_:
-			return caster.get("cell", Vector2i(-1, -1))
+	var enemy_cells: Array[Vector2i] = []
+	for foe: Dictionary in _living_enemies():
+		enemy_cells.append(Vector2i(foe.get("cell", Vector2i(-1, -1))))
+	return PetSkillResolver.effect_cell(
+		skill_id,
+		Vector2i(caster.get("cell", Vector2i(-1, -1))),
+		Vector2i(target.get("cell", caster.get("cell", Vector2i(-1, -1)))),
+		enemy_cells
+	)
 
 func _play_pet_skill_effect(skill_id: int, cell: Vector2i) -> void:
 	if cell.x < 0 or cell.y < 0:
@@ -2181,15 +2174,17 @@ func _choose_pet_skill(skill_id: int) -> void:
 	_clear_commands()
 	_show_action_name(String(skill.get("name", "灵兽技能")))
 	overlay.active_cell = Vector2i(-1, -1)
-	if skill_id in [1105, 1107, 1109]:
+	var targeting := String(skill.get("targeting", "unit"))
+	if targeting == "automatic":
 		await _execute_pet_skill(active)
 		return
-	if skill_id == 1106:
+	if targeting == "cell":
+		var cell_range := int(skill.get("range", 0))
 		var cells: Array[Vector2i] = []
 		for y in range(2, 30):
 			for x in range(2, 30):
 				var cell := Vector2i(x, y)
-				if _grid_dist(active["cell"], cell) <= 10 and _cell_walkable(cell):
+				if _grid_dist(active["cell"], cell) <= cell_range and _cell_walkable(cell):
 					cells.append(cell)
 		_state = "select_cell"
 		_targets = []
@@ -2198,11 +2193,9 @@ func _choose_pet_skill(skill_id: int) -> void:
 		_redraw_board()
 		hint_label.text = "选择天罗地网的中心位置"
 		return
-	var skill_range := 1
-	if skill_id in [1001, 1002]:
+	var skill_range := int(skill.get("range", 1))
+	if String(skill.get("range_source", "")) == "attack":
 		skill_range = _attack_range(active)
-	elif skill_id == 1108:
-		skill_range = 10
 	_targets = _foes_in_range(active, skill_range)
 	_state = "select_target"
 	overlay.targets = _target_cells(_targets)
@@ -2955,109 +2948,27 @@ func _execute_pet_skill(target: Dictionary) -> void:
 	var action := _prepare_attack_action(caster)
 	var event_frames := GameData.action_event_frames(action)
 	var action_events: Array = []
-	var animation_target := target if target.has("cell") else caster
-	var damage_targets: Array = []
 	var element := String(skill.get("element", "physical"))
-	match skill_id:
-		1001:
-			damage_targets.append({
-				"unit": target,
-				"damage": _roll_pet_skill_damage(caster, target, 1.2,
-					element, _attack_range(caster)),
-				"status": 0,
-				"turns": 0,
-			})
-		1002:
-			var roar_landed := BattleRules.normal_attack_lands(
-				caster, target, _rng, 0, _attack_range(caster),
-				_weather_hit_bonus(), 4)
-			damage_targets.append({
-				"unit": target,
-				"damage": 0 if roar_landed else -1,
-				"status": 0,
-				"turns": 0,
-				"attack_down": roar_landed,
-			})
-		1101:
-			var remaining_hp := int(target.get("hp", 0))
-			var multiplier := 1.0
-			for hit in 32:
-				if remaining_hp <= 0:
-					break
-				var damage := _roll_pet_skill_damage(
-					caster, target, multiplier, element, _attack_range(caster))
-				damage_targets.append({
-					"unit": target,
-					"damage": damage,
-					"status": 0,
-					"turns": 0,
-				})
-				if damage > 0:
-					remaining_hp = maxi(0, remaining_hp - damage)
-				if remaining_hp <= 0 or _rng.randi_range(1, 100) > 15:
-					break
-				multiplier *= 0.7
-		1102:
-			damage_targets.append({
-				"unit": target,
-				"damage": _roll_pet_skill_damage(caster, target, 1.0, element,
-					_attack_range(caster), 0.3),
-				"status": 1 << 1,
-				"turns": 2,
-			})
-		1103:
-			caster["pet_last_stand_active"] = true
-		1104:
-			_extra_move_pending = true
-			damage_targets.append({
-				"unit": target,
-				"damage": _roll_pet_skill_damage(caster, target, 1.0,
-					element, _attack_range(caster)),
-				"status": 0,
-				"turns": 0,
-			})
-		1106:
-			var center: Vector2i = target.get("cell", caster["cell"])
-			for foe: Dictionary in _living_enemies():
-				if _grid_dist(center, foe["cell"]) > 3:
-					continue
-				damage_targets.append({
-					"unit": foe,
-					"damage": _roll_pet_skill_damage(caster, foe, 0.8, element, 10),
-					"status": (1 << 4) | (1 << 27),
-					"turns": 3,
-				})
-			animation_target = _unit_at(center)
-			if animation_target.is_empty():
-				animation_target = {"cell": center}
-		1108:
-			var first_damage := _roll_pet_skill_damage(caster, target, 1.5, element, 10)
-			damage_targets.append({
-				"unit": target,
-				"damage": first_damage,
-				"status": 0,
-				"turns": 0,
-			})
-			var remaining_hp := int(target.get("hp", 0))
-			if first_damage > 0:
-				remaining_hp = maxi(0, remaining_hp - first_damage)
-			if remaining_hp > 0:
-				damage_targets.append({
-					"unit": target,
-					"damage": _roll_pet_skill_damage(caster, target, 1.5, element, 10),
-					"status": 0,
-					"turns": 0,
-				})
-		1109:
-			for foe: Dictionary in _living_enemies():
-				var damage := _roll_pet_skill_damage(caster, foe, 1.0, element, 10)
-				damage_targets.append({
-					"unit": foe,
-					"damage": damage,
-					"status": 0,
-					"turns": 0,
-					"mp_loss": int(foe.get("mp", 0)) / 10,
-				})
+	var plan := PetSkillResolver.resolve(
+		skill,
+		caster,
+		target,
+		_living_enemies(),
+		element,
+		_attack_range(caster),
+		Callable(self, "_roll_pet_skill_damage"),
+		Callable(self, "_pet_skill_normal_attack_lands"),
+		Callable(_rng, "randi_range")
+	)
+	var damage_targets: Array = plan["damage_targets"]
+	var animation_target: Dictionary = plan["animation_target"]
+	var animation_cell: Vector2i = plan["animation_cell"]
+	if animation_cell.x >= 0 and animation_cell.y >= 0:
+		animation_target = _unit_at(animation_cell)
+		if animation_target.is_empty():
+			animation_target = {"cell": animation_cell}
+	if bool(plan["extra_move"]):
+		_extra_move_pending = true
 	for hit_index in damage_targets.size():
 		var hit: Dictionary = damage_targets[hit_index]
 		var victim: Dictionary = hit["unit"]
@@ -3075,14 +2986,14 @@ func _execute_pet_skill(target: Dictionary) -> void:
 	await _play_attack_anim(caster, animation_target, -1, Callable(), action_events, action)
 	if generation != _battle_generation:
 		return
-	match skill_id:
-		1103:
+	match String(plan.get("after_action", "")):
+		"last_stand":
 			if bool(caster.get("alive", false)) and bool(target.get("alive", false)):
 				await _death_match(caster, target, 5)
 			caster["pet_last_stand_active"] = false
-		1105:
+		"dew_blessing":
 			_apply_pet_dew_blessing(caster)
-		1107:
+		"dragon_advance":
 			_apply_pet_dragon_advance()
 	await _delay(0.2)
 	if generation == _battle_generation:
@@ -4368,8 +4279,7 @@ func _award_beast_currency(enemy: Dictionary, killer: Dictionary) -> void:
 		return
 	var doubled := int(killer.get("last_skill", -1)) == 232
 	var reward := BeastCatalog.beast_currency_reward(int(species["species_id"]), doubled)
-	var current := GameState.get_counter(GameState.COUNTER_BEASTS)
-	GameState.counters[GameState.COUNTER_BEASTS] = clampi(current + reward, 0, 65535)
+	GameState.add_counter_clamped(GameState.COUNTER_BEASTS, reward, 0, 65535)
 
 ## 原版 43C988/43C734：死亡清理与杀敌计数，不负责普通攻击的奖励累积。
 ## 击败表现是 `43C340` 的 **18 帧闪动消失**（0x12 帧 × 60ms）：
@@ -5685,6 +5595,17 @@ func _roll_pet_skill_damage(caster: Dictionary, target: Dictionary, multiplier: 
 	if weather > 0:
 		damage = maxi(1, roundi(float(damage) * WeatherBalance.damage_scale(element, weather)))
 	return damage
+
+func _pet_skill_normal_attack_lands(caster: Dictionary, target: Dictionary) -> bool:
+	return BattleRules.normal_attack_lands(
+		caster,
+		target,
+		_rng,
+		0,
+		_attack_range(caster),
+		_weather_hit_bonus(),
+		4
+	)
 
 func _apply_pet_bracelet_damage(attacker: Dictionary, damage: int) -> int:
 	if damage <= 0 or not bool(attacker.get("is_pet", false)):

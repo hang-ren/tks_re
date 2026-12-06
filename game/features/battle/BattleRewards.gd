@@ -274,11 +274,4 @@ func write_back_party(allies: Array) -> void:
 			GameState.character(int(unit["id"])).merge(character, true)
 
 func write_back_pets(allies: Array) -> void:
-	for unit in allies:
-		if not bool(unit.get("is_pet", false)):
-			continue
-		var pet := GameState.pet_by_uid(int(unit.get("pet_uid", -1)))
-		if pet.is_empty():
-			continue
-		pet["hp"] = 1 if int(unit.get("hp", 0)) <= 0 else int(unit["hp"])
-		pet["mp"] = clampi(int(unit.get("mp", 0)), 0, int(unit.get("max_mp", 0)))
+	GameState.write_back_battle_pets(allies)

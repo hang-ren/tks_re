@@ -501,6 +501,23 @@ func add_pet(species_id: int, battle_id: int, level: int = 1, display_name: Stri
 	pet_roster_changed.emit()
 	return pet
 
+func write_back_battle_pets(allies: Array) -> void:
+	var changed := false
+	for unit in allies:
+		if not bool(unit.get("is_pet", false)):
+			continue
+		var pet := pet_by_uid(int(unit.get("pet_uid", -1)))
+		if pet.is_empty():
+			continue
+		var next_hp := 1 if int(unit.get("hp", 0)) <= 0 else int(unit.get("hp", 0))
+		var next_mp := clampi(int(unit.get("mp", 0)), 0, int(unit.get("max_mp", 0)))
+		if int(pet.get("hp", 0)) != next_hp or int(pet.get("mp", 0)) != next_mp:
+			changed = true
+		pet["hp"] = next_hp
+		pet["mp"] = next_mp
+	if changed:
+		pet_roster_changed.emit()
+
 func pet_by_uid(pet_uid: int) -> Dictionary:
 	return PetRoster.active_pet(pets, pet_uid)
 
@@ -539,6 +556,7 @@ func upgrade_pet(pet_uid: int) -> bool:
 	if result.is_empty():
 		return false
 	add_counter(COUNTER_BEASTS, -int(result["cost"]))
+	pet_roster_changed.emit()
 	return true
 
 func pet_skill_learn_cost(pet_uid: int, skill_id: int) -> int:
@@ -561,6 +579,7 @@ func learn_pet_skill(pet_uid: int, skill_id: int) -> bool:
 	if result.is_empty():
 		return false
 	add_counter(COUNTER_BEASTS, -int(result["cost"]))
+	pet_roster_changed.emit()
 	return true
 
 func equip_pet_item(pet_uid: int, item_id: int) -> bool:
@@ -586,6 +605,7 @@ func equip_pet_item(pet_uid: int, item_id: int) -> bool:
 	var after := PetRoster.stats(pet)
 	pet["hp"] = 0 if int(pet.get("hp", 0)) <= 0 else maxi(1, roundi(float(after["max_hp"]) * hp_ratio))
 	pet["mp"] = clampi(roundi(float(after["max_mp"]) * mp_ratio), 0, int(after["max_mp"]))
+	pet_roster_changed.emit()
 	return true
 
 func unequip_pet_item(pet_uid: int, slot: String) -> bool:
@@ -607,6 +627,7 @@ func unequip_pet_item(pet_uid: int, slot: String) -> bool:
 	var after := PetRoster.stats(pet)
 	pet["hp"] = 0 if int(pet.get("hp", 0)) <= 0 else maxi(1, roundi(float(after["max_hp"]) * hp_ratio))
 	pet["mp"] = clampi(roundi(float(after["max_mp"]) * mp_ratio), 0, int(after["max_mp"]))
+	pet_roster_changed.emit()
 	return true
 
 func buy_or_equip_pet_item(pet_uid: int, slot: String) -> bool:
@@ -648,10 +669,17 @@ func buy_or_equip_pet_item(pet_uid: int, slot: String) -> bool:
 	return false
 
 func restore_pets() -> void:
+	var changed := false
 	for pet in pets:
 		var stats := PetRoster.stats(pet)
-		pet["hp"] = int(stats.get("max_hp", 1))
-		pet["mp"] = int(stats.get("max_mp", 0))
+		var next_hp := int(stats.get("max_hp", 1))
+		var next_mp := int(stats.get("max_mp", 0))
+		if int(pet.get("hp", 0)) != next_hp or int(pet.get("mp", 0)) != next_mp:
+			changed = true
+		pet["hp"] = next_hp
+		pet["mp"] = next_mp
+	if changed:
+		pet_roster_changed.emit()
 
 func normalize_pet_state(raw_pets: Variant, raw_active_uid: Variant = -1,
 		raw_next_uid: Variant = 1) -> void:
@@ -1439,6 +1467,9 @@ func grant_item(item_id: int, count: int) -> void:
 
 func add_counter(id: int, delta: int) -> void:
 	counters[id] = get_counter(id) + delta
+
+func add_counter_clamped(id: int, delta: int, minimum: int, maximum: int) -> void:
+	counters[id] = clampi(get_counter(id) + delta, minimum, maximum)
 
 func get_counter(id: int) -> int:
 	return int(counters.get(id, 0))

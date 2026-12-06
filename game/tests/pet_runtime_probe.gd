@@ -6,6 +6,7 @@ const MAP_ENTITY_SCENE: PackedScene = preload("res://features/world/map/entity/M
 
 var checks := 0
 var errors: Array[String] = []
+var _pet_roster_events := 0
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -18,6 +19,24 @@ func _ready() -> void:
 		if not pet.is_empty():
 			created.append(pet)
 	_check("pet_capacity_is_three", GameState.pets.size(), PetRoster.MAX_PETS)
+	GameState.pet_roster_changed.connect(Callable(self, "_on_pet_roster_changed"))
+	var battle_pet: Dictionary = GameState.pets[1]
+	var battle_state := {
+		"is_pet": true,
+		"pet_uid": int(battle_pet["pet_uid"]),
+		"hp": 0,
+		"mp": -1,
+		"max_mp": int(PetRoster.stats(battle_pet)["max_mp"]),
+	}
+	GameState.write_back_battle_pets([battle_state])
+	_check("battle_pet_writeback_restores_dead_unit_to_one_hp",
+		int(battle_pet["hp"]), 1)
+	_check("battle_pet_writeback_clamps_mp",
+		int(battle_pet["mp"]), 0)
+	_check("battle_pet_writeback_emits_roster_change", _pet_roster_events, 1)
+	GameState.write_back_battle_pets([battle_state])
+	_check("unchanged_battle_pet_writeback_skips_roster_signal", _pet_roster_events, 1)
+	GameState.pet_roster_changed.disconnect(Callable(self, "_on_pet_roster_changed"))
 
 	var wolf := GameState.pets[0]
 	wolf["hp"] = 1
@@ -60,7 +79,14 @@ func _ready() -> void:
 
 	for skill_id in [1001, 1002, 1003, 1004, 1101, 1102, 1103, 1104, 1105,
 			1106, 1107, 1108, 1109]:
-		_check("pet_skill_data_%d" % skill_id, not PetSkills.get_skill(skill_id).is_empty())
+		var skill := PetSkills.get_skill(skill_id)
+		_check("pet_skill_data_%d" % skill_id, not skill.is_empty())
+		_check("pet_skill_effect_anchor_%d" % skill_id, skill.has("effect_anchor"))
+		if String(skill.get("kind", "")) == "active":
+			_check("pet_skill_handler_%d" % skill_id, skill.has("handler"))
+			_check("pet_skill_targeting_%d" % skill_id, skill.has("targeting"))
+		else:
+			_check("pet_passive_stats_%d" % skill_id, skill.has("passive_stats"))
 	_check("wolf_exclusive_skill", PetSkills.exclusive_skill_for_species(140), 1101)
 	_check("qilin_exclusive_skill", PetSkills.exclusive_skill_for_species(138), 1105)
 	for skill_id in [1001, 1002, 1003, 1004, 1101, 1102, 1103, 1104, 1105,
@@ -103,3 +129,6 @@ func _check(label: String, actual: Variant, expected: Variant = true) -> void:
 	checks += 1
 	if actual != expected:
 		errors.append("%s actual=%s expected=%s" % [label, str(actual), str(expected)])
+
+func _on_pet_roster_changed() -> void:
+	_pet_roster_events += 1

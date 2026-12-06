@@ -3,7 +3,7 @@ extends RefCounted
 
 const MAX_PETS := 3
 const MAX_LEVEL := 60
-const BATTLE_RULES := preload("res://features/battle/BattleRules.gd")
+const COMBAT_STATS := preload("res://core/data/CombatStats.gd")
 
 static func normalize(raw_pets: Variant, raw_active_uid: Variant, raw_next_uid: Variant) -> Dictionary:
 	var normalized: Array[Dictionary] = []
@@ -95,7 +95,7 @@ static func species_stats(species_id: int, level: int) -> Dictionary:
 	var record := GameData.warpc(warpc_id)
 	if record.is_empty():
 		return {}
-	return BATTLE_RULES.scaled_enemy_stats(record, clampi(level, 1, MAX_LEVEL))
+	return COMBAT_STATS.scaled_enemy_stats(record, clampi(level, 1, MAX_LEVEL))
 
 static func stats(pet: Dictionary) -> Dictionary:
 	var species_id := int(pet.get("species_id", -1))
@@ -113,13 +113,12 @@ static func stats(pet: Dictionary) -> Dictionary:
 	var movement := int(derived.get("mov", 1))
 	var equipment: Dictionary = pet.get("equipment", {})
 	for skill_id in pet.get("learned_skills", []):
-		match int(skill_id):
-			1003:
-				max_hp += base_max_hp / 10
-				defense += 3
-			1004:
-				movement += 1
-				speed += 5
+		var passive_stats: Dictionary = PetSkills.get_skill(int(skill_id)).get(
+			"passive_stats", {})
+		max_hp += base_max_hp * int(passive_stats.get("max_hp_pct", 0)) / 100
+		defense += int(passive_stats.get("def", 0))
+		movement += int(passive_stats.get("mov", 0))
+		speed += int(passive_stats.get("spd", 0))
 	for slot in PetEquipment.SLOTS:
 		var item_record := PetEquipment.item(int(equipment.get(slot, -1)))
 		if item_record.is_empty():

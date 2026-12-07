@@ -117,6 +117,11 @@ func _load_all() -> void:
 	for record in item_list:
 		item_records[int(record.item_id)] = record
 		item_by_index.append(record)
+	for pet_item_id in PetEquipment.item_ids():
+		var pet_record := PetEquipment.game_item_record(pet_item_id)
+		item_records[pet_item_id] = pet_record
+		item_by_index.append(pet_record)
+	texts.merge(PetEquipment.game_texts(), true)
 
 	var skill_list: Array = Assets.load_json("data/tkskill.json")
 	if skill_list == null:
@@ -149,6 +154,24 @@ func _load_all() -> void:
 	shop_records = Assets.load_json("data/tkshop.json")
 	if shop_records == null:
 		shop_records = []
+	for item_id in PetEquipment.item_ids():
+		if int(PetEquipment.item(item_id).get("cost", 0)) <= 0:
+			continue
+		var item_ref := -1
+		for index in item_by_index.size():
+			if int(item_by_index[index].get("item_id", -1)) == item_id:
+				item_ref = index
+				break
+		if item_ref < 0:
+			continue
+		shop_records.append({
+			"index": 10000 + item_id,
+			"area_id": 4,
+			"item_ref": item_ref,
+			"condition": PetEquipment.ALWAYS_STOCK_CONDITION,
+			"display": 0,
+			"reserved": 0,
+		})
 
 	var warway_list: Array = Assets.load_json("data/warway.json")
 	if warway_list == null:
@@ -909,6 +932,9 @@ func item_is_equipment(item_id: int) -> bool:
 		return false
 	var tab := int(record.get("tab_code", -1))
 	return tab >= 2 and tab <= 4
+
+func item_is_pet_equipment(item_id: int) -> bool:
+	return bool(item(item_id).get("pet_equipment", false))
 
 func item_equip_slot(item_id: int) -> int:
 	var record := item(item_id)

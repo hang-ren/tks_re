@@ -101,8 +101,12 @@ func _refresh_stock() -> void:
 		if item.is_empty():
 			continue
 		var item_id := int(item.get("item_id", -1))
-		var roll := GameState.rng.next_mod(50000)
 		var condition := int(record.get("condition", 0))
+		if condition <= PetEquipment.ALWAYS_STOCK_CONDITION:
+			# 数据层追加的常驻货品（宠物装备）不参与原版随机投点。
+			available[item_id] = true
+			continue
+		var roll := GameState.rng.next_mod(50000)
 		if condition == 1:
 			if lottery.size() < 5:
 				lottery.append({"id": item_id, "roll": roll})

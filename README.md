@@ -281,7 +281,7 @@ iOS 模拟器界面测试另有 6 项通过，字体导出检查通过。
 
 ### 宠物玩法
 
-- 九个物种、最多三只宠物、等级与技能成长、宠物装备和 JSON 存档。
+- 九个物种、最多三只宠物、等级与技能成长、宠物装备（饰品铺购买）和 JSON 存档。
 - 《万兽亲和》捕获流程含命中、失败、逃跑、奖励与满员处理。
 - 单只出战宠物由玩家控制，可在地图跟随、战斗攻击、受击、阵亡和复活。
 - 四个通用技能、九个物种专属技能及对应特效图集已接入。
@@ -559,7 +559,7 @@ SANGUO_SAVE_ROOT=/tmp/sanguo_pet_roster \
   godot --headless --path game --scene res://tests/pet_roster_probe.tscn
 ```
 
-当前结果依次为 `PET_RUNTIME 129/129`、`PET_BEHAVIOR 38/38`、`PET_CAPTURE_BATTLE 47/47`、`PET_MENU 24/24` 和 `PET_ROSTER 104/104`。
+当前结果依次为 `PET_RUNTIME 129/129`、`PET_BEHAVIOR 38/38`、`PET_CAPTURE_BATTLE 47/47`、`PET_MENU 51/51` 和 `PET_ROSTER 104/104`。
 
 ### 隔离存档目录
 

@@ -48,9 +48,23 @@ func _ready() -> void:
 	_check("pet_page_spends_skill_currency",
 		GameState.get_counter(GameState.COUNTER_BEASTS), 440)
 	menu._on_pet_click(Vector2(550, GameMenuPetPage.EQUIPMENT_ROW_TOP + 2))
-	_check("pet_page_buys_and_equips_bracelet",
+	_check("pet_page_does_not_buy_without_owned_item",
+		int(pet["equipment"].get(PetEquipment.BRACELET, -1)), -1)
+	_check("pet_page_keeps_money_without_purchase", GameState.money, 5000)
+	GameState.add_item(9001, 1)
+	menu._on_pet_click(Vector2(550, GameMenuPetPage.EQUIPMENT_ROW_TOP + 2))
+	_check("pet_page_equips_owned_bracelet",
 		int(pet["equipment"].get(PetEquipment.BRACELET, -1)), 9001)
-	_check("pet_page_deducts_equipment_price", GameState.money, 3800)
+	_check("pet_page_consumes_owned_bracelet", GameState.item_count(9001), 0)
+	_check("pet_page_equipment_keeps_money", GameState.money, 5000)
+	_check("pet_equipment_is_accessory_shop_item",
+		int(GameData.item(9001).get("tab_code", -1)), 4)
+	_check("pet_equipment_rejects_character_equip",
+		GameState.can_equip_item(0, 9001), false)
+	menu._page = 3
+	_check("character_equip_menu_excludes_pet_equipment",
+		menu._equip_candidates(4).has(9001), false)
+	menu._page = 5
 	menu._on_pet_click(GameMenuPetPage.RELEASE_RECT.get_center())
 	_check("release_opens_confirmation", menu._confirmation_view.visible)
 	_check("release_confirmation_has_pet_action", menu._state.confirmation_kind, 5)

@@ -142,6 +142,7 @@ func _ready() -> void:
 	await _transaction_boundaries()
 	await _stock_rules()
 	await _painted_hit_cases()
+	await _pet_equipment_shop()
 	_main.queue_free()
 	await _frames()
 	await Audio.shutdown()
@@ -284,3 +285,38 @@ func _painted_hit_cases() -> void:
 		and GameState.money == 30000 - price * 99 + (price / 2) * 99,
 		"painted confirm button commits the sale")
 	_shop._close()
+
+func _pet_equipment_shop() -> void:
+	GameState.reset_new_game()
+	GameState.money = 10000
+	_shop._stock_cache.erase(4)
+	_shop.open(7, 4)
+	await _frames()
+	for item_id in [9001, 9002, 9004, 9005, 9007, 9008]:
+		_check(_shop._stock_items.has(item_id),
+			"accessory shop stocks purchasable pet equipment %d" % item_id)
+	for item_id in [9003, 9006, 9009]:
+		_check(not _shop._stock_items.has(item_id),
+			"accessory shop excludes tier-three pet equipment %d" % item_id)
+	_check(_shop._tabs.has(4), "accessory shop uses accessory tab")
+	_check(GameData.item_name(9001) == "兽牙护腕", "pet equipment has a shop name")
+	_check(GameData.item_description(9001).contains("宠物专用"),
+		"pet equipment description marks pet-only use")
+	_shop._stock_items = [9001]
+	_shop._rebuild()
+	var price := _shop._unit_price(9001)
+	_shop._add_quantity(9001, 1)
+	_check(int(_shop._pending.get(9001, 0)) == 1, "pet equipment joins accessory order")
+	_shop._execute_action()
+	_check(GameState.item_count(9001) == 1, "accessory shop grants pet equipment")
+	_check(GameState.money == 10000 - price, "accessory shop charges pet equipment price")
+	_shop._close()
+	GameState.pets.clear()
+	GameState.active_pet_uid = -1
+	GameState.next_pet_uid = 1
+	var pet := GameState.add_pet(140, 50, 5)
+	_check(GameState.equip_best_pet_item(int(pet["pet_uid"]), PetEquipment.BRACELET),
+		"pet equips purchased accessory")
+	_check(int(pet["equipment"][PetEquipment.BRACELET]) == 9001,
+		"purchased bracelet reaches pet slot")
+	_check(GameState.item_count(9001) == 0, "equipping purchased bracelet consumes bag copy")

@@ -313,10 +313,13 @@ func _draw_equipment(pet: Dictionary, handpainted: bool) -> void:
 			_text(action_label, 522, row_y + 14, 16, 9)
 			_text("卸", 600, row_y + 14, 2, 9)
 	if handpainted:
-		_paint_text("右键可卸下装备", Vector2(382, 435), 9,
+		_paint_text("右键可卸下装备", Vector2(382, 426), 9,
+			HandpaintedUI.INK_SOFT, "body")
+		_paint_text("宠物装备可在饰品铺购买", Vector2(382, 440), 9,
 			HandpaintedUI.INK_SOFT, "body")
 	else:
-		_text("右键可卸下装备", 382, 424, 16, 9)
+		_text("右键可卸下装备", 382, 418, 16, 9)
+		_text("宠物装备可在饰品铺购买", 382, 432, 16, 9)
 
 func _equipment_action_label(pet: Dictionary, slot: String) -> String:
 	var equipment: Dictionary = pet.get("equipment", {})
@@ -328,11 +331,9 @@ func _equipment_action_label(pet: Dictionary, slot: String) -> String:
 				and int(item_record.get("tier", 0)) > current_tier \
 				and GameState.item_count(item_id) > 0:
 			return "换上"
-	if current_tier >= 2:
+	if current_tier >= 3:
 		return "已满"
-	var next_tier := maxi(1, current_tier + 1)
-	var next_id := PetEquipment.item_for_slot_tier(slot, next_tier)
-	return "购入 %d" % int(PetEquipment.item(next_id).get("cost", 0))
+	return "无可用"
 
 func _selected_pet() -> Dictionary:
 	if _state.pet_index < 0 or _state.pet_index >= GameState.pets.size():

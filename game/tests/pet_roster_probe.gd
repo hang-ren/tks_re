@@ -157,19 +157,21 @@ func _run() -> void:
 		GameState.items.erase(item_id)
 	GameState.money = 5000
 	var remaining_pet_uid := int(third["pet_uid"])
-	_check("pet_equipment_first_purchase_and_equip",
-		GameState.buy_or_equip_pet_item(remaining_pet_uid, PetEquipment.BRACELET))
-	_check("pet_equipment_first_purchase_costs_twelve_hundred", GameState.money, 3800)
-	_check("pet_equipment_first_tier_equipped",
+	_check("pet_equipment_does_not_buy_from_menu",
+		not GameState.equip_best_pet_item(remaining_pet_uid, PetEquipment.BRACELET))
+	_check("pet_equipment_menu_keeps_money", GameState.money, 5000)
+	GameState.add_item(9001, 1)
+	_check("pet_equipment_equips_owned_tier",
+		GameState.equip_best_pet_item(remaining_pet_uid, PetEquipment.BRACELET))
+	_check("pet_equipment_owned_tier_equipped",
 		int(third["equipment"][PetEquipment.BRACELET]), 9001)
-	_check("pet_equipment_second_purchase_and_swap",
-		GameState.buy_or_equip_pet_item(remaining_pet_uid, PetEquipment.BRACELET))
-	_check("pet_equipment_second_purchase_costs_thirty_two_hundred", GameState.money, 600)
+	_check("pet_equipment_owned_item_consumed", GameState.item_count(9001), 0)
+	GameState.add_item(9002, 1)
+	_check("pet_equipment_equips_better_owned_tier",
+		GameState.equip_best_pet_item(remaining_pet_uid, PetEquipment.BRACELET))
 	_check("pet_equipment_second_tier_equipped",
 		int(third["equipment"][PetEquipment.BRACELET]), 9002)
 	_check("pet_equipment_swap_returns_old_tier", GameState.item_count(9001), 1)
-	_check("pet_equipment_respects_available_money",
-		not GameState.buy_or_equip_pet_item(remaining_pet_uid, PetEquipment.ARMOR))
 
 	var normalized := PetRoster.normalize([
 		{"pet_uid": 4, "species_id": 140, "level": 90, "hp": 999999, "mp": 999999,

@@ -285,7 +285,8 @@ func can_use_item(character_id: int, item_id: int, _in_battle: bool = false) -> 
 ## 原版 sub_419850: equipment candidates require the complete item mask.
 func can_equip_item(character_id: int, item_id: int) -> bool:
 	var record := GameData.item(item_id)
-	if record.is_empty() or not GameData.item_is_equipment(item_id):
+	if record.is_empty() or not GameData.item_is_equipment(item_id) \
+			or GameData.item_is_pet_equipment(item_id):
 		return false
 	var required := int(record.get("equip_type", 0))
 	if required == 0:
@@ -307,7 +308,8 @@ func equip_item(character_id: int, item_id: int, slot: int = -1) -> bool:
 		return false
 	# 菜单按物品类别过滤；显式槽位调用同样需要遵守武器、防具和饰品的类别约束。
 	var item_record := GameData.item(item_id)
-	if item_record.is_empty() or not GameData.item_is_equipment(item_id):
+	if item_record.is_empty() or not GameData.item_is_equipment(item_id) \
+			or GameData.item_is_pet_equipment(item_id):
 		return false
 	if slot >= 0:
 		var tab_code := int(item_record.get("tab_code", -1))
@@ -630,7 +632,8 @@ func unequip_pet_item(pet_uid: int, slot: String) -> bool:
 	pet_roster_changed.emit()
 	return true
 
-func buy_or_equip_pet_item(pet_uid: int, slot: String) -> bool:
+## 宠物页只负责从背包换上更好的装备；购买统一走饰品商铺。
+func equip_best_pet_item(pet_uid: int, slot: String) -> bool:
 	if not PetEquipment.SLOTS.has(slot):
 		return false
 	var pet := pet_by_uid(pet_uid)
@@ -651,21 +654,6 @@ func buy_or_equip_pet_item(pet_uid: int, slot: String) -> bool:
 			owned_tier = tier
 	if owned_upgrade > 0:
 		return equip_pet_item(pet_uid, owned_upgrade)
-	if current_tier >= 2:
-		return false
-	var purchase_id := PetEquipment.item_for_slot_tier(slot, maxi(1, current_tier + 1))
-	var purchase_record := PetEquipment.item(purchase_id)
-	var cost := int(purchase_record.get("cost", 0))
-	if purchase_id <= 0 or cost <= 0 or money < cost or item_count(purchase_id) >= 99:
-		return false
-	if current_id > 0 and item_count(current_id) >= 99:
-		return false
-	add_money(-cost)
-	add_item(purchase_id, 1)
-	if equip_pet_item(pet_uid, purchase_id):
-		return true
-	add_item(purchase_id, -1)
-	add_money(cost)
 	return false
 
 func restore_pets() -> void:

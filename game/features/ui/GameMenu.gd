@@ -1238,7 +1238,7 @@ func _on_pet_click(pos: Vector2) -> void:
 	if equipment_slot >= 0:
 		_state.pet_action_focus = 2
 		_state.pet_equipment_slot = equipment_slot
-		if GameState.buy_or_equip_pet_item(int(pet["pet_uid"]),
+		if GameState.equip_best_pet_item(int(pet["pet_uid"]),
 				String(PetEquipment.SLOTS[equipment_slot])):
 			Audio.play_sfx(EQUIP_CONFIRM_SFX)
 		else:
@@ -1260,7 +1260,7 @@ func _activate_pet_page() -> void:
 			else:
 				Audio.play_menu_sfx()
 		2:
-			if GameState.buy_or_equip_pet_item(
+			if GameState.equip_best_pet_item(
 					int(pet["pet_uid"]),
 					String(PetEquipment.SLOTS[_state.pet_equipment_slot])):
 				Audio.play_sfx(EQUIP_CONFIRM_SFX)

@@ -4,11 +4,13 @@ extends GameMenuPage
 
 const CONFIRM_RECT := Rect2(310, 187, 99, 43)
 const CANCEL_RECT := Rect2(349, 231, 99, 43)
+const PAINTED_CONFIRM_RECT := Rect2(257, 200, 196, 36)
+const PAINTED_CANCEL_RECT := Rect2(257, 244, 196, 36)
 
 static func choice_at(pos: Vector2) -> int:
-	if CONFIRM_RECT.has_point(pos):
+	if CONFIRM_RECT.has_point(pos) or PAINTED_CONFIRM_RECT.has_point(pos):
 		return 0
-	if CANCEL_RECT.has_point(pos):
+	if CANCEL_RECT.has_point(pos) or PAINTED_CANCEL_RECT.has_point(pos):
 		return 1
 	return -1
 
@@ -26,7 +28,7 @@ func _draw() -> void:
 		_blit(125, 349, 232)
 
 func _draw_handpainted() -> void:
-	_paint_nine("menu_detail_note", Rect2(245, 158, 220, 132), 38)
+	_paint_nine("menu_detail_note", Rect2(245, 150, 220, 140), 38)
 	var title := "确认操作"
 	var detail := "继续？"
 	if _state.confirmation_kind == 1:
@@ -42,11 +44,11 @@ func _draw_handpainted() -> void:
 	elif _state.confirmation_kind == 5:
 		title = "放生宠物"
 		detail = "装备返还，培养消耗不返还。"
-	_paint_text(title, Vector2(264, 184), 16, HandpaintedUI.INK,
+	_paint_text(title, Vector2(264, 180), 16, HandpaintedUI.INK,
 		"title", true)
-	_paint_text(detail, Vector2(264, 201), 10,
+	_paint_text(detail, Vector2(264, 197), 10,
 		HandpaintedUI.INK_SOFT, "body")
-	_paint_paper_button(Rect2(310, 187, 99, 43), "确 定",
+	_paint_paper_button(PAINTED_CONFIRM_RECT, "确 定",
 		_state.confirmation_choice == 0, 12)
-	_paint_paper_button(Rect2(349, 231, 99, 43), "取 消",
+	_paint_paper_button(PAINTED_CANCEL_RECT, "取 消",
 		_state.confirmation_choice == 1, 12)

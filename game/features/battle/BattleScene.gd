@@ -247,6 +247,7 @@ func open(id: int, encounter_background: int = 0, random_encounter: bool = false
 	await _show_intro()
 	if generation != _battle_generation:
 		return -1
+	_play_pet_passive_effects()
 	var result: int = await _battle_loop()
 	if generation != _battle_generation:
 		return -1
@@ -367,7 +368,6 @@ func _setup_battle(id: int) -> bool:
 	# 随机数，不能让它改变原版战斗初始站位与基线。
 	_setup_weather_stage()
 	_refresh_weather_visual()
-	_play_pet_passive_effects()
 	_state = "busy"
 	battle_hud.refresh_party(active, units)
 	battle_hud.refresh_active(active)
@@ -1968,7 +1968,7 @@ func _play_pet_passive_effects() -> void:
 			var skill := PetSkills.get_skill(skill_id)
 			if String(skill.get("kind", "")) != "passive":
 				continue
-			_play_pet_skill_effect(skill_id, unit.get("cell", Vector2i(-1, -1)))
+			_play_pet_cast_effect(skill_id, unit, unit)
 
 func _pet_skill_effect_cell(skill_id: int, caster: Dictionary,
 		target: Dictionary) -> Vector2i:
@@ -1982,19 +1982,91 @@ func _pet_skill_effect_cell(skill_id: int, caster: Dictionary,
 		enemy_cells
 	)
 
-func _play_pet_skill_effect(skill_id: int, cell: Vector2i) -> void:
+func _play_pet_skill_effect(skill_id: int, cell: Vector2i,
+		scale_multiplier: float = 1.0,
+		phase: StringName = &"attack") -> PetEffectOverlay:
 	if cell.x < 0 or cell.y < 0:
-		return
-	var asset := PetSkills.effect_asset(skill_id)
+		return null
+	var asset := PetSkills.effect_asset(skill_id, phase)
 	if asset.is_empty():
-		return
+		return null
 	var texture := Assets.load_texture(asset)
 	if texture == null:
-		return
+		return null
+	var back_texture := Assets.load_texture(PetSkills.effect_back_asset(skill_id, phase))
 	var effect := PET_EFFECT_OVERLAY_SCENE.instantiate() as PetEffectOverlay
 	unit_layer.add_child(effect)
-	effect.configure(texture, cell_to_px(cell.x, cell.y), 0.5,
-		(cell.x + cell.y) * 10 + 35)
+	effect.set_meta(&"pet_skill_id", skill_id)
+	effect.set_meta(&"pet_effect_phase", phase)
+	var anchor := cell_to_px(cell.x, cell.y)
+	var unit := _unit_at(cell)
+	var sprite := unit.get("sprite") as Sprite2D
+	if sprite != null and sprite.texture != null:
+		anchor.y += sprite.position.y + sprite.texture.get_height()
+	effect.configure(texture, anchor,
+		PetSkills.effect_scale(skill_id, phase) * scale_multiplier,
+		(cell.x + cell.y) * 10 + 20, back_texture)
+	return effect
+
+func _play_pet_cast_effect(skill_id: int, caster: Dictionary,
+		target: Dictionary, action: Dictionary = {}) -> PetEffectOverlay:
+	if not bool(caster.get("alive", false)):
+		return null
+	var cell: Vector2i = caster.get("cell", Vector2i(-1, -1))
+	var effect := _play_pet_skill_effect(skill_id, cell)
+	if effect != null:
+		var target_cell: Vector2i = target.get("cell", cell)
+		effect.face_direction(cell_to_px(cell.x, cell.y),
+			cell_to_px(target_cell.x, target_cell.y))
+		effect.follow_unit(caster.get("node") as Node2D)
+		if not action.is_empty():
+			var frame_times := _action_frame_times(action)
+			var release_frame := _hit_trigger_frame(GameData.action_event_frames(action), 0)
+			if PetSkills.get_skill(skill_id).has("after_action"):
+				release_frame = frame_times.size() - 1
+			var release_seconds := float(
+				frame_times[clampi(release_frame, 0, frame_times.size() - 1)]) / 1000.0
+			var duration := PetEffectOverlay.FRAME_COUNT * PetEffectOverlay.FRAME_SECONDS
+			effect.playback_speed = minf(1.0, duration / (release_seconds + 0.2))
+	return effect
+
+func _play_pet_receive_effect(skill_id: int, caster: Dictionary,
+		target: Dictionary) -> PetEffectOverlay:
+	if not bool(target.get("alive", false)):
+		return null
+	var cell: Vector2i = target.get("cell", Vector2i(-1, -1))
+	var effect := _play_pet_skill_effect(skill_id, cell, 1.0, &"hit")
+	if effect != null:
+		var caster_cell: Vector2i = caster.get("cell", cell)
+		effect.face_direction(cell_to_px(caster_cell.x, caster_cell.y),
+			cell_to_px(cell.x, cell.y))
+		effect.follow_unit(target.get("node") as Node2D)
+	return effect
+
+func _queue_pet_skill_effect(action_events: Array, skill_id: int,
+		cell: Vector2i, trigger: int, scale_multiplier: float = 1.0,
+		phase: StringName = &"attack") -> void:
+	var generation := _battle_generation
+	var callback := func() -> void:
+		if generation == _battle_generation:
+			_play_pet_skill_effect(skill_id, cell, scale_multiplier, phase)
+	action_events.append({
+		"trigger_frame": trigger,
+		"callable": callback,
+		"fired": false,
+	})
+
+func _queue_pet_receive_effect(action_events: Array, skill_id: int,
+		caster: Dictionary, target: Dictionary, trigger: int) -> void:
+	var generation := _battle_generation
+	var callback := func() -> void:
+		if generation == _battle_generation:
+			_play_pet_receive_effect(skill_id, caster, target)
+	action_events.append({
+		"trigger_frame": trigger,
+		"callable": callback,
+		"fired": false,
+	})
 
 func _on_move_pressed() -> void:
 	if _state != "menu" and _state != "select_move":
@@ -2979,31 +3051,41 @@ func _execute_pet_skill(target: Dictionary) -> void:
 			_queue_pet_skill_hit(action_events, action, caster, victim,
 				int(hit["damage"]), trigger, int(hit.get("status", 0)),
 				int(hit.get("turns", 0)), bool(hit.get("attack_down", false)),
-				int(hit.get("mp_loss", 0)))
+				int(hit.get("mp_loss", 0)), skill_id)
 		elif bool(hit.get("attack_down", false)):
-			_queue_pet_attack_down(action_events, victim, trigger)
-	_play_pet_skill_effect(skill_id, _pet_skill_effect_cell(skill_id, caster, target))
-	await _play_attack_anim(caster, animation_target, -1, Callable(), action_events, action)
+			_queue_pet_attack_down(action_events, victim, trigger, skill_id, caster)
+		else:
+			_queue_pet_receive_effect(action_events, skill_id, caster, victim, trigger)
+	var cast_effect := func(_action: Dictionary) -> void:
+		if generation == _battle_generation:
+			_play_pet_cast_effect(skill_id, caster, animation_target, _action)
+	await _play_attack_anim(caster, animation_target, -1, cast_effect, action_events, action)
 	if generation != _battle_generation:
 		return
 	match String(plan.get("after_action", "")):
 		"last_stand":
 			if bool(caster.get("alive", false)) and bool(target.get("alive", false)):
-				await _death_match(caster, target, 5)
+				await _death_match(caster, target, 5, skill_id)
 			caster["pet_last_stand_active"] = false
 		"dew_blessing":
 			_apply_pet_dew_blessing(caster)
 		"dragon_advance":
-			_apply_pet_dragon_advance()
+			_apply_pet_dragon_advance(caster)
 	await _delay(0.2)
 	if generation == _battle_generation:
 		_emit_unit_turn_done(generation)
 
 func _queue_pet_skill_hit(action_events: Array, action: Dictionary, caster: Dictionary,
 		target: Dictionary, damage: int, trigger: int, status_bits: int,
-		status_turns: int, attack_down: bool, mp_loss: int = 0) -> void:
+		status_turns: int, attack_down: bool, mp_loss: int = 0,
+		skill_id: int = -1) -> void:
+	var generation := _battle_generation
 	var callback := func() -> void:
-		if not bool(target.get("alive", false)):
+		if generation != _battle_generation or damage < 0 \
+				or not bool(target.get("alive", false)):
+			return
+		_play_pet_receive_effect(skill_id, caster, target)
+		if damage == 0:
 			return
 		_apply_damage(target, damage, caster, action)
 		if not bool(target.get("alive", false)):
@@ -3024,9 +3106,12 @@ func _queue_pet_skill_hit(action_events: Array, action: Dictionary, caster: Dict
 		"fired": false,
 	})
 
-func _queue_pet_attack_down(action_events: Array, target: Dictionary, trigger: int) -> void:
+func _queue_pet_attack_down(action_events: Array, target: Dictionary, trigger: int,
+		skill_id: int = -1, caster: Dictionary = {}) -> void:
+	var generation := _battle_generation
 	var callback := func() -> void:
-		if bool(target.get("alive", false)):
+		if generation == _battle_generation and bool(target.get("alive", false)):
+			_play_pet_receive_effect(skill_id, caster, target)
 			target["pet_attack_down_turns"] = 3
 			_popup(target, "攻击降低", Color(0.82, 0.72, 0.55))
 	action_events.append({
@@ -3043,6 +3128,7 @@ func _apply_pet_dew_blessing(caster: Dictionary) -> void:
 	for index in count:
 		var chosen_index := _rng.randi_range(0, candidates.size() - 1)
 		var target: Dictionary = candidates.pop_at(chosen_index)
+		_play_pet_receive_effect(1105, caster, target)
 		var base_heal := maxi(1, int(target.get("max_hp", 1)) * 30 / 100)
 		var heal := _weather_heal_amount(base_heal)
 		var restored := mini(heal, int(target.get("max_hp", 1)) - int(target.get("hp", 0)))
@@ -3054,8 +3140,9 @@ func _apply_pet_dew_blessing(caster: Dictionary) -> void:
 			_weather_heal_amount(int(target.get("max_hp", 1)) / 10))
 		_popup(target, "天水朝露", Color(0.55, 0.82, 1.0))
 
-func _apply_pet_dragon_advance() -> void:
+func _apply_pet_dragon_advance(caster: Dictionary = {}) -> void:
 	for foe: Dictionary in _living_enemies():
+		_play_pet_receive_effect(1107, caster, foe)
 		foe["pet_defense_down_turns"] = 3
 		if _rng.randi_range(1, 100) <= 10:
 			BattleRules.add_status(foe, 1 << 17, 2)
@@ -4209,13 +4296,18 @@ func _execute_capture(target: Dictionary, generation: int) -> void:
 		int(attack_shape.get("exec_flags", 4))
 	)
 	var events: Array = []
-	_play_pet_skill_effect(344, target.get("cell", attacker.get("cell", Vector2i(-1, -1))))
-	if not landed:
-		var event_frames := GameData.action_event_frames(action)
+	var event_frames := GameData.action_event_frames(action)
+	if landed:
+		_queue_pet_receive_effect(events, 344, attacker, target,
+			_hit_trigger_frame(event_frames, 0))
+	else:
 		_queue_popup_event(events, action, target, "MISS", DIM_TEXT, false,
 			_hit_trigger_frame(event_frames, 0))
 		_log_battle("  %s 闪避了捕获" % String(target.get("name", "目标")))
-	await _play_attack_anim(attacker, target, -1, Callable(), events, action)
+	var cast_effect := func(_action: Dictionary) -> void:
+		if generation == _battle_generation:
+			_play_pet_cast_effect(344, attacker, target, _action)
+	await _play_attack_anim(attacker, target, -1, cast_effect, events, action)
 	if generation != _battle_generation:
 		return
 	if landed:
@@ -4773,7 +4865,8 @@ func _can_start_death_match(caster: Dictionary, target: Dictionary) -> bool:
 		and not BattleRules.has_status(caster, 17)
 
 ## 浴血奋战(130)和死战状态：双方轮流攻击直到一方倒下。
-func _death_match(caster: Dictionary, target: Dictionary, max_rounds: int = 0) -> void:
+func _death_match(caster: Dictionary, target: Dictionary, max_rounds: int = 0,
+		pet_skill_id: int = -1) -> void:
 	var generation := _battle_generation
 	_popup(caster, "殊死战", Color(1.0, 0.5, 0.4))
 	var round_index := 0
@@ -4790,6 +4883,8 @@ func _death_match(caster: Dictionary, target: Dictionary, max_rounds: int = 0) -
 			break
 		var back := _roll_attack_damage(caster, target)
 		if back > 0:
+			if pet_skill_id >= 0:
+				_play_pet_receive_effect(pet_skill_id, caster, target)
 			_apply_damage(target, back, caster)
 		await _delay(0.15)
 	if generation != _battle_generation:
@@ -6210,6 +6305,9 @@ func _cleanup() -> void:
 	_battle_generation += 1
 	_cancel_camera_follow()
 	BATTLE_STATUS_FLOAT.clear(hud_root)
+	for child in unit_layer.get_children():
+		if child is PetEffectOverlay:
+			child.queue_free()
 	for unit in units:
 		var node: Node = unit.get("node")
 		if node != null and is_instance_valid(node):

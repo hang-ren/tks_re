@@ -6,6 +6,7 @@ const MAIN_SCENE: PackedScene = preload("res://app/main/Main.tscn")
 var checks: int = 0
 var errors: Array[String] = []
 var _main: Node
+var _saved_pet_fixture: Dictionary = {}
 
 func _ready() -> void:
 	if OS.get_environment("SANGUO_SAVE_ROOT").is_empty():
@@ -37,6 +38,14 @@ func _ready() -> void:
 		await _roundtrip(_main, menu, map, target, 2, true)
 	await _boat_roundtrip(3, false)
 	await _boat_roundtrip(4, true)
+	if not _saved_pet_fixture.is_empty():
+		_main._on_title_load(1)
+		map = _main.get("current_map") as MapScene
+		_check("title_load_map_present", map != null)
+		if map != null:
+			map._abort_scripts_and_walks()
+			map.set_process(false)
+			_check_loaded_pets("title_load", false, map, _saved_pet_fixture)
 	await _finish()
 
 func _boat_roundtrip(slot: int, native_only: bool) -> void:
@@ -112,6 +121,9 @@ func _roundtrip(main: Node, menu: GameMenu, map: MapScene, target: EntityRoot,
 		"saved_pc": 10 + slot,
 		"defunit": 1 + slot,
 	}
+	var pet_fixture := _prepare_pet_roster(slot)
+	if not native_only:
+		_saved_pet_fixture = pet_fixture.duplicate(true)
 	menu.open("save")
 	await get_tree().create_timer(0.1, true, false, true).timeout
 	map.player.set_map_position(player_pos)
@@ -140,6 +152,11 @@ func _roundtrip(main: Node, menu: GameMenu, map: MapScene, target: EntityRoot,
 	_set_runtime_marker(target, entity_pos + Vector2i(13, 7), {
 		"wait": 99, "tick": 99, "pc": 999, "saved_pc": 998, "defunit": 997,
 	})
+	GameState.normalize_pet_state([], -1, 90)
+	var replacement := GameState.add_pet(138, 999, 1, "读档前的临时宠物")
+	_check("slot_%d_replacement_pet_created" % slot, not replacement.is_empty())
+	if not replacement.is_empty():
+		GameState.set_active_pet(int(replacement["pet_uid"]))
 	menu.close()
 	menu._on_click(Vector2(270, 310))
 	_check("slot_%d_load_mode_selected" % slot, menu._save_mode == 1)
@@ -167,6 +184,7 @@ func _roundtrip(main: Node, menu: GameMenu, map: MapScene, target: EntityRoot,
 	_check("slot_%d_controlled_entity" % slot, GameState.controlled_entity == player_id)
 	if restored_map == null:
 		return
+	_check_loaded_pets("menu_load_slot_%d" % slot, native_only, restored_map, pet_fixture)
 	_check("slot_%d_player_spawn" % slot,
 		restored_map.player != null and restored_map.player.position == Vector2(player_pos))
 	_check("slot_%d_player_direction" % slot,
@@ -186,6 +204,80 @@ func _roundtrip(main: Node, menu: GameMenu, map: MapScene, target: EntityRoot,
 		" route=", "native" if native_only else "json",
 		" scene=", restored_map.scene_id, " player=", player_id,
 		" entity=", entity_id, " pos=", entity_pos, " pc=", marker.pc)
+
+func _prepare_pet_roster(slot: int) -> Dictionary:
+	GameState.normalize_pet_state([], -1, 1)
+	GameState.add_counter(GameState.COUNTER_BEASTS, 10000)
+	for species_id in [129, 140, 133]:
+		var pet := GameState.add_pet(species_id, 700 + slot, 10 + slot, "存档灵兽%d" % species_id)
+		_check("slot_%d_pet_%d_created" % [slot, species_id], not pet.is_empty())
+		if pet.is_empty():
+			continue
+		var uid := int(pet["pet_uid"])
+		for skill_id in [1001, 1003, PetSkills.exclusive_skill_for_species(species_id)]:
+			_check("slot_%d_pet_%d_learns_%d" % [slot, species_id, skill_id],
+				GameState.learn_pet_skill(uid, skill_id))
+		for item_id in [9003, 9006, 9009]:
+			GameState.add_item(item_id, 1)
+			_check("slot_%d_pet_%d_equips_%d" % [slot, species_id, item_id],
+				GameState.equip_pet_item(uid, item_id))
+		var stats := GameState.pet_stats(uid)
+		pet["hp"] = maxi(1, int(stats["max_hp"]) / 3)
+		pet["mp"] = int(stats["max_mp"]) / 2
+	if GameState.pets.size() < 2:
+		return {}
+	var active_uid := int(GameState.pets[1]["pet_uid"])
+	_check("slot_%d_pet_selected" % slot, GameState.set_active_pet(active_uid))
+	return {
+		"pets": GameState.pets.duplicate(true),
+		"active_pet_uid": active_uid,
+		"next_pet_uid": GameState.next_pet_uid,
+		"stats": GameState.pet_stats(active_uid).duplicate(true),
+	}
+
+func _check_loaded_pets(label: String, native_only: bool, map: MapScene,
+		expected: Dictionary) -> void:
+	if native_only:
+		_check(label + "_pet_roster_empty", GameState.pets.is_empty())
+		_check(label + "_active_pet_cleared", GameState.active_pet_uid == -1)
+		_check(label + "_pet_uid_sequence_reset", GameState.next_pet_uid == 1)
+		_check(label + "_pet_follower_cleared", map.pet_follower == null)
+	else:
+		_check(label + "_complete_pet_roster", GameState.pets == expected.get("pets", []))
+		_check(label + "_active_pet_uid",
+			GameState.active_pet_uid == int(expected.get("active_pet_uid", -1)))
+		_check(label + "_next_pet_uid",
+			GameState.next_pet_uid == int(expected.get("next_pet_uid", -1)))
+		_check(label + "_derived_pet_stats",
+			GameState.pet_stats(GameState.active_pet_uid) == expected.get("stats", {}))
+		var follower := map.pet_follower
+		_check(label + "_pet_follower_created", follower != null)
+		if follower != null:
+			_check(label + "_pet_follower_uid",
+				int(follower.get("_pet_uid")) == GameState.active_pet_uid)
+			_check(label + "_pet_follower_player", follower.get("_player") == map.player)
+			_check(label + "_pet_follower_texture", follower.sprite.texture != null)
+
+	var battle := _main.get_node("%Battle") as BattleScene
+	_check(label + "_battle_loads", battle._setup_battle(198))
+	var pet_units := battle.allies.filter(
+		func(unit: Dictionary) -> bool: return bool(unit.get("is_pet", false)))
+	_check(label + "_battle_pet_count", pet_units.size() == (0 if native_only else 1))
+	if not native_only and not pet_units.is_empty():
+		var unit: Dictionary = pet_units[0]
+		var pet := GameState.pet_by_uid(GameState.active_pet_uid)
+		_check(label + "_battle_pet_uid", int(unit["pet_uid"]) == GameState.active_pet_uid)
+		_check(label + "_battle_pet_name", String(unit["name"]) == String(pet["display_name"]))
+		_check(label + "_battle_pet_hp", int(unit["hp"]) == int(pet["hp"]))
+		_check(label + "_battle_pet_mp", int(unit["mp"]) == int(pet["mp"]))
+		_check(label + "_battle_pet_skills", unit["pet_skills"] == pet["learned_skills"])
+		_check(label + "_battle_pet_equipment", unit["pet_equipment"] == pet["equipment"])
+		for field in ["level", "species_id"]:
+			_check(label + "_battle_pet_" + field, int(unit[field]) == int(pet[field]))
+		for field in ["atk", "def", "hit", "eva", "spd", "mov", "max_hp", "max_mp"]:
+			_check(label + "_battle_pet_" + field,
+				int(unit[field]) == int(expected.get("stats", {}).get(field, -1)))
+	battle._cleanup()
 
 func _set_runtime_marker(entity: EntityRoot, pos: Vector2i, marker: Dictionary) -> void:
 	entity.set_map_position(Vector2(pos))

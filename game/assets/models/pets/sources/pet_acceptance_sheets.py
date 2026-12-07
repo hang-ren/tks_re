@@ -121,26 +121,46 @@ def action_contact():
 
 
 def effects_contact():
-    width, height = 1840, 1110
+    manifest = json.loads((EFFECTS / "pixelfx_manifest.json").read_text())
+    effects = {effect["key"]: effect for effect in manifest["effects"]}
+    tile_width, tile_height = manifest["cell_px"]
+    atlas_columns = manifest["columns"]
+    frame_count = manifest["frames"]
+    fps = manifest["fps"]
+    sample_frames = [round((frame_count - 1) * fraction) for fraction in (0.1, 0.27, 0.52, 0.74)]
+    card_w, card_h = 844, 450
+    rows = math.ceil(len(SKILLS) / 2)
+    width, height = 1840, 176 + rows * 476 + 36
     page = Image.new("RGB", (width, height), "#0e151c")
     draw = ImageDraw.Draw(page)
     draw.rounded_rectangle((26, 26, width - 26, height - 26), 30, fill="#17222b", outline="#405462", width=2)
-    draw.text((62, 48), "SKILL + CAPTURE FX  /  CURRENT STRIP REVIEW", fill="#d2bd8c", font=small(16))
-    draw.text((62, 76), "十四项技能与万兽亲和 · 当前特效检查", fill="#f2ede4", font=font(34))
-    draw.text((62, 122), "每项取 8 帧条的首帧/中段/峰值/收尾；当前程序化 FX，非最终精修稿", fill="#9db2bd", font=small(17))
-    card_w, card_h = 377, 206
+    draw.text((62, 48), "SKILL + CAPTURE FX  /  PIXELFX FRAME REVIEW", fill="#d2bd8c", font=small(16))
+    draw.text((62, 76), "13 项宠物技能 + 万兽亲和 · 共 14 套特效", fill="#f2ede4", font=font(34))
+    draw.text((62, 122), f"攻击/施法者与受击/受效目标独立展示 · 各段 {frame_count} 帧 · {fps:g} FPS · 前后景合成", fill="#9db2bd", font=small(17))
     for index, (slug, name, category) in enumerate(SKILLS):
-        col, row = index % 4, index // 4
-        x, y = 62 + col * 422, 176 + row * 298
+        col, row = index % 2, index // 2
+        x, y = 62 + col * 872, 176 + row * 476
         draw.rounded_rectangle((x, y, x + card_w, y + card_h), 16, fill="#101a23", outline="#3b5060", width=1)
-        atlas = Image.open(EFFECTS / f"{slug}_atlas.png").convert("RGBA")
-        for sub, frame_index in enumerate((0, 2, 4, 7)):
-            cell = frame(atlas, 0, frame_index) if atlas.height > TILE[1] * 2 else atlas.crop((frame_index * TILE[0], 0, (frame_index + 1) * TILE[0], TILE[1]))
-            bg = Image.new("RGBA", (88, 154), (16, 26, 35, 255))
-            cell = cell.resize((84, 150), Image.Resampling.LANCZOS)
-            page.paste(composite(cell, bg).convert("RGB"), (x + 8 + sub * 91, y + 8))
-        draw.text((x + 10, y + 170), name, fill="#efe8dc", font=font(21))
-        draw.text((x + 10, y + 195), category, fill="#88a2b0", font=small(12))
+        draw.text((x + 18, y + 12), name, fill="#efe8dc", font=font(23))
+        draw.text((x + 280, y + 18), category, fill="#88a2b0", font=small(15))
+        effect = effects[slug]
+        for phase_index, (phase, label) in enumerate((("attack", "攻击 / 施法者"), ("hit", "受击 / 受效目标"))):
+            phase_y = y + 48 + phase_index * 198
+            if phase not in effect:
+                draw.text((x + 18, phase_y + 20), "被动 · 战斗开始时自身强化", fill="#88a2b0", font=small(15))
+                continue
+            draw.text((x + 18, phase_y), label, fill="#b8c8d0", font=small(15))
+            front = Image.open(EFFECTS / effect[phase]["front"]).convert("RGBA")
+            back = Image.open(EFFECTS / effect[phase]["back"]).convert("RGBA")
+            for sub, frame_index in enumerate(sample_frames):
+                sx = (frame_index % atlas_columns) * tile_width
+                sy = (frame_index // atlas_columns) * tile_height
+                bounds = (sx, sy, sx + tile_width, sy + tile_height)
+                cell = Image.alpha_composite(back.crop(bounds), front.crop(bounds))
+                cell.thumbnail((176, 154), Image.Resampling.NEAREST)
+                cx, cy = x + 26 + sub * 202, phase_y + 22
+                page.paste(cell, (cx + (176 - cell.width) // 2, cy + (154 - cell.height) // 2), cell)
+                draw.text((cx + 6, phase_y + 178), f"{frame_index / fps:.2f} s  ·  f{frame_index:02d}", fill="#88a2b0", font=small(13))
     page.save(OUT / "03_all_skill_fx_review.png", optimize=True)
 
 

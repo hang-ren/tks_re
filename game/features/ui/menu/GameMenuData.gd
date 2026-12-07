@@ -125,6 +125,8 @@ func journal_entries(kind: int) -> Array:
 	var records: Array = []
 	var mapping: Dictionary = GameState.notes
 	for key in mapping.keys():
+		if not str(key).is_valid_int():
+			continue
 		if int(mapping[key]) != kind:
 			continue
 		records.append({"id": int(key), "text_id": (11201 if kind == 1 else 11401) + int(key)})

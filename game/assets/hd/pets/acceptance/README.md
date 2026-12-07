@@ -4,7 +4,7 @@ This folder contains the nine-species low-poly sprite pass, skill-effect atlases
 
 - `01_species_current_review.png` shows idle and attack samples for all nine species.
 - `02_wolf_attack_hit_death_contact.png` shows wolf attack, hit, and death keyframes.
-- `03_all_skill_fx_review.png` shows the current eight-frame effect strips for all fourteen skills and capture.
+- `03_all_skill_fx_review.png` shows distinct caster attack/cast and recipient hit/receive animation rows for the thirteen pet skills and the capture effect. Each row composites its own front/back PixelFX layers and shows four representative frames from the 32-frame, 30 FPS layout. The two passive skills have a caster row.
 - `04_wolf_high_detail_review.png` shows the PhotoCraft-treated wolf beauty image, 《裂爪》 attack pose, and 《震慑咆哮》 effect.
 - `05_wolf_ai_vs_blender.png` directly compares the PhotoCraft-treated AI image with the current Blender render.
 - `../wip_review/wolf_beauty_photocraft.png` is a 1254 × 1254 RGBA static beauty image.

@@ -3,6 +3,7 @@ extends Node
 const FRAME_SEQUENCE_SCRIPT := preload("res://features/world/map/FrameSequence.gd")
 const PET_FOLLOWER_SCENE: PackedScene = preload("res://features/world/map/PetFollower.tscn")
 const MAP_ENTITY_SCENE: PackedScene = preload("res://features/world/map/entity/MapEntity.tscn")
+const PET_EFFECT_SCENE: PackedScene = preload("res://features/battle/PetEffectOverlay.tscn")
 
 var checks := 0
 var errors: Array[String] = []
@@ -96,7 +97,45 @@ func _ready() -> void:
 		_check("pet_effect_asset_%d" % skill_id, texture != null)
 		if texture != null:
 			_check("pet_effect_atlas_width_%d" % skill_id, texture.get_width(), 2048)
-			_check("pet_effect_atlas_height_%d" % skill_id, texture.get_height(), 224)
+			_check("pet_effect_atlas_height_%d" % skill_id, texture.get_height(), 896)
+		var back_texture := Assets.load_texture(PetSkills.effect_back_asset(skill_id))
+		_check("pet_effect_back_asset_%d" % skill_id, back_texture != null)
+		if back_texture != null:
+			_check("pet_effect_back_atlas_width_%d" % skill_id, back_texture.get_width(), 2048)
+			_check("pet_effect_back_atlas_height_%d" % skill_id, back_texture.get_height(), 896)
+		_check("pet_effect_positive_scale_%d" % skill_id, PetSkills.effect_scale(skill_id) > 0.0)
+	for skill_id in [1001, 1002, 1101, 1102, 1103, 1104, 1105,
+			1106, 1107, 1108, 1109, 344]:
+		var hit_path := PetSkills.effect_asset(skill_id, &"hit")
+		var back_hit_path := PetSkills.effect_back_asset(skill_id, &"hit")
+		_check("pet_hit_effect_has_path_%d" % skill_id, not hit_path.is_empty())
+		_check("pet_hit_effect_has_back_path_%d" % skill_id, not back_hit_path.is_empty())
+		_check("pet_attack_and_hit_paths_differ_%d" % skill_id,
+			hit_path != PetSkills.effect_asset(skill_id))
+		_check("pet_attack_and_hit_back_paths_differ_%d" % skill_id,
+			back_hit_path != PetSkills.effect_back_asset(skill_id))
+		var hit_texture := Assets.load_texture(hit_path)
+		var hit_back_texture := Assets.load_texture(back_hit_path)
+		_check("pet_hit_effect_asset_%d" % skill_id, hit_texture != null)
+		_check("pet_hit_effect_back_asset_%d" % skill_id, hit_back_texture != null)
+		if hit_texture != null:
+			_check("pet_hit_effect_atlas_size_%d" % skill_id,
+				hit_texture.get_size(), Vector2(2048, 896))
+		if hit_back_texture != null:
+			_check("pet_hit_effect_back_atlas_size_%d" % skill_id,
+				hit_back_texture.get_size(), Vector2(2048, 896))
+		_check("pet_hit_effect_positive_scale_%d" % skill_id,
+			PetSkills.effect_scale(skill_id, &"hit") > 0.0)
+	for skill_id in [1003, 1004]:
+		_check("pet_passive_has_no_hit_asset_%d" % skill_id,
+			PetSkills.effect_asset(skill_id, &"hit"), "")
+		_check("pet_passive_has_no_back_hit_asset_%d" % skill_id,
+			PetSkills.effect_back_asset(skill_id, &"hit"), "")
+	_check("unknown_pet_effect_has_no_asset", PetSkills.effect_asset(-1), "")
+	_check("unknown_pet_effect_has_no_back_asset", PetSkills.effect_back_asset(-1), "")
+	_check("unknown_pet_hit_effect_has_no_asset", PetSkills.effect_asset(-1, &"hit"), "")
+	_check("unknown_pet_hit_effect_has_no_back_asset", PetSkills.effect_back_asset(-1, &"hit"), "")
+	await _check_effect_playback()
 
 	if not GameState.pets.is_empty():
 		GameState.set_active_pet(int(GameState.pets[0]["pet_uid"]))
@@ -124,6 +163,60 @@ func _ready() -> void:
 		push_error(error)
 	await Audio.shutdown()
 	get_tree().quit(0 if errors.is_empty() else 1)
+
+func _check_effect_playback() -> void:
+	var texture := Assets.load_texture(PetSkills.effect_asset(1001))
+	var back_texture := Assets.load_texture(PetSkills.effect_back_asset(1001))
+	if texture == null or back_texture == null:
+		return
+	var effect := PET_EFFECT_SCENE.instantiate() as PetEffectOverlay
+	var concurrent := PET_EFFECT_SCENE.instantiate() as PetEffectOverlay
+	add_child(effect)
+	add_child(concurrent)
+	effect.set_process(false)
+	concurrent.set_process(false)
+	var anchor := Vector2(180, 240)
+	effect.configure(texture, anchor, 0.5, 240, back_texture)
+	concurrent.configure(texture, Vector2(320, 240), 0.75, 260, back_texture)
+	var front := effect.get_node("Sprite") as Sprite2D
+	var back := effect.get_node("BackSprite") as Sprite2D
+	var concurrent_front := concurrent.get_node("Sprite") as Sprite2D
+	_check("pet_effect_position_uses_foot_anchor", effect.position, anchor)
+	_check("pet_effect_scale_applied", effect.scale, Vector2(0.5, 0.5))
+	_check("pet_effect_front_texture_assigned", front.texture, texture)
+	_check("pet_effect_back_texture_assigned", back.texture, back_texture)
+	_check("pet_effect_front_origin", front.position, -PetEffectOverlay.FRAME_ANCHOR)
+	_check("pet_effect_back_origin", back.position, -PetEffectOverlay.FRAME_ANCHOR)
+	_check("pet_effect_front_not_centered", front.centered, false)
+	_check("pet_effect_back_not_centered", back.centered, false)
+	_check("pet_effect_front_above_actor", effect.z_index + front.z_index, 255)
+	_check("pet_effect_back_below_actor", effect.z_index + back.z_index, 239)
+	_check("pet_effect_first_frame_region", front.region_rect, Rect2(0, 0, 256, 224))
+	effect._process(PetEffectOverlay.FRAME_SECONDS * 8.25)
+	_check("pet_effect_second_row_region", front.region_rect, Rect2(0, 224, 256, 224))
+	_check("pet_effect_back_tracks_front_frame", back.region_rect, front.region_rect)
+	_check("concurrent_pet_effect_starts_independently",
+		concurrent_front.region_rect, Rect2(0, 0, 256, 224))
+	concurrent._process(PetEffectOverlay.FRAME_SECONDS * 2.25)
+	_check("concurrent_pet_effect_advances_independently",
+		concurrent_front.region_rect, Rect2(512, 0, 256, 224))
+	_check("first_pet_effect_frame_is_independent",
+		front.region_rect, Rect2(0, 224, 256, 224))
+	effect._process(PetEffectOverlay.FRAME_SECONDS * 8.0)
+	_check("pet_effect_third_row_region", front.region_rect, Rect2(0, 448, 256, 224))
+	effect._process(PetEffectOverlay.FRAME_SECONDS * 8.0)
+	_check("pet_effect_fourth_row_region", front.region_rect, Rect2(0, 672, 256, 224))
+	effect._process(PetEffectOverlay.FRAME_SECONDS * 7.0)
+	_check("pet_effect_last_frame_region", front.region_rect, Rect2(1792, 672, 256, 224))
+	_check("pet_effect_survives_last_frame", effect.is_queued_for_deletion(), false)
+	effect._process(PetEffectOverlay.FRAME_SECONDS)
+	_check("pet_effect_expires_after_final_frame", effect.is_queued_for_deletion())
+	await get_tree().process_frame
+	_check("expired_pet_effect_released", not is_instance_valid(effect))
+	_check("concurrent_pet_effect_survives_other_expiration", is_instance_valid(concurrent))
+	concurrent._process(PetEffectOverlay.FRAME_SECONDS * PetEffectOverlay.FRAME_COUNT)
+	await get_tree().process_frame
+	_check("concurrent_pet_effect_eventually_released", not is_instance_valid(concurrent))
 
 func _check(label: String, actual: Variant, expected: Variant = true) -> void:
 	checks += 1

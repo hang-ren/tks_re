@@ -32,6 +32,38 @@ const EFFECT_ASSETS := {
 	344: "effects/pets/beast_affinity_atlas.png",
 }
 
+const EFFECT_SCALES := {
+	1001: 1.25,
+	1002: 1.0,
+	1003: 1.25,
+	1004: 1.0,
+	1101: 1.0,
+	1102: 1.15,
+	1103: 1.0,
+	1104: 1.0,
+	1105: 1.0,
+	1106: 1.2,
+	1107: 1.2,
+	1108: 1.15,
+	1109: 1.3,
+	344: 1.4,
+}
+
+const HIT_EFFECT_SCALES := {
+	1001: 1.1,
+	1002: 0.9,
+	1101: 1.0,
+	1102: 1.1,
+	1103: 1.0,
+	1104: 1.0,
+	1105: 1.0,
+	1106: 1.2,
+	1107: 0.9,
+	1108: 1.0,
+	1109: 1.3,
+	344: 1.4,
+}
+
 const SKILLS := {
 	1001: {
 		"id": 1001, "key": "claw_rend", "name": "裂爪", "kind": "active",
@@ -132,8 +164,23 @@ const SKILLS := {
 static func get_skill(skill_id: int) -> Dictionary:
 	return SKILLS.get(skill_id, {})
 
-static func effect_asset(skill_id: int) -> String:
-	return String(EFFECT_ASSETS.get(skill_id, ""))
+static func effect_asset(skill_id: int, phase: StringName = &"attack") -> String:
+	var asset := String(EFFECT_ASSETS.get(skill_id, ""))
+	match phase:
+		&"attack":
+			return asset
+		&"hit":
+			if HIT_EFFECT_SCALES.has(skill_id):
+				return asset.replace("_atlas.png", "_hit_atlas.png")
+	return ""
+
+static func effect_back_asset(skill_id: int, phase: StringName = &"attack") -> String:
+	return effect_asset(skill_id, phase).replace("_atlas.png", "_back_atlas.png")
+
+static func effect_scale(skill_id: int, phase: StringName = &"attack") -> float:
+	if phase == &"hit":
+		return float(HIT_EFFECT_SCALES.get(skill_id, 1.0))
+	return float(EFFECT_SCALES.get(skill_id, 1.0))
 
 static func effect_anchor(skill_id: int) -> String:
 	if skill_id == 344:
@@ -169,14 +216,17 @@ static func normalize_learned_skills(species_id: int, raw_skills: Variant) -> Ar
 	var result: Array[int] = []
 	if not raw_skills is Array:
 		return result
+	# JSON 将技能编号读为浮点数，成员检查前统一为整数。
+	var skill_ids: Array[int] = []
 	for raw_id in raw_skills:
-		var skill_id := int(raw_id)
+		skill_ids.append(int(raw_id))
+	for skill_id in skill_ids:
 		if not UNIVERSAL_SKILLS.has(skill_id) or result.has(skill_id):
 			continue
 		result.append(skill_id)
 		if result.size() >= 2:
 			break
-	if result.size() == 2 and raw_skills.has(exclusive_skill_for_species(species_id)):
+	if result.size() == 2 and skill_ids.has(exclusive_skill_for_species(species_id)):
 		result.append(exclusive_skill_for_species(species_id))
 	return result
 

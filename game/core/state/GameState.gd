@@ -1168,7 +1168,7 @@ func load_game(slot: int) -> bool:
 	flags = _int_keys(parsed.get("flags", {}))
 	variables = _int_keys(parsed.get("variables", {}))
 	switches = _int_keys(parsed.get("switches", {}))
-	notes = _int_keys(parsed.get("notes", {}))
+	notes = _int_keys(parsed.get("notes", {}), true)
 	items = _int_keys(parsed.get("items", {}))
 	money = int(parsed.get("money", 0))
 	party.clear()
@@ -1275,13 +1275,17 @@ func _normalize_character(character) -> void:
 			base = mini(9999, base + base / maxi(1, divisor) + 1)
 		character["base_mp"] = base
 
-func _int_keys(source) -> Dictionary:
+func _int_keys(source, preserve_named_keys: bool = false) -> Dictionary:
 	var result: Dictionary = {}
 	if not source is Dictionary:
 		return result
 	for key in source:
-		var int_key := int(key)
 		var value = source[key]
+		# 宠物扩展记录使用命名键，保留它们以免覆盖原版编号 0。
+		if preserve_named_keys and not str(key).is_valid_int():
+			result[key] = value
+			continue
+		var int_key := int(key)
 		if value is Dictionary:
 			result[int_key] = _int_keys(value)
 		elif value is Array:

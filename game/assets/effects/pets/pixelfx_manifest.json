@@ -1,0 +1,487 @@
+{
+	"anchor_px": [
+		128,
+		168
+	],
+	"cell_px": [
+		256,
+		224
+	],
+	"columns": 8,
+	"commit": "b9b6c75a965f707b1f055c79f9bf6fabbf6aef2d",
+	"effects": [
+		{
+			"attack": {
+				"back": "claw_rend_back_atlas.png",
+				"custom": "",
+				"description": "施法者起手与释放",
+				"front": "claw_rend_atlas.png",
+				"generators": [
+					"arcane/spell_charge",
+					"melee/spear_sweep"
+				],
+				"role": "caster",
+				"visible_seconds": 1.03333333333333
+			},
+			"back": "claw_rend_back_atlas.png",
+			"front": "claw_rend_atlas.png",
+			"generators": [
+				"arcane/spell_charge",
+				"melee/spear_sweep"
+			],
+			"hit": {
+				"back": "claw_rend_hit_back_atlas.png",
+				"custom": "",
+				"description": "目标爪伤与迸裂火花",
+				"front": "claw_rend_hit_atlas.png",
+				"generators": [
+					"melee/claw_swipe",
+					"impacts/hit_spark"
+				],
+				"role": "recipient",
+				"visible_seconds": 0.78
+			},
+			"key": "claw_rend",
+			"name": "裂爪",
+			"skill_id": 1001
+		},
+		{
+			"attack": {
+				"back": "dread_roar_back_atlas.png",
+				"custom": "roar_cast",
+				"description": "施法者起手与释放",
+				"front": "dread_roar_atlas.png",
+				"generators": [
+					"arcane/spell_charge",
+					"spawn/poof"
+				],
+				"role": "caster",
+				"visible_seconds": 1.03333333333333
+			},
+			"back": "dread_roar_back_atlas.png",
+			"front": "dread_roar_atlas.png",
+			"generators": [
+				"arcane/spell_charge",
+				"spawn/poof"
+			],
+			"hit": {
+				"back": "dread_roar_hit_back_atlas.png",
+				"custom": "pressure",
+				"description": "目标短促声压与衰弱波纹",
+				"front": "dread_roar_hit_atlas.png",
+				"generators": [
+					"spawn/poof"
+				],
+				"role": "recipient",
+				"visible_seconds": 0.78
+			},
+			"key": "dread_roar",
+			"name": "震慑咆哮",
+			"skill_id": 1002
+		},
+		{
+			"attack": {
+				"back": "tough_hide_back_atlas.png",
+				"custom": "",
+				"description": "施法者起手与释放",
+				"front": "tough_hide_atlas.png",
+				"generators": [
+					"holy/divine_shield",
+					"impacts/shield_block"
+				],
+				"role": "caster",
+				"visible_seconds": 1.03333333333333
+			},
+			"back": "tough_hide_back_atlas.png",
+			"front": "tough_hide_atlas.png",
+			"generators": [
+				"holy/divine_shield",
+				"impacts/shield_block"
+			],
+			"key": "tough_hide",
+			"name": "皮糙肉厚",
+			"skill_id": 1003
+		},
+		{
+			"attack": {
+				"back": "spirit_leap_back_atlas.png",
+				"custom": "",
+				"description": "施法者起手与释放",
+				"front": "spirit_leap_atlas.png",
+				"generators": [
+					"status/haste",
+					"nature/leaf_storm"
+				],
+				"role": "caster",
+				"visible_seconds": 1.03333333333333
+			},
+			"back": "spirit_leap_back_atlas.png",
+			"front": "spirit_leap_atlas.png",
+			"generators": [
+				"status/haste",
+				"nature/leaf_storm"
+			],
+			"key": "spirit_leap",
+			"name": "灵性跃动",
+			"skill_id": 1004
+		},
+		{
+			"attack": {
+				"back": "pack_hunt_back_atlas.png",
+				"custom": "",
+				"description": "施法者起手与释放",
+				"front": "pack_hunt_atlas.png",
+				"generators": [
+					"status/haste",
+					"status/haste",
+					"nature/leaf_storm"
+				],
+				"role": "caster",
+				"visible_seconds": 1.03333333333333
+			},
+			"back": "pack_hunt_back_atlas.png",
+			"front": "pack_hunt_atlas.png",
+			"generators": [
+				"status/haste",
+				"status/haste",
+				"nature/leaf_storm"
+			],
+			"hit": {
+				"back": "pack_hunt_hit_back_atlas.png",
+				"custom": "",
+				"description": "目标交错三连爪击",
+				"front": "pack_hunt_hit_atlas.png",
+				"generators": [
+					"melee/claw_swipe",
+					"melee/claw_swipe",
+					"melee/claw_swipe",
+					"impacts/hit_spark"
+				],
+				"role": "recipient",
+				"visible_seconds": 0.78
+			},
+			"key": "pack_hunt",
+			"name": "成群结队",
+			"skill_id": 1101
+		},
+		{
+			"attack": {
+				"back": "tiger_pounce_back_atlas.png",
+				"custom": "",
+				"description": "施法者起手与释放",
+				"front": "tiger_pounce_atlas.png",
+				"generators": [
+					"status/rage",
+					"melee/heavy_cleave"
+				],
+				"role": "caster",
+				"visible_seconds": 1.03333333333333
+			},
+			"back": "tiger_pounce_back_atlas.png",
+			"front": "tiger_pounce_atlas.png",
+			"generators": [
+				"status/rage",
+				"melee/heavy_cleave"
+			],
+			"hit": {
+				"back": "tiger_pounce_hit_back_atlas.png",
+				"custom": "",
+				"description": "目标虎爪爆发与破甲碎片",
+				"front": "tiger_pounce_hit_atlas.png",
+				"generators": [
+					"impacts/crit_hit",
+					"melee/claw_swipe"
+				],
+				"role": "recipient",
+				"visible_seconds": 0.78
+			},
+			"key": "tiger_pounce",
+			"name": "饿虎扑食",
+			"skill_id": 1102
+		},
+		{
+			"attack": {
+				"back": "last_stand_back_atlas.png",
+				"custom": "",
+				"description": "施法者起手与释放",
+				"front": "last_stand_atlas.png",
+				"generators": [
+					"impacts/ground_slam",
+					"status/rage"
+				],
+				"role": "caster",
+				"visible_seconds": 1.03333333333333
+			},
+			"back": "last_stand_back_atlas.png",
+			"front": "last_stand_atlas.png",
+			"generators": [
+				"impacts/ground_slam",
+				"status/rage"
+			],
+			"hit": {
+				"back": "last_stand_hit_back_atlas.png",
+				"custom": "",
+				"description": "目标钝击与土屑",
+				"front": "last_stand_hit_atlas.png",
+				"generators": [
+					"impacts/blunt_hit",
+					"impacts/hit_spark"
+				],
+				"role": "recipient",
+				"visible_seconds": 0.78
+			},
+			"key": "last_stand",
+			"name": "殊死一战",
+			"skill_id": 1103
+		},
+		{
+			"attack": {
+				"back": "gale_spiral_back_atlas.png",
+				"custom": "",
+				"description": "施法者起手与释放",
+				"front": "gale_spiral_atlas.png",
+				"generators": [
+					"nature/tornado",
+					"water/whirlpool"
+				],
+				"role": "caster",
+				"visible_seconds": 1.03333333333333
+			},
+			"back": "gale_spiral_back_atlas.png",
+			"front": "gale_spiral_atlas.png",
+			"generators": [
+				"nature/tornado",
+				"water/whirlpool"
+			],
+			"hit": {
+				"back": "gale_spiral_hit_back_atlas.png",
+				"custom": "",
+				"description": "目标风刃切割与碎叶",
+				"front": "gale_spiral_hit_atlas.png",
+				"generators": [
+					"melee/spin_slash",
+					"nature/leaf_storm"
+				],
+				"role": "recipient",
+				"visible_seconds": 0.78
+			},
+			"key": "gale_spiral",
+			"name": "疾风回旋",
+			"skill_id": 1104
+		},
+		{
+			"attack": {
+				"back": "dew_blessing_back_atlas.png",
+				"custom": "",
+				"description": "施法者起手与释放",
+				"front": "dew_blessing_atlas.png",
+				"generators": [
+					"holy/blessing",
+					"arcane/spell_charge"
+				],
+				"role": "caster",
+				"visible_seconds": 1.03333333333333
+			},
+			"back": "dew_blessing_back_atlas.png",
+			"front": "dew_blessing_atlas.png",
+			"generators": [
+				"holy/blessing",
+				"arcane/spell_charge"
+			],
+			"hit": {
+				"back": "dew_blessing_hit_back_atlas.png",
+				"custom": "",
+				"description": "受疗者露光花瓣与恢复光环",
+				"front": "dew_blessing_hit_atlas.png",
+				"generators": [
+					"holy/heal",
+					"holy/heal_aoe"
+				],
+				"role": "recipient",
+				"visible_seconds": 0.94
+			},
+			"key": "dew_blessing",
+			"name": "天水朝露",
+			"skill_id": 1105
+		},
+		{
+			"attack": {
+				"back": "silken_web_back_atlas.png",
+				"custom": "",
+				"description": "施法者起手与释放",
+				"front": "silken_web_atlas.png",
+				"generators": [
+					"arcane/spell_charge",
+					"nature/acid_splash"
+				],
+				"role": "caster",
+				"visible_seconds": 1.03333333333333
+			},
+			"back": "silken_web_back_atlas.png",
+			"front": "silken_web_atlas.png",
+			"generators": [
+				"arcane/spell_charge",
+				"nature/acid_splash"
+			],
+			"hit": {
+				"back": "silken_web_hit_back_atlas.png",
+				"custom": "web",
+				"description": "目标毒网铺展与缠足",
+				"front": "silken_web_hit_atlas.png",
+				"generators": [
+					"nature/root_snare",
+					"nature/toxic_puddle"
+				],
+				"role": "recipient",
+				"visible_seconds": 0.94
+			},
+			"key": "silken_web",
+			"name": "天罗地网",
+			"skill_id": 1106
+		},
+		{
+			"attack": {
+				"back": "dragon_advance_back_atlas.png",
+				"custom": "",
+				"description": "施法者起手与释放",
+				"front": "dragon_advance_atlas.png",
+				"generators": [
+					"sunburst",
+					"holy/holy_pillar"
+				],
+				"role": "caster",
+				"visible_seconds": 1.03333333333333
+			},
+			"back": "dragon_advance_back_atlas.png",
+			"front": "dragon_advance_atlas.png",
+			"generators": [
+				"sunburst",
+				"holy/holy_pillar"
+			],
+			"hit": {
+				"back": "dragon_advance_hit_back_atlas.png",
+				"custom": "seal",
+				"description": "目标龙威压力金印",
+				"front": "dragon_advance_hit_atlas.png",
+				"generators": [
+					"impacts/blunt_hit",
+					"holy/halo"
+				],
+				"role": "recipient",
+				"visible_seconds": 0.78
+			},
+			"key": "dragon_advance",
+			"name": "横行天下",
+			"skill_id": 1107
+		},
+		{
+			"attack": {
+				"back": "great_wings_back_atlas.png",
+				"custom": "wings",
+				"description": "施法者起手与释放",
+				"front": "great_wings_atlas.png",
+				"generators": [
+					"holy/feather_burst"
+				],
+				"role": "caster",
+				"visible_seconds": 1.03333333333333
+			},
+			"back": "great_wings_back_atlas.png",
+			"front": "great_wings_atlas.png",
+			"generators": [
+				"holy/feather_burst"
+			],
+			"hit": {
+				"back": "great_wings_hit_back_atlas.png",
+				"custom": "",
+				"description": "目标羽刃切割与风压命中",
+				"front": "great_wings_hit_atlas.png",
+				"generators": [
+					"melee/double_slash",
+					"holy/feather_burst",
+					"impacts/hit_spark"
+				],
+				"role": "recipient",
+				"visible_seconds": 0.78
+			},
+			"key": "great_wings",
+			"name": "大鹏展翅",
+			"skill_id": 1108
+		},
+		{
+			"attack": {
+				"back": "tidal_fury_back_atlas.png",
+				"custom": "",
+				"description": "施法者起手与释放",
+				"front": "tidal_fury_atlas.png",
+				"generators": [
+					"water/whirlpool",
+					"water/water_orb"
+				],
+				"role": "caster",
+				"visible_seconds": 1.03333333333333
+			},
+			"back": "tidal_fury_back_atlas.png",
+			"front": "tidal_fury_atlas.png",
+			"generators": [
+				"water/whirlpool",
+				"water/water_orb"
+			],
+			"hit": {
+				"back": "tidal_fury_hit_back_atlas.png",
+				"custom": "",
+				"description": "目标浪峰冲击与溅射",
+				"front": "tidal_fury_hit_atlas.png",
+				"generators": [
+					"water/wave_crash",
+					"water/splash"
+				],
+				"role": "recipient",
+				"visible_seconds": 0.95
+			},
+			"key": "tidal_fury",
+			"name": "怒海狂澜",
+			"skill_id": 1109
+		},
+		{
+			"attack": {
+				"back": "beast_affinity_back_atlas.png",
+				"custom": "",
+				"description": "施法者起手与释放",
+				"front": "beast_affinity_atlas.png",
+				"generators": [
+					"arcane/magic_circle_cast"
+				],
+				"role": "caster",
+				"visible_seconds": 1.03333333333333
+			},
+			"back": "beast_affinity_back_atlas.png",
+			"front": "beast_affinity_atlas.png",
+			"generators": [
+				"arcane/magic_circle_cast"
+			],
+			"hit": {
+				"back": "beast_affinity_hit_back_atlas.png",
+				"custom": "seal",
+				"description": "目标捕获光笼与收束印",
+				"front": "beast_affinity_hit_atlas.png",
+				"generators": [
+					"holy/divine_shield",
+					"arcane/rune_circle"
+				],
+				"role": "recipient",
+				"visible_seconds": 0.98
+			},
+			"key": "beast_affinity",
+			"name": "万兽亲和",
+			"skill_id": 344
+		}
+	],
+	"fps": 30.0,
+	"frames": 32,
+	"license": "MIT",
+	"rows": 4,
+	"scale": 1.0,
+	"schema_version": 2,
+	"source": "https://github.com/norvancc/pixelfx-godot"
+}

@@ -60,6 +60,7 @@ func _ready() -> void:
 	_check("confirmed_release_returns_bracelet", GameState.item_count(9001), 1)
 	menu.close()
 	await get_tree().process_frame
+	await _check_pet_selection_after_load()
 	menu.queue_free()
 	await get_tree().process_frame
 	print("PET_MENU ", "PASS" if errors.is_empty() else "FAIL",
@@ -68,6 +69,61 @@ func _ready() -> void:
 		push_error(error)
 	await Audio.shutdown()
 	get_tree().quit(0 if errors.is_empty() else 1)
+
+func _check_pet_selection_after_load() -> void:
+	GameState.reset_new_game()
+	var saved_pet := GameState.add_pet(140, 198, 8, "归档青岚")
+	GameState.notes[0] = 1
+	GameState.notes[7] = 2
+	GameState.notes["pet_rare_drop_seen"] = true
+	_check("single_pet_selection_fixture_saves", GameState.save_game(1))
+	GameState.reset_new_game()
+	_check("empty_pet_selection_fixture_saves", GameState.save_game(2))
+	for slot in [1, 2]:
+		GameState.reset_new_game()
+		for species_id in [140, 129, 135]:
+			GameState.add_pet(species_id, 198, 6)
+		menu.open("pets")
+		menu._on_pet_click(Vector2(240,
+			GameMenuPetPage.PET_LIST_TOP + GameMenuPetPage.PET_LIST_STEP * 2 + 2))
+		_check("slot_%d_fixture_selects_third_pet" % slot, menu._state.pet_index, 2)
+		menu.close()
+		menu.open("load")
+		menu._on_save_click(GameMenuSavePage.action_rect(slot - 1).get_center())
+		_check("slot_%d_load_closes_menu" % slot, menu.visible, false)
+		menu.open("pets")
+		await get_tree().process_frame
+		var pet_page := menu._pages.get_child(5) as GameMenuPetPage
+		_check("slot_%d_pet_page_is_visible_after_load" % slot,
+			pet_page.visible)
+		_check("slot_%d_pet_selection_is_restored_in_range" % slot,
+			menu._state.pet_index, 0)
+		if slot == 1:
+			var selected := menu._selected_pet()
+			_check("single_pet_load_displays_saved_pet",
+				String(selected.get("display_name", "")), "归档青岚")
+			_check("single_pet_page_resolves_loaded_selection",
+				pet_page._selected_pet(), selected)
+			menu._on_pet_click(GameMenuPetPage.ACTIVE_RECT.get_center())
+			_check("single_pet_load_keeps_actions_usable",
+				GameState.active_pet_uid, int(saved_pet["pet_uid"]))
+			_check("named_pet_marker_is_restored",
+				bool(GameState.notes.get("pet_rare_drop_seen", false)))
+			_check("named_pet_marker_preserves_regular_note_zero",
+				menu._data.journal_entries(1), [{"id": 0, "text_id": 11201}])
+			_check("named_pet_marker_preserves_achievement_entries",
+				menu._data.journal_entries(2), [{"id": 7, "text_id": 11408}])
+			GameState.notes.erase(0)
+			_check("named_pet_marker_alone_adds_no_journal_entry",
+				menu._data.journal_entries(1).is_empty())
+		else:
+			_check("empty_pet_load_has_empty_roster", GameState.pets.size(), 0)
+			_check("empty_pet_load_has_no_selected_pet", menu._selected_pet().is_empty())
+			_check("empty_pet_page_has_no_selected_pet",
+				pet_page._selected_pet().is_empty())
+			menu._on_pet_click(GameMenuPetPage.ACTIVE_RECT.get_center())
+			_check("empty_pet_load_keeps_no_active_pet", GameState.active_pet_uid, -1)
+		menu.close()
 
 func _check(label: String, actual: Variant, expected: Variant = true) -> void:
 	checks += 1

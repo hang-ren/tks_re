@@ -168,6 +168,7 @@ func open(page: String = "") -> void:
 		_party_index = 0
 	else:
 		_party_index = clampi(_party_index, 0, GameState.party.size() - 1)
+	_state.pet_index = clampi(_state.pet_index, 0, maxi(0, GameState.pets.size() - 1))
 	_skill_focus = 0 if _page == 1 else -1
 	if _page == 1:
 		_skill_category = 0

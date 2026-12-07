@@ -1586,28 +1586,60 @@
       "kind": "universal",
       "species_id": null,
       "file": "res://assets/effects/pets/claw_rend_atlas.png",
-      "frames": 8,
-      "fps": 16.666666666666668,
+      "frames": 32,
+      "fps": 30.0,
       "cell_px": [
         256,
         224
       ],
       "anchor_px": [
         128,
-        112
+        168
       ],
-      "frame_description": "eight-frame orthographic effect strip",
-      "status": "asset_complete_godot_runtime_integrated",
+      "frame_description": "Caster attack/cast and recipient hit phases, each with front/back layers",
+      "status": "pixelfx_attack_and_receive_phases_runtime_integrated",
       "size_px": [
         2048,
-        224
+        896
       ],
       "mode": "RGBA",
       "alpha_range": [
         0,
         255
       ],
-      "bytes": 26541
+      "bytes": 292007,
+      "columns": 8,
+      "rows": 4,
+      "back_file": "res://assets/effects/pets/claw_rend_back_atlas.png",
+      "back_bytes": 68123,
+      "source_generators": [
+        "arcane/spell_charge",
+        "melee/spear_sweep"
+      ],
+      "attack": {
+        "back": "claw_rend_back_atlas.png",
+        "custom": "",
+        "description": "施法者起手与释放",
+        "front": "claw_rend_atlas.png",
+        "generators": [
+          "arcane/spell_charge",
+          "melee/spear_sweep"
+        ],
+        "role": "caster",
+        "visible_seconds": 1.03333333333333
+      },
+      "hit": {
+        "back": "claw_rend_hit_back_atlas.png",
+        "custom": "",
+        "description": "目标爪伤与迸裂火花",
+        "front": "claw_rend_hit_atlas.png",
+        "generators": [
+          "melee/claw_swipe",
+          "impacts/hit_spark"
+        ],
+        "role": "recipient",
+        "visible_seconds": 0.78
+      }
     },
     {
       "id": "dread_roar",
@@ -1615,28 +1647,59 @@
       "kind": "universal",
       "species_id": null,
       "file": "res://assets/effects/pets/dread_roar_atlas.png",
-      "frames": 8,
-      "fps": 16.666666666666668,
+      "frames": 32,
+      "fps": 30.0,
       "cell_px": [
         256,
         224
       ],
       "anchor_px": [
         128,
-        112
+        168
       ],
-      "frame_description": "eight-frame orthographic effect strip",
-      "status": "asset_complete_godot_runtime_integrated",
+      "frame_description": "Caster attack/cast and recipient hit phases, each with front/back layers",
+      "status": "pixelfx_attack_and_receive_phases_runtime_integrated",
       "size_px": [
         2048,
-        224
+        896
       ],
       "mode": "RGBA",
       "alpha_range": [
         0,
         255
       ],
-      "bytes": 78704
+      "bytes": 465709,
+      "columns": 8,
+      "rows": 4,
+      "back_file": "res://assets/effects/pets/dread_roar_back_atlas.png",
+      "back_bytes": 19295,
+      "source_generators": [
+        "arcane/spell_charge",
+        "spawn/poof"
+      ],
+      "attack": {
+        "back": "dread_roar_back_atlas.png",
+        "custom": "roar_cast",
+        "description": "施法者起手与释放",
+        "front": "dread_roar_atlas.png",
+        "generators": [
+          "arcane/spell_charge",
+          "spawn/poof"
+        ],
+        "role": "caster",
+        "visible_seconds": 1.03333333333333
+      },
+      "hit": {
+        "back": "dread_roar_hit_back_atlas.png",
+        "custom": "pressure",
+        "description": "目标短促声压与衰弱波纹",
+        "front": "dread_roar_hit_atlas.png",
+        "generators": [
+          "spawn/poof"
+        ],
+        "role": "recipient",
+        "visible_seconds": 0.78
+      }
     },
     {
       "id": "tough_hide",
@@ -1644,28 +1707,48 @@
       "kind": "universal",
       "species_id": null,
       "file": "res://assets/effects/pets/tough_hide_atlas.png",
-      "frames": 8,
-      "fps": 16.666666666666668,
+      "frames": 32,
+      "fps": 30.0,
       "cell_px": [
         256,
         224
       ],
       "anchor_px": [
         128,
-        112
+        168
       ],
-      "frame_description": "eight-frame orthographic effect strip",
-      "status": "asset_complete_godot_runtime_integrated",
+      "frame_description": "Caster attack/cast and recipient hit phases, each with front/back layers",
+      "status": "pixelfx_attack_and_receive_phases_runtime_integrated",
       "size_px": [
         2048,
-        224
+        896
       ],
       "mode": "RGBA",
       "alpha_range": [
         0,
         255
       ],
-      "bytes": 74895
+      "bytes": 331859,
+      "columns": 8,
+      "rows": 4,
+      "back_file": "res://assets/effects/pets/tough_hide_back_atlas.png",
+      "back_bytes": 153266,
+      "source_generators": [
+        "holy/divine_shield",
+        "impacts/shield_block"
+      ],
+      "attack": {
+        "back": "tough_hide_back_atlas.png",
+        "custom": "",
+        "description": "施法者起手与释放",
+        "front": "tough_hide_atlas.png",
+        "generators": [
+          "holy/divine_shield",
+          "impacts/shield_block"
+        ],
+        "role": "caster",
+        "visible_seconds": 1.03333333333333
+      }
     },
     {
       "id": "spirit_leap",
@@ -1673,28 +1756,48 @@
       "kind": "universal",
       "species_id": null,
       "file": "res://assets/effects/pets/spirit_leap_atlas.png",
-      "frames": 8,
-      "fps": 16.666666666666668,
+      "frames": 32,
+      "fps": 30.0,
       "cell_px": [
         256,
         224
       ],
       "anchor_px": [
         128,
-        112
+        168
       ],
-      "frame_description": "eight-frame orthographic effect strip",
-      "status": "asset_complete_godot_runtime_integrated",
+      "frame_description": "Caster attack/cast and recipient hit phases, each with front/back layers",
+      "status": "pixelfx_attack_and_receive_phases_runtime_integrated",
       "size_px": [
         2048,
-        224
+        896
       ],
       "mode": "RGBA",
       "alpha_range": [
         0,
         255
       ],
-      "bytes": 52779
+      "bytes": 150876,
+      "columns": 8,
+      "rows": 4,
+      "back_file": "res://assets/effects/pets/spirit_leap_back_atlas.png",
+      "back_bytes": 245170,
+      "source_generators": [
+        "status/haste",
+        "nature/leaf_storm"
+      ],
+      "attack": {
+        "back": "spirit_leap_back_atlas.png",
+        "custom": "",
+        "description": "施法者起手与释放",
+        "front": "spirit_leap_atlas.png",
+        "generators": [
+          "status/haste",
+          "nature/leaf_storm"
+        ],
+        "role": "caster",
+        "visible_seconds": 1.03333333333333
+      }
     },
     {
       "id": "pack_hunt",
@@ -1702,28 +1805,64 @@
       "kind": "exclusive",
       "species_id": 140,
       "file": "res://assets/effects/pets/pack_hunt_atlas.png",
-      "frames": 8,
-      "fps": 16.666666666666668,
+      "frames": 32,
+      "fps": 30.0,
       "cell_px": [
         256,
         224
       ],
       "anchor_px": [
         128,
-        112
+        168
       ],
-      "frame_description": "eight-frame orthographic effect strip",
-      "status": "asset_complete_godot_runtime_integrated",
+      "frame_description": "Caster attack/cast and recipient hit phases, each with front/back layers",
+      "status": "pixelfx_attack_and_receive_phases_runtime_integrated",
       "size_px": [
         2048,
-        224
+        896
       ],
       "mode": "RGBA",
       "alpha_range": [
         0,
         255
       ],
-      "bytes": 34638
+      "bytes": 143675,
+      "columns": 8,
+      "rows": 4,
+      "back_file": "res://assets/effects/pets/pack_hunt_back_atlas.png",
+      "back_bytes": 217142,
+      "source_generators": [
+        "status/haste",
+        "status/haste",
+        "nature/leaf_storm"
+      ],
+      "attack": {
+        "back": "pack_hunt_back_atlas.png",
+        "custom": "",
+        "description": "施法者起手与释放",
+        "front": "pack_hunt_atlas.png",
+        "generators": [
+          "status/haste",
+          "status/haste",
+          "nature/leaf_storm"
+        ],
+        "role": "caster",
+        "visible_seconds": 1.03333333333333
+      },
+      "hit": {
+        "back": "pack_hunt_hit_back_atlas.png",
+        "custom": "",
+        "description": "目标交错三连爪击",
+        "front": "pack_hunt_hit_atlas.png",
+        "generators": [
+          "melee/claw_swipe",
+          "melee/claw_swipe",
+          "melee/claw_swipe",
+          "impacts/hit_spark"
+        ],
+        "role": "recipient",
+        "visible_seconds": 0.78
+      }
     },
     {
       "id": "tiger_pounce",
@@ -1731,28 +1870,60 @@
       "kind": "exclusive",
       "species_id": 129,
       "file": "res://assets/effects/pets/tiger_pounce_atlas.png",
-      "frames": 8,
-      "fps": 16.666666666666668,
+      "frames": 32,
+      "fps": 30.0,
       "cell_px": [
         256,
         224
       ],
       "anchor_px": [
         128,
-        112
+        168
       ],
-      "frame_description": "eight-frame orthographic effect strip",
-      "status": "asset_complete_godot_runtime_integrated",
+      "frame_description": "Caster attack/cast and recipient hit phases, each with front/back layers",
+      "status": "pixelfx_attack_and_receive_phases_runtime_integrated",
       "size_px": [
         2048,
-        224
+        896
       ],
       "mode": "RGBA",
       "alpha_range": [
         0,
         255
       ],
-      "bytes": 38659
+      "bytes": 331177,
+      "columns": 8,
+      "rows": 4,
+      "back_file": "res://assets/effects/pets/tiger_pounce_back_atlas.png",
+      "back_bytes": 75239,
+      "source_generators": [
+        "status/rage",
+        "melee/heavy_cleave"
+      ],
+      "attack": {
+        "back": "tiger_pounce_back_atlas.png",
+        "custom": "",
+        "description": "施法者起手与释放",
+        "front": "tiger_pounce_atlas.png",
+        "generators": [
+          "status/rage",
+          "melee/heavy_cleave"
+        ],
+        "role": "caster",
+        "visible_seconds": 1.03333333333333
+      },
+      "hit": {
+        "back": "tiger_pounce_hit_back_atlas.png",
+        "custom": "",
+        "description": "目标虎爪爆发与破甲碎片",
+        "front": "tiger_pounce_hit_atlas.png",
+        "generators": [
+          "impacts/crit_hit",
+          "melee/claw_swipe"
+        ],
+        "role": "recipient",
+        "visible_seconds": 0.78
+      }
     },
     {
       "id": "last_stand",
@@ -1760,28 +1931,60 @@
       "kind": "exclusive",
       "species_id": 135,
       "file": "res://assets/effects/pets/last_stand_atlas.png",
-      "frames": 8,
-      "fps": 16.666666666666668,
+      "frames": 32,
+      "fps": 30.0,
       "cell_px": [
         256,
         224
       ],
       "anchor_px": [
         128,
-        112
+        168
       ],
-      "frame_description": "eight-frame orthographic effect strip",
-      "status": "asset_complete_godot_runtime_integrated",
+      "frame_description": "Caster attack/cast and recipient hit phases, each with front/back layers",
+      "status": "pixelfx_attack_and_receive_phases_runtime_integrated",
       "size_px": [
         2048,
-        224
+        896
       ],
       "mode": "RGBA",
       "alpha_range": [
         0,
         255
       ],
-      "bytes": 62734
+      "bytes": 198870,
+      "columns": 8,
+      "rows": 4,
+      "back_file": "res://assets/effects/pets/last_stand_back_atlas.png",
+      "back_bytes": 227749,
+      "source_generators": [
+        "impacts/ground_slam",
+        "status/rage"
+      ],
+      "attack": {
+        "back": "last_stand_back_atlas.png",
+        "custom": "",
+        "description": "施法者起手与释放",
+        "front": "last_stand_atlas.png",
+        "generators": [
+          "impacts/ground_slam",
+          "status/rage"
+        ],
+        "role": "caster",
+        "visible_seconds": 1.03333333333333
+      },
+      "hit": {
+        "back": "last_stand_hit_back_atlas.png",
+        "custom": "",
+        "description": "目标钝击与土屑",
+        "front": "last_stand_hit_atlas.png",
+        "generators": [
+          "impacts/blunt_hit",
+          "impacts/hit_spark"
+        ],
+        "role": "recipient",
+        "visible_seconds": 0.78
+      }
     },
     {
       "id": "gale_spiral",
@@ -1789,28 +1992,60 @@
       "kind": "exclusive",
       "species_id": 136,
       "file": "res://assets/effects/pets/gale_spiral_atlas.png",
-      "frames": 8,
-      "fps": 16.666666666666668,
+      "frames": 32,
+      "fps": 30.0,
       "cell_px": [
         256,
         224
       ],
       "anchor_px": [
         128,
-        112
+        168
       ],
-      "frame_description": "eight-frame orthographic effect strip",
-      "status": "asset_complete_godot_runtime_integrated",
+      "frame_description": "Caster attack/cast and recipient hit phases, each with front/back layers",
+      "status": "pixelfx_attack_and_receive_phases_runtime_integrated",
       "size_px": [
         2048,
-        224
+        896
       ],
       "mode": "RGBA",
       "alpha_range": [
         0,
         255
       ],
-      "bytes": 59561
+      "bytes": 513249,
+      "columns": 8,
+      "rows": 4,
+      "back_file": "res://assets/effects/pets/gale_spiral_back_atlas.png",
+      "back_bytes": 273334,
+      "source_generators": [
+        "nature/tornado",
+        "water/whirlpool"
+      ],
+      "attack": {
+        "back": "gale_spiral_back_atlas.png",
+        "custom": "",
+        "description": "施法者起手与释放",
+        "front": "gale_spiral_atlas.png",
+        "generators": [
+          "nature/tornado",
+          "water/whirlpool"
+        ],
+        "role": "caster",
+        "visible_seconds": 1.03333333333333
+      },
+      "hit": {
+        "back": "gale_spiral_hit_back_atlas.png",
+        "custom": "",
+        "description": "目标风刃切割与碎叶",
+        "front": "gale_spiral_hit_atlas.png",
+        "generators": [
+          "melee/spin_slash",
+          "nature/leaf_storm"
+        ],
+        "role": "recipient",
+        "visible_seconds": 0.78
+      }
     },
     {
       "id": "dew_blessing",
@@ -1818,28 +2053,60 @@
       "kind": "exclusive",
       "species_id": 138,
       "file": "res://assets/effects/pets/dew_blessing_atlas.png",
-      "frames": 8,
-      "fps": 16.666666666666668,
+      "frames": 32,
+      "fps": 30.0,
       "cell_px": [
         256,
         224
       ],
       "anchor_px": [
         128,
-        112
+        168
       ],
-      "frame_description": "eight-frame orthographic effect strip",
-      "status": "asset_complete_godot_runtime_integrated",
+      "frame_description": "Caster attack/cast and recipient hit phases, each with front/back layers",
+      "status": "pixelfx_attack_and_receive_phases_runtime_integrated",
       "size_px": [
         2048,
-        224
+        896
       ],
       "mode": "RGBA",
       "alpha_range": [
         0,
         255
       ],
-      "bytes": 44422
+      "bytes": 376147,
+      "columns": 8,
+      "rows": 4,
+      "back_file": "res://assets/effects/pets/dew_blessing_back_atlas.png",
+      "back_bytes": 131076,
+      "source_generators": [
+        "holy/blessing",
+        "arcane/spell_charge"
+      ],
+      "attack": {
+        "back": "dew_blessing_back_atlas.png",
+        "custom": "",
+        "description": "施法者起手与释放",
+        "front": "dew_blessing_atlas.png",
+        "generators": [
+          "holy/blessing",
+          "arcane/spell_charge"
+        ],
+        "role": "caster",
+        "visible_seconds": 1.03333333333333
+      },
+      "hit": {
+        "back": "dew_blessing_hit_back_atlas.png",
+        "custom": "",
+        "description": "受疗者露光花瓣与恢复光环",
+        "front": "dew_blessing_hit_atlas.png",
+        "generators": [
+          "holy/heal",
+          "holy/heal_aoe"
+        ],
+        "role": "recipient",
+        "visible_seconds": 0.94
+      }
     },
     {
       "id": "silken_web",
@@ -1847,28 +2114,60 @@
       "kind": "exclusive",
       "species_id": 137,
       "file": "res://assets/effects/pets/silken_web_atlas.png",
-      "frames": 8,
-      "fps": 16.666666666666668,
+      "frames": 32,
+      "fps": 30.0,
       "cell_px": [
         256,
         224
       ],
       "anchor_px": [
         128,
-        112
+        168
       ],
-      "frame_description": "eight-frame orthographic effect strip",
-      "status": "asset_complete_godot_runtime_integrated",
+      "frame_description": "Caster attack/cast and recipient hit phases, each with front/back layers",
+      "status": "pixelfx_attack_and_receive_phases_runtime_integrated",
       "size_px": [
         2048,
-        224
+        896
       ],
       "mode": "RGBA",
       "alpha_range": [
         0,
         255
       ],
-      "bytes": 106127
+      "bytes": 302800,
+      "columns": 8,
+      "rows": 4,
+      "back_file": "res://assets/effects/pets/silken_web_back_atlas.png",
+      "back_bytes": 77760,
+      "source_generators": [
+        "arcane/spell_charge",
+        "nature/acid_splash"
+      ],
+      "attack": {
+        "back": "silken_web_back_atlas.png",
+        "custom": "",
+        "description": "施法者起手与释放",
+        "front": "silken_web_atlas.png",
+        "generators": [
+          "arcane/spell_charge",
+          "nature/acid_splash"
+        ],
+        "role": "caster",
+        "visible_seconds": 1.03333333333333
+      },
+      "hit": {
+        "back": "silken_web_hit_back_atlas.png",
+        "custom": "web",
+        "description": "目标毒网铺展与缠足",
+        "front": "silken_web_hit_atlas.png",
+        "generators": [
+          "nature/root_snare",
+          "nature/toxic_puddle"
+        ],
+        "role": "recipient",
+        "visible_seconds": 0.94
+      }
     },
     {
       "id": "dragon_advance",
@@ -1876,28 +2175,60 @@
       "kind": "exclusive",
       "species_id": 134,
       "file": "res://assets/effects/pets/dragon_advance_atlas.png",
-      "frames": 8,
-      "fps": 16.666666666666668,
+      "frames": 32,
+      "fps": 30.0,
       "cell_px": [
         256,
         224
       ],
       "anchor_px": [
         128,
-        112
+        168
       ],
-      "frame_description": "eight-frame orthographic effect strip",
-      "status": "asset_complete_godot_runtime_integrated",
+      "frame_description": "Caster attack/cast and recipient hit phases, each with front/back layers",
+      "status": "pixelfx_attack_and_receive_phases_runtime_integrated",
       "size_px": [
         2048,
-        224
+        896
       ],
       "mode": "RGBA",
       "alpha_range": [
         0,
         255
       ],
-      "bytes": 95943
+      "bytes": 352770,
+      "columns": 8,
+      "rows": 4,
+      "back_file": "res://assets/effects/pets/dragon_advance_back_atlas.png",
+      "back_bytes": 137035,
+      "source_generators": [
+        "sunburst",
+        "holy/holy_pillar"
+      ],
+      "attack": {
+        "back": "dragon_advance_back_atlas.png",
+        "custom": "",
+        "description": "施法者起手与释放",
+        "front": "dragon_advance_atlas.png",
+        "generators": [
+          "sunburst",
+          "holy/holy_pillar"
+        ],
+        "role": "caster",
+        "visible_seconds": 1.03333333333333
+      },
+      "hit": {
+        "back": "dragon_advance_hit_back_atlas.png",
+        "custom": "seal",
+        "description": "目标龙威压力金印",
+        "front": "dragon_advance_hit_atlas.png",
+        "generators": [
+          "impacts/blunt_hit",
+          "holy/halo"
+        ],
+        "role": "recipient",
+        "visible_seconds": 0.78
+      }
     },
     {
       "id": "great_wings",
@@ -1905,28 +2236,59 @@
       "kind": "exclusive",
       "species_id": 132,
       "file": "res://assets/effects/pets/great_wings_atlas.png",
-      "frames": 8,
-      "fps": 16.666666666666668,
+      "frames": 32,
+      "fps": 30.0,
       "cell_px": [
         256,
         224
       ],
       "anchor_px": [
         128,
-        112
+        168
       ],
-      "frame_description": "eight-frame orthographic effect strip",
-      "status": "asset_complete_godot_runtime_integrated",
+      "frame_description": "Caster attack/cast and recipient hit phases, each with front/back layers",
+      "status": "pixelfx_attack_and_receive_phases_runtime_integrated",
       "size_px": [
         2048,
-        224
+        896
       ],
       "mode": "RGBA",
       "alpha_range": [
         0,
         255
       ],
-      "bytes": 35081
+      "bytes": 473832,
+      "columns": 8,
+      "rows": 4,
+      "back_file": "res://assets/effects/pets/great_wings_back_atlas.png",
+      "back_bytes": 59278,
+      "source_generators": [
+        "holy/feather_burst"
+      ],
+      "attack": {
+        "back": "great_wings_back_atlas.png",
+        "custom": "wings",
+        "description": "施法者起手与释放",
+        "front": "great_wings_atlas.png",
+        "generators": [
+          "holy/feather_burst"
+        ],
+        "role": "caster",
+        "visible_seconds": 1.03333333333333
+      },
+      "hit": {
+        "back": "great_wings_hit_back_atlas.png",
+        "custom": "",
+        "description": "目标羽刃切割与风压命中",
+        "front": "great_wings_hit_atlas.png",
+        "generators": [
+          "melee/double_slash",
+          "holy/feather_burst",
+          "impacts/hit_spark"
+        ],
+        "role": "recipient",
+        "visible_seconds": 0.78
+      }
     },
     {
       "id": "tidal_fury",
@@ -1934,28 +2296,60 @@
       "kind": "exclusive",
       "species_id": 133,
       "file": "res://assets/effects/pets/tidal_fury_atlas.png",
-      "frames": 8,
-      "fps": 16.666666666666668,
+      "frames": 32,
+      "fps": 30.0,
       "cell_px": [
         256,
         224
       ],
       "anchor_px": [
         128,
-        112
+        168
       ],
-      "frame_description": "eight-frame orthographic effect strip",
-      "status": "asset_complete_godot_runtime_integrated",
+      "frame_description": "Caster attack/cast and recipient hit phases, each with front/back layers",
+      "status": "pixelfx_attack_and_receive_phases_runtime_integrated",
       "size_px": [
         2048,
-        224
+        896
       ],
       "mode": "RGBA",
       "alpha_range": [
         0,
         255
       ],
-      "bytes": 57279
+      "bytes": 466110,
+      "columns": 8,
+      "rows": 4,
+      "back_file": "res://assets/effects/pets/tidal_fury_back_atlas.png",
+      "back_bytes": 267994,
+      "source_generators": [
+        "water/whirlpool",
+        "water/water_orb"
+      ],
+      "attack": {
+        "back": "tidal_fury_back_atlas.png",
+        "custom": "",
+        "description": "施法者起手与释放",
+        "front": "tidal_fury_atlas.png",
+        "generators": [
+          "water/whirlpool",
+          "water/water_orb"
+        ],
+        "role": "caster",
+        "visible_seconds": 1.03333333333333
+      },
+      "hit": {
+        "back": "tidal_fury_hit_back_atlas.png",
+        "custom": "",
+        "description": "目标浪峰冲击与溅射",
+        "front": "tidal_fury_hit_atlas.png",
+        "generators": [
+          "water/wave_crash",
+          "water/splash"
+        ],
+        "role": "recipient",
+        "visible_seconds": 0.95
+      }
     },
     {
       "id": "beast_affinity",
@@ -1963,28 +2357,58 @@
       "kind": "capture",
       "species_id": null,
       "file": "res://assets/effects/pets/beast_affinity_atlas.png",
-      "frames": 8,
-      "fps": 16.666666666666668,
+      "frames": 32,
+      "fps": 30.0,
       "cell_px": [
         256,
         224
       ],
       "anchor_px": [
         128,
-        112
+        168
       ],
-      "frame_description": "eight-frame orthographic effect strip",
-      "status": "asset_complete_godot_runtime_integrated",
+      "frame_description": "Caster attack/cast and recipient hit phases, each with front/back layers",
+      "status": "pixelfx_attack_and_receive_phases_runtime_integrated",
       "size_px": [
         2048,
-        224
+        896
       ],
       "mode": "RGBA",
       "alpha_range": [
         0,
         255
       ],
-      "bytes": 67233
+      "bytes": 119430,
+      "columns": 8,
+      "rows": 4,
+      "back_file": "res://assets/effects/pets/beast_affinity_back_atlas.png",
+      "back_bytes": 163464,
+      "source_generators": [
+        "arcane/magic_circle_cast"
+      ],
+      "attack": {
+        "back": "beast_affinity_back_atlas.png",
+        "custom": "",
+        "description": "施法者起手与释放",
+        "front": "beast_affinity_atlas.png",
+        "generators": [
+          "arcane/magic_circle_cast"
+        ],
+        "role": "caster",
+        "visible_seconds": 1.03333333333333
+      },
+      "hit": {
+        "back": "beast_affinity_hit_back_atlas.png",
+        "custom": "seal",
+        "description": "目标捕获光笼与收束印",
+        "front": "beast_affinity_hit_atlas.png",
+        "generators": [
+          "holy/divine_shield",
+          "arcane/rune_circle"
+        ],
+        "role": "recipient",
+        "visible_seconds": 0.98
+      }
     }
   ],
   "validation": {
@@ -1992,16 +2416,16 @@
     "glb_exports": 9,
     "species_atlas_files": 45,
     "skills": 14,
-    "skill_effect_atlas_files": 14,
+    "skill_effect_atlas_files": 52,
     "raw_sprite_frames_validated": 3024,
-    "atlas_rgba_checks": "All 45 species atlases and 14 effect atlases are RGBA with full 0–255 alpha; all assembled species cells are nonblank and remain inside their source tiles during the verified frame pass.",
+    "atlas_rgba_checks": "52 RGBA effect layer atlases cover 14 caster phases and 12 recipient phases. Every phase uses 32 cells with a shared foot anchor and transparent endpoints.",
     "glb_animation_check": "9 GLBs statically validated: each root RIG and exactly five own-named clips; wolf GLB additionally parsed in Godot 4.7.2 GLTFDocument.",
     "godot_import_check": "wolf.glb parsed by Godot 4.7.2 GLTFDocument: 1 mesh / 1 skeleton / 1 AnimationPlayer / 5 clips. All nine GLBs were statically checked for unique roots and own-named animation lists.",
-    "godot_atlas_import_check": "Legacy JVG animal playback validated through BattleScene and PetFollower probes; 14 skill/capture RGBA atlases load and play through PetEffectOverlay; HD animal atlas import remains a separate future replacement path.",
+    "godot_atlas_import_check": "Godot 4.7.2 loads all 52 PixelFX attack/recipient layers. Pet runtime probe passed 325 checks, pet capture/battle probe passed 101 checks, and pet behavior probe passed 38 checks. Phase-specific textures, source/target anchors, movement tracking, direction mirroring, long-cast lifetime, misses, lethal hits and old-generation cleanup passed. Both roles were visually rendered in GL Compatibility.",
     "photocraft": "0.23.1 brightness/contrast + vibrance used to normalize all sprite atlases",
     "manual_visual_review": "Nine distinct silhouettes reviewed with the species contact sheet and a 3/4 hero render per species. No direct 3D runtime switch; high-risk silhouettes are spider, winged serpent and dragon, flagged for polish.",
     "deformation_probe": "All 20 deform joints carry translation, rotation, and scale channels in every exported clip. Atlas frame-difference checks show 6/8 idle frames, 6/8 move frames, 8/10 attack frames, 2/4 hit frames, and 11/12 death frames differ within each clip, confirming real animation motion rather than duplicated stills.",
-    "final_article_count": "9 species + 14 skill/capture effects; 45 species atlases + 14 effect atlases.",
+    "final_article_count": "9 species and 14 skill/capture effects, 45 species atlases and 52 attack/receive layer atlases.",
     "source_action_notes": "Final exports use clean per-species class action slots; no leftover wolf clips are present in the nine GLBs."
   },
   "delivery_age_note": "The files in this batch are newly created on 2026-12-05; no older pet models were present in the manifest or asset folders.",
@@ -2099,5 +2523,33 @@
       "res://assets/hd/pets/wip_review/wolf_remesh_test.png",
       "res://assets/hd/pets/wip_review/wolf_studio_test.png"
     ]
+  },
+  "effect_contract": {
+    "frames": 32,
+    "fps": 30.0,
+    "columns": 8,
+    "rows": 4,
+    "cell_px": [
+      256,
+      224
+    ],
+    "anchor_px": [
+      128,
+      168
+    ],
+    "source": "https://github.com/norvancc/pixelfx-godot",
+    "commit": "b9b6c75a965f707b1f055c79f9bf6fabbf6aef2d",
+    "updated": "2026-12-07",
+    "layers": [
+      "back",
+      "front"
+    ],
+    "manifest": "res://assets/effects/pets/pixelfx_manifest.json",
+    "presentation_scales": "PetSkills.EFFECT_SCALES",
+    "phases": {
+      "attack": "Caster windup and release",
+      "hit": "Recipient damage, debuff, healing or capture contact"
+    },
+    "phase_count": 26
   }
 }

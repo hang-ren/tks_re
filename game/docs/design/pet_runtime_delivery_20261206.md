@@ -4,7 +4,7 @@
 
 基线：`pet_system_20261205.md`
 
-运行时继续使用 Godot 2D 和项目现有 `Awt/Awk/Aa/Fa` JVG 宠物帧。14 张宠物技能/捕获效果图集由 Godot 逐帧叠加播放。HD 宠物本体图集、GLB 和 Blender 源文件保留在资产目录，暂不替换现有游戏精灵管线。
+运行时使用 Godot 2D 和项目现有 `Awt/Awk/Aa/Fa` JVG 宠物帧。2026-12-07 更新了 14 套宠物技能与捕获效果，每个主动技能包含施法者攻击与目标受击两阶段，每个阶段包含 PixelFX 合成的前后两层 RGBA 图集。HD 宠物本体图集、GLB 和 Blender 源文件保留在资产目录。
 
 ## 1. 数据与存档
 
@@ -46,7 +46,7 @@
 
 技能攻击继续走现有命中、物理防御和天气层，三档护腕、护甲和项圈效果已接入。
 
-14 张特效图集由 8 帧、60ms/帧的精灵区域播放器叠加在施法者、目标格或敌方群体中心。被动技能特效在战斗开始时呈现一次，宠物本体仍使用原版 JVG。
+14 套效果包含 14 个施法者阶段和 12 个目标接受阶段，共 52 张前后层图集。每阶段 32 帧，以 30 FPS 播放，每张图集使用 8 列、4 行、256×224 像素单元，脚底锚点为 `(128, 168)`。攻击与施法效果在起手时放在施法者身上，受击效果在命中事件帧放在实际命中的目标身上。治疗和龙威按实际受益者与受影响单位播放接受阶段，捕获光笼在捕获命中事件帧播放。MISS 会完成施法者出手表现。两个被动技能在开战字幕结束后显示自身强化。效果随对应单位移动并按出手方向镜像，战斗清场统一释放。
 
 ## 5. 治疗与结算
 
@@ -77,15 +77,15 @@
 ## 8. 验证
 
 - Godot 4.7.2 headless editor 扫描通过。
-- `PET_CAPTURE_BATTLE PASS checks=47 errors=0`
+- `PET_CAPTURE_BATTLE PASS checks=101 errors=0`
 - `PET_MENU PASS checks=24 errors=0`
 - `PET_ROSTER PASS checks=104 errors=0`
-- `PET_RUNTIME PASS checks=88 errors=0`
+- `PET_RUNTIME PASS checks=325 errors=0`
 - `PET_BEHAVIOR PASS checks=38 errors=0`
 - `GAMEPAD_INPUT PASS checks=53 errors=0`
 - `BATTLE_MENU_ORDER PASS checks=17 errors=0`
 - `MENU_COMMAND_SLOT PASS checks=24 errors=0`
-- 14 张技能/捕获效果图集在运行时探针中确认可加载，尺寸为 2048×224 RGBA。
+- 52 张技能与捕获攻击/接受阶段图集的尺寸为 2048×896 RGBA。回归检查覆盖阶段资源、施法者与目标挂点、左右朝向、逐段命中、MISS、阵亡目标、清场释放和旧战斗事件失效。
 - `git diff --check` 通过。
 
 ## 9. 已知范围

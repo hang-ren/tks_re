@@ -65,6 +65,7 @@ const HEADING_FONT := preload("res://art/font/MaShanZheng-Regular.ttf")
 const SERIF_NUMBER_FONT := preload("res://art/font/NotoSerif-Variable.ttf")
 
 var _fonts: Dictionary = {}
+var _bold_fonts: Dictionary = {}
 
 func texture(asset_name: String) -> Texture2D:
 	return TEXTURES.get(asset_name) as Texture2D
@@ -89,6 +90,14 @@ func font(role: String = "body") -> Font:
 			kai_font.fallbacks = [UI_FONT]
 			_fonts[role] = kai_font
 	return _fonts[role]
+
+func bold_font(role: String = "body") -> Font:
+	if not _bold_fonts.has(role):
+		var bold_font := FontVariation.new()
+		bold_font.base_font = font(role)
+		bold_font.variation_embolden = 0.35
+		_bold_fonts[role] = bold_font
+	return _bold_fonts[role]
 
 func draw_asset(canvas: CanvasItem, asset_name: String, rect: Rect2,
 		modulate: Color = Color.WHITE) -> void:
@@ -123,8 +132,8 @@ func draw_nine_patch(canvas: CanvasItem, asset_name: String, rect: Rect2,
 
 func draw_text(canvas: CanvasItem, text_value: String, position: Vector2,
 		size: int, color: Color = INK, role: String = "body",
-		shadow: bool = false) -> void:
-	var active_font := font(role)
+		shadow: bool = false, bold: bool = false) -> void:
+	var active_font := bold_font(role) if bold else font(role)
 	if active_font == null:
 		return
 	if shadow:

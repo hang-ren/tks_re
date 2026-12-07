@@ -20,9 +20,10 @@ const ITEM_TITLE_POS := Vector2(-368, 220)
 const ITEM_ICON_POS := Vector2(-414, 227)
 const COUNT_OFFSET := Vector2(-414, 269)
 const SKILL_DESC_POS := Vector2(-408, -23)
-const SKILL_DESC_SIZE := Vector2(300, 132)
+const SKILL_DESC_SIZE := Vector2(300, 172)
 const SKILL_CARD_POS := Vector2(-422, -65)
 const SKILL_TITLE_POS := Vector2(-408, -45)
+const PANEL_BOTTOM_PADDING := 12.0
 
 var _font: Font
 var _painted := HandpaintedUI.new()
@@ -182,7 +183,7 @@ func _place_count(count: int) -> void:
 func _draw() -> void:
 	if not visible:
 		return
-	var board := Rect2(Vector2.ZERO, size)
+	var board := Rect2(Vector2.ZERO, size + Vector2(0, PANEL_BOTTOM_PADDING))
 	draw_texture_rect(COMMAND_BOARD, board, false, Color(1, 1, 1, 0.98))
 	if _title.visible and not _title.text.is_empty():
 		_painted.draw_nine_patch(self, "menu_detail_note",

@@ -148,6 +148,7 @@ func _draw_skills_handpainted() -> void:
 		var state := int(entry[1])
 		var selected := _state.skill_scroll + row == _state.skill_row
 		var row_y := 157.0 + 31.0 * row
+		var row_center_y := row_y
 		if selected:
 			_paint_asset("brush_selected_row",
 				Rect2(152, row_y - 13, 268, 26), Color(1, 1, 1, 0.82))
@@ -155,23 +156,23 @@ func _draw_skills_handpainted() -> void:
 		if _state.skill_focus < 4:
 			disabled = int(character.get("jp", 0)) \
 				< GameState.learn_skill_cost(_member_id(), skill_id)
-		var color := HandpaintedUI.CINNABAR if selected else HandpaintedUI.INK
+		var color := HandpaintedUI.INK
 		if int(GameData.skill(skill_id).get("sub_count", -1)) > 0:
 			color = HandpaintedUI.CINNABAR
 		if disabled:
 			color = Color("#A58C70")
 		if SKILL_ELEMENTS.has_weather_damage(skill_id):
 			_draw_weather_marker(SKILL_ELEMENTS.element(skill_id),
-				Vector2(166, row_y - 4))
+				Vector2(166, row_center_y))
 		else:
-			draw_circle(Vector2(166, row_y - 4), 2.3,
+			draw_circle(Vector2(166, row_center_y), 2.3,
 				Color("#8E7658") if not disabled else Color("#B8A88B"))
 		var name := GameData.skill_display_name(skill_id)
-		_paint_text(name, Vector2(181, row_y + 4), 12, color, "title",
-			selected)
+		_paint_row_text(name, 181, row_center_y, 12, color, "title", selected)
 		if _state.skill_focus < 4:
-			_paint_text("%d" % GameState.learn_skill_cost(_member_id(), skill_id),
-				Vector2(398, row_y + 4), 11, color, "number")
+			_paint_row_text("%d" % GameState.learn_skill_cost(
+				_member_id(), skill_id), 398, row_center_y, 11, color,
+				"number", selected)
 
 	if _state.skill_scroll > 0:
 		_paint_arrow(Vector2(416, 153), -1)
@@ -183,20 +184,22 @@ func _draw_skills_handpainted() -> void:
 	var slots: Array = character.get("skill_slots", [])
 	for i in 6:
 		var row_y := 82.0 + 35.0 * i
+		var row_center_y := row_y - 1.0
 		if _state.skill_focus == i + 4:
 			_paint_asset("brush_selected_row",
 				Rect2(445, row_y - 14, 173, 27), Color(1, 1, 1, 0.72))
-		_paint_mu_icon(SKILL_SLOT_ICONS[i], Rect2(446, row_y - 12, 20, 20))
+		_paint_mu_icon(SKILL_SLOT_ICONS[i],
+			Rect2(446, row_center_y - 10, 20, 20))
 		var skill_id := int(slots[i]) if i < slots.size() else -1
 		if skill_id >= 0:
 			var slot_skill_type := int(GameData.skill(skill_id).get("type", 0))
 			var color := HandpaintedUI.INK_SOFT \
 				if slot_skill_type == GameState.skill_slot_type(i) \
 				else HandpaintedUI.CINNABAR
-			_paint_text(GameData.skill_name(skill_id),
-				Vector2(474, row_y + 2), 10, color, "body")
+			_paint_row_text(GameData.skill_name(skill_id), 474,
+				row_center_y, 10, color, "body")
 		else:
-			_paint_text("—", Vector2(474, row_y + 2), 10,
+			_paint_row_text("—", 474, row_center_y, 10,
 				Color("#B8A88B"), "body")
 
 	_paint_card(Rect2(438, 306, 188, 142))

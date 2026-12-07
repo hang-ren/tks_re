@@ -124,6 +124,8 @@ func _draw_party_handpainted() -> void:
 		_draw_team_handpainted()
 	else:
 		_draw_journal_handpainted()
+	_paint_text("同行录 · %s" % GameData.character_name(_member_id()),
+		Vector2(153, 107), 10, HandpaintedUI.INK_SOFT, "body")
 
 func _draw_team_handpainted() -> void:
 	var members := _team_members()
@@ -211,17 +213,18 @@ func _draw_team_handpainted() -> void:
 	_paint_card(Rect2(425, 264, 199, 184))
 	for i in 5:
 		var y := 272.0 + 35.0 * i
+		var row_center_y := y + 6.5
 		if i >= members.size():
 			break
 		var member_id := int(members[i])
-		_paint_text(GameData.character_name(member_id),
-			Vector2(438, y + 5), 11, HandpaintedUI.INK, "body")
-		_paint_text("%d" % int(GameState.character(member_id).get("level", 1)),
-			Vector2(522, y + 5), 11, HandpaintedUI.INK_SOFT, "number")
+		_paint_row_text(GameData.character_name(member_id), 438,
+			row_center_y, 11, HandpaintedUI.INK, "body")
+		_paint_row_text("%d" % int(GameState.character(member_id).get("level", 1)),
+			522, row_center_y, 11, HandpaintedUI.INK_SOFT, "number")
 		if member_id != 0:
 			var button := Rect2(558, y - 7, 60, 27)
 			_paint_asset("shop_button_light", button)
-			_paint_text("解散", Vector2(570, y + 11), 9,
+			_paint_row_text("解散", 570, row_center_y, 9,
 				HandpaintedUI.INK, "title")
 		if i < members.size() - 1:
 			_paint_divider(Vector2(510, y + 22), 150, 0.45)

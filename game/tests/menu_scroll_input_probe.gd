@@ -80,10 +80,14 @@ func _test_items() -> void:
 	_check(_menu._inventory_rows(0).size() > 10, "the inventory fixture exceeds one page")
 	await _button(Vector2(310, 250), MOUSE_BUTTON_WHEEL_DOWN)
 	_check(_menu._item_scroll == 1, "one real wheel event scrolls inventory exactly once")
+	await _motion(Vector2(310, 250))
+	_check(_menu._detail_item >= 0, "hovering an item shows its details")
 	await _button(Vector2(310, 250), MOUSE_BUTTON_RIGHT, true)
-	_check(_menu.visible and _menu._detail_item >= 0, "holding right-click on an item shows its details")
+	_check(_menu.visible and _menu._detail_item >= 0,
+		"right-clicking an item leaves the hover details visible")
 	await _button(Vector2(310, 250), MOUSE_BUTTON_RIGHT, false)
-	_check(_menu._detail_item == -1 and not _menu._detail_held, "releasing right-click hides item details")
+	_check(_menu._detail_item >= 0,
+		"releasing right-click keeps details while the pointer remains on the item")
 	await _button(Vector2(610, 455), MOUSE_BUTTON_RIGHT)
 	_check(not _menu.visible, "right-clicking inventory's blank area closes the menu")
 
@@ -172,6 +176,13 @@ func _button(position: Vector2, button: MouseButton, pressed_only: Variant = nul
 		event.pressed = pressed
 		get_viewport().push_input(event, true)
 		await get_tree().process_frame
+
+func _motion(position: Vector2) -> void:
+	var event := InputEventMouseMotion.new()
+	event.position = position
+	event.global_position = position
+	get_viewport().push_input(event, true)
+	await get_tree().process_frame
 
 func _check(good: bool, description: String) -> void:
 	_checks += 1

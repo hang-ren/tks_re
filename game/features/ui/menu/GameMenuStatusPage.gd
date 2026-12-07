@@ -73,7 +73,7 @@ func _draw_status_handpainted() -> void:
 	var name := GameData.character_name(_member_id())
 	_paint_page("状 态", "人物 · %s" % name, "seal_party")
 
-	_paint_card(Rect2(150, 116, 262, 78))
+	_paint_card(Rect2(150, 116, 262, 94))
 	_paint_portrait(_portrait_frame(_member_id()),
 		Rect2(158, 123, 58, 58))
 	_paint_text(name, Vector2(224, 142), 17, HandpaintedUI.INK,
@@ -87,29 +87,29 @@ func _draw_status_handpainted() -> void:
 	var max_hp := maxi(1, int(character.get("max_hp", 1)))
 	var mp := int(character.get("mp", 0))
 	var max_mp := maxi(1, int(character.get("max_mp", 1)))
-	_paint_text("生命  %d/%d" % [hp, max_hp], Vector2(224, 171), 9,
+	_paint_text("生命  %d/%d" % [hp, max_hp], Vector2(224, 169), 9,
 		HandpaintedUI.JADE, "number")
-	_paint_meter(Rect2(224, 175, 172, 6), float(hp) / float(max_hp),
+	_paint_meter(Rect2(224, 176, 172, 6), float(hp) / float(max_hp),
 		HandpaintedUI.JADE)
-	_paint_text("内力  %d/%d" % [mp, max_mp], Vector2(224, 187), 9,
+	_paint_text("内力  %d/%d" % [mp, max_mp], Vector2(224, 192), 9,
 		Color("#668C91"), "number")
-	_paint_meter(Rect2(224, 191, 172, 6), float(mp) / float(max_mp),
+	_paint_meter(Rect2(224, 199, 172, 6), float(mp) / float(max_mp),
 		Color("#78999D"))
 
-	_paint_card(Rect2(150, 200, 262, 216))
-	_paint_section_label("属性", Vector2(164, 218), 60)
+	_paint_card(Rect2(150, 216, 262, 222))
+	_paint_section_label("属性", Vector2(164, 234), 60)
 	for i in 8:
 		var column := i % 2
 		var row := int(i / 2)
 		var x := 164.0 + 128.0 * column
-		var y := 244.0 + 38.0 * row
+		var y := 260.0 + 38.0 * row
 		_paint_text("%s" % STAT_LABELS[i][0], Vector2(x, y), 12,
 			HandpaintedUI.INK_SOFT, "body")
 		_paint_text("%d" % int(character.get(STAT_KEYS[i], 0)),
 			Vector2(x + 88, y), 13, HandpaintedUI.INK, "number")
-	_paint_text("技能点数", Vector2(164, 394), 11,
+	_paint_text("技能点数", Vector2(164, 410), 11,
 		HandpaintedUI.INK_SOFT, "body")
-	_paint_text("%d" % int(character.get("jp", 0)), Vector2(236, 394),
+	_paint_text("%d" % int(character.get("jp", 0)), Vector2(236, 410),
 		13, HandpaintedUI.CINNABAR, "number")
 	_draw_status_icons(character)
 
@@ -118,10 +118,12 @@ func _draw_status_handpainted() -> void:
 	var equipment: Array = character.get("equipment", [])
 	for i in 4:
 		var y := 154.0 + 27.0 * i
-		_paint_mu_icon([62, 64, 66, 66][i], Rect2(436, y - 12, 20, 20))
+		var row_center_y := y - 2.0
+		_paint_mu_icon([62, 64, 66, 66][i],
+			Rect2(436, row_center_y - 10, 20, 20))
 		var item_id := int(equipment[i]) if i < equipment.size() else -1
-		_paint_text("空" if item_id <= 0 else GameData.item_name(item_id),
-			Vector2(464, y + 2), 11,
+		_paint_row_text("空" if item_id <= 0 else GameData.item_name(item_id),
+			464, row_center_y, 11,
 			HandpaintedUI.INK_SOFT if item_id <= 0 else HandpaintedUI.INK,
 			"body")
 
@@ -130,10 +132,12 @@ func _draw_status_handpainted() -> void:
 	var slots: Array = character.get("skill_slots", [])
 	for i in 6:
 		var y := 311.0 + 22.0 * i
-		_paint_mu_icon(SKILL_SLOT_ICONS[i], Rect2(436, y - 10, 18, 18))
+		var row_center_y := y - 1.0
+		_paint_mu_icon(SKILL_SLOT_ICONS[i],
+			Rect2(436, row_center_y - 9, 18, 18))
 		var skill_id := int(slots[i]) if i < slots.size() else -1
-		_paint_text("—" if skill_id < 0 else GameData.skill_name(skill_id),
-			Vector2(462, y + 2), 10,
+		_paint_row_text("—" if skill_id < 0 else GameData.skill_name(skill_id),
+			462, row_center_y, 10,
 			HandpaintedUI.INK_SOFT if skill_id < 0 else HandpaintedUI.INK,
 			"body")
 
@@ -151,5 +155,5 @@ func _draw_status_icons(character: Dictionary) -> void:
 		if shown >= 8:
 			break
 		_paint_mu_icon(icon_id + 241,
-			Rect2(164 + 26 * shown, 402, 20, 20))
+			Rect2(164 + 26 * shown, 418, 20, 20))
 		shown += 1

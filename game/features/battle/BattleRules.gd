@@ -695,6 +695,8 @@ static func five_peaks_hit_chance(caster: Dictionary, target: Dictionary, accura
 	return clampi(chance + hit_bonus, 10, 95)
 
 static func attack_count(unit: Dictionary) -> int:
+	if unit.has("attack_count_override"):
+		return maxi(1, int(unit["attack_count_override"]))
 	if unit.has("atk_count"):
 		return int(unit["atk_count"])
 	var character: Dictionary = unit.get("character", {})

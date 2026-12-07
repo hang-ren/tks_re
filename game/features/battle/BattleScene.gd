@@ -3461,6 +3461,8 @@ func _resolve_skill_effects(caster: Dictionary, target: Dictionary, skill: Dicti
 	var targets: Array = []
 	var dragon_damaged: Array = []
 	var status_queue: Array = []
+	var skill_attack_context := caster.duplicate(false)
+	skill_attack_context["attack_count_override"] = 1
 	var shape: Dictionary = skill.get("shape", {})
 	if bool(skill.get("aoe", false)) and not bool(shape.get("whole_field", false)) and int(shape.get("aoe_radius", 0)) <= 0:
 		if bool(skill.get("heal", false)):
@@ -3545,21 +3547,21 @@ func _resolve_skill_effects(caster: Dictionary, target: Dictionary, skill: Dicti
 					break
 				var damage: int
 				if tenglong_effect:
-					damage = BattleRules.tenglong_damage(caster, unit, 3000 if hp_damage == -1 else hp_damage, _rng)
+					damage = BattleRules.tenglong_damage(skill_attack_context, unit, 3000 if hp_damage == -1 else hp_damage, _rng)
 				elif rainbow_effect:
-					damage = BattleRules.rainbow_damage(caster, unit, skill_id, _weapon_attack(caster), int(shape.get("accuracy", 0)), int(shape.get("range", 0)), _rng, _weather_hit_bonus())
+					damage = BattleRules.rainbow_damage(skill_attack_context, unit, skill_id, _weapon_attack(caster), int(shape.get("accuracy", 0)), int(shape.get("range", 0)), _rng, _weather_hit_bonus())
 				elif skill_id == 70 and int(shape.get("hp_damage", 0)) in [20, 1005] and int(shape.get("exec_flags", 0)) == 0:
-					damage = BattleRules.rocket_damage(caster, unit, int(shape["hp_damage"]), _rng)
+					damage = BattleRules.rocket_damage(skill_attack_context, unit, int(shape["hp_damage"]), _rng)
 				elif physical_percentage_effect:
-					damage = BattleRules.physical_percentage_damage(caster, unit, hp_damage, int(shape.get("accuracy", 0)), int(shape.get("range", 0)), _rng, _weather_hit_bonus())
+					damage = BattleRules.physical_percentage_damage(skill_attack_context, unit, hp_damage, int(shape.get("accuracy", 0)), int(shape.get("range", 0)), _rng, _weather_hit_bonus())
 				elif skill_id == 50 and int(shape.get("hp_damage", 0)) == 2050 and int(shape.get("exec_flags", 0)) == 4:
-					damage = BattleRules.combo_damage(caster, unit, int(shape.get("accuracy", 0)), int(shape.get("range", 0)), _rng, _weather_hit_bonus())
+					damage = BattleRules.combo_damage(skill_attack_context, unit, int(shape.get("accuracy", 0)), int(shape.get("range", 0)), _rng, _weather_hit_bonus())
 				elif skill_id == 112 and int(shape.get("hp_damage", 0)) == 2130 and int(shape.get("exec_flags", 0)) == 0:
-					damage = BattleRules.dragon_charge_damage(caster, unit, _rng)
+					damage = BattleRules.dragon_charge_damage(skill_attack_context, unit, _rng)
 				elif precise_shot_effect:
-					damage = BattleRules.precise_shot_damage(caster, unit, _rng)
+					damage = BattleRules.precise_shot_damage(skill_attack_context, unit, _rng)
 				else:
-					damage = BattleRules.roll_damage(caster, unit,
+					damage = BattleRules.roll_damage(skill_attack_context, unit,
 						multiplier * kon_multiplier, _rng, _weather_hit_bonus(),
 						int(shape.get("exec_flags", 0)), int(shape.get("accuracy", 0)),
 						int(shape.get("range", 0)), int(skill.get("attack_power_bonus", 0)))
@@ -3688,7 +3690,14 @@ func _skill_shape_for(skill_id: int) -> Dictionary:
 func _prepare_attack_action(attacker: Dictionary, skill_id: int = -1) -> Dictionary:
 	var action: Dictionary = {}
 	if skill_id >= 0:
-		action = GameData.skill_anim(int(attacker.get("warpc_id", attacker["id"])), skill_id)
+		var character_id := int(attacker.get("warpc_id", attacker["id"]))
+		var skill_kon := GameData.skill_kon(character_id, skill_id)
+		if int(skill_kon.get("tkact_id", -1)) < 0:
+			# Skills with no dedicated TKAct inherit the live weapon attack.
+			# The catalog's WarPC lookup has the default protagonist weapon only.
+			action = _prepare_attack_action(attacker)
+		else:
+			action = GameData.skill_anim(character_id, skill_id)
 	else:
 		var kon_index := _attack_kon_index(attacker)
 		if kon_index >= 0 and kon_index < GameData.tkkon_records.size():
@@ -3876,11 +3885,13 @@ func _attack(attacker: Dictionary, target: Dictionary) -> void:
 			or (bool(target.get("is_pet", false)) and bool(target.get("first_strike", false)))) \
 			and _grid_dist(attacker["cell"], target["cell"]) \
 				<= BattleRules.passive_value(target, "first_strike", "range", 6):
-		var preempt := _roll_attack_damage(target, attacker, 0.8)
+		var preempt := _roll_attack_damage(target, attacker, 0.8, -1, 1)
 		if preempt > 0:
 			_popup(target, "先发制人", Color(1.0, 0.9, 0.55))
 			_log_battle("  %s 先发制人" % String(target["name"]))
-			_apply_damage(attacker, preempt, target)
+			await _play_reaction_attack(target, attacker, preempt, generation)
+			if generation != _battle_generation:
+				return
 			if not bool(attacker["alive"]):
 				return
 	# 原版普攻的伤害在**动作的命中帧**结算并刷出飘字（434BC/43D53C），
@@ -3900,51 +3911,33 @@ func _attack(attacker: Dictionary, target: Dictionary) -> void:
 			" events=", GameData.action_event_frames(action))
 	var event_frames: Array = GameData.action_event_frames(action)
 	var distance := _grid_dist(attacker["cell"], target["cell"])
-	if distance > 1:
-		# 被动 307/308 远程反击（反应组 2）
-		var ranged_chance := BattleRules.passive_chance(target, "ranged_counter")
-		if ranged_chance > 0 and _rng.randi_range(1, 100) <= ranged_chance:
-			var shot := _roll_attack_damage(target, attacker, 0.8)
-			if shot > 0:
-				_popup(target, "远程反击", Color(1.0, 0.85, 0.4))
-				_log_battle("  %s 远程反击" % String(target["name"]))
-				_apply_damage(attacker, shot, target)
-				if not bool(attacker["alive"]):
-					return
-	var hits := BattleRules.attack_count(attacker)
-	if not attacker.get("character", {}).is_empty():
-		hits = 1 + GameState.combo_extra(int(attacker["id"]))
+	var hits := maxi(1, BattleRules.attack_count(attacker))
 	if hits > 1:
 		_popup(attacker, "%d 连击" % hits, Color(1.0, 0.86, 0.5))
 		_log_battle("  %d 连击" % hits)
-	var events: Array = []
-	var landed := 0
-	for hit in hits:
-		if not bool(target["alive"]):
+	for hit_index in hits:
+		if not bool(attacker["alive"]) or not bool(target["alive"]):
 			break
 		var damage := _roll_attack_damage(attacker, target)
-		var trigger := _hit_trigger_frame(event_frames, hit)
+		var trigger := _hit_trigger_frame(event_frames, 0)
+		var events: Array = []
 		if damage < 0:
 			_queue_popup_event(events, action, target, "MISS", DIM_TEXT, false, trigger)
 			_log_battle("  %s 闪避了攻击" % String(target["name"]))
 			if OS.get_environment("SANGUO_BATTLE_DEBUG") == "1":
 				print("[battle] ", attacker["name"], " -> ", target["name"], " MISS")
+		else:
+			events.append({
+				"trigger_frame": trigger,
+				"callable": _make_hit_callback(target, damage, attacker, action, events),
+				"fired": false,
+			})
+			_log_battle("  %s 受到 %d 点伤害" % [String(target["name"]), damage])
+		await _play_attack_anim(attacker, target, -1, Callable(), events, action)
+		if generation != _battle_generation:
+			return
+		if damage < 0 or not bool(attacker["alive"]) or not bool(target["alive"]):
 			continue
-		landed += 1
-		events.append({
-			"trigger_frame": trigger,
-			"callable": _make_hit_callback(target, damage, attacker, action, events),
-			"fired": false,
-		})
-		_log_battle("  %s 受到 %d 点伤害" % [String(target["name"]), damage])
-	await _play_attack_anim(attacker, target, -1, Callable(), events, action)
-	if generation != _battle_generation:
-		return
-	# 被动 324-326 国色天香 / 303-305 近战反击：伤害已经在命中帧结算，
-	# 这里只处理出手之后的被动反应，不再重复扣血。
-	for hit in landed:
-		if not bool(attacker["alive"]) or not bool(target["alive"]):
-			break
 		var charm := BattleRules.passive_chance(target, "charm_attacker")
 		if charm > 0 and bool(attacker["alive"]) and _rng.randi_range(1, 100) <= charm:
 			BattleRules.add_original_status(attacker, 1 << 28)
@@ -3954,15 +3947,43 @@ func _attack(attacker: Dictionary, target: Dictionary) -> void:
 				and _grid_dist(attacker["cell"], target["cell"]) <= 1:
 			var chance := BattleRules.passive_chance(target, "melee_counter")
 			if chance > 0 and _rng.randi_range(1, 100) <= chance:
-				var counter := _roll_attack_damage(target, attacker, 0.8)
+				var counter := _roll_attack_damage(target, attacker, 0.8, -1, 1)
 				if counter > 0:
 					_popup(target, "反击", Color(1.0, 0.85, 0.4))
 					_log_battle("  %s 近战反击" % String(target["name"]))
-					_apply_damage(attacker, counter, target)
-		if hit + 1 < landed:
+					await _play_reaction_attack(target, attacker, counter, generation)
+					if generation != _battle_generation:
+						return
+		elif distance > 1 and bool(target["alive"]):
+			# 被动 307/308 远程反击（反应组 2）：每次命中后结算，
+			# 并等反击动作完成后再进入下一次连击。
+			var ranged_chance := BattleRules.passive_chance(target, "ranged_counter")
+			if ranged_chance > 0 and _rng.randi_range(1, 100) <= ranged_chance:
+				var shot := _roll_attack_damage(target, attacker, 0.8, -1, 1)
+				if shot > 0:
+					_popup(target, "远程反击", Color(1.0, 0.85, 0.4))
+					_log_battle("  %s 远程反击" % String(target["name"]))
+					await _play_reaction_attack(target, attacker, shot, generation)
+					if generation != _battle_generation:
+						return
+		if hit_index + 1 < hits and bool(attacker["alive"]) and bool(target["alive"]):
 			await _delay(0.12)
 	if generation == _battle_generation and _can_start_death_match(attacker, target):
 		await _death_match(attacker, target)
+
+func _play_reaction_attack(attacker: Dictionary, target: Dictionary, damage: int,
+		generation: int) -> void:
+	var action := _prepare_attack_action(attacker)
+	var trigger := _hit_trigger_frame(GameData.action_event_frames(action), 0)
+	var events: Array = [{
+		"trigger_frame": trigger,
+		"callable": func() -> void:
+			if generation == _battle_generation and bool(attacker.get("alive", false)) \
+					and bool(target.get("alive", false)):
+				_apply_damage(target, damage, attacker, action, true, []),
+		"fired": false,
+	}]
+	await _play_attack_anim(attacker, target, -1, Callable(), events, action)
 
 ## 第 hit 段伤害落在哪个动作帧：优先取 TKAct 事件帧表，没有事件帧时落在起手帧。
 func _hit_trigger_frame(event_frames: Array, hit: int) -> int:
@@ -4287,7 +4308,7 @@ func _execute_capture(target: Dictionary, generation: int) -> void:
 	var attack_shape := BattleRules.basic_attack_shape(attacker)
 	var action := _prepare_attack_action(attacker)
 	var landed := BattleRules.normal_attack_lands(
-		attacker,
+		_single_attack_context(attacker),
 		target,
 		_rng,
 		int(attack_shape.get("accuracy", 0)),
@@ -5662,10 +5683,14 @@ func _attack_range(unit: Dictionary) -> int:
 	return mini(range_value, 6)
 
 func _roll_attack_damage(attacker: Dictionary, target: Dictionary, multiplier: float = 1.0,
-		attack_range_override: int = -1) -> int:
+		attack_range_override: int = -1, attack_count_override: int = -1) -> int:
 	var shape := BattleRules.basic_attack_shape(attacker)
+	var damage_attacker := attacker
+	if attack_count_override > 0:
+		damage_attacker = attacker.duplicate(false)
+		damage_attacker["attack_count_override"] = attack_count_override
 	var damage := BattleRules.roll_damage(
-		attacker,
+		damage_attacker,
 		target,
 		multiplier,
 		_rng,
@@ -5683,7 +5708,7 @@ func _roll_pet_skill_damage(caster: Dictionary, target: Dictionary, multiplier: 
 		damage_target = target.duplicate(true)
 		damage_target["def"] = maxi(0,
 			int(damage_target.get("def", 0)) - int(float(damage_target.get("def", 0)) * defense_reduction))
-	var damage := _roll_attack_damage(caster, damage_target, multiplier, attack_range)
+	var damage := _roll_attack_damage(caster, damage_target, multiplier, attack_range, 1)
 	if damage <= 0:
 		return damage
 	var weather := _current_weather()
@@ -5693,7 +5718,7 @@ func _roll_pet_skill_damage(caster: Dictionary, target: Dictionary, multiplier: 
 
 func _pet_skill_normal_attack_lands(caster: Dictionary, target: Dictionary) -> bool:
 	return BattleRules.normal_attack_lands(
-		caster,
+		_single_attack_context(caster),
 		target,
 		_rng,
 		0,
@@ -5701,6 +5726,11 @@ func _pet_skill_normal_attack_lands(caster: Dictionary, target: Dictionary) -> b
 		_weather_hit_bonus(),
 		4
 	)
+
+func _single_attack_context(unit: Dictionary) -> Dictionary:
+	var context := unit.duplicate(false)
+	context["attack_count_override"] = 1
+	return context
 
 func _apply_pet_bracelet_damage(attacker: Dictionary, damage: int) -> int:
 	if damage <= 0 or not bool(attacker.get("is_pet", false)):

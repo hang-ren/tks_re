@@ -41,10 +41,11 @@ func _ready() -> void:
 	if map == null or map.scene_id != SOURCE_SCENE or map.player == null:
 		get_tree().quit(1)
 		return
+	map.set_process(false)
+	await _check_nanman_exit_trigger()
 
 	# Freeze unrelated ambient scripts so this probe exercises only the real
 	# click-walk and trigger path.
-	map.set_process(false)
 	map._abort_scripts_and_walks()
 	map.vm_scripts.clear()
 	map.input_locks.clear()
@@ -133,3 +134,18 @@ func _ready() -> void:
 		" checks=", _checks, " errors=", _errors)
 	await Audio.shutdown()
 	get_tree().quit(0 if _errors == 0 else 1)
+
+func _check_nanman_exit_trigger() -> void:
+	var nanman := MapScene.new()
+	nanman.scene_id = 2
+	var portal := EntityRoot.new()
+	portal.entity_id = 9
+	portal.entity_type = EntityRecord.TYPE_PORTAL
+	portal.position = Vector2(40, 569)
+	portal.record = EntityRecord.new()
+	portal.record.box = Rect2(0, 539, 80, 60)
+	var rect := nanman._trigger_rect(portal)
+	_check(rect.size == Vector2(32, 32),
+		"Nanman exit uses a compact trigger area")
+	_check(rect.get_center().is_equal_approx(portal.position),
+		"Nanman exit trigger stays centered on the doorway")

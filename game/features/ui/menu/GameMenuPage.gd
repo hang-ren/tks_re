@@ -152,11 +152,17 @@ func _paint_nine(asset_name: String, rect: Rect2,
 
 func _paint_text(text_value: String, position: Vector2, size: int,
 		color: Color = HandpaintedUI.INK, role: String = "body",
-		shadow: bool = false) -> void:
+		shadow: bool = false, bold: bool = false) -> void:
 	if _sprites == null or _sprites.handpainted == null:
 		return
 	_sprites.handpainted.draw_text(self, text_value, position, size,
-		color, role, shadow)
+		color, role, shadow, bold)
+
+func _paint_row_text(text_value: String, x: float, center_y: float,
+		size: int, color: Color = HandpaintedUI.INK,
+		role: String = "body", bold: bool = false) -> void:
+	_paint_text(text_value, Vector2(x, center_y + float(size) * 0.35),
+		size, color, role, false, bold)
 
 func _paint_centered_text(text_value: String, center: Vector2, size: int,
 		color: Color = HandpaintedUI.INK, role: String = "body") -> void:
@@ -231,7 +237,7 @@ func _paint_item_note(item_id: int, rect: Rect2,
 		context: String = "") -> void:
 	_paint_nine("menu_detail_note", rect, 38)
 	if item_id < 0:
-		_paint_text("按住右键", rect.position + Vector2(12, 28), 13,
+		_paint_text("悬停物品", rect.position + Vector2(12, 28), 13,
 			HandpaintedUI.INK_SOFT, "title")
 		_paint_text("查看物品说明", rect.position + Vector2(12, 45), 10,
 			HandpaintedUI.INK_SOFT, "body")
@@ -291,7 +297,7 @@ func _draw_handpainted_roster(selected_index: int,
 		var role_color := HandpaintedUI.CINNABAR if selected else Color("#BFA779")
 		var name_x := 55.0
 		_paint_text(GameData.character_name(member_id), Vector2(name_x, row_y + 2),
-			14 if selected else 12, name_color, "title", selected)
+			14 if selected else 12, name_color, "title", false, selected)
 		_paint_text("主角" if row == 0 else "同伴",
 			Vector2(name_x, row_y + 16), 10, role_color, "body")
 		var hp := int(member.get("hp", 0))

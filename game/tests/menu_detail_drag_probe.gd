@@ -1,10 +1,8 @@
 extends Node
-## 物品/装备页「右键说明」的显示时机回归。
+## 物品页悬停说明与装备页按住右键说明的显示时机回归。
 ##
-## 原版语义（用户 2026-11-26 更正）：
-##   **按住右键**后，指针 hover 到列表哪一行就显示该行物品/装备的说明；
-##   **松开右键**立即消失；**指针移出列表行**也立即消失。
-##   不是「点一下常驻」，也不是「按住期间离开行仍保留上一行」。
+## 物品页悬停列表行时立即显示说明，离开列表行时收起。
+## 装备页保留按住右键查看说明，松开时收起，并始终显示属性对比。
 ##
 ## 说明：GameMenu 是 Control 派生的场景脚本，在裸 Node 探针里实例化会卡在
 ## 依赖的 autoload 初始化上，所以这里做**结构化断言**（读源码 + 校验几何常量），
@@ -29,53 +27,44 @@ func _run() -> void:
 		errors.append("cannot read GameMenu.gd")
 		return
 
-	# ---- 1. 右键按下：置 held 并显示指针所在行 ----
-	_check("has_held_state", src.contains("var _detail_held"))
-	_check("press_holds_detail", src.contains("_detail_held = true"))
-	_check("press_sets_detail", src.contains("_detail_item = row_item"))
-
-	# ---- 2. 松开右键：**立即**清空说明，不留常驻 ----
-	var release_at := src.find("MOUSE_BUTTON_RIGHT and not mouse.pressed")
-	_check("release_branch_found", release_at >= 0)
-	var release_end := src.find("\nfunc ", release_at) if release_at >= 0 else -1
+	# ---- 1. 物品页跟随 hover，装备页单独保留按住右键说明 ----
+	_check("items_do_not_use_press_hold_state",
+		not src.contains("var _detail_held"))
+	_check("equipment_has_separate_hold_state",
+		src.contains("var _equip_detail_held := false"))
+	_check("item_hover_sets_detail",
+		src.contains("_detail_item = int(item_rows[_item_row])"))
+	_check("hover_outside_item_list_clears_detail",
+		src.contains("else:\n\t\t\t_detail_item = -1"))
+	_check("equipment_right_press_sets_detail",
+		src.contains("_equip_detail_held = true\n\t\t\t_detail_item = item_id"))
+	var release_at := src.find("and _page == 3 and _equip_detail_held:")
+	_check("equipment_release_branch_found", release_at >= 0)
+	var release_end := src.find("\n\t\telif ", release_at) if release_at >= 0 else -1
 	var release_block := src.substr(release_at, release_end - release_at) \
 		if release_at >= 0 and release_end > release_at else ""
-	_check("release_clears_held", release_block.contains("_detail_held = false"))
-	_check("release_clears_detail", release_block.contains("_detail_item = -1"))
-	# 旧实现的两个常驻标记必须彻底消失。
-	_check("no_dragging_flag", not src.contains("_detail_dragging"))
-	_check("no_repeat_press_flag", not src.contains("_detail_repeat_press"))
+	_check("equipment_release_clears_detail",
+		release_block.contains("_equip_detail_held = false")
+			and release_block.contains("_detail_item = -1"))
 
-	# ---- 3. 按住右键移动：hover 换行；移出列表行立即清空 ----
-	_check("motion_checks_held",
-		src.contains("if _detail_held and (_page == 2 or _page == 3):"))
-	_check("motion_recomputes_row", src.contains("var drag_row := _row_at"))
-	_check("motion_updates_detail", src.contains("_detail_item = drag_item"))
-	_check("motion_clears_when_outside",
-		src.contains("var drag_item := _row_item(drag_row) if drag_row >= 0 else -1"))
-	_check("motion_refreshes", src.contains("_refresh_pages()"))
-	var hold_at := src.find("if _detail_held and (_page == 2 or _page == 3):")
-	var hold_block := src.substr(hold_at, 700) if hold_at >= 0 else ""
-	_check("motion_returns_early", hold_block.contains("return"))
-
-	# ---- 4. 左键 / 关闭菜单仍清空 ----
-	_check("left_click_clears_detail",
-		src.contains("_detail_held = false\n\t\t\t_detail_item = -1\n\t\t\t_on_click(mouse.position)"))
+	# ---- 2. 左键 / 关闭菜单仍清空 ----
 	_check("has_clear_detail_helper", src.contains("func _clear_detail() -> void:"))
 	var close_at := src.find("func close() -> void:")
 	var close_block := src.substr(close_at, 900) if close_at >= 0 else ""
 	_check("close_clears_detail", close_block.contains("_detail_item = -1"))
 
-	# ---- 5. 非物品/装备页右键仍是关闭菜单 ----
+	# ---- 3. 非物品/装备页右键仍是关闭菜单 ----
 	_check("other_pages_close", src.contains("func _handle_right_click(pos: Vector2)"))
 
-	# ---- 6. 几何常量与 _row_at 的分支一致 ----
-	_check("item_row_geometry", src.contains("(pos.y - 103) / 31"))
+	# ---- 4. 两种菜单皮肤的行命中区域与绘制一致 ----
+	_check("painted_item_row_geometry", src.contains("(pos.y - 145) / 27"))
+	_check("legacy_item_row_geometry", src.contains("(pos.y - 103) / 31"))
+	_check("painted_equip_row_geometry", src.contains("(pos.y - 78) / 31"))
 	_check("equip_row_geometry", src.contains("(pos.y - 83) / 31"))
 	_check("item_row_bounds", src.contains("103 + 31 * 10"))
 	_check("equip_row_bounds", src.contains("83 + 31 * 12"))
 
-	# ---- 7. 记事/功绩：箭头可翻页；滚轮不再改页码 ----
+	# ---- 5. 记事/功绩：箭头可翻页；滚轮不再改页码 ----
 	_check("journal_arrow_prev", src.contains("_journal_page -= 1"))
 	_check("journal_arrow_next", src.contains("_journal_page += 1"))
 	_check("journal_wheel_pages",

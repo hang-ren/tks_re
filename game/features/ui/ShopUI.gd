@@ -474,26 +474,28 @@ func _draw_handpainted_rows() -> void:
 	for row in rows.size():
 		var item_id := rows[row]
 		var row_y := PAINTED_ROW_TOP + PAINTED_ROW_STEP * row
+		var row_center_y := row_y + 4.0
 		var selected := row == _selected_index
 		if selected:
 			_paint_asset("brush_selected_row",
 				Rect2(151, row_y - 7, 294, 22), Color(1, 1, 1, 0.82))
 		var icon := int(GameData.item(item_id).get("icon", -1))
 		if icon >= 0:
-			_paint_mu_icon(icon + 130, Rect2(159, row_y - 6, 18, 18))
-		var color := HandpaintedUI.CINNABAR if selected else HandpaintedUI.INK
-		_paint_text(GameData.item_name(item_id), Vector2(184, row_y + 4),
+			_paint_mu_icon(icon + 130,
+				Rect2(159, row_center_y - 9, 18, 18))
+		var color := HandpaintedUI.INK
+		_paint_row_text(GameData.item_name(item_id), 184, row_center_y,
 			12, color, "title", selected)
-		_paint_text("%d" % _unit_price(item_id), Vector2(328, row_y + 4),
-			10, HandpaintedUI.INK_SOFT, "number")
+		_paint_row_text("%d" % _unit_price(item_id), 328, row_center_y,
+			10, HandpaintedUI.INK_SOFT, "number", selected)
 		var count := maxi(0, 99 - GameState.item_count(item_id)
 			- int(_pending.get(item_id, 0))) if _mode == 0 else maxi(
 			0, GameState.item_count(item_id) - int(_pending.get(item_id, 0)))
-		_paint_text("%d" % count,
-			Vector2(378, row_y + 4), 10, HandpaintedUI.INK_SOFT, "number")
+		_paint_row_text("%d" % count, 378, row_center_y,
+			10, HandpaintedUI.INK_SOFT, "number", selected)
 		for index in QUANTITIES.size():
 			_paint_asset(["qty_1", "qty_5", "qty_all"][index],
-				Rect2(PAINTED_QUANTITY_X[index], row_y + 2, 22, 22),
+				Rect2(PAINTED_QUANTITY_X[index], row_center_y - 11, 22, 22),
 				Color(1, 1, 1, 0.95))
 	if _page > 0:
 		_paint_arrow(Vector2(317, 106), -1)

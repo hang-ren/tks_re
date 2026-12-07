@@ -10,6 +10,7 @@ const BATTLE_FONT := preload("res://features/ui/BattleBitmapFont.gd")
 const MENU_POSITION := Vector2(434, 129)
 const MENU_WIDTH := 136.0
 const ROW_HEIGHT := 28
+const PANEL_BOTTOM_PADDING := 12.0
 const LABEL_COLUMN_WIDTH := 52.0
 ## 行内两列的**局部**左上角（相对按钮，按钮 = 整条行矩形）。
 ## 绝对落点 = 面板原点 434,129 + 按钮(0,28i) + 这里 → 文字盒 (448,130) / (499,130)，
@@ -108,7 +109,7 @@ func _draw_panel(rect: Rect2) -> void:
 	_panel.visible = true
 	_painted_board.visible = true
 	_painted_board.position = Vector2.ZERO
-	_painted_board.size = rect.size
+	_painted_board.size = rect.size + Vector2(0, PANEL_BOTTOM_PADDING)
 	_painted_selection.visible = false
 	_backdrop.visible = false
 	_backdrop.update_layout(int(rect.size.y / ROW_HEIGHT))
@@ -149,10 +150,9 @@ func _add_command(text: String, row: int, callback: Callable, description: Strin
 		if label == null:
 			continue
 		label.text = String(entry[1])
-		# 439411：指令名是 FTYPE2@24（menu24 同一区段），投影开；行内两列各自居中，
-		# 垂直改成顶端对齐，避免 24px 字在 26px 框里被居中到半个像素导致笔画发虚。
+		# 439411：指令名是 FTYPE2@24（menu24 同一区段），投影开；两列均在完整行高内居中。
 		BATTLE_FONT.apply(label, &"text24", LABEL_DISABLED if disabled else LABEL_NORMAL)
-		label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		labels.append(label)
 	if not disabled:
 		button.mouse_entered.connect(_set_command_label_color.bind(labels, LABEL_HOVER))

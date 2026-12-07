@@ -342,12 +342,12 @@ func _equip_chain_cases() -> void:
 		GameState.add_item(item_id, 1)
 	_menu.open("items")
 	await get_tree().process_frame
-	# 物品页第 3 个分类（武器）：x = 229 + 61*2
-	_push_click(Vector2(229 + 61 * 2 + 28, 60))
+	# 手绘物品页第 3 个分类（武器）：x = 153 + 53*2
+	_push_click(Vector2(153 + 53 * 2 + 26, 130))
 	await get_tree().process_frame
 	_check("items_click_weapon_category", _menu._item_category, 2)
-	# 顶部页签「装备」：x = 209 + 72*3 .. +70, y=6..40
-	_push_click(Vector2(209 + 72 * 3 + 35, 22))
+	# 顶部页签「装备」：x = 192 + 64*3 .. +62, y=6..38
+	_push_click(Vector2(192 + 64 * 3 + 31, 22))
 	await get_tree().process_frame
 	_check("tab_click_equip_page", _menu._page, 3)
 	# 装备槽 0：x 480..630, y 57..87
@@ -376,27 +376,17 @@ func _painted_item_hit_cases() -> void:
 	GameState.add_item(101, 1)
 	_menu.open("status")
 	await get_tree().process_frame
-	_push_click(Vector2(209 + 72 * 2 + 35, 19))
+	_push_click(Vector2(192 + 64 * 2 + 31, 19))
 	await get_tree().process_frame
 	_check("painted_top_tab_opens_items", _menu._page, 2)
 	_push_click(Vector2(180, 120))
 	await get_tree().process_frame
 	_check("painted_category_tab_selects_medicine", _menu._item_category, 0)
-	_check("painted_item_row_hit", _menu._row_at(Vector2(200, 146)), 0)
-	_push_motion(Vector2(200, 146))
+	_check("painted_item_row_hit", _menu._row_at(Vector2(200, 154)), 0)
+	_push_motion(Vector2(200, 154))
 	await get_tree().process_frame
 	_check("painted_item_row_hover_selects", _menu._item_row, 0)
-	var right_button := InputEventMouseButton.new()
-	right_button.position = Vector2(200, 146)
-	right_button.button_index = MOUSE_BUTTON_RIGHT
-	right_button.pressed = true
-	_menu._on_canvas_input(right_button)
-	await get_tree().process_frame
-	_check("painted_item_right_hold_opens_detail", _menu._detail_item, 101)
-	right_button.pressed = false
-	_menu._on_canvas_input(right_button)
-	await get_tree().process_frame
-	_check("painted_item_right_release_closes_detail", _menu._detail_item, -1)
+	_check("painted_item_hover_opens_detail", _menu._detail_item, 101)
 	_menu.close()
 	GameState.add_item(101, -1)
 	await get_tree().process_frame

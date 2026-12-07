@@ -102,6 +102,8 @@ var _detail_item: int:
 	get: return _state.detail_item
 	set(value): _state.detail_item = value
 
+var _equip_detail_held := false
+
 @onready var _canvas: Control = %Canvas
 @onready var _backdrop: TextureRect = %Backdrop
 @onready var _chrome: GameMenuPage = %Chrome
@@ -176,7 +178,7 @@ func open(page: String = "") -> void:
 	_save_row = 0
 	_save_focus = 0
 	_click_row = -1
-	_detail_held = false
+	_equip_detail_held = false
 	_detail_item = -1
 	_state.confirmation_kind = 0
 	_state.pet_item_target_uid = -1
@@ -226,8 +228,7 @@ func close() -> void:
 		_cancel_save_page()
 		return
 	hide()
-	# 按住右键的说明不是常驻状态；关闭菜单时必须清掉，避免下次打开残留。
-	_detail_held = false
+	_equip_detail_held = false
 	_detail_item = -1
 	_state.hover_equip_tab = -1
 	_state.pet_item_target_uid = -1
@@ -282,13 +283,6 @@ func _save_index(slot: int) -> Dictionary:
 func _native_save_index(slot: int) -> Dictionary:
 	return _data.native_save_index(slot)
 
-## 原版交互（用户 2026-11-26 实测/更正）：
-##   物品页/装备页**按住右键**后，指针 hover 到哪一行就显示该行说明；
-##   **松开右键**立即消失；**指针移出列表行**也立即消失。
-## 不是「点一下常驻」，也不是「按住期间离开行仍保留上一行」。
-## 旧实现按“点一下常驻”做了持久化，桌面鼠标 press/release 一次就留下说明框，
-## 与用户实际看到的原版行为相反。
-var _detail_held := false
 var _pan_scroll_accum := 0.0
 
 ## 原版「操作成功」确认音 SSF 5：换装/装技能成功时播放，普通点击仍是 SSF 0。
@@ -318,35 +312,22 @@ func _on_canvas_input(event: InputEvent) -> void:
 		return
 	if event is InputEventMouseMotion:
 		_hover = (event as InputEventMouseMotion).position
-		# 原版：右键按住时，指针 hover 到哪一行就显示哪一行的说明；
-		# 移出列表行（或移到空行）立即收起，不停留在上一行。
-		if _detail_held and (_page == 2 or _page == 3):
-			var drag_row := _row_at((event as InputEventMouseMotion).position)
-			var drag_item := _row_item(drag_row) if drag_row >= 0 else -1
-			if drag_item != _detail_item:
-				_detail_item = drag_item
-				_refresh_pages()
-			return
 		_update_hover()
 	elif event is InputEventMouseButton:
 		var mouse := event as InputEventMouseButton
 		if mouse.button_index == MOUSE_BUTTON_RIGHT and mouse.pressed:
 			_handle_right_click(mouse.position)
 			accept_event()
+		elif mouse.button_index == MOUSE_BUTTON_RIGHT and not mouse.pressed \
+				and _page == 3 and _equip_detail_held:
+			_equip_detail_held = false
+			_detail_item = -1
+			_refresh_pages()
+			accept_event()
 		elif mouse.button_index == MOUSE_BUTTON_LEFT and mouse.pressed:
-			# 左键是"离开说明"的清除点：点行/点页签/点关闭都先收起说明框。
-			var had_detail := _detail_item >= 0 or _detail_held
-			_detail_held = false
+			_equip_detail_held = false
 			_detail_item = -1
 			_on_click(mouse.position)
-			if had_detail:
-				_refresh_pages()
-		elif mouse.button_index == MOUSE_BUTTON_RIGHT and not mouse.pressed:
-			# 原版：松开右键，说明框立即消失。
-			_detail_held = false
-			if _detail_item >= 0:
-				_detail_item = -1
-				_refresh_pages()
 
 ## 菜单打开时由顶层先接收滚轮/触控板手势，避免被页面 Control 或子控件吞掉。
 ## 滚轮每格正好翻一步；触控板 PanGesture 累积到阈值后翻一步，并限制每次事件最多一步。
@@ -390,6 +371,13 @@ func _handle_right_click(pos: Vector2) -> void:
 				Audio.play_sfx(EQUIP_CONFIRM_SFX)
 				_refresh_pages()
 				return
+		var row := _row_at(pos)
+		var item_id := _row_item(row)
+		if item_id >= 0:
+			_equip_detail_held = true
+			_detail_item = item_id
+			_refresh_pages()
+			return
 	if _page == 5:
 		var equipment_slot := GameMenuPetPage.equipment_unequip_at(pos)
 		if equipment_slot >= 0:
@@ -401,25 +389,19 @@ func _handle_right_click(pos: Vector2) -> void:
 			return
 	if _page == 2 or _page == 3:
 		var row := _row_at(pos)
-		var row_item := _row_item(row) if row >= 0 else -1
-		if row_item >= 0:
-			_detail_held = true
-			_detail_item = row_item
-			_refresh_pages()
+		if row >= 0 and _row_item(row) >= 0:
 			return
 	close()
 
-## 右键按住时指针离开菜单画布：原版 hover 离开元素即收起；同时防止
-## 松手事件落在画布外时 `_detail_held` 残留。
 func _on_canvas_mouse_exited() -> void:
-	if _detail_held or _detail_item >= 0:
-		_detail_held = false
+	if _page == 2 or _page == 3:
+		_state.hover = Vector2(-1, -1)
+		_equip_detail_held = false
 		_detail_item = -1
 		_refresh_pages()
 
-## 收起右键说明框（几何不动，只清状态）。
 func _clear_detail() -> void:
-	_detail_held = false
+	_equip_detail_held = false
 	if _detail_item >= 0:
 		_detail_item = -1
 	_refresh_pages()
@@ -468,8 +450,6 @@ func _unhandled_input(event: InputEvent) -> void:
 				_switch_page(1)
 			KEY_BACKSPACE:
 				_secondary_action()
-			KEY_QUOTELEFT:
-				_toggle_focused_detail()
 			KEY_ENTER, KEY_KP_ENTER:
 				_activate()
 			_:
@@ -539,7 +519,7 @@ func _select_equip_tab(tab: int) -> void:
 	_equip_slot = target
 	_equip_row = 0
 	_equip_scroll = 0
-	_detail_held = false
+	_equip_detail_held = false
 	_detail_item = -1
 	_play_equip_tab_sfx()
 	_refresh_pages()
@@ -570,9 +550,9 @@ func _skill_category_at(pos: Vector2) -> int:
 	return -1
 
 func _skill_list_row_at(pos: Vector2) -> int:
-	if pos.x < 228 or pos.x > 420:
+	if pos.x < 151 or pos.x > 431:
 		return -1
-	if pos.y < 142 or pos.y > 142 + 31 * 10:
+	if pos.y < 142 or pos.y >= 142 + 31 * 10:
 		return -1
 	return int((pos.y - 142) / 31)
 
@@ -583,13 +563,23 @@ const EQUIP_LIST_RIGHT := 465
 
 func _row_at(pos: Vector2) -> int:
 	if _page == 2:
-		if pos.x >= 150 and pos.x <= 455 and pos.y >= 133 \
-				and pos.y < 133 + 27 * 10:
-			return int((pos.y - 133) / 27)
+		if _sprites != null and _sprites.handpainted != null:
+			if pos.x >= 150 and pos.x <= 455 and pos.y >= 145 \
+					and pos.y < 145 + 27 * 10:
+				return int((pos.y - 145) / 27)
+			return -1
+		if pos.x >= 150 and pos.x <= 455 and pos.y >= 137 \
+				and pos.y < 137 + 27 * 10:
+			return int((pos.y - 137) / 27)
 		if pos.x < 230 or pos.x > 630 or pos.y < 103 or pos.y > 103 + 31 * 10:
 			return -1
 		return int((pos.y - 103) / 31)
 	if _page == 3:
+		if _sprites != null and _sprites.handpainted != null:
+			if pos.x < 218 or pos.x >= EQUIP_LIST_RIGHT or pos.y < 78 \
+					or pos.y >= 78 + 31 * 12:
+				return -1
+			return int((pos.y - 78) / 31)
 		# 左边界含图标（225..255），右边界止于属性面板起点，避免穿透到属性文字。
 		if pos.x < 220 or pos.x >= EQUIP_LIST_RIGHT or pos.y < 83 or pos.y > 83 + 31 * 12:
 			return -1
@@ -619,6 +609,8 @@ func _update_hover() -> void:
 	var tab := _tab_at(_hover)
 	var row := _roster_at(_hover)
 	if tab >= 0 or row >= 0:
+		if _page == 2 or _page == 3:
+			_detail_item = -1
 		_refresh_pages()
 		return
 	if _page == 1:
@@ -632,9 +624,16 @@ func _update_hover() -> void:
 		var item_row := _row_at(_hover)
 		if item_row >= 0:
 			if _page == 2:
-				_item_row = clampi(item_row + _item_scroll, 0, maxi(0, _inventory_rows(_item_category).size() - 1))
+				var item_rows := _inventory_rows(_item_category)
+				_item_row = clampi(item_row + _item_scroll, 0, maxi(0, item_rows.size() - 1))
+				_detail_item = int(item_rows[_item_row]) if not item_rows.is_empty() else -1
 			else:
-				_equip_row = clampi(item_row + _equip_scroll, 0, maxi(0, _equip_candidates([2, 3, 4, 4][clampi(_equip_slot, 0, 3)]).size() - 1))
+				var equip_rows := _equip_candidates([2, 3, 4, 4][clampi(_equip_slot, 0, 3)])
+				_equip_row = clampi(item_row + _equip_scroll, 0, maxi(0, equip_rows.size() - 1))
+				_detail_item = int(equip_rows[_equip_row]) \
+					if _equip_detail_held and not equip_rows.is_empty() else -1
+		else:
+			_detail_item = -1
 	_refresh_pages()
 
 func _scroll(delta: int) -> void:
@@ -797,8 +796,8 @@ func _switch_page(delta: int) -> void:
 	_equip_row = 0
 	_equip_scroll = 0
 	_system_row = 0
+	_equip_detail_held = false
 	_detail_item = -1
-	_detail_held = false
 	if _page == 6:
 		_sync_system_hover()
 	Audio.play_menu_sfx()
@@ -832,8 +831,8 @@ func _secondary_action() -> void:
 		_item_category = posmod(_item_category + 1, 6)
 		_item_row = 0
 		_item_scroll = 0
+		_equip_detail_held = false
 		_detail_item = -1
-		_detail_held = false
 		Audio.play_menu_sfx()
 		_refresh_pages()
 		return
@@ -867,17 +866,6 @@ func _secondary_action() -> void:
 				Audio.play_sfx(EQUIP_CONFIRM_SFX)
 				_refresh_pages()
 
-func _toggle_focused_detail() -> void:
-	if _save_mode > 0 or _travel_view.visible or _confirmation_view.visible \
-			or _page not in [2, 3]:
-		return
-	var item_id := _row_item(_item_row if _page == 2 else _equip_row)
-	if item_id < 0:
-		return
-	_detail_held = false
-	_detail_item = -1 if _detail_item == item_id else item_id
-	_refresh_pages()
-
 func _on_click(pos: Vector2) -> void:
 	if _confirmation_view.visible:
 		_confirm_pending_action(CONFIRMATION_PAGE.choice_at(pos) == 0)
@@ -894,8 +882,8 @@ func _on_click(pos: Vector2) -> void:
 		if _page == 1:
 			_skill_category = 0
 		_system_row = 0
+		_equip_detail_held = false
 		_detail_item = -1
-		_detail_held = false
 		if _page == 6:
 			_sync_system_hover()
 		Audio.play_menu_sfx()
@@ -1007,15 +995,16 @@ func _assign_slot_for(skill_id: int, prefer_slot: int) -> int:
 	return -1
 
 func _on_item_click(pos: Vector2) -> void:
-	if (pos.y >= 108 and pos.y <= 132 and pos.x >= 153 and pos.x <= 471) \
+	if (pos.y >= 120 and pos.y <= 140 and pos.x >= 153 and pos.x <= 471) \
 			or (pos.y >= 48 and pos.y <= 88):
 		var category := int((pos.x - 229) / 61)
-		if pos.y >= 108:
+		if pos.y >= 120:
 			category = int((pos.x - 153) / 53)
 		if category >= 0 and category < 6:
 			_item_category = category
 			_item_row = 0
 			_item_scroll = 0
+			_equip_detail_held = false
 			_detail_item = -1
 			Audio.play_menu_sfx()
 		return
@@ -1044,8 +1033,8 @@ func _open_confirmation(kind: int, action_id: int, pet_uid: int = -1) -> void:
 	_pending_member_id = _member_id()
 	if kind == 6:
 		_state.pet_item_target_uid = pet_uid
+	_equip_detail_held = false
 	_detail_item = -1
-	_detail_held = false
 	_confirmation_view.show()
 	_refresh_pages()
 
@@ -1289,7 +1278,6 @@ func _activate_pet_action(pet: Dictionary, action: int) -> void:
 			_item_row = 0
 			_item_scroll = 0
 			_detail_item = -1
-			_detail_held = false
 			Audio.play_menu_sfx()
 			_refresh_pages()
 			return

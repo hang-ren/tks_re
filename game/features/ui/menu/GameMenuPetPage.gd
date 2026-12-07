@@ -86,11 +86,11 @@ func _draw_original_style() -> void:
 	_draw_flat_card(SKILL_CARD_RECT)
 	_draw_flat_card(STATS_CARD_RECT)
 	_draw_flat_card(EQUIPMENT_CARD_RECT)
-	_text("灵 兽", 153, 88, 16, 18)
+	_text("宠 物", 153, 88, 16, 18)
 	_text("兽元 %d" % GameState.get_counter(GameState.COUNTER_BEASTS),
 		153, 107, 16, 10)
-	_draw_flat_section_label("灵兽栏", PET_CARD_RECT)
-	_draw_flat_section_label("灵兽技能", SKILL_CARD_RECT)
+	_draw_flat_section_label("宠物栏", PET_CARD_RECT)
+	_draw_flat_section_label("宠物技能", SKILL_CARD_RECT)
 	_draw_flat_section_label("装备", EQUIPMENT_CARD_RECT)
 	_draw_pet_rows(false)
 	_draw_action_buttons(false)
@@ -103,14 +103,14 @@ func _draw_original_style() -> void:
 
 func _draw_handpainted() -> void:
 	var pet := _selected_pet()
-	_paint_page("灵 兽", "兽元 · %d" % GameState.get_counter(GameState.COUNTER_BEASTS),
+	_paint_page("宠 物", "兽元 · %d" % GameState.get_counter(GameState.COUNTER_BEASTS),
 		"seal_party")
 	_paint_card(PET_CARD_RECT)
-	_paint_card_label("灵兽栏", PET_CARD_RECT, 52)
+	_paint_card_label("宠物栏", PET_CARD_RECT, 52)
 	_draw_pet_rows(true)
 	_draw_action_buttons(true)
 	_paint_card(SKILL_CARD_RECT)
-	_paint_card_label("灵兽技能", SKILL_CARD_RECT, 74)
+	_paint_card_label("宠物技能", SKILL_CARD_RECT, 74)
 	_paint_card(STATS_CARD_RECT)
 	_paint_card(EQUIPMENT_CARD_RECT)
 	_paint_card_label("装备", EQUIPMENT_CARD_RECT, 52)
@@ -135,26 +135,27 @@ func _paint_card_label(label: String, card: Rect2, width: float) -> void:
 
 func _draw_empty_state(handpainted: bool) -> void:
 	if handpainted:
-		_paint_text("尚未收服灵兽", Vector2(382, 152), 14,
+		_paint_text("尚未收服宠物", Vector2(382, 152), 14,
 			HandpaintedUI.INK_SOFT, "title")
 		_paint_text("在战斗中施展《万兽亲和》", Vector2(382, 174), 9,
 			HandpaintedUI.INK_SOFT, "body")
-		_paint_text("即可收服灵兽", Vector2(382, 188), 9,
+		_paint_text("即可收服宠物", Vector2(382, 188), 9,
 			HandpaintedUI.INK_SOFT, "body")
-		_paint_text("选择灵兽后查看技能", Vector2(162, 374), 10,
+		_paint_text("选择宠物后查看技能", Vector2(162, 374), 10,
 			HandpaintedUI.INK_SOFT, "body")
-		_paint_text("未选择灵兽", Vector2(382, 300), 10,
+		_paint_text("未选择宠物", Vector2(382, 300), 10,
 			HandpaintedUI.INK_SOFT, "body")
 	else:
-		_text("尚未收服灵兽", 382, 152, 16, 14)
+		_text("尚未收服宠物", 382, 152, 16, 14)
 		_text("在战斗中施展《万兽亲和》", 382, 174, 16, 9)
-		_text("即可收服灵兽", 382, 188, 16, 9)
-		_text("选择灵兽后查看技能", 162, 374, 16, 10)
-		_text("未选择灵兽", 382, 300, 16, 10)
+		_text("即可收服宠物", 382, 188, 16, 9)
+		_text("选择宠物后查看技能", 162, 374, 16, 10)
+		_text("未选择宠物", 382, 300, 16, 10)
 
 func _draw_pet_rows(handpainted: bool) -> void:
 	for index in PetRoster.MAX_PETS:
 		var row_y := PET_LIST_TOP + PET_LIST_STEP * index
+		var row_center_y := row_y + PET_ROW_HEIGHT * 0.5
 		var rect := Rect2(PET_LIST_RECT.position.x, row_y,
 			PET_LIST_RECT.size.x, PET_ROW_HEIGHT)
 		var pet: Dictionary = GameState.pets[index] if index < GameState.pets.size() else {}
@@ -162,32 +163,31 @@ func _draw_pet_rows(handpainted: bool) -> void:
 		if handpainted:
 			if selected:
 				_paint_asset("brush_selected_row",
-					Rect2(156, row_y - 2, 196, 30), Color(1, 1, 1, 0.82))
+					Rect2(156, row_y - 1, 196, 30), Color(1, 1, 1, 0.82))
 			if pet.is_empty():
-				_paint_text("空位", Vector2(166, row_y + 19), 10,
+				_paint_row_text("空位", 166, row_center_y, 10,
 					HandpaintedUI.INK_SOFT, "body")
 				continue
 			var active := int(pet["pet_uid"]) == GameState.active_pet_uid
-			_paint_text(String(pet["display_name"]), Vector2(166, row_y + 19), 12,
-				HandpaintedUI.CINNABAR if selected else HandpaintedUI.INK,
-				"title", selected)
-			_paint_text("Lv.%d" % int(pet["level"]),
-				Vector2(250, row_y + 19), 10,
-				HandpaintedUI.INK_SOFT, "number")
+			_paint_row_text(String(pet["display_name"]), 166, row_center_y,
+				12, HandpaintedUI.INK, "title", selected)
+			_paint_row_text("Lv.%d" % int(pet["level"]), 250, row_center_y,
+				10, HandpaintedUI.INK_SOFT, "number", selected)
 			if active:
-				_paint_text("出战", Vector2(326, row_y + 19), 9,
-					HandpaintedUI.CINNABAR, "title")
+				_paint_row_text("出战", 326, row_center_y, 9,
+					HandpaintedUI.CINNABAR, "title", selected)
 		else:
 			draw_rect(rect, Color("#4e6555", 0.3) if selected else Color("#705b42", 0.13))
 			if pet.is_empty():
-				_text("空位", rect.position.x + 8, rect.position.y + 12, 16, 11)
+				_text("空位", rect.position.x + 8, rect.position.y + 8, 16, 11)
 				continue
 			_text(String(pet["display_name"]), rect.position.x + 8,
-				rect.position.y + 4, 2 if selected else 16, 12)
+				rect.position.y + 8, 2 if selected else 16, 12)
 			_text("Lv.%d" % int(pet["level"]), rect.position.x + 92,
-				rect.position.y + 6, 16, 10)
+				rect.position.y + 8, 2 if selected else 16, 10)
 			if int(pet["pet_uid"]) == GameState.active_pet_uid:
-				_text("出战", rect.position.x + 164, rect.position.y + 4, 2, 9)
+				_text("出战", rect.position.x + 164,
+					rect.position.y + 8, 2, 9)
 
 func _draw_action_buttons(handpainted: bool) -> void:
 	var has_pet := _state.pet_index >= 0 and _state.pet_index < GameState.pets.size()
@@ -261,22 +261,24 @@ func _draw_skills(pet: Dictionary, handpainted: bool) -> void:
 		var detail := "已学" if learned.has(skill_id) else (
 			"%d 兽元" % cost if cost >= 0 else "需先学两项通用技能")
 		var row_y := SKILL_ROW_TOP + SKILL_ROW_STEP * index
+		var row_center_y := row_y + 5.5
 		var selected := _state.pet_action_focus == 1 and _state.pet_skill_row == index
 		if handpainted:
 			if selected:
 				_paint_asset("brush_selected_row",
 					Rect2(156, row_y - 2, 196, 15), Color(1, 1, 1, 0.82))
-			_paint_text(String(record.get("name", "")), Vector2(162, row_y + 10), 10,
-				HandpaintedUI.CINNABAR if selected else HandpaintedUI.INK,
-				"body", selected)
-			_paint_text(detail, Vector2(258, row_y + 10), 9,
+			_paint_row_text(String(record.get("name", "")), 162,
+				row_center_y, 10, HandpaintedUI.INK, "body", selected)
+			_paint_row_text(detail, 258, row_center_y, 9,
 				HandpaintedUI.JADE if learned.has(skill_id) else HandpaintedUI.CINNABAR,
-				"number")
+				"number", selected)
 		else:
 			if selected:
 				draw_rect(Rect2(156, row_y - 2, 196, 15), Color("#b4a487"))
-			_text(String(record.get("name", "")), 162, row_y, 2 if selected else 16, 10)
-			_text(detail, 258, row_y, 2, 9)
+			_text(String(record.get("name", "")), 162, row_y + 1,
+				2 if selected else 16, 10)
+			_text(detail, 258, row_y + 1,
+				2 if selected else 16, 9)
 
 func _draw_equipment(pet: Dictionary, handpainted: bool) -> void:
 	var labels := ["护腕", "护甲", "项圈"]
@@ -288,23 +290,24 @@ func _draw_equipment(pet: Dictionary, handpainted: bool) -> void:
 		var record := PetEquipment.item(item_id)
 		var item_name := String(record.get("name", "未装备"))
 		var row_y := EQUIPMENT_ROW_TOP + EQUIPMENT_ROW_STEP * index
+		var row_center_y := row_y + 20.0
 		var action_label := _equipment_action_label(pet, slot)
 		var selected := _state.pet_action_focus == 2 and _state.pet_equipment_slot == index
 		if handpainted:
 			if selected:
 				_paint_asset("brush_selected_row",
 					Rect2(376, row_y + 1, 236, 38), Color(1, 1, 1, 0.7))
-			_paint_text(labels[index], Vector2(382, row_y + 24), 10,
-				HandpaintedUI.CINNABAR, "title")
-			_paint_text(item_name, Vector2(412, row_y + 24), 10,
+			_paint_row_text(labels[index], 382, row_center_y, 10,
+				HandpaintedUI.CINNABAR, "title", selected)
+			_paint_row_text(item_name, 412, row_center_y, 10,
 				HandpaintedUI.INK_SOFT if item_id < 0 else HandpaintedUI.INK,
-				"body")
+				"body", selected)
 			_paint_paper_button(
 				Rect2(EQUIPMENT_BUTTON_X, row_y + 8,
 					EQUIPMENT_BUTTON_WIDTH, 24),
 				action_label, selected, 9)
-			_paint_text("卸", Vector2(600, row_y + 24), 9,
-				HandpaintedUI.INK_SOFT, "title")
+			_paint_row_text("卸", 600, row_center_y, 9,
+				HandpaintedUI.INK_SOFT, "title", selected)
 		else:
 			if selected:
 				draw_rect(Rect2(376, row_y + 1, 236, 38), Color("#b4a487"))

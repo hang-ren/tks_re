@@ -40,7 +40,7 @@ func _draw_handpainted() -> void:
 	elif _state.confirmation_kind == 6:
 		title = "治疗宠物"
 		var pet := GameState.pet_by_uid(_state.pet_item_target_uid)
-		detail = "%s · 消耗 1 件药品" % String(pet.get("display_name", "灵兽"))
+		detail = "%s · 消耗 1 件药品" % String(pet.get("display_name", "宠物"))
 	elif _state.confirmation_kind == 5:
 		title = "放生宠物"
 		detail = "装备返还，培养消耗不返还。"

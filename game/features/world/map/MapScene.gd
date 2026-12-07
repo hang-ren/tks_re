@@ -2758,6 +2758,8 @@ func _start_encounter(battle_id: int, encounter_background: int = 0) -> void:
 func _trigger_rect(entity: EntityRoot) -> Rect2:
 	var box: Rect2 = entity.record.box
 	if box.size.x > 0 and box.size.y > 0:
+		if scene_id == 2 and entity.entity_id == 9:
+			return Rect2(entity.position - Vector2(16, 16), Vector2(32, 32))
 		if entity.entity_type == EntityRecord.TYPE_PORTAL and scene_id in [0, 201]:
 			return box.grow(WORLD_PORTAL_MARGIN)
 		return box

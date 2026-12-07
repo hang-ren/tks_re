@@ -95,6 +95,10 @@ func _run() -> void:
 	_push_motion(Vector2(300, 250))
 	await get_tree().process_frame
 	_check("hover_list_selects_row5", menu._equip_row, clampi(5 + menu._equip_scroll, 0, rows.size() - 1))
+	_check("hover_keeps_attribute_panel_visible", menu._detail_item, -1)
+	_check("shadow_sword_name", GameData.item_name(306), "杀影剑")
+	_check("shadow_sword_attack_stat", menu._item_stat(306, 0), 4)
+	_check("shadow_sword_hit_stat", menu._item_stat(306, 2), 18)
 
 	# ---- 5. 候选列表仍可用：click 换装（选一个与当前不同的候选）----
 	var target_row := 2
@@ -127,13 +131,13 @@ func _run() -> void:
 	menu._equip_slot = 0
 	menu._refresh_pages()
 	menu._detail_item = -1
-	menu._detail_held = false
+	menu._equip_detail_held = false
 	_push_button(Vector2(300, 250), MOUSE_BUTTON_RIGHT, true)
 	await get_tree().process_frame
 	var pressed_row := menu._row_at(Vector2(300, 250))
 	var pressed_item := menu._row_item(pressed_row)
 	_check("detail_pressed_sets_item", menu._detail_item, pressed_item)
-	_check("detail_pressed_holds", menu._detail_held)
+	_check("detail_pressed_holds", menu._equip_detail_held)
 	_push_motion(Vector2(300, 281))
 	await get_tree().process_frame
 	var dragged_item := menu._row_item(menu._row_at(Vector2(300, 281)))
@@ -142,7 +146,7 @@ func _run() -> void:
 	_push_button(Vector2(300, 281), MOUSE_BUTTON_RIGHT, false)
 	await get_tree().process_frame
 	_check("detail_release_hides", menu._detail_item, -1)
-	_check("detail_release_stops_hold", menu._detail_held, false)
+	_check("detail_release_stops_hold", menu._equip_detail_held, false)
 	# 按住期间把指针移出列表行：说明立即消失，不停留在上一行。
 	_push_button(Vector2(300, 250), MOUSE_BUTTON_RIGHT, true)
 	await get_tree().process_frame
@@ -158,7 +162,7 @@ func _run() -> void:
 	_push_click(Vector2(300, 250))
 	await get_tree().process_frame
 	_check("detail_left_click_clears", menu._detail_item, -1)
-	_check("detail_left_click_ends_hold", menu._detail_held, false)
+	_check("detail_left_click_ends_hold", menu._equip_detail_held, false)
 
 	# ---- 9. 属性区右键不产生说明项（也不崩）----
 	_push_button(Vector2(556, 250), MOUSE_BUTTON_RIGHT, true)
@@ -171,7 +175,7 @@ func _run() -> void:
 	# ---- 10. 装备页三个分类页签可点击（BUG：命中表里原先没有它们）----
 	# 页签几何 = (230 + 61*i, 51, 56, 24)，与 _draw_equip 的 _draw_category_tabs 同源。
 	menu._detail_item = -1
-	menu._detail_held = false
+	menu._equip_detail_held = false
 	menu._equip_slot = 0
 	menu._refresh_pages()
 	_check("equip_tab_hit_armor", menu._equip_tab_at(Vector2(296, 60)), 1)

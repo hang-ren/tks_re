@@ -116,21 +116,24 @@ func _test_item_gestures() -> void:
 	var right_presses := _right_presses
 	await _screen_touch(Vector2(310, 250), true)
 	await get_tree().create_timer(0.5).timeout
-	_check(not menu._detail_held and _right_presses == right_presses,
-		"holding one finger keeps the pending left tap")
+	var hovered_item := menu._detail_item
+	_check(not menu._equip_detail_held and hovered_item >= 0
+		and _right_presses == right_presses,
+		"one-finger hover shows item details without a right click")
 	await _screen_touch(Vector2(380, 250), true, 1)
-	_check(menu._detail_held and menu._detail_item >= 0,
-		"pressing a second finger shows the first finger's item description")
+	_check(not menu._equip_detail_held and menu._detail_item == hovered_item,
+		"two-finger right click keeps the hovered item description")
 	_check(_right_position == Vector2(310, 250) and _right_presses == right_presses + 1,
 		"two fingers send exactly one right press at the first finger")
 	_check(_left_presses == presses, "a two-finger gesture never activates the item")
 	var item := menu._detail_item
 	await _screen_drag(Vector2(310, 285))
-	_check(menu._detail_held and menu._detail_item >= 0 and menu._detail_item != item,
-		"moving the first finger while both fingers are held previews another item")
+	_check(not menu._equip_detail_held and menu._detail_item >= 0
+		and menu._detail_item != item,
+		"moving the touch pointer previews another item")
 	await _screen_touch(Vector2(380, 250), false, 1)
-	_check(not menu._detail_held and menu._detail_item < 0,
-		"lifting the second finger dismisses the description")
+	_check(menu._detail_item >= 0,
+		"lifting the second finger keeps the description under the primary touch")
 	await _screen_drag(Vector2(310, 320))
 	await _screen_touch(Vector2(310, 320), false)
 	_check(_left_presses == presses and menu._item_scroll == 0,
@@ -138,7 +141,7 @@ func _test_item_gestures() -> void:
 	await _screen_touch(Vector2(310, 250), true)
 	await _screen_touch(Vector2(380, 250), true, 1)
 	await _screen_touch(Vector2(310, 250), false)
-	_check(not menu._detail_held and _touch._held_button == MOUSE_BUTTON_NONE,
+	_check(not menu._equip_detail_held and _touch._held_button == MOUSE_BUTTON_NONE,
 		"lifting the first finger also releases the right button")
 	await _screen_touch(Vector2(380, 250), false, 1)
 	await _screen_touch(Vector2(310, 300), true)

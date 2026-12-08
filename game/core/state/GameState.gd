@@ -713,7 +713,7 @@ func _build_save_data() -> Dictionary:
 		"player_pos": [player_pos.x, player_pos.y],
 		"player_dir": player_dir,
 		"play_seconds": play_seconds,
-		"entity_overrides": entity_overrides.duplicate(true),
+		"entity_overrides": entity_overrides,
 		"counters": counters,
 		"scene_music": scene_music,
 		"results": results,
@@ -1159,14 +1159,15 @@ func has_save(slot: int) -> bool:
 	return FileAccess.file_exists(save_path(slot)) or FileAccess.file_exists(native_save_path(slot))
 
 func save_summary(slot: int) -> Dictionary:
+	# 优先读轻量 meta，避免菜单反复解析整份存档；
+	# 旧存档没有 meta 时回退到完整 JSON 解析。
+	var meta := save_meta(slot)
+	if not meta.is_empty():
+		return _summary_from_meta(meta)
 	if not FileAccess.file_exists(save_path(slot)):
 		return _native_summary(slot)
-	var file := FileAccess.open(save_path(slot), FileAccess.READ)
-	if file == null:
-		return {}
-	var parsed = JSON.parse_string(file.get_as_text())
-	file.close()
-	if not parsed is Dictionary:
+	var parsed := GameSaveRepository.read_json(_save_dir(), slot)
+	if parsed.is_empty():
 		return {}
 	var scene_id := int(parsed.get("current_scene", 2))
 	var party_ids: Array = parsed.get("party", [0])
@@ -1185,6 +1186,29 @@ func save_summary(slot: int) -> Dictionary:
 		"party": names,
 		"level": int(protagonist.get("level", 1)),
 	}
+
+func _summary_from_meta(meta: Dictionary) -> Dictionary:
+	var party_ids: Array = meta.get("party", [])
+	var names: Array = []
+	for i in mini(3, party_ids.size()):
+		var character_id := int(party_ids[i])
+		if character_id == 0:
+			names.append(String(meta.get("player_name", "天翔")))
+		else:
+			var record := GameData.warpc(character_id)
+			names.append(GameData.display_text(int(record.get("name_id", 9000))))
+	return {
+		"time": float(meta.get("play_seconds", 0.0)),
+		"scene": GameData.scene_name(int(meta.get("scene_id", 2))),
+		"party": names,
+		"level": int(meta.get("level", 1)),
+	}
+
+## 菜单槽位摘要用的轻量元数据；存档不存在或没有 meta 时返回空字典。
+func save_meta(slot: int) -> Dictionary:
+	if not GameSaveRepository.exists(_save_dir(), slot):
+		return {}
+	return GameSaveRepository.read_meta(_save_dir(), slot)
 
 ## 原版 sav.N 的槽位摘要（无 JSON 时使用）。索引文件 N.sav 的 28B 摘要此处按 BlockA/B 现算。
 func _native_summary(slot: int) -> Dictionary:

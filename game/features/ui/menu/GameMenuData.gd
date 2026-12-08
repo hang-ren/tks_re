@@ -134,6 +134,16 @@ func journal_entries(kind: int) -> Array:
 	return records
 
 func save_index(slot: int) -> Dictionary:
+	# 轻量 meta 足够渲染槽位；旧存档缺失时再回退整份 JSON 解析。
+	var meta := GameState.save_meta(slot)
+	if not meta.is_empty():
+		return {
+			"party": meta.get("party", []),
+			"levels": meta.get("levels", []),
+			"gold": int(meta.get("money", 0)),
+			"time": int(meta.get("saved_at", 0)),
+			"scene_id": int(meta.get("scene_id", 2)),
+		}
 	var file := FileAccess.open(GameState.save_path(slot), FileAccess.READ)
 	if file == null:
 		return native_save_index(slot)

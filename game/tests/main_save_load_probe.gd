@@ -31,13 +31,13 @@ func _ready() -> void:
 		_fail("Main.tscn has no GameMenu", 5)
 		return
 
-	await _roundtrip(_main, menu, map, target, 1, false)
+	await _roundtrip(_main, menu, map, target, 1)
 	if errors.is_empty():
 		map = _main.get("current_map") as MapScene
 		target = _find_runtime_entity(map)
-		await _roundtrip(_main, menu, map, target, 2, true)
-	await _boat_roundtrip(3, false)
-	await _boat_roundtrip(4, true)
+		await _roundtrip(_main, menu, map, target, 2)
+	await _boat_roundtrip(3)
+	await _boat_roundtrip(4)
 	if not _saved_pet_fixture.is_empty():
 		_main._on_title_load(1)
 		map = _main.get("current_map") as MapScene
@@ -45,10 +45,10 @@ func _ready() -> void:
 		if map != null:
 			map._abort_scripts_and_walks()
 			map.set_process(false)
-			_check_loaded_pets("title_load", false, map, _saved_pet_fixture)
+			_check_loaded_pets("title_load", map, _saved_pet_fixture)
 	await _finish()
 
-func _boat_roundtrip(slot: int, native_only: bool) -> void:
+func _boat_roundtrip(slot: int) -> void:
 	GameState.reset_new_game()
 	_main._mount_scene(0, Vector2i(2863, 2602), 8)
 	var map := _main.get("current_map") as MapScene
@@ -66,10 +66,6 @@ func _boat_roundtrip(slot: int, native_only: bool) -> void:
 	boat.set_direction_value(3)
 	map.set_player_entity(1758)
 	_check("slot_%d_boat_save" % slot, GameState.save_game(slot))
-	if native_only:
-		var remove_error := DirAccess.remove_absolute(
-			ProjectSettings.globalize_path(GameState.save_path(slot)))
-		_check("slot_%d_boat_json_removed" % slot, remove_error == OK)
 	_main._on_title_load(slot)
 	var restored := _main.get("current_map") as MapScene
 	restored._abort_scripts_and_walks()
@@ -95,7 +91,7 @@ func _find_runtime_entity(map: MapScene) -> EntityRoot:
 	return null
 
 func _roundtrip(main: Node, menu: GameMenu, map: MapScene, target: EntityRoot,
-		slot: int, native_only: bool) -> void:
+		slot: int) -> void:
 	if target == null or map.player == null:
 		_check("roundtrip_entities_present_slot_%d" % slot, false)
 		return
@@ -122,7 +118,7 @@ func _roundtrip(main: Node, menu: GameMenu, map: MapScene, target: EntityRoot,
 		"defunit": 1 + slot,
 	}
 	var pet_fixture := _prepare_pet_roster(slot)
-	if not native_only:
+	if slot == 1:
 		_saved_pet_fixture = pet_fixture.duplicate(true)
 	menu.open("save")
 	await get_tree().create_timer(0.1, true, false, true).timeout
@@ -135,14 +131,11 @@ func _roundtrip(main: Node, menu: GameMenu, map: MapScene, target: EntityRoot,
 	var json_path := GameState.save_path(slot)
 	var native_path := GameState.native_save_path(slot)
 	_check("slot_%d_json_written" % slot, FileAccess.file_exists(json_path))
-	_check("slot_%d_native_written" % slot, FileAccess.file_exists(native_path))
+	_check("slot_%d_native_not_written" % slot, not FileAccess.file_exists(native_path))
 	_check("slot_%d_save_indexed" % slot, GameState.has_save(slot))
-	if FileAccess.file_exists(json_path) and FileAccess.file_exists(native_path):
+	if FileAccess.file_exists(json_path):
 		_check_saved_formats(slot, player_id, player_pos, player_dir,
 			entity_id, entity_pos, entity_dir, marker)
-	if native_only and FileAccess.file_exists(json_path):
-		var remove_error := DirAccess.remove_absolute(ProjectSettings.globalize_path(json_path))
-		_check("slot_%d_json_removed_for_native_fallback" % slot, remove_error == OK)
 
 	# Diverge the live state so a passing assertion proves the saved values were restored.
 	GameState.current_scene = map.scene_id + 1
@@ -184,7 +177,7 @@ func _roundtrip(main: Node, menu: GameMenu, map: MapScene, target: EntityRoot,
 	_check("slot_%d_controlled_entity" % slot, GameState.controlled_entity == player_id)
 	if restored_map == null:
 		return
-	_check_loaded_pets("menu_load_slot_%d" % slot, native_only, restored_map, pet_fixture)
+	_check_loaded_pets("menu_load_slot_%d" % slot, restored_map, pet_fixture)
 	_check("slot_%d_player_spawn" % slot,
 		restored_map.player != null and restored_map.player.position == Vector2(player_pos))
 	_check("slot_%d_player_direction" % slot,
@@ -201,7 +194,6 @@ func _roundtrip(main: Node, menu: GameMenu, map: MapScene, target: EntityRoot,
 	_check("slot_%d_entity_saved_pc" % slot, restored_entity.record.script_saved_pc == int(marker.saved_pc))
 	_check("slot_%d_entity_defunit" % slot, restored_entity.record.script_defunit_idx == int(marker.defunit))
 	print("MAIN_SAVE_LOAD_PROBE slot=", slot,
-		" route=", "native" if native_only else "json",
 		" scene=", restored_map.scene_id, " player=", player_id,
 		" entity=", entity_id, " pos=", entity_pos, " pc=", marker.pc)
 
@@ -235,35 +227,28 @@ func _prepare_pet_roster(slot: int) -> Dictionary:
 		"stats": GameState.pet_stats(active_uid).duplicate(true),
 	}
 
-func _check_loaded_pets(label: String, native_only: bool, map: MapScene,
-		expected: Dictionary) -> void:
-	if native_only:
-		_check(label + "_pet_roster_empty", GameState.pets.is_empty())
-		_check(label + "_active_pet_cleared", GameState.active_pet_uid == -1)
-		_check(label + "_pet_uid_sequence_reset", GameState.next_pet_uid == 1)
-		_check(label + "_pet_follower_cleared", map.pet_follower == null)
-	else:
-		_check(label + "_complete_pet_roster", GameState.pets == expected.get("pets", []))
-		_check(label + "_active_pet_uid",
-			GameState.active_pet_uid == int(expected.get("active_pet_uid", -1)))
-		_check(label + "_next_pet_uid",
-			GameState.next_pet_uid == int(expected.get("next_pet_uid", -1)))
-		_check(label + "_derived_pet_stats",
-			GameState.pet_stats(GameState.active_pet_uid) == expected.get("stats", {}))
-		var follower := map.pet_follower
-		_check(label + "_pet_follower_created", follower != null)
-		if follower != null:
-			_check(label + "_pet_follower_uid",
-				int(follower.get("_pet_uid")) == GameState.active_pet_uid)
-			_check(label + "_pet_follower_player", follower.get("_player") == map.player)
-			_check(label + "_pet_follower_texture", follower.sprite.texture != null)
+func _check_loaded_pets(label: String, map: MapScene, expected: Dictionary) -> void:
+	_check(label + "_complete_pet_roster", GameState.pets == expected.get("pets", []))
+	_check(label + "_active_pet_uid",
+		GameState.active_pet_uid == int(expected.get("active_pet_uid", -1)))
+	_check(label + "_next_pet_uid",
+		GameState.next_pet_uid == int(expected.get("next_pet_uid", -1)))
+	_check(label + "_derived_pet_stats",
+		GameState.pet_stats(GameState.active_pet_uid) == expected.get("stats", {}))
+	var follower := map.pet_follower
+	_check(label + "_pet_follower_created", follower != null)
+	if follower != null:
+		_check(label + "_pet_follower_uid",
+			int(follower.get("_pet_uid")) == GameState.active_pet_uid)
+		_check(label + "_pet_follower_player", follower.get("_player") == map.player)
+		_check(label + "_pet_follower_texture", follower.sprite.texture != null)
 
 	var battle := _main.get_node("%Battle") as BattleScene
 	_check(label + "_battle_loads", battle._setup_battle(198))
 	var pet_units := battle.allies.filter(
 		func(unit: Dictionary) -> bool: return bool(unit.get("is_pet", false)))
-	_check(label + "_battle_pet_count", pet_units.size() == (0 if native_only else 1))
-	if not native_only and not pet_units.is_empty():
+	_check(label + "_battle_pet_count", pet_units.size() == 1)
+	if not pet_units.is_empty():
 		var unit: Dictionary = pet_units[0]
 		var pet := GameState.pet_by_uid(GameState.active_pet_uid)
 		_check(label + "_battle_pet_uid", int(unit["pet_uid"]) == GameState.active_pet_uid)
@@ -313,25 +298,6 @@ func _check_saved_formats(slot: int, player_id: int, player_pos: Vector2i, playe
 			_check("slot_%d_json_runtime_pc" % slot, int(raw[42]) == int(marker.pc))
 			_check("slot_%d_json_runtime_saved_pc" % slot, int(raw[43]) == int(marker.saved_pc))
 			_check("slot_%d_json_runtime_defunit" % slot, int(raw[44]) == int(marker.defunit))
-	var segments := TKSSaveCodec.load_sav(GameState.native_save_path(slot))
-	var mats: PackedByteArray = segments.get("tkmats", PackedByteArray())
-	var offset := entity_id * GameState.TKMAT_RECORD_SIZE
-	_check("slot_%d_native_runtime_frame" % slot, mats.size() >= offset + 96 * 4)
-	if mats.size() >= offset + 96 * 4:
-		_check("slot_%d_native_runtime_position" % slot,
-			mats.decode_s32(offset + 40) == entity_pos.x and mats.decode_s32(offset + 44) == entity_pos.y)
-		_check("slot_%d_native_runtime_wait" % slot,
-			mats.decode_s32(offset + 12) == int(marker.wait))
-		_check("slot_%d_native_runtime_tick" % slot,
-			mats.decode_s32(offset + 20) == int(marker.tick))
-		_check("slot_%d_native_runtime_direction" % slot,
-			mats.decode_s32(offset + 13 * 4) == entity_dir)
-		_check("slot_%d_native_runtime_pc" % slot,
-			mats.decode_s32(offset + 42 * 4) == int(marker.pc))
-		_check("slot_%d_native_runtime_saved_pc" % slot,
-			mats.decode_s32(offset + 43 * 4) == int(marker.saved_pc))
-		_check("slot_%d_native_runtime_defunit" % slot,
-			mats.decode_s32(offset + 44 * 4) == int(marker.defunit))
 
 func _check(label: String, passed: bool) -> void:
 	checks += 1

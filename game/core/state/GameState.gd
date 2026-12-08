@@ -685,7 +685,16 @@ func _ensure_capture_skill_available() -> void:
 
 func save_game(slot: int) -> bool:
 	capture_active_map_runtime()
-	var data := {
+	if not _write_json_save(slot):
+		return false
+	# 天气时间轴跟着存档槽走（非原版扩展）。
+	if Weather != null:
+		Weather.use_slot(slot)
+	return true
+
+## 当前运行时状态的完整 JSON 快照。旧版 sav.N 导入后也用它落盘。
+func _build_save_data() -> Dictionary:
+	return {
 		"version": 2,
 		"flags": flags,
 		"variables": variables,
@@ -711,86 +720,15 @@ func save_game(slot: int) -> bool:
 		"player_act": player_act,
 		"intro_stage": intro_stage,
 	}
-	if not GameSaveRepository.write_json(_save_dir(), slot, data):
-		return false
-	save_native(slot)
-	# 天气时间轴跟着存档槽走（非原版扩展，原版存档格式不变）。
-	if Weather != null:
-		Weather.use_slot(slot)
-	return true
 
-## 原版 sav.N（LZSS + BlockA/B/WarPC）：与 JSON 同时写，便于与原版存档互通。
-func save_native(slot: int) -> bool:
-	capture_active_map_runtime()
-	var base := native_save_path(slot)
-	var existing := TKSSaveCodec.load_sav(base)
-	var block_a := PackedByteArray()
-	var block_b := PackedByteArray()
-	var warpc := PackedByteArray()
-	# A slot can belong to another branch. Current overrides are authoritative;
-	# unvisited entities must start from static data, not that slot's old Frame1.
-	var tkmats := _build_static_tkmats()
-	if not existing.is_empty():
-		block_a = existing["block_a"]
-		block_b = existing["block_b"]
-		warpc = existing["warpc"]
-	else:
-		block_a.resize(TKSSaveCodec.SEG1_SIZE)
-		block_b.resize(TKSSaveCodec.SEG2_SIZE)
-		warpc.resize(TKSSaveCodec.WARPC_REC * TKSSaveCodec.WARPC_COUNT)
-		# Block A 的 BGM 表来自原始数据，原版读档据此恢复场景音乐
-		for i in mini(GameData.scene_bgm_table.size(), 250):
-			TKSSaveCodec.write_u16(block_a, TKSSaveCodec.A_BGM_TABLE + i * 2, int(GameData.scene_bgm_table[i]))
-	var state := {
-		"flags": flags, "variables": variables, "switches": switches,
-		"results": results, "notes": notes, "items": items, "money": money, "party": party,
-		"characters": characters, "current_scene": current_scene,
-		"current_char": controlled_entity, "counters": counters,
-	}
-	var built := TKSSaveCodec.from_state(state, block_a, block_b, warpc)
-	# 造型只活在 TKMat 帧（原版 SetChaPic 直接改实体表）。不写回的话，
-	# 原版存档里的造型会停在换装前的值，读档后就退回现代装束。
-	if tkmats.size() < TKSSaveCodec.TKMAT_SIZE or _is_zero_tkmats(tkmats):
-		tkmats = _build_static_tkmats()
-	tkmats = _apply_runtime_to_tkmats(tkmats)
-	tkmats = _apply_cha_pics_to_tkmats(tkmats)
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(_save_dir()))
-	return TKSSaveCodec.save_sav(base, built["block_a"], built["block_b"], built["warpc"], tkmats)
+func _write_json_save(slot: int) -> bool:
+	return GameSaveRepository.write_json(_save_dir(), slot, _build_save_data())
 
 ## TKMat 每条 384B（96 × int32），Frame1 第 i 条记录就是实体 #i。
 const TKMAT_RECORD_SIZE := 384
 const TKMAT_D51_OFFSET := 204
 ## 记录内字段偏移（字段号 × 4）。
 const TKMAT_D13_OFFSET := 52
-const TKMAT_D14_OFFSET := 56
-const TKMAT_D16_OFFSET := 64
-const TKMAT_D17_OFFSET := 68
-const TKMAT_D52_OFFSET := 208
-const TKMAT_D53_OFFSET := 212
-
-## 将 GameData 中的静态 TKMat 记录铺成原版 Frame1。
-## 新存档不能再写全零 Frame1，否则实体的位置、脚本门控和造型都会在
-## 原生读档后丢失；缺失的尾部记录保持 0，和原版 6000 条表等长。
-func _build_static_tkmats() -> PackedByteArray:
-	var out := PackedByteArray()
-	out.resize(TKSSaveCodec.TKMAT_SIZE)
-	for key in GameData.entities.keys():
-		var entity_id := int(key)
-		var offset := entity_id * TKMAT_RECORD_SIZE
-		if entity_id < 0 or offset + TKMAT_RECORD_SIZE > out.size():
-			continue
-		var values: Array = GameData.entity(entity_id).get("raw", [])
-		for word in mini(values.size(), 96):
-			out.encode_s32(offset + word * 4, int(values[word]))
-	return out
-
-func _is_zero_tkmats(values: PackedByteArray) -> bool:
-	if values.size() < TKSSaveCodec.TKMAT_SIZE:
-		return true
-	for value in values:
-		if value != 0:
-			return false
-	return true
 
 func _runtime_raw_for(entity_id: int) -> Array:
 	var override: Dictionary = entity_overrides.get(entity_id, {})
@@ -798,66 +736,6 @@ func _runtime_raw_for(entity_id: int) -> Array:
 	if not values is Array or values.size() < 96:
 		return []
 	return values
-
-## 把存档中的运行态快照重新写回 Frame1。快照优先于静态记录，
-## 这样当前地图的坐标、脚本 wait/tick/PC、方向和 flags 可跨原生存档保留。
-func _apply_runtime_to_tkmats(tkmats: PackedByteArray) -> PackedByteArray:
-	var out := tkmats
-	if out.size() < TKSSaveCodec.TKMAT_SIZE:
-		out.resize(TKSSaveCodec.TKMAT_SIZE)
-	for key in entity_overrides.keys():
-		var entity_id := int(key)
-		var offset := entity_id * TKMAT_RECORD_SIZE
-		if entity_id < 0 or offset + TKMAT_RECORD_SIZE > out.size():
-			continue
-		var override: Dictionary = entity_overrides[key]
-		var values := _runtime_raw_for(entity_id)
-		if not values.is_empty():
-			values = values.duplicate()
-			# The named runtime values are canonical when present. Mirror them into
-			# the raw record before writing so JSON and native saves agree.
-			values[2] = int(override.get("flags", values[2]))
-			values[3] = int(override.get("wait", values[3]))
-			values[5] = int(override.get("tick", values[5]))
-			values[13] = int(override.get("dir", values[13]))
-			values[42] = int(override.get("pc", values[42]))
-			values[43] = int(override.get("saved_pc", values[43]))
-			values[44] = int(override.get("defunit", values[44]))
-			var pc_layout := int(override.get("script_pc_layout",
-				ScriptVM.PC_LAYOUT_LEGACY if override.has("script_define_id") else ScriptVM.PC_LAYOUT_ORIGINAL))
-			if pc_layout == ScriptVM.PC_LAYOUT_LEGACY:
-				var active_define := int(override.get("script_define_id", -1))
-				if active_define <= 0:
-					active_define = int(GameData.defunits.get(int(values[44]), {}).get("define_id", -1))
-				values[42] = ScriptVM.original_pc_from_legacy(active_define, int(values[42]))
-				var a_stage := int(override.get("cur_a", GameData.entity_raw_value(entity_id, 33)))
-				var a_define := GameData.entity_stage_define(entity_id, 0, a_stage)
-				values[43] = ScriptVM.original_pc_from_legacy(a_define, int(values[43]))
-			if override.has("scene"):
-				values[1] = int(override.scene)
-			for word in 96:
-				out.encode_s32(offset + word * 4, int(values[word]))
-		if override.has("x") and override.has("y"):
-			out.encode_s32(offset + 40, int(override.x))
-			out.encode_s32(offset + 44, int(override.y))
-		if override.has("dir"):
-			out.encode_s32(offset + TKMAT_D13_OFFSET, int(override.dir))
-		if override.has("scene"):
-			out.encode_s32(offset + 4, int(override.scene))
-		if override.has("enabled") or override.has("visible"):
-			var flags := out.decode_s32(offset + 8)
-			if override.has("enabled"):
-				flags = (flags | 0x1) if bool(override.enabled) else (flags & ~0x1)
-			if override.has("visible"):
-				flags = (flags | 0x2) if bool(override.visible) else (flags & ~0x2)
-			out.encode_s32(offset + 8, flags)
-		if override.has("taken") and bool(override.taken):
-			out.encode_s32(offset + 8, out.decode_s32(offset + 8) | 0x100)
-		for chain in 3:
-			var key_name := "cur_%s" % ["a", "b", "c"][chain]
-			if override.has(key_name):
-				out.encode_s32(offset + (33 + chain) * 4, int(override[key_name]))
-	return out
 
 ## 由 Main 在地图挂载/卸载边界绑定当前实例。
 func set_active_map(map_node: Node) -> void:
@@ -946,60 +824,6 @@ func capture_active_map_runtime(map_node: Node = null) -> void:
 		player_dir = int(map.player.direction)
 	current_scene = map_scene
 
-## 原版 sub_40D0CC(entity, block) 改造型时写的是一整组派生字段，不只是 d51：
-##   d51 = block
-##   d52 = 该块在 Cha.JVG 的全局首帧                       （45410C）
-##   d16 = 该块帧数 / d53(方向组数)                          （4540E8、40/d4）
-##   d17 = min(d17, d16-1)
-##   d14 = d52 + (d13-1)*d16（d53==8）/(d13-1)>>1 * d16（d53==4）+ d17
-## 真实 sav.1 的 #0 记录是 dir=2 per_dir=9 base=3 cur=0 frame=12，与公式一致；
-## 只写 d51 会让原版读档后帧号仍落在旧块的帧上。
-func _apply_cha_pics_to_tkmats(tkmats: PackedByteArray) -> PackedByteArray:
-	var out := tkmats
-	if out.size() < TKSSaveCodec.TKMAT_SIZE:
-		out.resize(TKSSaveCodec.TKMAT_SIZE)
-	for key in entity_overrides.keys():
-		var entity_id := int(key)
-		if entity_id < 0 or entity_id * TKMAT_RECORD_SIZE >= out.size():
-			continue
-		var override: Dictionary = entity_overrides[key]
-		if not override.has("cha_pic"):
-			continue
-		# sub_40D0CC 开头要求记录类型 == 0xC8(200)，其它类型的 d51 是方向掩码/帧偏移。
-		if int(GameData.entity(entity_id).get("type", 0)) != 200:
-			continue
-		_write_cha_record(out, entity_id * TKMAT_RECORD_SIZE, int(override["cha_pic"]))
-	return out
-
-func _write_cha_record(out: PackedByteArray, record_offset: int, block: int) -> void:
-	var groups := out.decode_s32(record_offset + TKMAT_D53_OFFSET)
-	var dir := out.decode_s32(record_offset + TKMAT_D13_OFFSET)
-	var cur := out.decode_s32(record_offset + TKMAT_D17_OFFSET)
-	var frames := GameData.cha_frames(block)
-	# 新存档的 TKMat 是空块（d53/d13 都是 0）；原版读到 0 会走非法分支，
-	# 这里按 Cha 表补成合法的 8 向。
-	var groups_sane := groups if groups in [1, 4, 8] else 8
-	var dir_sane := dir if dir >= 1 and dir <= 8 else 1
-	var per_dir := int(frames.size() / groups_sane) if not frames.is_empty() else 0
-	if per_dir <= 0:
-		return
-	var base := GameData.cha_block_base(block)
-	cur = clampi(cur, 0, per_dir - 1)
-	var group_index := 0
-	if groups_sane == 8:
-		group_index = dir_sane - 1
-	elif groups_sane == 4:
-		group_index = (dir_sane - 1) >> 1
-	out.encode_s32(record_offset + TKMAT_D51_OFFSET, block)
-	out.encode_s32(record_offset + TKMAT_D52_OFFSET, base)
-	out.encode_s32(record_offset + TKMAT_D16_OFFSET, per_dir)
-	out.encode_s32(record_offset + TKMAT_D17_OFFSET, cur)
-	out.encode_s32(record_offset + TKMAT_D14_OFFSET, base + group_index * per_dir + cur)
-	if groups_sane != groups:
-		out.encode_s32(record_offset + TKMAT_D53_OFFSET, groups_sane)
-	if dir_sane != dir:
-		out.encode_s32(record_offset + TKMAT_D13_OFFSET, dir_sane)
-
 ## 实体在静态 TKMat 数据里的 d51；读档时与存档值比对，
 ## 只有变过造型的实体才写 override（99% 的实体保持原值，不必逐条污染）。
 func _static_cha_block(entity_id: int) -> int:
@@ -1012,7 +836,7 @@ func _static_cha_block(entity_id: int) -> int:
 func native_save_path(slot: int) -> String:
 	return "%s/sav.%d" % [_save_dir(), slot]
 
-## 从原版 sav.N 导入到当前运行时状态（不含只存于 JSON 的扩展字段）。
+## 从旧版 sav.N 导入当前运行时状态；成功导入后立即升级为 JSON 存档。
 func load_native(slot: int) -> bool:
 	var segments := TKSSaveCodec.load_sav(native_save_path(slot))
 	if segments.is_empty():
@@ -1057,6 +881,11 @@ func load_native(slot: int) -> bool:
 	if party.is_empty():
 		add_character(0)
 	_ensure_capture_skill_available()
+	# sav.N 只作为旧存档导入源；导入后不再继续维护原版双存档。
+	if not _write_json_save(slot):
+		print("[save] legacy sav imported but JSON migration failed slot=", slot)
+		return false
+	print("[save] migrated legacy sav slot=", slot, " -> ", save_path(slot))
 	# 读档后把天气轴切到这个槽，并重新计时（离线不补算）。
 	if Weather != null:
 		Weather.use_slot(slot)

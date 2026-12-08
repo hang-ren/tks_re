@@ -221,11 +221,6 @@ func _run() -> void:
 	_check("legacy_json_load_succeeds", GameState.load_game(5))
 	_check("legacy_json_without_pet_field_defaults_empty", GameState.pets.size(), 0)
 
-	GameState.add_pet(140, 909)
-	DirAccess.remove_absolute(GameState.save_path(4))
-	_check("native_save_fallback_succeeds", GameState.load_game(4))
-	_check("native_save_does_not_restore_pets", GameState.pets.size(), 0)
-
 func _check(label: String, actual: Variant, expected: Variant = true) -> void:
 	checks += 1
 	if actual != expected:

@@ -29,11 +29,6 @@ func _click_at(pilot: Node, x: int, y: int) -> void:
 	_check(bool(receipt.get("ok", false)), "normal read-page input has a receipt")
 	await _frames()
 
-func _native_stage(slot: int, entity: int, chain: int) -> int:
-	var segments := TKSSaveCodec.load_sav(GameState.native_save_path(slot))
-	var mats: PackedByteArray = segments.get("tkmats", PackedByteArray())
-	return mats.decode_s32(entity * GameState.TKMAT_RECORD_SIZE + (33 + chain) * 4)
-
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	var root := OS.get_environment("SANGUO_SAVE_ROOT")
@@ -54,8 +49,12 @@ func _ready() -> void:
 	GameState.money = 1234
 	_check(GameState.save_game(1) and GameState.save_game(2),
 		"the old branch is saved to both isolated slots")
-	_check(_native_stage(1, 2312, 0) == 0, "the old native branch consumed departure")
-	var stale_native := FileAccess.get_file_as_bytes(GameState.native_save_path(1))
+	_check(FileAccess.file_exists(GameState.save_path(1)) \
+		and not FileAccess.file_exists(GameState.native_save_path(1)),
+		"the old branch writes only JSON")
+	var first_json := GameSaveRepository.read_json(root, 1)
+	_check(first_json.get("entity_overrides", {}).has("2312"),
+		"the old JSON branch contains its departure override")
 
 	# An earlier branch has not visited these remote entities.
 	GameState.entity_overrides.erase(2312)
@@ -64,16 +63,11 @@ func _ready() -> void:
 	GameState.money = 5678
 	_check(GameState.save_game(1) and GameState.save_game(2),
 		"the earlier branch overwrites the same slots")
-	_check(_native_stage(1, 2312, 0) == 1 and _native_stage(1, 2306, 1) == 1,
-		"native output restores unvisited entities from static data")
 	var clean_json := GameSaveRepository.read_json(root, 1)
 	_check(not clean_json.entity_overrides.has("2312"),
 		"the new JSON has no departure override")
-
-	# Reproduce an already affected checkpoint: clean v2 JSON beside stale native.
-	var file := FileAccess.open(GameState.native_save_path(1), FileAccess.WRITE)
-	file.store_buffer(stale_native)
-	file.close()
+	_check(not FileAccess.file_exists(GameState.native_save_path(1)),
+		"reusing the slot does not recreate a native save")
 	var title = main.title_screen
 	var pilot = main.diagnostics.get_node("StoryPilot")
 	title.open()
@@ -94,21 +88,12 @@ func _ready() -> void:
 	_check(GameState.get_entity_stage(2312, 0, 1) == 1 \
 		and GameState.get_entity_stage(2306, 1, 1) == 1 \
 		and not GameState.entity_overrides.has(2312),
-		"v2 JSON does not supplement remote entities from stale native data")
-	_check(GameState.load_native(2), "native-only restoration succeeds")
+		"v2 JSON does not import remote entities from another branch")
+	_check(GameState.load_game(2), "second JSON slot reloads")
 	_check(GameState.get_flag(1014) == 0 \
 		and GameState.get_entity_stage(2312, 0, 1) == 1 \
 		and GameState.get_entity_stage(2306, 1, 1) == 1,
-		"native-only restoration keeps the newly saved branch")
-
-	var legacy: Dictionary = clean_json.duplicate(true)
-	legacy.version = 1
-	_check(GameSaveRepository.write_json(root, 1, legacy),
-		"an isolated legacy JSON fixture is written")
-	_check(GameState.load_game(1), "legacy JSON restoration succeeds")
-	_check(GameState.get_entity_stage(2312, 0, 1) == 0 \
-		and GameState.get_entity_stage(2306, 1, 1) == 2,
-		"legacy JSON still supplements its missing native runtime")
+		"second JSON slot keeps the newly saved branch")
 	print("SAVE_BRANCH_ISOLATION ", "PASS" if _errors == 0 else "FAIL",
 		" checks=", _checks, " errors=", _errors)
 	GameState.set_active_map(null)

@@ -41,12 +41,15 @@ func _ready() -> void:
 		_check(int(GameState.entity_overrides[entity_id].runtime_raw[69]) \
 			== int(GameData.entity(entity_id).raw[69]),
 			"capture preserves portal coordinate for %d" % entity_id)
-	_check(GameState.save_game(2) and GameState.save_native(2), "both save formats written")
-	var native := TKSSaveCodec.load_sav(GameState.native_save_path(2))
+	_check(GameState.save_game(2), "JSON save written")
+	var parsed = JSON.parse_string(FileAccess.get_file_as_string(GameState.save_path(2)))
+	var saved_overrides: Dictionary = parsed.get("entity_overrides", {}) \
+		if parsed is Dictionary else {}
 	for entity_id in [818, 822, 2429, 4336, 4345]:
-		_check(native.tkmats.decode_s32(entity_id * 384 + 69 * 4) \
-			== int(GameData.entity(entity_id).raw[69]),
-			"native save preserves portal coordinate for %d" % entity_id)
+		var saved_raw: Array = saved_overrides.get(str(entity_id), {}).get("runtime_raw", [])
+		_check(saved_raw.size() >= 70 \
+			and int(saved_raw[69]) == int(GameData.entity(entity_id).raw[69]),
+			"JSON save preserves portal coordinate for %d" % entity_id)
 	var started := Time.get_ticks_msec()
 	var candidates := map.portal_entry_candidates(413, Vector2(2210, 2891))
 	print("MAP_STORY_NAV candidates=", candidates.size(), " ms=",

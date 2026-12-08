@@ -19,14 +19,10 @@ func _ready() -> void:
 		return
 	OS.set_environment("SANGUO_SCENE", "6")
 	OS.set_environment("SANGUO_NO_ENCOUNTER", "1")
-	await _run_route(7, false)
-	if errors.is_empty():
-		await _run_route(8, true)
+	await _run_route(7)
 	_restore_define()
 	if errors.is_empty():
-		await _run_active_context_route(9, false)
-	if errors.is_empty():
-		await _run_active_context_route(10, true)
+		await _run_active_context_route(9)
 	print("MAIN_DISABLED_ENTITY_SAVE_LOAD_PROBE ",
 		"PASS" if errors.is_empty() else "FAIL",
 		" checks=", checks, " errors=", errors.size())
@@ -35,7 +31,7 @@ func _ready() -> void:
 	await Audio.shutdown()
 	get_tree().quit(0 if errors.is_empty() else 1)
 
-func _run_route(slot: int, native_only: bool) -> void:
+func _run_route(slot: int) -> void:
 	GameState.reset_new_game()
 	_main = MAIN_SCENE.instantiate()
 	add_child(_main)
@@ -113,13 +109,9 @@ func _run_route(slot: int, native_only: bool) -> void:
 	var json_path := GameState.save_path(slot)
 	var native_path := GameState.native_save_path(slot)
 	_check("slot_%d_json_written" % slot, FileAccess.file_exists(json_path))
-	_check("slot_%d_native_written" % slot, FileAccess.file_exists(native_path))
+	_check("slot_%d_native_not_written" % slot, not FileAccess.file_exists(native_path))
 	_check_saved_disabled_state(slot, entity_id, wait_before, tick_before,
 		pc_before, saved_pc_before)
-	if native_only and FileAccess.file_exists(json_path):
-		var remove_error := DirAccess.remove_absolute(
-			ProjectSettings.globalize_path(json_path))
-		_check("slot_%d_json_removed" % slot, remove_error == OK)
 
 	GameState.set_flag(MARK_FLAG, 99)
 	map.set_entity_enabled_state(entity_id, true)
@@ -155,13 +147,8 @@ func _run_route(slot: int, native_only: bool) -> void:
 	_check("slot_%d_pc_restored" % slot, restored_pc == pc_before)
 	_check("slot_%d_saved_pc_restored" % slot,
 		restored_saved_pc == saved_pc_before)
-	if native_only:
-		_check("slot_%d_native_defunit_guard_restored" % slot,
-			restored.record.script_defunit_idx == _defunit_idx
-				and restored_map._current_define_for_chain(entity_id, 0) == _define_id)
-	else:
-		_check("slot_%d_json_define_restored" % slot,
-			restored.record.script_define_id == _define_id)
+	_check("slot_%d_json_define_restored" % slot,
+		restored.record.script_define_id == _define_id)
 	_check("slot_%d_flag_reset_by_load" % slot, GameState.get_flag(MARK_FLAG) == 0)
 
 	var restored_revision := restored_map.script_dispatch_revision(entity_id)
@@ -197,11 +184,10 @@ func _run_route(slot: int, native_only: bool) -> void:
 	_check("slot_%d_pc_finished_after_resume" % slot,
 		restored.record.script_pc == -1)
 	print("MAIN_DISABLED_ENTITY_SAVE_LOAD_PROBE slot=", slot,
-		" route=", "native" if native_only else "json",
 		" entity=", entity_id, " wait=", wait_before, " pc=", pc_before)
 	await _cleanup_main()
 
-func _run_active_context_route(slot: int, native_only: bool) -> void:
+func _run_active_context_route(slot: int) -> void:
 	GameState.reset_new_game()
 	_main = MAIN_SCENE.instantiate()
 	add_child(_main)
@@ -235,10 +221,6 @@ func _run_active_context_route(slot: int, native_only: bool) -> void:
 	map.set_entity_enabled_state(entity_id, false)
 	GameState.set_flag(MARK_FLAG, 0)
 	_check("slot_%d_active_context_save_ok" % slot, GameState.save_game(slot))
-	if native_only:
-		_check("slot_%d_context_json_removed" % slot,
-			DirAccess.remove_absolute(ProjectSettings.globalize_path(
-				GameState.save_path(slot))) == OK)
 	_check("slot_%d_active_context_load_ok" % slot, GameState.load_game(slot))
 	_main._mount_scene(GameState.current_scene, GameState.player_pos, GameState.player_dir)
 	map = await _wait_for_map()
@@ -269,7 +251,6 @@ func _run_active_context_route(slot: int, native_only: bool) -> void:
 	GameData.defines[define_id] = original
 	ScriptVM._ast_cache.erase(define_id)
 	print("MAIN_DISABLED_ENTITY_SAVE_LOAD_PROBE slot=", slot,
-		" route=", "native" if native_only else "json",
 		" no_A_context defunit=", defunit, " PC=7")
 	await _cleanup_main()
 
@@ -308,19 +289,6 @@ func _check_saved_disabled_state(slot: int, entity_id: int, wait: int,
 			raw.size() == 96 and int(raw[3]) == wait
 				and int(raw[5]) == tick and int(raw[42]) == pc
 				and int(raw[43]) == saved_pc)
-	var segments := TKSSaveCodec.load_sav(GameState.native_save_path(slot))
-	var mats: PackedByteArray = segments.get("tkmats", PackedByteArray())
-	var offset := entity_id * GameState.TKMAT_RECORD_SIZE
-	_check("slot_%d_native_runtime_present" % slot,
-		mats.size() >= offset + GameState.TKMAT_RECORD_SIZE)
-	if mats.size() >= offset + GameState.TKMAT_RECORD_SIZE:
-		_check("slot_%d_native_disabled" % slot,
-			(mats.decode_s32(offset + 8) & 1) == 0)
-		_check("slot_%d_native_runtime_frozen" % slot,
-			mats.decode_s32(offset + 12) == wait
-				and mats.decode_s32(offset + 20) == tick
-				and mats.decode_s32(offset + 42 * 4) == pc
-				and mats.decode_s32(offset + 43 * 4) == saved_pc)
 
 func _cleanup_main() -> void:
 	GameState.set_active_map(null)

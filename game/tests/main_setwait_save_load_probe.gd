@@ -14,14 +14,10 @@ func _ready() -> void:
 	if OS.get_environment("SANGUO_SAVE_ROOT").is_empty():
 		_fail("SANGUO_SAVE_ROOT is required", 2)
 		return
-	await _run_route(3, false)
-	if errors.is_empty():
-		await _run_route(4, true)
+	await _run_route(3)
 	_restore_define()
 	if errors.is_empty():
-		await _run_frozen_animation_route(5, false)
-	if errors.is_empty():
-		await _run_frozen_animation_route(6, true)
+		await _run_frozen_animation_route(5)
 	print("MAIN_SETWAIT_SAVE_LOAD_PROBE ", "PASS" if errors.is_empty() else "FAIL",
 		" checks=", checks, " errors=", errors.size())
 	for error in errors:
@@ -29,7 +25,7 @@ func _ready() -> void:
 	await Audio.shutdown()
 	get_tree().quit(0 if errors.is_empty() else 1)
 
-func _run_route(slot: int, native_only: bool) -> void:
+func _run_route(slot: int) -> void:
 	GameState.reset_new_game()
 	_main = MAIN_SCENE.instantiate()
 	add_child(_main)
@@ -77,7 +73,8 @@ func _run_route(slot: int, native_only: bool) -> void:
 	menu._save_page = int((slot - 1) / 3)
 	menu._on_click(Vector2(470, 128 + 150 * ((slot - 1) % 3)))
 	_check("slot_%d_json_written" % slot, FileAccess.file_exists(GameState.save_path(slot)))
-	_check("slot_%d_native_written" % slot, FileAccess.file_exists(GameState.native_save_path(slot)))
+	_check("slot_%d_native_not_written" % slot,
+		not FileAccess.file_exists(GameState.native_save_path(slot)))
 	var json_data = JSON.parse_string(FileAccess.get_file_as_string(GameState.save_path(slot)))
 	var saved_override: Dictionary = {}
 	if json_data is Dictionary:
@@ -85,9 +82,6 @@ func _run_route(slot: int, native_only: bool) -> void:
 		saved_override = overrides.get(str(target.entity_id), {})
 	_check("slot_%d_saved_wait" % slot, int(saved_override.get("wait", -1)) == wait_before)
 	_check("slot_%d_saved_pc" % slot, int(saved_override.get("pc", -1)) == 4)
-	if native_only:
-		var remove_error := DirAccess.remove_absolute(ProjectSettings.globalize_path(GameState.save_path(slot)))
-		_check("slot_%d_json_removed" % slot, remove_error == OK)
 
 	# 破坏内存，确保之后的结果来自读档快照。
 	GameState.set_flag(MARK_FLAG, 99)
@@ -126,11 +120,10 @@ func _run_route(slot: int, native_only: bool) -> void:
 	_check("slot_%d_wait_cleared_after_resume" % slot, restored.record.script_wait_ticks == 0)
 	_check("slot_%d_pc_finished_after_resume" % slot, restored.record.script_pc == -1)
 	print("MAIN_SETWAIT_SAVE_LOAD_PROBE slot=", slot,
-		" route=", "native" if native_only else "json",
 		" entity=", restored_entity_id, " wait=", wait_before)
 	await _cleanup_main()
 
-func _run_frozen_animation_route(slot: int, native_only: bool) -> void:
+func _run_frozen_animation_route(slot: int) -> void:
 	GameState.reset_new_game()
 	_main = MAIN_SCENE.instantiate()
 	add_child(_main)
@@ -160,19 +153,6 @@ func _run_frozen_animation_route(slot: int, native_only: bool) -> void:
 		if parsed is Dictionary else {}
 	_check("slot_%d_json_negative_wait_and_Ani" % slot,
 		_animation_fields(saved.get("runtime_raw", [])) == expected)
-	var native := TKSSaveCodec.load_sav(GameState.native_save_path(slot))
-	var mats: PackedByteArray = native.get("tkmats", PackedByteArray())
-	var offset := entity_id * GameState.TKMAT_RECORD_SIZE
-	var raw: Array = []
-	if mats.size() >= offset + GameState.TKMAT_RECORD_SIZE:
-		for index in 96:
-			raw.append(mats.decode_s32(offset + index * 4))
-	_check("slot_%d_native_negative_wait_and_Ani" % slot,
-		_animation_fields(raw) == expected)
-	if native_only:
-		_check("slot_%d_json_removed" % slot,
-			DirAccess.remove_absolute(ProjectSettings.globalize_path(
-				GameState.save_path(slot))) == OK)
 	target.record.script_wait_ticks = 0
 	target.set_walk_mode(0)
 	menu.close()
@@ -194,7 +174,6 @@ func _run_frozen_animation_route(slot: int, native_only: bool) -> void:
 			_animation_fields(restored.record.raw) == expected
 				and restored.sprite.frame == 3)
 	print("MAIN_SETWAIT_SAVE_LOAD_PROBE slot=", slot,
-		" route=", "native" if native_only else "json",
 		" negative_wait=-3 Ani_frame=3")
 	await _cleanup_main()
 

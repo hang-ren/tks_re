@@ -67,15 +67,11 @@ func _ready() -> void:
 	print("MAP_SCENE_MOVEMENT_PROFILE Nanman ticks=", ticks,
 		" position=", map.player.position, " direction=", map.player.record.direction)
 	GameState.capture_active_map_runtime(map)
-	_check(GameState.save_game(1) and GameState.save_native(1), "both save formats persist")
+	_check(GameState.save_game(1), "JSON save persists")
 	_check(GameState.load_game(1), "JSON reload succeeds")
 	var saved_raw: Array = GameState.entity_overrides[0].runtime_raw
 	_check(int(saved_raw[20]) == 5 and int(saved_raw[21]) == 5 \
 		and int(saved_raw[50]) == 10, "JSON retains the world-map profile")
-	_check(GameState.load_native(1), "native reload succeeds")
-	saved_raw = GameState.entity_overrides[0].runtime_raw
-	_check(int(saved_raw[20]) == 5 and int(saved_raw[21]) == 5 \
-		and int(saved_raw[50]) == 10, "native retains the world-map profile")
 	map._update_triggers()
 	var deadline := Time.get_ticks_msec() + 3000
 	while main.current_map.scene_id == 0 and Time.get_ticks_msec() < deadline:

@@ -512,7 +512,7 @@ func _run_dress_check() -> void:
 		print("[dress] no player entity")
 		return
 	print("[dress] before: cha_block=", hero.cha_block, " override=", GameState.entity_overrides.get(0, {}))
-	# 先留一份「换装前」的 sav.8，稍后用来验证反方向（读旧档要能退回原造型）。
+	# 先留一份「换装前」的 JSON 存档 8，稍后用来验证反方向（读旧档要能退回原造型）。
 	GameState.save_game(8)
 	hero.set_cha_pic(1)
 	GameState.set_entity_state(0, "cha_pic", 1)
@@ -539,32 +539,6 @@ func _run_dress_check() -> void:
 		var hero3 = current_map.player if current_map != null else null
 		print("[dress] after load+mount: cha_block=", hero3.cha_block if hero3 != null else -1,
 			" expected=1")
-	# 只走原版 sav.9：删掉 JSON 让 load_game 回落到 load_native
-	var json_path := GameState.save_path(9)
-	if FileAccess.file_exists(json_path):
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(json_path))
-	GameState.entity_overrides.erase(0)
-	var native_loaded := GameState.load_native(9)
-	var segments := TKSSaveCodec.load_sav(GameState.native_save_path(9))
-	var fields := {}
-	if segments.has("tkmats") and int(segments["tkmats"].size()) >= TKSSaveCodec.TKMAT_SIZE:
-		var mats: PackedByteArray = segments["tkmats"]
-		var offsets := {
-			"d13": GameState.TKMAT_D13_OFFSET, "d14": GameState.TKMAT_D14_OFFSET,
-			"d16": GameState.TKMAT_D16_OFFSET, "d17": GameState.TKMAT_D17_OFFSET,
-			"d51": GameState.TKMAT_D51_OFFSET, "d52": GameState.TKMAT_D52_OFFSET,
-			"d53": GameState.TKMAT_D53_OFFSET,
-		}
-		for field in offsets:
-			fields[field] = mats.decode_s32(int(offsets[field]))
-	print("[dress] native-only ok=", native_loaded, " sav_fields=", fields,
-		" override=", GameState.entity_overrides.get(0, {}))
-	if native_loaded:
-		mount_requested.emit(GameState.current_scene, GameState.player_pos, GameState.player_dir)
-		await get_tree().process_frame
-		var hero4 = current_map.player if current_map != null else null
-		print("[dress] after native load+mount: cha_block=",
-			hero4.cha_block if hero4 != null else -1, " expected=1")
 	# 再切三个场景，确认造型一路保持
 	for scene_id in [2, 3, 12]:
 		mount_requested.emit(scene_id, Vector2i(-1, -1), 0)
@@ -572,11 +546,11 @@ func _run_dress_check() -> void:
 		var h = current_map.player if current_map != null else null
 		print("[dress] scene ", scene_id, " cha_block=", h.cha_block if h != null else -1,
 			" override=", GameState.entity_overrides.get(0, {}))
-	# 反方向：读回换装前的那份 sav（TKMat 里没有 cha 变化），
+	# 反方向：读回换装前的那份 JSON 存档（没有 cha 变化），
 	# 内存里残留的 cha_pic 覆盖必须被清掉，否则造型会赖在 Cha 1。
-	if FileAccess.file_exists(GameState.native_save_path(8)):
-		var reverted := GameState.load_native(8)
-		print("[dress] pre-dress sav load=", reverted, " override=", GameState.entity_overrides.get(0, {}))
+	if FileAccess.file_exists(GameState.save_path(8)):
+		var reverted := GameState.load_game(8)
+		print("[dress] pre-dress JSON load=", reverted, " override=", GameState.entity_overrides.get(0, {}))
 		if reverted:
 			mount_requested.emit(GameState.current_scene, GameState.player_pos, GameState.player_dir)
 			await get_tree().process_frame

@@ -373,11 +373,9 @@ func _execute(request: Dictionary) -> Dictionary:
 			if slot < 1 or slot > 9:
 				return {"ok": false, "error": "invalid_slot"}
 			var saved := GameState.save_game(slot)
-			var native_saved := GameState.save_native(slot) if saved else false
-			var native_path := GameState.native_save_path(slot)
-			return {"ok": saved and native_saved and FileAccess.file_exists(native_path),
+			var json_path := GameState.save_path(slot)
+			return {"ok": saved and FileAccess.file_exists(json_path),
 				"json": ProjectSettings.globalize_path(GameState.save_path(slot)),
-				"native": ProjectSettings.globalize_path(native_path),
 				"summary": GameState.save_summary(slot)}
 		"screenshot":
 			return await _capture_screenshot()

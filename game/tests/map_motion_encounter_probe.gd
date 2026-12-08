@@ -106,7 +106,7 @@ func _ready() -> void:
 	map.player.stop_walk()
 	map._player_moved_this_tick = false
 	zone.record.raw[61] = 7
-	_check(GameState.save_game(1) and GameState.save_native(1), "normal save writes both formats")
+	_check(GameState.save_game(1), "normal save writes JSON")
 	main._on_title_load(1)
 	_check(main.current_map.entities[1661].record.raw[61] == 7,
 		"normal load restores remaining encounter ticks")

@@ -51,8 +51,8 @@ func _ready() -> void:
 	for slot in range(1, 5):
 		GameState.money = 1000 + slot * 100
 		GameState.flags[2099] = slot
-		_check(GameState.save_game(slot) and GameState.save_native(slot),
-			"the isolated slot fixture saves in both formats")
+		_check(GameState.save_game(slot),
+			"the isolated slot fixture saves to JSON")
 	var pilot = main.diagnostics.get_node("StoryPilot")
 	var game_menu = main.game_menu
 

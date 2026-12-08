@@ -165,19 +165,15 @@ func _run() -> void:
 	_battle.set_process(false)
 	_battle._cleanup()
 	_battle.hide()
-	await _weapon_save_roundtrip(main, 3, false)
-	await _weapon_save_roundtrip(main, 4, true)
+	await _weapon_save_roundtrip(main, 3)
 	_finish()
 
-func _weapon_save_roundtrip(main: Node, slot: int, native_only: bool) -> void:
+func _weapon_save_roundtrip(main: Node, slot: int) -> void:
 	GameState.add_item(8049, 1)
 	_check(GameState.equip_item(0, 8049, 0), "装备大刀用于存档 %d" % slot)
 	_check(GameState.save_game(slot), "保存武器槽 %d" % slot)
 	GameState.add_item(8044, 1)
 	GameState.equip_item(0, 8044, 0)
-	if native_only:
-		var error := DirAccess.remove_absolute(ProjectSettings.globalize_path(GameState.save_path(slot)))
-		_check(error == OK, "原生存档回退 %d" % slot)
 	main._on_title_load(slot)
 	var map := main.get("current_map") as MapScene
 	map._abort_scripts_and_walks()

@@ -3593,12 +3593,10 @@ func _test_pofengdao(battle: BattleScene) -> void:
 	battle._rewards.write_back_party([target])
 	var expected_exp := int(target.character.exp)
 	_check("a18_reward_exp_written_back", int(GameState.character(int(target.id)).exp), expected_exp)
-	_check("a18_save_json_and_native", GameState.save_game(7), true)
+	_check("a18_save_json", GameState.save_game(7), true)
 	_check("a18_load_json", GameState.load_game(7), true)
 	var json_slots: Array = GameState.character(int(target.id)).skill_slots
 	_check("a18_json_keeps_cleared_slots", [int(json_slots[4]), int(json_slots[5])], [-1, -1])
-	_check("a18_load_native", GameState.load_native(7), true)
-	_check("a18_native_keeps_cleared_slots", GameState.character(int(target.id)).skill_slots.slice(4, 6), [-1, -1])
 	summon.node.queue_free()
 
 

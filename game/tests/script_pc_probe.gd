@@ -144,7 +144,6 @@ func _run() -> void:
 	await _test_map_chain_resume()
 	await _test_native_defunit_guard()
 	_test_runtime_save_roundtrip()
-	_test_legacy_native_pc_export()
 	await get_tree().process_frame
 	await get_tree().process_frame
 	print("SCRIPT_PC_PROBE ", "PASS" if errors.is_empty() else "FAIL",
@@ -323,28 +322,28 @@ func _test_runtime_save_roundtrip() -> void:
 	GameState.controlled_entity = 305
 	GameState.set_active_map(map)
 	GameState.capture_active_map_runtime()
-	var save_ok := GameState.save_native(91)
-	_check("runtime_native_save", save_ok, true)
+	var save_ok := GameState.save_game(91)
+	_check("runtime_json_save", save_ok, true)
 	GameState.entity_overrides.clear()
-	var native_load_ok := GameState.load_native(91)
-	_check("runtime_native_load", native_load_ok, true)
-	var native_override: Dictionary = GameState.entity_overrides.get(305, {})
-	_check("native_runtime_raw_present", native_override.get("runtime_raw", []).size(), 96)
-	_check("native_runtime_wait", native_override.get("wait", -1), 9)
-	_check("native_runtime_tick", native_override.get("tick", -1), 2)
-	_check("native_runtime_pc", native_override.get("pc", -1), 123)
-	_check("native_runtime_saved_pc", native_override.get("saved_pc", -1), 50)
-	_check("native_runtime_defunit", native_override.get("defunit", -1), 8)
-	_check("native_runtime_pc_layout", native_override.get("script_pc_layout", -1),
+	var json_load_ok := GameState.load_game(91)
+	_check("runtime_json_load", json_load_ok, true)
+	var json_override: Dictionary = GameState.entity_overrides.get(305, {})
+	_check("json_runtime_raw_present", json_override.get("runtime_raw", []).size(), 96)
+	_check("json_runtime_wait", json_override.get("wait", -1), 9)
+	_check("json_runtime_tick", json_override.get("tick", -1), 2)
+	_check("json_runtime_pc", json_override.get("pc", -1), 123)
+	_check("json_runtime_saved_pc", json_override.get("saved_pc", -1), 50)
+	_check("json_runtime_defunit", json_override.get("defunit", -1), 8)
+	_check("json_runtime_pc_layout", json_override.get("script_pc_layout", -1),
 		ScriptVM.PC_LAYOUT_ORIGINAL)
-	_check("native_runtime_x", native_override.get("x", -1), 321)
-	_check("native_runtime_y", native_override.get("y", -1), 456)
-	_check("native_runtime_direction", native_override.get("dir", -1), 7)
-	_check("native_runtime_cha_pic", native_override.get("cha_pic", -1), 1)
-	_check("native_controlled_position", GameState.player_pos, Vector2i(321, 456))
+	_check("json_runtime_x", json_override.get("x", -1), 321)
+	_check("json_runtime_y", json_override.get("y", -1), 456)
+	_check("json_runtime_direction", json_override.get("dir", -1), 7)
+	_check("json_runtime_cha_pic", json_override.get("cha_pic", -1), 1)
+	_check("json_controlled_position", GameState.player_pos, Vector2i(321, 456))
 	var restored_map: MapScene = MAP_SCENE.instantiate()
 	add_child(restored_map)
-	restored_map.scene_id = int(native_override.get("runtime_scene", -1))
+	restored_map.scene_id = int(json_override.get("runtime_scene", -1))
 	var restored_entity: EntityRoot = ENTITY_SCENE.instantiate()
 	restored_map.entity_layer.add_child(restored_entity)
 	restored_entity.setup(EntityRecord.from_dict(GameData.entity(305)),
@@ -355,24 +354,24 @@ func _test_runtime_save_roundtrip() -> void:
 	_check("remount_runtime_wait", restored_entity.record.script_wait_ticks, 9)
 	_check("remount_runtime_position", restored_entity.position, Vector2(321, 456))
 	_check("remount_cha_pic_preserves_frame", restored_entity.record.frame_global,
-		int(native_override.runtime_raw[14]))
+		int(json_override.runtime_raw[14]))
 	restored_map.queue_free()
 	GameState.set_active_map(map)
 	var json_save_ok := GameState.save_game(92)
-	_check("runtime_json_save", json_save_ok, true)
+	_check("runtime_json_save_slot_92", json_save_ok, true)
 	GameState.entity_overrides.clear()
-	var json_load_ok := GameState.load_game(92)
-	_check("runtime_json_load", json_load_ok, true)
-	var json_override: Dictionary = GameState.entity_overrides.get(305, {})
-	_check("json_runtime_raw_present", json_override.get("runtime_raw", []).size(), 96)
-	_check("json_runtime_pc", json_override.get("pc", -1), 123)
-	_check("json_runtime_script_define", json_override.get("script_define_id", -1),
+	var json_reload_ok := GameState.load_game(92)
+	_check("runtime_json_reload", json_reload_ok, true)
+	var json_reload_override: Dictionary = GameState.entity_overrides.get(305, {})
+	_check("json_reload_raw_present", json_reload_override.get("runtime_raw", []).size(), 96)
+	_check("json_reload_pc", json_reload_override.get("pc", -1), 123)
+	_check("json_reload_script_define", json_reload_override.get("script_define_id", -1),
 		TEST_DEFINE_ID)
-	_check("json_runtime_pc_layout", json_override.get("script_pc_layout", -1),
+	_check("json_reload_pc_layout", json_reload_override.get("script_pc_layout", -1),
 		ScriptVM.PC_LAYOUT_ORIGINAL)
 	var json_restored_map: MapScene = MAP_SCENE.instantiate()
 	add_child(json_restored_map)
-	json_restored_map.scene_id = int(json_override.get("runtime_scene", -1))
+	json_restored_map.scene_id = int(json_reload_override.get("runtime_scene", -1))
 	var json_restored_entity: EntityRoot = ENTITY_SCENE.instantiate()
 	json_restored_map.entity_layer.add_child(json_restored_entity)
 	json_restored_entity.setup(EntityRecord.from_dict(GameData.entity(305)),
@@ -381,7 +380,7 @@ func _test_runtime_save_roundtrip() -> void:
 	json_restored_map._apply_entity_override(json_restored_entity)
 	_check("remount_json_script_define",
 		json_restored_entity.record.script_define_id, TEST_DEFINE_ID)
-	var legacy_override := json_override.duplicate(true)
+	var legacy_override := json_reload_override.duplicate(true)
 	legacy_override.erase("script_pc_layout")
 	json_restored_map._apply_runtime_override(json_restored_entity, legacy_override)
 	_check("unversioned_replica_json_keeps_legacy_pc_layout",
@@ -393,50 +392,6 @@ func _test_runtime_save_roundtrip() -> void:
 	json_restored_map.queue_free()
 	GameState.set_active_map(null)
 	map.queue_free()
-
-func _test_legacy_native_pc_export() -> void:
-	GameState.reset_new_game()
-	var define_id := TEST_DEFINE_ID + 5
-	var saved_define_id := GameData.entity_stage_define(1001, 0, 1)
-	_check("legacy_export_saved_a_define_found", saved_define_id > 0, true)
-	if saved_define_id <= 0:
-		return
-	var saved_define: Dictionary = GameData.defines[saved_define_id].duplicate(true)
-	var source := "CheckFlag(1,1,0){Nop}Else{Nop}\nEnd(0)"
-	GameData.defines[define_id] = {"body": source}
-	GameData.defines[saved_define_id] = {"body": source}
-	ScriptVM._ast_cache.erase(saved_define_id)
-	var raw: Array = GameData.entity(1001).raw.duplicate()
-	raw[42] = 6
-	raw[43] = 7
-	raw[44] = GameData.entity_stage_defunit_index(1001, 0, 1)
-	var override := GameState.entity_override(1001)
-	override.merge({"runtime_raw": raw, "runtime_scene": int(raw[1]), "pc": 6, "saved_pc": 7,
-		"script_define_id": define_id, "script_pc_layout": ScriptVM.PC_LAYOUT_LEGACY,
-		"cur_a": 1}, true)
-	_check("legacy_pc_to_original_else_body", ScriptVM.original_pc_from_legacy(define_id, 6), 8)
-	_check("legacy_pc_to_original_end", ScriptVM.original_pc_from_legacy(define_id, 7), 9)
-	_check("legacy_native_export_saved", GameState.save_game(93), true)
-	_check("legacy_export_keeps_live_pc", int(override.pc), 6)
-	_check("legacy_export_keeps_live_raw", int(override.runtime_raw[42]), 6)
-	var segments := TKSSaveCodec.load_sav(GameState.native_save_path(93))
-	var mats: PackedByteArray = segments.get("tkmats", PackedByteArray())
-	var offset := 1001 * GameState.TKMAT_RECORD_SIZE
-	_check("legacy_export_native_current_pc", mats.decode_s32(offset + 42 * 4), 8)
-	_check("legacy_export_native_saved_a_pc", mats.decode_s32(offset + 43 * 4), 9)
-	_check("legacy_json_reload", GameState.load_game(93), true)
-	var restored: Dictionary = GameState.entity_overrides.get(1001, {})
-	_check("legacy_json_keeps_old_pc", int(restored.get("pc", -1)), 6)
-	_check("legacy_json_keeps_layout_tag", int(restored.get("script_pc_layout", -1)), ScriptVM.PC_LAYOUT_LEGACY)
-	_check("legacy_native_reload", GameState.load_native(93), true)
-	restored = GameState.entity_overrides.get(1001, {})
-	_check("legacy_native_loads_converted_pc", int(restored.get("pc", -1)), 8)
-	_check("legacy_native_loads_converted_saved_pc", int(restored.get("saved_pc", -1)), 9)
-	_check("legacy_native_loads_original_layout", int(restored.get("script_pc_layout", -1)), ScriptVM.PC_LAYOUT_ORIGINAL)
-	GameData.defines.erase(define_id)
-	GameData.defines[saved_define_id] = saved_define
-	ScriptVM._ast_cache.erase(define_id)
-	ScriptVM._ast_cache.erase(saved_define_id)
 
 func _set_record_pc(record: EntityRecord, pc: int, saved_pc: int) -> void:
 	record.script_pc = pc

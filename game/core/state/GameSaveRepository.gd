@@ -4,7 +4,7 @@ extends RefCounted
 ##
 ## GameState 只负责把运行时字段映射为存档数据以及恢复字段；
 ## 文件路径、目录创建和 JSON I/O 保持在无节点生命周期的存储对象中。
-## 原版 sav.N 仍由 TKSSaveCodec 处理，这个类只承载重制版的 JSON 伴随存档。
+## 重制版只写 JSON；旧版 sav.N 由 TKSSaveCodec 只读导入，导入后写回本类。
 
 static func json_path(save_root: String, slot: int) -> String:
 	return "%s/slot_%d.json" % [save_root.trim_suffix("/"), slot]

@@ -72,9 +72,6 @@ func _write_fixtures() -> void:
 	_check("non_first_pet_selects", GameState.set_active_pet(int(qilin.get("pet_uid", -1))))
 	var branch_a := _snapshot()
 	_check("full_roster_saves", GameState.save_game(1))
-	_check("native_fallback_fixture_saves", GameState.save_game(6))
-	_check("native_companion_file_exists", FileAccess.file_exists(GameState.native_save_path(6)))
-	_remove_isolated_file(GameState.save_path(6))
 	_check("saved_json_contains_all_pets",
 		GameSaveRepository.read_json(_save_root, 1).get("pets", []).size(), 3)
 
@@ -302,12 +299,6 @@ func _read_fixtures() -> void:
 	_check("old_json_defaults_rare_drop_marker", GameState.notes.has("pet_rare_drop_seen"), false)
 	_check("full_roster_restores_after_legacy_load", GameState.load_game(1))
 	_check_snapshot("restored_after_old_json", expected["branch_a"])
-	_check("native_only_fallback_loads", GameState.load_game(6))
-	_check("native_only_fallback_clears_json_pets", GameState.pets.size(), 0)
-	_check("native_only_fallback_clears_active_uid", GameState.active_pet_uid, -1)
-	_check("native_only_fallback_resets_next_uid", GameState.next_pet_uid, 1)
-	_check("json_pets_restore_after_native_fallback", GameState.load_game(1))
-	_check_snapshot("restored_after_native", expected["branch_a"])
 
 func _snapshot() -> Dictionary:
 	var stats: Dictionary = {}

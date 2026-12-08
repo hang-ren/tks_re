@@ -122,23 +122,23 @@ func _check_item_cases(vm: ScriptVM) -> void:
 			"original exchange consumes owned ring %d" % item_id)
 	_check(owner.equipment[3] == -1, "exchange clears the equipped ring slot")
 	_check(int(owner.eva) == worn_eva - 50, "exchange removes the ring's dodge bonus")
-	_check(GameState.save_game(1), "overwrite the same native slot after the exchange")
+	_check(GameState.save_game(1), "overwrite the same JSON slot after the exchange")
 	GameState.reset_new_game()
-	_check(GameState.load_native(1), "load the exchange from the native save alone")
+	_check(GameState.load_game(1), "load the exchange from the JSON save")
 	_check(GameState.get_flag(329) == 2 and GameState.get_flag(146) == 6,
-		"native save preserves integer-keyed story flags")
-	_check(GameState.get_var(7) == 14, "native save preserves integer-keyed variables")
-	_check(GameState.get_switch(2) == 1, "native save preserves integer-keyed switches")
-	_check(int(GameState.notes.get(38, 0)) == 1, "native save preserves integer-keyed notes")
-	_check(int(GameState.results.get(3, 0)) == 4, "native save restores script results")
+		"JSON save preserves integer-keyed story flags")
+	_check(GameState.get_var(7) == 14, "JSON save preserves integer-keyed variables")
+	_check(GameState.get_switch(2) == 1, "JSON save preserves integer-keyed switches")
+	_check(int(GameState.notes.get(38, 0)) == 1, "JSON save preserves integer-keyed notes")
+	_check(int(GameState.results.get(3, 0)) == 4, "JSON save restores script results")
 	_check(GameState.counters == {10: 60, 11: 8, 12: 133, 13: 300, 15: 643, 16: 17, 17: 9},
-		"native save preserves every integer-keyed counter")
-	_check(GameState.money == 65535, "native currency follows the original unsigned word limit")
-	_check(GameState.item_count(549) == 1, "native save retains the exchange reward")
+		"JSON save preserves every integer-keyed counter")
+	_check(GameState.money == 803523, "JSON save preserves currency above the original word limit")
+	_check(GameState.item_count(549) == 1, "JSON save retains the exchange reward")
 	_check(GameState.character(11).equipment[3] == -1,
-		"native overwrite clears the consumed ring instead of reviving old equipment")
+		"JSON overwrite clears the consumed ring instead of reviving old equipment")
 	_check(int(GameState.character(11).eva) == worn_eva - 50,
-		"native reload retains the recalculated dodge value")
+		"JSON reload retains the recalculated dodge value")
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS

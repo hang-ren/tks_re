@@ -31,7 +31,7 @@ Godot --path game --scene res://tests/save_page_visual_probe.tscn
 ## 存档与菜单回归
 
 - `menu_ui_fix_probe.tscn`：`MENU_UI_FIX PASS checks=79 errors=0`。
-- `main_save_load_probe.tscn`：设置 `SANGUO_SCENE=82`、`SANGUO_NO_ENCOUNTER=1` 与隔离存档目录后，`MAIN_SAVE_LOAD_PROBE PASS checks=92 errors=0`；覆盖 JSON/native 两种格式及地图重挂载。
+- `main_save_load_probe.tscn`：设置 `SANGUO_SCENE=82`、`SANGUO_NO_ENCOUNTER=1` 与隔离存档目录后，`MAIN_SAVE_LOAD_PROBE PASS checks=199 errors=0`；覆盖 JSON 保存、地图重挂载及“不再写原生档”。
 - `menu_scene_probe.tscn`：仍以退出码 4 因历史语义基准差异结束。差异位于技能候选快照 `snapshot 1`、物品快照 `snapshot 4–9` 与装备候选快照 `snapshot 10–13`；没有改写基准。本轮另有 `menu_ui_fix_probe` 和 `main_save_load_probe` 通过，故此差异不作为本次视觉回归处理。
 
 首次运行 `main_save_load_probe.tscn` 时未提供调试场景环境变量，`Main.tscn` 因而停留在标题态；在显式提供隔离启动场景后探针通过。未因此改动游戏启动逻辑。

@@ -76,7 +76,7 @@ func _ready() -> void:
 	GameState.characters[10] = restored_member
 	member = restored_member
 	GameState.save_root = "user://party_initialization_probe"
-	_check(GameState.save_game(9), "joined member saves to JSON and native formats")
+	_check(GameState.save_game(9), "joined member saves to JSON")
 	var parsed_save = JSON.parse_string(
 		FileAccess.get_file_as_string(GameState.save_path(9)))
 	var saved_characters: Dictionary = parsed_save.get("characters", {}) \

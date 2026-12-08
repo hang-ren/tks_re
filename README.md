@@ -263,6 +263,7 @@ iOS 模拟器界面测试另有 6 项通过，字体导出检查通过。
 - NPC 对话、黑屏对白、选择框和对白气泡。
 - DEFINE 脚本驱动的移动、等待、对话、启用/禁用实体、物品奖励、旗标和场景跳转。
 - 新游戏、读档、保存、菜单返回和场景状态恢复。
+- 存档以 JSON 为唯一写入格式；读取旧版 `.sav` 槽位时会导入运行态并立即迁移为 JSON。
 - 剧情试运行、请求/响应驱动的 StoryPilot 和运行时截图探针。
 
 ### 战斗与成长
@@ -657,7 +658,7 @@ game/
 │   ├── audio/                Audio.tscn：BGM、SFX、语音三路播放
 │   ├── data/                 GameData（地图/实体/物品/技能等原版表）、
 │   │                         GameSkillCatalog（技能目录）、GameTextParser（文本与颜色标记）
-│   ├── save/                 TKSSaveCodec：原版存档格式编解码
+│   ├── save/                 TKSSaveCodec：旧版 sav 只读导入（JSON 为唯一运行存档）
 │   └── state/                GameState（运行时状态与存档接口）、CharacterStats / CharacterSkills
 │                             （角色属性与技能）、GameSaveRepository（存档读写）、TksRandom（原版随机）
 │

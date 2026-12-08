@@ -80,8 +80,7 @@ func _ready() -> void:
 	map._update_encounters(0.1)
 	_check(zone.record.raw[61] == 3 and not map.player_act,
 		"ship handover cannot bypass the encounter action lock")
-	_check(GameState.save_game(91) and GameState.save_native(91),
-		"locked ship state saves in both formats")
+	_check(GameState.save_game(91), "locked ship state saves to JSON")
 	main._on_title_load(91)
 	map = main.current_map
 	map.set_process(false)

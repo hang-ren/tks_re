@@ -94,18 +94,16 @@ func _ready() -> void:
 		"explicit zero override keeps a chain dormant")
 	await vm._exec_cmd("SetNowDef", [2075, 2, 1])
 
-	_check(GameState.save_game(7), "JSON and native checkpoint saved")
-	for native_only in [false, true]:
-		GameState.set_entity_stage(751, 1, 1)
-		GameState.set_entity_stage(2075, 1, 0)
-		var loaded := GameState.load_native(7) if native_only else GameState.load_game(7)
-		_check(loaded, "checkpoint reload succeeds native=%s" % native_only)
-		_check(map._current_stage(751, 1) == 0 \
-				and map._current_define_for_chain(751, 1) == -1,
-			"unarmed Luoyang portal survives reload native=%s" % native_only)
-		_check(map._current_stage(2075, 1) == 1 \
-				and map._current_define_for_chain(2075, 1) == 135987456,
-			"armed Diaochan portal survives reload native=%s" % native_only)
+	_check(GameState.save_game(7), "JSON checkpoint saved")
+	GameState.set_entity_stage(751, 1, 1)
+	GameState.set_entity_stage(2075, 1, 0)
+	_check(GameState.load_game(7), "checkpoint reload succeeds")
+	_check(map._current_stage(751, 1) == 0 \
+			and map._current_define_for_chain(751, 1) == -1,
+		"unarmed Luoyang portal survives reload")
+	_check(map._current_stage(2075, 1) == 1 \
+			and map._current_define_for_chain(2075, 1) == 135987456,
+		"armed Diaochan portal survives reload")
 
 	# The old fallback would enter the ending battle here. Keep its failing
 	# run bounded while still exercising the real portal after the correction.

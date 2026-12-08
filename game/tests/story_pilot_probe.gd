@@ -88,7 +88,7 @@ func _ready() -> void:
 	_check(driver.finished and driver.failures == 0, "next plan resets all driver state")
 
 	response = await pilot._execute({"op": "save", "slot": 1})
-	_check(response.ok, "legal stable save writes both formats")
+	_check(response.ok, "legal stable save writes JSON")
 	var before: Dictionary = pilot.snapshot(true)
 	if response.ok:
 		_main._on_title_load(1)
